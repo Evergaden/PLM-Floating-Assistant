@@ -524,6 +524,8 @@
     sizeImageBusySku: '',
     sizeImageCustomData: null,
     sizeImageFreeMode: false,
+    sizeImageFreeDirty: false,
+    sizeImageFreeError: '',
     sizeImageCustomDraft: null,
     sizeImageCustomOpen: false,
     sizeImageAccessName: '',

@@ -1233,6 +1233,76 @@
     }
   }
 
+  function createFreeSizeImageData(draft) {
+    const kind = draft.flatKind === 'print' ? 'print' : 'label';
+    const title = kind === 'print' ? '印刷' : '标签';
+    return normalizeData({
+      sku: '__PFH_FREE_SIZE__', sizeImageNoSku: true, sizeImageFreeSku: '',
+      isCustomSizeImage: true, sizeImageCustomFlatKind: kind,
+      sizeImageCustomPackageTitle: '纸盒', sizeImageCustomFlatTitle: title,
+      packageSizeLabel: '纸盒', packageSizeText: String(draft.packageSizeText || '').trim(),
+      printSizeLabel: title, printRawText: title, printSizeText: String(draft.flatSizeText || '').trim(),
+      materialDimensionUnitIssues: { package: null, print: null },
+    });
+  }
+
+  function markFreeSizeImageDirty() {
+    state.sizeImageFreeDirty = true;
+    const panel = ensurePanel();
+    const detail = panel.querySelector('.pfh-detail');
+    const preview = panel.querySelector('.pfh-size-image-preview-grid');
+    const status = panel.querySelector('[data-size-free-status]');
+    if (preview) preview.style.display = 'none';
+    if (detail) detail.pfhDetailRenderHtml = null;
+    if (status) status.textContent = '尺寸修改后将更新预览';
+    panel.querySelectorAll('[data-action="size-image-regenerate"], [data-action="size-image-save-all"], [data-action="size-image-confirm-match"], .pfh-size-image-file-input').forEach((element) => { element.disabled = true; });
+    const pick = panel.querySelector('[data-action="size-image-pick"]');
+    if (pick && !state.sizeImageBusySku) pick.disabled = false;
+  }
+
+  function applyFreeSizeImageDraft() {
+    const draft = state.sizeImageCustomDraft;
+    if (!draft || state.sizeImageBusySku) return;
+    const data = createFreeSizeImageData(draft);
+    const cartonSpec = getSizeImageSpec(data);
+    const specs = getLabelSizeImageSpecs(data);
+    const error = data.packageSizeText && !cartonSpec ? '纸盒尺寸请填写 3 个或 5 个数字。'
+      : data.printSizeText && !specs.length ? '标签 / 印刷尺寸请填写宽 × 高。' : '';
+    if (error) {
+      markFreeSizeImageDirty();
+      state.sizeImageFreeError = error;
+      const status = ensurePanel().querySelector('[data-size-free-status]');
+      if (status) status.textContent = error;
+      return;
+    }
+    const previous = state.sizeImageCustomData;
+    const previousSpecs = previous ? getLabelSizeImageSpecs(previous) : [];
+    const session = ensureSizeImageSession(data.sku);
+    const stored = Array.isArray(session.freeSizeFlatFiles) ? session.freeSizeFlatFiles.slice() : [];
+    const remarks = Array.isArray(session.freeSizeFlatRemarks) ? session.freeSizeFlatRemarks.slice() : [];
+    previousSpecs.forEach((spec, index) => { if (session.flatFiles[spec.key]) stored[index] = session.flatFiles[spec.key]; });
+    previousSpecs.forEach((spec, index) => { if (typeof session.labelRemarkTexts[spec.key] === 'string') remarks[index] = session.labelRemarkTexts[spec.key]; });
+    session.freeSizeFlatFiles = stored;
+    session.freeSizeFlatRemarks = remarks;
+    session.flatFiles = {};
+    session.labelRemarkTexts = {};
+    specs.forEach((spec, index) => {
+      if (stored[index]) session.flatFiles[spec.key] = stored[index];
+      if (typeof remarks[index] === 'string') session.labelRemarkTexts[spec.key] = remarks[index];
+    });
+    session.flatResults = {};
+    session.cartonResultDataUrl = '';
+    session.labelResultDataUrl = '';
+    session.labelFile = null;
+    session.labelResultKind = '';
+    session.error = '';
+    state.sizeImageCustomData = data;
+    state.sizeImageFreeDirty = false;
+    state.sizeImageFreeError = '';
+    renderShell();
+    if ((cartonSpec && session.cartonFile) || specs.some((spec) => session.flatFiles[spec.key])) regenerateCurrentSizeImages();
+  }
+
   function sizeImageViewHtml() {
     const data = getActiveSizeImageData();
     if (!data || !data.sku) {
@@ -1255,7 +1325,7 @@
     const dimensionText = [cartonDimension ? '\u7eb8\u76d2 ' + cartonDimension : ''].concat(labelDimensions).filter(Boolean).join(' / ') || '\u5c3a\u5bf8\u4e0d\u53ef\u7528';
     const flatResultCount = labelSpecs.filter((spec) => session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length;
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatResultCount;
-    const canRegenerate = Boolean(session.cartonFile || Object.keys(session.flatFiles).length);
+    const canRegenerate = Boolean((cartonSpec && session.cartonFile) || labelSpecs.some((spec) => session.flatFiles[spec.key]));
     const status = busy
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
@@ -1272,7 +1342,7 @@
       const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
       return previewCard(spec.kind, result && result.dataUrl, detail);
     }).join('');
-    const preview = '<div class="pfh-size-image-preview-grid">' + (cartonSpec ? previewCard('carton', session.cartonResultDataUrl) : '') + flatPreviews + '</div>';
+    const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
     const disabled = (cartonSpec || labelSpec) && !busy ? '' : ' disabled';
     const remarks = getSizeImageRemarks(data);
     if (typeof session.cartonRemarkText !== 'string') session.cartonRemarkText = remarks.carton || '';
@@ -1289,19 +1359,25 @@
       }),
     ].filter(Boolean).join('');
     const pendingMatch = sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs);
+    const draft = state.sizeImageFreeMode ? state.sizeImageCustomDraft : null;
+    const freeFields = draft ? '<div class="pfh-size-image-spec"><span>填写尺寸（cm）</span>' +
+      '<label class="pfh-size-image-custom-field"><span>纸盒 · 长 × 宽 × 高</span><input type="text" data-size-image-free-field="packageSizeText" value="' + escapeHtml(draft.packageSizeText || '') + '" placeholder="例如 2.9 × 2.9 × 14.4"' + (busy ? ' disabled' : '') + '></label>' +
+      '<label class="pfh-size-image-custom-field"><span>类型</span><select data-size-image-free-field="flatKind"' + (busy ? ' disabled' : '') + '><option value="label"' + (draft.flatKind !== 'print' ? ' selected' : '') + '>标签</option><option value="print"' + (draft.flatKind === 'print' ? ' selected' : '') + '>印刷</option></select></label>' +
+      '<label class="pfh-size-image-custom-field"><span>标签 / 印刷 · 宽 × 高</span><input type="text" data-size-image-free-field="flatSizeText" value="' + escapeHtml(draft.flatSizeText || '') + '" placeholder="例如 8.45 × 10.9"' + (busy ? ' disabled' : '') + '></label>' +
+      '<small data-size-free-status>' + escapeHtml(state.sizeImageFreeError || (state.sizeImageFreeDirty ? '尺寸修改后将更新预览' : (cartonSpec || labelSpec ? '可粘贴、拖入或选择图片' : '填写至少一组尺寸后导入图片'))) + '</small></div>' : '';
     return '<div class="pfh-detail-view-frame">' + (state.sizeImageFreeMode ? '<button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button>' : detailViewTabsHtml('sizeImage')) + '<div class="pfh-detail-scroll pfh-size-image-scroll"><section class="pfh-size-image-page">' +
-      '<header class="pfh-size-image-hero"><div class="pfh-size-image-hero-media">' + productThumbHtml(data) + '</div><div class="pfh-size-image-hero-copy"><small>SIZE IMAGE</small><h3>' + escapeHtml(data.sizeImageNoSku ? '自由尺寸图' : (data.sizeImageFreeSku || data.sku) + ' 尺寸图') + '</h3><p>' + escapeHtml([data.brand, data.name].filter(Boolean).join(' ') || (data.isCustomSizeImage ? '自定义数据' : '\u9009\u4e2d\u4ea7\u54c1')) + '</p></div><div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-custom-button" data-action="size-image-custom-open">' + (data.isCustomSizeImage ? '修改尺寸' : '自定义尺寸图') + '</button></div></header>' +
-      (!(cartonSpec || labelSpec) ? '<div class="pfh-size-image-status is-error">' + escapeHtml(getSizeImageSpecError(data)) + '</div>' : '') +
+      '<header class="pfh-size-image-hero"><div class="pfh-size-image-hero-media">' + productThumbHtml(data) + '</div><div class="pfh-size-image-hero-copy"><small>SIZE IMAGE</small><h3>' + escapeHtml(data.sizeImageNoSku ? '自由尺寸图' : (data.sizeImageFreeSku || data.sku) + ' 尺寸图') + '</h3><p>' + escapeHtml(state.sizeImageFreeMode ? '纸盒、标签和印刷尺寸图' : ([data.brand, data.name].filter(Boolean).join(' ') || (data.isCustomSizeImage ? '自定义数据' : '\u9009\u4e2d\u4ea7\u54c1'))) + '</p></div>' + (state.sizeImageFreeMode ? '' : '<div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-custom-button" data-action="size-image-custom-open">' + (data.isCustomSizeImage ? '修改尺寸' : '自定义尺寸图') + '</button></div>') + '</header>' +
+      (!(cartonSpec || labelSpec) && !state.sizeImageFreeMode ? '<div class="pfh-size-image-status is-error">' + escapeHtml(getSizeImageSpecError(data)) + '</div>' : '') +
       '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div class="pfh-size-image-controls">' +
-        '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>' +
+        (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
         '<div class="pfh-size-image-remark-editor"><span>\u6807\u9898\u5907\u6ce8</span><div>' + remarkInputs + '</div></div>' +
         '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6807\u7b7e\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label></div>' +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
-        '<div class="pfh-size-image-actions"><button type="button" class="is-secondary" data-action="size-image-regenerate"' + (canRegenerate && !busy ? '' : ' disabled') + '>' + iconHtml('refresh') + '\u91cd\u65b0\u751f\u6210</button><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
+        '<div class="pfh-size-image-actions"><button type="button" class="is-secondary" data-action="size-image-regenerate"' + (canRegenerate && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('refresh') + '\u91cd\u65b0\u751f\u6210</button><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
         pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
       '</div>' + preview + '</div>' +
-    '</section></div>' + sizeImageCustomModalHtml() + '</div>';
+    '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + '</div>';
   }
 
   function ensureSizeImageSession(sku) {
@@ -1751,6 +1827,10 @@
   }
 
   async function processSizeImageFiles(files, options) {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
+      showToast('请先填写有效尺寸');
+      return;
+    }
     const items = Array.from(files || []).filter(Boolean);
     if (!items.length) return;
     const sku = getActiveSizeImageSku();
@@ -2561,6 +2641,10 @@ self.onmessage = async function(event) {
   }
 
   async function saveCurrentSizeImagesToFolder() {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
+      showToast('请先填写有效尺寸');
+      return;
+    }
     const sku = getActiveSizeImageSku();
     const session = sku && state.sizeImageSessions[sku];
     const currentData = getActiveSizeImageData();
@@ -2626,6 +2710,7 @@ self.onmessage = async function(event) {
   }
 
   async function regenerateCurrentSizeImages() {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) return;
     await ensureCurrentTraceNameInitials();
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
@@ -2635,7 +2720,7 @@ self.onmessage = async function(event) {
     const flatSpecs = getLabelSizeImageSpecs(data);
     migrateLegacySizeImageResult(session, flatSpecs[0]);
     const sources = [
-      session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
+      getSizeImageSpec(data) && session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
       ...flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null),
     ].filter(Boolean);
     if (!sources.length) {
@@ -2663,6 +2748,7 @@ self.onmessage = async function(event) {
   }
 
   async function confirmPendingSizeImageMatch(pendingId) {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) return;
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
     if (!session || state.sizeImageBusySku === sku) return;

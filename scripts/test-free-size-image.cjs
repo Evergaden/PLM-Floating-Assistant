@@ -48,4 +48,48 @@ assert.equal(session.flatFiles['11×2cm'].name, 'label.png');
 assert.equal(session.cartonResultDataUrl, undefined);
 assert.equal(Object.keys(session.flatResults).length, 0);
 assert.equal(regenerated, 1);
+
+// The standalone workflow updates the existing workspace without the modal,
+// retains imported artwork and remarks, and never keeps an old preview.
+const freeStatus = { textContent: '' };
+const freePreview = { style: {} };
+const freePanel = { querySelector(selector) {
+  if (selector === '[data-size-free-status]') return freeStatus;
+  if (selector === '.pfh-size-image-preview-grid') return freePreview;
+  return null;
+}, querySelectorAll: () => [] };
+const freeState = { sizeImageFreeMode: true, sizeImageSessions: {}, sizeImageCustomDraft: { flatKind: 'label', packageSizeText: '', flatSizeText: '' } };
+let freeRegenerated = 0;
+const free = vm.createContext({ state: freeState, normalizeData: (x) => x, ensurePanel: () => freePanel,
+  getSizeImageSpec: (data) => /^\d+×\d+×\d+$/.test(data.packageSizeText) ? {} : null,
+  getLabelSizeImageSpecs: (data) => /^\d+×\d+$/.test(data.printSizeText) ? [{ key: data.printSizeText, kind: data.sizeImageCustomFlatKind, width: 10, height: 2 }] : [],
+  renderShell: () => {}, regenerateCurrentSizeImages: () => { freeRegenerated += 1; } });
+vm.runInContext(take(source, '  function createFreeSizeImageData(', '  function sizeImageViewHtml(') + '\n' + take(source, '  function ensureSizeImageSession(', '  function sizeImagePendingMatchHtml('), free);
+freeState.sizeImageCustomData = free.createFreeSizeImageData(freeState.sizeImageCustomDraft);
+freeState.sizeImageCustomDraft.packageSizeText = '2×3×4';
+freeState.sizeImageCustomDraft.flatSizeText = '10×2';
+free.applyFreeSizeImageDraft();
+const freeSession = freeState.sizeImageSessions.__PFH_FREE_SIZE__;
+freeSession.cartonFile = { name: 'carton.png' };
+freeSession.flatFiles['10×2'] = { name: 'label.png' };
+freeSession.labelRemarkTexts['10×2'] = '透明';
+freeSession.cartonResultDataUrl = 'old-carton';
+freeSession.flatResults['10×2'] = { dataUrl: 'old-label' };
+freeState.sizeImageCustomDraft.flatSizeText = '11×2';
+free.applyFreeSizeImageDraft();
+assert.equal(freeSession.cartonFile.name, 'carton.png');
+assert.equal(freeSession.flatFiles['11×2'].name, 'label.png');
+assert.equal(freeSession.labelRemarkTexts['11×2'], '透明');
+assert.equal(freeSession.cartonResultDataUrl, '');
+assert.equal(Object.keys(freeSession.flatResults).length, 0);
+assert.equal(freeRegenerated, 1);
+freeState.sizeImageCustomDraft.flatSizeText = 'invalid';
+free.applyFreeSizeImageDraft();
+assert.equal(freeState.sizeImageFreeDirty, true);
+assert.equal(freeState.sizeImageCustomData.printSizeText, '11×2');
+assert.match(freeStatus.textContent, /宽 × 高/);
+assert.equal(freePreview.style.display, 'none');
+assert.equal(freeRegenerated, 1);
+assert.match(source, /state\.sizeImageFreeMode \? freeFields/);
+assert.match(source, /state\.sizeImageFreeMode \? '' : sizeImageCustomModalHtml\(\)/);
 console.log('free size image access and edit checks passed');

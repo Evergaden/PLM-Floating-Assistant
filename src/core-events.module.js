@@ -791,14 +791,17 @@
         return;
       }
       if (action === 'home-free-size-image') {
-        state.sizeImageCustomData = null;
+        delete state.sizeImageSessions.__PFH_FREE_SIZE__;
         state.sizeImageFreeMode = true;
         state.detailReturnView = '';
         state.detailReturnScroll = null;
         state.view = 'sizeImage';
         state.copywritingMode = false;
         state.sizeImageCustomDraft = getSizeImageCustomDraft(null);
-        state.sizeImageCustomOpen = true;
+        state.sizeImageCustomData = createFreeSizeImageData(state.sizeImageCustomDraft);
+        state.sizeImageFreeDirty = false;
+        state.sizeImageFreeError = '';
+        state.sizeImageCustomOpen = false;
         expandPanel();
         renderShell();
         return;
@@ -844,6 +847,10 @@
       return;
     }
     if (action === 'size-image-pick') {
+      if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
+        applyFreeSizeImageDraft();
+        if (state.sizeImageFreeDirty || state.sizeImageBusySku) return;
+      }
       const input = ensurePanel().querySelector('.pfh-size-image-file-input');
       if (input && !input.disabled) input.click();
       return;
@@ -1716,6 +1723,13 @@
   }
 
   function handlePanelInput(event) {
+    const freeField = event.target && event.target.getAttribute && event.target.getAttribute('data-size-image-free-field');
+    if (state.sizeImageFreeMode && freeField && state.sizeImageCustomDraft) {
+      state.sizeImageCustomDraft[freeField] = event.target.value;
+      state.sizeImageFreeError = '';
+      markFreeSizeImageDirty();
+      return;
+    }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-home-todo-input')) {
       state.homeTodoDraft = event.target.value;
       return;
@@ -2104,6 +2118,13 @@
   }
 
   function handlePanelChange(event) {
+    const freeField = event.target && event.target.getAttribute && event.target.getAttribute('data-size-image-free-field');
+    if (state.sizeImageFreeMode && freeField && state.sizeImageCustomDraft) {
+      state.sizeImageCustomDraft[freeField] = event.target.value;
+      markFreeSizeImageDirty();
+      applyFreeSizeImageDraft();
+      return;
+    }
     if (event.target?.classList?.contains('pfh-design-development-enabled')) {
       if (state.productDevelopmentReview) saveProductDevelopmentReviewDraft(state.productDevelopmentReview);
       state.productDevelopmentReviewEditorOpen = false;
