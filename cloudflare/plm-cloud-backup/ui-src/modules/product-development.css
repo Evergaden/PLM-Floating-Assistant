@@ -85,8 +85,8 @@
 
 #plm-floating-helper .pfh-home-feature-viewport {
   min-width: 0;
-  margin: -10px;
-  padding: 10px;
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
   overflow: hidden;
   cursor: grab;
