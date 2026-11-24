@@ -1,4 +1,14 @@
 /* Keep manual image-to-size matching contained inside the size-image controls. */
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-actions .pfh-icon {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 #plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list {
   width: 100%;
   min-width: 0;
