@@ -16,9 +16,9 @@
   min-height: 34px;
   align-items: center;
   justify-content: center;
-  gap: var(--pfh-space-inline);
+  gap: 7px;
   margin: 0;
-  padding: var(--pfh-space-inline) var(--pfh-space-field);
+  padding: 8px 12px;
   border: 1px solid var(--pfh-theme-border, #d8deea);
   border-radius: 12px;
   background: linear-gradient(135deg, var(--pfh-theme-surface, #fff), var(--pfh-theme-primary-soft, #f3efff));
