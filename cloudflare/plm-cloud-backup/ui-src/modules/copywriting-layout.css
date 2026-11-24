@@ -279,12 +279,15 @@
         animation: pfh-copywriting-spin .8s linear infinite;
       }
       #plm-floating-helper .pfh-copywriting-scroll {
-  gap: 14px;
+  gap: var(--pfh-space-inline, 8px);
+}
+      #plm-floating-helper .pfh-copywriting-scroll > .pfh-detail-view-tabs {
+  margin-bottom: 0;
 }
       #plm-floating-helper .pfh-copywriting-page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--pfh-space-field, 12px);
 }
       #plm-floating-helper .pfh-copywriting-hero-actions {
   gap: 6px;
@@ -413,7 +416,7 @@
   box-shadow: 0 10px 28px rgba(63, 48, 121, .09), inset 0 1px 0 rgba(255,255,255,.98);
 }
       #plm-floating-helper .pfh-copywriting-block + .pfh-copywriting-block {
-  margin-top: 10px;
+  margin-top: var(--pfh-space-section, 16px);
 }
       #plm-floating-helper .pfh-copywriting-block.is-changed {
   margin-left: 2px;

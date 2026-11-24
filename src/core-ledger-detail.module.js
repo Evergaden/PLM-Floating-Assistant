@@ -406,7 +406,7 @@
       : '<span class="pfh-parameter-hero-thumb is-empty">' + escapeHtml(sku) + '</span>';
     const title = sku + ' 文案';
     const subtitle = [data && data.brand, data && data.name].filter(Boolean).join(' ') || L.noDrawer;
-    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section"><header class="pfh-parameter-hero pfh-copywriting-parameter-hero">' + heroThumb + '<div class="pfh-parameter-hero-copy"><small>COPYWRITING</small><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(subtitle) + '</p></div>' + copywritingHeroControlsHtml(data) + '</header></section>';
+    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section"><header class="pfh-parameter-hero pfh-copywriting-parameter-hero">' + heroThumb + '<div class="pfh-parameter-hero-copy"><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(subtitle) + '</p></div>' + copywritingHeroControlsHtml(data) + '</header></section>';
   }
 
   function copywritingCopyIconHtml() {
@@ -571,6 +571,15 @@
     layer.innerHTML = '<section class="pfh-sku-data-log-dialog" role="dialog" aria-modal="true" aria-label="SKU 数据更新日志"><header class="pfh-sku-data-log-head"><div><small>DATA CHANGE LOG</small><h3>SKU 数据更新日志</h3><p>' + escapeHtml(data.sku || '') + ' · 保留最近 ' + DATA_UPDATE_LOG_LIMIT + ' 次更新</p></div><button type="button" data-action="sku-data-log-close" aria-label="关闭数据更新日志">×</button></header><div class="pfh-sku-data-log-list">' + logsHtml + '</div></section>';
   }
 
+  function copywritingSectionDisplayLabel(sectionOrLabel, label) {
+    const key = String(sectionOrLabel && sectionOrLabel.key || sectionOrLabel || '').trim().toLowerCase();
+    const fallback = String(sectionOrLabel && sectionOrLabel.label || label || '').trim();
+    const normalizedLabel = fallback.toLowerCase();
+    if (key === 'activeingredients' || normalizedLabel === 'active ingredients') return '活性成分';
+    if (key === 'inactiveingredients' || normalizedLabel === 'inactive ingredients') return '非活性成分';
+    return fallback || key;
+  }
+
   function copywritingViewHtml(data) {
     const record = getCopywritingDisplayRecord(data);
     const view = state.copywritingView === 'full' ? 'full' : 'file';
@@ -595,7 +604,7 @@
         ? '<div class="pfh-copywriting-alert is-update"><strong>正在更新文案</strong><span>' + escapeHtml(state.copywritingStatus || '正在读取新的文案文件...') + '</span></div>'
         : '';
     const missingHtml = record.missingSections && record.missingSections.length
-      ? '<div class="pfh-copywriting-alert is-warning"><strong>部分字段缺失</strong><span>' + escapeHtml(record.missingSections.join('、')) + '</span></div>'
+      ? '<div class="pfh-copywriting-alert is-warning"><strong>部分字段缺失</strong><span>' + escapeHtml(record.missingSections.map((label) => copywritingSectionDisplayLabel('', label)).join('、')) + '</span></div>'
       : '';
     const contentHtml = view === 'full'
       ? '<div class="pfh-copywriting-full-card"><div class="pfh-copywriting-block-head"><span><b>全文</b><small>全部文案内容</small></span><button type="button" data-action="copywriting-copy">' + copywritingCopyIconHtml() + '复制全文</button></div><pre>' + escapeHtml(record.fullText) + '</pre></div>'
@@ -604,7 +613,7 @@
             ? '<small class="pfh-copywriting-net-notice" style="display:block;margin-top:7px;color:#a06a20;font-size:10px;line-height:1.45;">仅供参考，请注意审查</small>'
             : '';
           return '<div class="pfh-copywriting-block' + (changed.has(section.key) ? ' is-changed' : '') + '" data-copywriting-key="' + escapeHtml(section.key) + '">' +
-            '<div class="pfh-copywriting-block-head"><span><b>' + String(index + 1).padStart(2, '0') + '</b><strong>' + escapeHtml(section.label || section.key) + '</strong></span><button type="button" data-action="copywriting-section-copy" data-copywriting-key="' + escapeHtml(section.key) + '">' + copywritingCopyIconHtml() + '复制本段</button></div>' +
+            '<div class="pfh-copywriting-block-head"><span><b>' + String(index + 1).padStart(2, '0') + '</b><strong>' + escapeHtml(copywritingSectionDisplayLabel(section)) + '</strong></span><button type="button" data-action="copywriting-section-copy" data-copywriting-key="' + escapeHtml(section.key) + '">' + copywritingCopyIconHtml() + '复制本段</button></div>' +
             '<pre>' + escapeHtml(section.text) + '</pre>' + netNotice + '</div>';
         }).join('');
     return '<section class="pfh-copywriting-page' + (collapsed ? ' is-collapsed' : '') + '">' + errorHtml + loadingHtml + updateHtml + missingHtml + '<div class="pfh-copywriting-content is-' + view + (collapsed ? ' is-collapsed' : '') + '">' + contentHtml + '</div></section>';
