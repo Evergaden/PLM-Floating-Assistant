@@ -1038,9 +1038,14 @@
     return [data.printSizeText || '', data.tubeSegmentText || ''].filter(Boolean).join('\n');
   }
 
-  function renderStatusHtml(statusText) {
+  function renderStatusHtml(statusText, detailData) {
     const openingDetail = state.openingProjectDetail || statusText === L.openingDetail;
-    if (openingDetail || state.scanRunning || statusText === L.scanning || statusText === L.checkingMaterial) {
+    const hasVisibleDetailData = Boolean(detailData && [
+      detailData.name, detailData.brand, detailData.skuImageUrl, detailData.productListImageUrl,
+      detailData.packageSizeText, detailData.printSizeText, detailData.packageCode, detailData.printCode,
+      detailData.netContent, detailData.grossWeight, detailData.productLength, detailData.productHeight,
+    ].some((value) => String(value || '').trim()));
+    if (openingDetail || (!hasVisibleDetailData && (state.scanRunning || statusText === L.scanning || statusText === L.checkingMaterial))) {
       const tip = getCurrentLoadingTip();
       return '<div class="pfh-status pfh-loading-tip"><i class="pfh-loading-ring" aria-hidden="true"></i><span>' + (openingDetail ? '\u52a0\u8f7d\u4e2d' : '\u8bc6\u522b\u4e2d') + '</span><strong>' + escapeHtml(tip) + '</strong></div>';
     }

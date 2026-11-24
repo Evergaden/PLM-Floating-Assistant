@@ -312,6 +312,7 @@
     if (main) main.classList.remove('is-home');
     if (state.settings.designDevelopmentTabs === true && renderDesignDevelopmentDetail(panel, statusText)) return;
     if (state.copywritingMode) {
+      state.copywritingModeSku = String(state.data.sku || '');
       updateAssistantDetailMarkup(detail, [
         '<div class="pfh-detail-scroll pfh-copywriting-scroll">',
         detailViewTabsHtml('copywriting'),
@@ -321,8 +322,9 @@
       ].join(''), String(state.data.sku || '') + '|copywriting');
       return;
     }
+    state.copywritingModeSku = '';
     updateAssistantDetailMarkup(detail, [
-      renderStatusHtml(statusText),
+      renderStatusHtml(statusText, state.data),
       '<div class="pfh-detail-view-frame pfh-sku-detail-frame">',
       detailViewTabsHtml('detail'),
       productHeroSectionHtml(state.data, false),

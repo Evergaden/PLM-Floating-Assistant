@@ -75,10 +75,26 @@
     const currentCached = normalizeCopywritingRecord(data.copywriting);
     const hasImmediateCopywriting = Boolean(currentCached && currentCached.fullText);
     const wasViewingCopywriting = Boolean(state.copywritingMode && state.view === 'detail');
-    if (wasViewingCopywriting && state.copywritingChecking) {
+    const switchingSku = String(state.copywritingModeSku || '') !== String(sku);
+    if (state.copywritingChecking && String(state.copywritingCheckingSku || '') === String(sku)) {
+      state.copywritingMode = true;
+      if (switchingSku) {
+        state.data = data;
+        state.copywritingLoading = !hasImmediateCopywriting;
+        state.copywritingQuietCheck = hasImmediateCopywriting;
+        state.copywritingStatus = hasImmediateCopywriting ? '正在检查新文案...' : '正在读取本地缓存...';
+        state.copywritingError = '';
+        renderShell();
+      }
       if (force) showToast('正在检查文案，请稍候');
       return;
     }
+    const requestId = Number(state.copywritingRequestId || 0) + 1;
+    state.copywritingRequestId = requestId;
+    state.copywritingCheckingSku = String(sku);
+    const isCurrentRequest = () => Number(state.copywritingRequestId || 0) === requestId;
+    const isSelectedRequest = () => isCurrentRequest()
+      && String(state.selectedSku || state.data && state.data.sku || '') === String(sku);
     const initialSignature = copywritingVisibleSignature(data);
     const initialError = state.copywritingError || '';
     if (!state.copywritingMode) state.copywritingView = 'file';
@@ -91,9 +107,10 @@
     stopScan();
     stopMaterialWatch();
     cancelDrawerTabFlow();
-    expandPanel({ render: !wasViewingCopywriting || !hasImmediateCopywriting });
+    expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting });
     state.copywritingChecking = true;
     await wait(COPYWRITING_CACHE_DEBOUNCE_MS);
+    if (!isSelectedRequest()) return;
     const storedData = hasImmediateCopywriting ? data : normalizeData(loadData(sku) || data);
     const storedCached = normalizeCopywritingRecord(storedData.copywriting);
     const initialCached = (currentCached && currentCached.fullText ? currentCached : null)
@@ -113,6 +130,7 @@
       state.copywritingQuietCheck = false;
       state.copywritingStatus = '';
       state.copywritingError = '';
+      state.copywritingCheckingSku = '';
       addLog('info', '产品文案：30分钟内已检查，跳过重复检查', sku);
       if (!hasImmediateCopywriting || initialError) renderShell();
       return;
@@ -129,10 +147,13 @@
         force: Boolean(force),
         data: normalizeData(loadData(sku) || state.data || data),
         onStatus: (message) => {
+          if (!isSelectedRequest()) return;
           state.copywritingStatus = message;
           if (!hasImmediateCopywriting) renderShell();
         },
       });
+      if (!isCurrentRequest()) return;
+      if (!isSelectedRequest()) return;
       if (apiResult && apiResult.handled) {
         state.data = normalizeData(apiResult.data || loadData(sku) || data);
         state.copywritingStatus = '';
@@ -141,6 +162,7 @@
         return;
       }
       if (apiResult && apiResult.noFile) {
+        if (!isSelectedRequest()) return;
         state.data = normalizeData(loadData(sku) || state.data || data);
         state.copywritingLoading = false;
         state.copywritingChecking = false;
@@ -149,22 +171,28 @@
         addLog('info', '产品文案：未找到 Word，不再读取页面附件', sku);
         return;
       }
+      if (!isSelectedRequest()) return;
       let drawer = getProjectDrawerForSku(sku);
       if (!drawer) {
         await openSelectedProjectDetail({ preserveCopywriting: hasCachedCopywriting });
+        if (!isSelectedRequest()) return;
         drawer = await waitFor(() => getProjectDrawerForSku(sku), 6000, 150);
       }
+      if (!isSelectedRequest()) return;
       if (!drawer) throw new Error('未打开当前编码的项目详情');
       stopScan();
       state.copywritingStatus = '正在定位产品信息里的产品文案...';
       if (!hasImmediateCopywriting) renderShell();
       await switchDrawerTab(drawer, L.productTab);
+      if (!isSelectedRequest()) return;
       const productReady = await waitFor(() => {
         const tab = findTabButton(drawer, L.productTab);
         return tab && isActiveTab(tab);
       }, 5000, 120);
+      if (!isSelectedRequest()) return;
       if (!productReady) throw new Error('无法切换到产品信息');
       const item = await waitFor(() => findProductCopywritingItem(drawer), 5000, 160);
+      if (!isSelectedRequest()) return;
       if (!item) throw new Error('产品信息中未找到“产品文案”字段');
       const file = findProductCopywritingFile(item, sku);
       if (!file) throw new Error('产品文案字段中未找到当前编码的 Word 文件');
@@ -191,6 +219,7 @@
       state.copywritingStatus = '正在触发 Word 下载 ' + file.fileName;
       if (!hasImmediateCopywriting) renderShell();
       let source = await withCopywritingTimeout(resolveCopywritingDocumentSource(file.card, file.fileName), 12000, 'Word 下载监听');
+      if (!isSelectedRequest()) return;
       if (!source || (!source.url && !source.arrayBuffer)) throw new Error('未读取到 Word 文件内容');
       addLog('info', '产品文案：已取得文件内容', source.arrayBuffer ? '内存 Word 数据' : String(source.url || '').replace(/\?.*$/, '?...'));
       let arrayBuffer;
@@ -198,8 +227,10 @@
         state.copywritingStatus = source.arrayBuffer ? '正在校验 Word 文件...' : '正在读取 Word 文件...';
         if (!hasImmediateCopywriting) renderShell();
         arrayBuffer = source.arrayBuffer || await withCopywritingTimeout(downloadCopywritingDocument(source.url), 18000, 'Word 文件读取');
+        if (!isSelectedRequest()) return;
         if (!isCopywritingDocxBuffer(arrayBuffer)) throw new Error('读取到的内容不是有效 Word 文件');
       } catch (error) {
+        if (!isSelectedRequest()) return;
         if (source.kind === 'captured') throw error;
         addLog('warn', '产品文案：组件地址不可直接读取，改用下载监听', formatErrorMessage(error));
         state.copywritingStatus = '正在重新监听 Word 下载...';
@@ -209,13 +240,16 @@
         state.copywritingStatus = source.arrayBuffer ? '正在校验 Word 文件...' : '正在读取 Word 文件...';
         if (!hasImmediateCopywriting) renderShell();
         arrayBuffer = source.arrayBuffer || await withCopywritingTimeout(downloadCopywritingDocument(source.url), 18000, '备用 Word 文件读取');
+        if (!isSelectedRequest()) return;
         if (!isCopywritingDocxBuffer(arrayBuffer)) throw new Error('下载监听取得的内容不是有效 Word 文件');
       }
       const fileHash = await hashCopywritingBuffer(arrayBuffer);
+      if (!isSelectedRequest()) return;
       state.copywritingStatus = '正在解析 Word 表格...';
       if (!hasImmediateCopywriting) renderShell();
       addLog('info', '产品文案：开始解析 Word', file.fileName + ' | ' + arrayBuffer.byteLength + 'B');
       const parsedDocument = await withCopywritingTimeout(parseCopywritingDocxRows(arrayBuffer), 20000, 'Word 表格解析');
+      if (!isSelectedRequest()) return;
       const built = buildMainstreamCopywriting(parsedDocument, workingData);
       if (!built.sections.length) throw new Error('Word 中未识别到主流版文案字段');
       const next = buildCopywritingRecord(file.fileName, fileTimestamp, fileHash, built, cached);
@@ -230,17 +264,23 @@
       addLog('info', updated ? '产品文案：检测到更新' : '产品文案：读取成功', file.fileName + ' ' + built.sections.length + '段');
       showToast(updated ? '文案已更新，差异已高亮' : '文案读取成功');
     } catch (error) {
-      state.copywritingError = formatErrorMessage(error) || '产品文案读取失败';
-      addLog('error', '产品文案读取失败', sku + ' ' + state.copywritingError);
-      showToast('产品文案读取失败');
+      const message = formatErrorMessage(error) || '产品文案读取失败';
+      addLog('error', '产品文案读取失败', sku + ' ' + message);
+      if (isSelectedRequest()) {
+        state.copywritingError = message;
+        showToast('产品文案读取失败');
+      }
     } finally {
-      state.copywritingLoading = false;
-      state.copywritingChecking = false;
-      state.copywritingQuietCheck = false;
-      const stillViewing = state.copywritingMode && state.view === 'detail'
-        && String(state.selectedSku || state.data && state.data.sku || '') === String(sku);
-      if (stillViewing && (!hasImmediateCopywriting || initialError !== (state.copywritingError || '')
-        || initialSignature !== copywritingVisibleSignature(state.data))) renderShell();
+      if (isCurrentRequest()) {
+        state.copywritingLoading = false;
+        state.copywritingChecking = false;
+        state.copywritingCheckingSku = '';
+        state.copywritingQuietCheck = false;
+        const stillViewing = state.copywritingMode && state.view === 'detail'
+          && String(state.selectedSku || state.data && state.data.sku || '') === String(sku);
+        if (stillViewing && (!hasImmediateCopywriting || initialError !== (state.copywritingError || '')
+          || initialSignature !== copywritingVisibleSignature(state.data))) renderShell();
+      }
     }
   }
 

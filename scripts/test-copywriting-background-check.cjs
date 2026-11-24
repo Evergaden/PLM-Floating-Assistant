@@ -5,7 +5,8 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../src/core
 const code = source.slice(source.indexOf('  function copywritingVisibleSignature('), source.indexOf('  function switchDetailViewTab('));
 const record = { fileName: 'copy.docx', parserVersion: '1', fullText: 'Original', sections: [{ key: 'name', label: 'Name', text: 'Original' }], missingSections: [], changedSectionKeys: [], removedSections: [] };
 async function runScenario({ fresh = false, result, error = null, initialRecord = record, entering = false, force = false }) {
-  const state = { selectedSku: 'SKU1', view: 'detail', copywritingMode: !entering, copywritingError: '', data: { sku: 'SKU1', copywriting: initialRecord } };
+  const state = { selectedSku: 'SKU1', view: 'detail', copywritingMode: !entering, copywritingModeSku: entering ? '' : 'SKU1',
+    copywritingRequestId: 0, copywritingCheckingSku: '', copywritingError: '', data: { sku: 'SKU1', copywriting: initialRecord } };
   let renders = 0;
   const ctx = vm.createContext({ state, COPYWRITING_PARSER_VERSION: '1', COPYWRITING_CACHE_DEBOUNCE_MS: 0,
     normalizeData: (value) => value, normalizeCopywritingRecord: (value) => value || null,
@@ -40,5 +41,47 @@ async function runScenario({ fresh = false, result, error = null, initialRecord 
   assert.equal(outcome.renders, 1, 'Entering the copywriting tab renders the cached content once');
   outcome = await runScenario({ initialRecord: null, result: { handled: true, data: { sku: 'SKU1', copywriting: record } } });
   assert(outcome.renders >= 2, 'An initial load renders progress and the new content');
-  console.log('Copywriting background checks preserve the current view until content or errors change');
+
+  const pending = new Map();
+  const cache = { SKU1: { sku: 'SKU1' }, SKU2: { sku: 'SKU2', copywriting: { ...record, fullText: 'SKU2 cached copy' } } };
+  const state = { selectedSku: 'SKU1', view: 'detail', copywritingMode: true, copywritingModeSku: 'SKU1',
+    copywritingError: '', copywritingStatus: '', copywritingRequestId: 0, copywritingCheckingSku: '', data: cache.SKU1 };
+  let renders = 0;
+  const switching = vm.createContext({ state, COPYWRITING_PARSER_VERSION: '1', COPYWRITING_CACHE_DEBOUNCE_MS: 0,
+    normalizeData: (value) => value, normalizeCopywritingRecord: (value) => value || null,
+    getCopywritingDisplayRecord: (data) => data && data.copywriting || null,
+    loadData: (sku) => cache[sku] || null, isCopywritingCheckFresh: () => false,
+    stopScan() {}, stopMaterialWatch() {}, cancelDrawerTabFlow() {}, addLog() {}, showToast() {},
+    expandPanel: (options) => { if (options.render) renders++; }, renderShell: () => { renders++; },
+    wait: async () => {}, formatErrorMessage: (value) => String(value.message || value),
+    tryHydrateCopywritingFromApi: (sku, opts) => {
+      opts.onStatus('Reading ' + sku);
+      return new Promise((resolve) => pending.set(sku, resolve));
+    },
+  });
+  vm.runInContext(code, switching);
+  const firstRead = switching.openCopywritingFromCurrent(false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(pending.has('SKU1'), 'First SKU begins loading');
+  const firstRenderCount = renders;
+  state.selectedSku = 'SKU2';
+  state.data = cache.SKU2;
+  const secondRead = switching.openCopywritingFromCurrent(false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(pending.has('SKU2'), 'A different SKU can start before the previous copywriting read finishes');
+  assert(renders > firstRenderCount, 'Switching products immediately renders the newly selected copywriting view');
+  assert.equal(state.copywritingCheckingSku, 'SKU2');
+  assert.equal(state.data.copywriting.fullText, 'SKU2 cached copy', 'The selected product copy displays while its background check continues');
+  pending.get('SKU1')({ handled: true, data: { sku: 'SKU1', copywriting: { ...record, fullText: 'SKU1 copy' } } });
+  await firstRead;
+  assert.equal(state.data.sku, 'SKU2', 'A stale result cannot replace the selected SKU data');
+  assert.equal(state.copywritingChecking, true, 'A stale completion cannot clear the newer read state');
+  assert.equal(state.copywritingCheckingSku, 'SKU2');
+  pending.get('SKU2')({ handled: true, data: { sku: 'SKU2', copywriting: { ...record, fullText: 'SKU2 copy' } } });
+  await secondRead;
+  assert.equal(state.data.sku, 'SKU2');
+  assert.equal(state.data.copywriting.fullText, 'SKU2 copy');
+  assert.equal(state.copywritingChecking, false);
+  assert.equal(state.copywritingCheckingSku, '');
+  console.log('PASS: copywriting checks avoid redundant renders; SKU switches render immediately and ignore stale completions');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
