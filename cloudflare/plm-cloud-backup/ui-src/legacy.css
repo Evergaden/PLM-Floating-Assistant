@@ -3648,48 +3648,6 @@
         margin: 0;
         accent-color: #7c3aed;
       }
-      #plm-floating-helper .pfh-size-image-match-list {
-        display: grid;
-        gap: 8px;
-        padding: 12px;
-        border: 1px solid rgba(124,58,237,.2);
-        border-radius: 14px;
-        background: rgba(124,58,237,.05);
-      }
-      #plm-floating-helper .pfh-size-image-match-list > strong {
-        color: #312e81;
-        font-size: 13px;
-      }
-      #plm-floating-helper .pfh-size-image-match-list > div {
-        display: grid;
-        grid-template-columns: minmax(90px,1fr) minmax(150px,1.25fr) auto;
-        align-items: center;
-        gap: 8px;
-      }
-      #plm-floating-helper .pfh-size-image-match-list span {
-        overflow: hidden;
-        color: #64748b;
-        font-size: 12px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      #plm-floating-helper .pfh-size-image-match-list select,
-#plm-floating-helper .pfh-size-image-match-list button {
-        min-height: 34px;
-        border: 1px solid rgba(124,58,237,.22);
-        border-radius: 10px;
-      }
-      #plm-floating-helper .pfh-size-image-match-list select {
-        min-width: 0;
-        background: #fff;
-        color: #312e81;
-      }
-      #plm-floating-helper .pfh-size-image-match-list button {
-        padding: 0 12px;
-        background: #7c3aed;
-        color: #fff;
-        cursor: pointer;
-      }
       #plm-floating-helper .pfh-size-image-drop {
         min-height: 132px;
         display: grid;
@@ -3924,9 +3882,6 @@
         #plm-floating-helper .pfh-size-image-drop {
           min-height: 112px;
           padding: 10px !important;
-        }
-        #plm-floating-helper .pfh-size-image-match-list > div {
-          grid-template-columns: 1fr;
         }
         #plm-floating-helper .pfh-size-image-preview,
 #plm-floating-helper .pfh-size-image-placeholder {

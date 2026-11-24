@@ -1,0 +1,79 @@
+/* Keep manual image-to-size matching contained inside the size-image controls. */
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(124, 58, 237, .2);
+  border-radius: 14px;
+  background: rgba(124, 58, 237, .05);
+  box-sizing: border-box;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list > strong {
+  min-width: 0;
+  color: #312e81;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list > p {
+  min-width: 0;
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list > div > span {
+  min-width: 0;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list select,
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list button {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid rgba(124, 58, 237, .22);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list select {
+  width: 100%;
+  background: #fff;
+  color: #312e81;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list button {
+  padding: 0 12px;
+  background: #7c3aed;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@container (max-width: 540px) {
+  #plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #plm-floating-helper[data-view="sizeImage"] .pfh-size-image-match-list button {
+    justify-self: start;
+  }
+}
