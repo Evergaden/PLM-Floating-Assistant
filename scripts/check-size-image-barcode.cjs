@@ -100,6 +100,8 @@ async function workerRender(image, cartonSpec, includeBatchNumber) {
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'label' }, true));
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'label' }, true));
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print' }, true));
+  assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print', printedBag: true }, false), 'printed bags use the full date-code remark');
+  assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'print', printedBag: true }, false), 'printed bag remark is independent of carton dimensions');
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'label' }, false));
   assert(context.shouldUseFullLabelDateRemark({ brand: 'DOCTEAT' }, { kind: 'label' }, false), 'preserve existing brand rule');
 

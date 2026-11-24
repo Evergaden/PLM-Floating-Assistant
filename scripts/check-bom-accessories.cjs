@@ -27,9 +27,9 @@ const context = {
   state: { skuEditMode: false },
   isApiBoxCategory: (text) => /纸盒/.test(text),
   isPaperBoxMaterialText: (text) => /纸盒/.test(text),
-  isPrintedBagMaterialText: () => false,
-  isPrintMaterialRow: (text) => /标签/.test(text),
-  getApiPackageDisplayName: () => '纸盒',
+  isPrintedBagMaterialText: (text) => /印刷袋|袋\/膜类/.test(text),
+  isPrintMaterialRow: (text) => /标签/.test(text) && !/印刷袋/.test(text),
+  getApiPackageDisplayName: (item) => /印刷袋|袋\/膜类/.test(String(item && (item.name || item.category_name) || '')) ? '印刷袋' : '纸盒',
   getApiPrintDisplayName: () => '标签',
   getApiTubeMaterialSource: () => '',
   extractApiTubeFields: () => ({}),
@@ -49,6 +49,14 @@ const api = context.extractApiMaterialPackaging({ data: { pms: [
 assert.equal(api.accessories.length, 1);
 assert.equal(api.packageCode, 'MTL00083040');
 assert.equal(api.printCode, 'MTL00083042');
+const printedBag = context.extractApiMaterialPackaging({ data: { pms: [
+  { name: '草本舒缓贴', code: 'MTL00094705', category_name: '包材 - 耗材 - 袋/膜类 - 印刷袋', specification: '12pcs/袋,12x17cm' },
+] } });
+assert.equal(printedBag.packageCode, 'MTL00094705');
+assert.equal(printedBag.packageSizeText, '12x17cm', 'printed bag width and height parse as outer packaging dimensions');
+assert.deepEqual(Array.from(printedBag.packageNums), [12, 17]);
+assert.equal(printedBag.isPrintedBagOuterPackage, true);
+assert.equal(printedBag.apiFieldStates.packageSize, 'value');
 const legacyMaterials = context.extractApiMaterialPackaging({ data: { pms: [
   { material_name: '肌肤紧致按摩珠纸盒', jst_old_code: 'MTL00094327', category_name: '包材 - 纸盒', spec_model: '30g/盒，6.7x6.7x6.2cm' },
   { materialName: '肌肤紧致按摩珠标签（圆弧）', jstOldCode: 'MTL00094331', categoryName: '包材 - 标签', specModel: '30g/盒，10x3cm' },

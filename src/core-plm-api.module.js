@@ -1302,7 +1302,9 @@
       // classification, while an explicit/name-level box remains packaging.
       const isPrintMaterial = !isBoxCategory && isPrintMaterialRow(text);
       const unitIssue = getApiMaterialUnitIssue(item);
-      const dimensions = getApiMaterialDimensions(item, 3, true);
+      // Printed bags use a flat width x height spec in PLM, unlike paper boxes.
+      // Keep all extra axes when present, but allow the common two-value form.
+      const dimensions = getApiMaterialDimensions(item, isPrintedBagMaterial ? 2 : 3, true);
       let score = 0;
       if (isPaperBoxMaterialText(materialClassText) || isPrintedBagMaterial) score += 160;
       if (isPackagingCategory) score += 20;

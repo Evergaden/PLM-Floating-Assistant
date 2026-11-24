@@ -2584,6 +2584,7 @@ self.onmessage = async function(event) {
   function shouldUseFullLabelDateRemark(data, spec, hasBarcode) {
     const brand = String(data && data.brand || '').trim().toUpperCase();
     const flatSpec = spec || getLabelSizeImageSpec(data);
+    if (flatSpec && flatSpec.kind === 'print' && flatSpec.printedBag) return true;
     return !getSizeImageSpec(data) && Boolean(flatSpec && flatSpec.kind === 'label') &&
       (Boolean(hasBarcode) || ['DOCTEAT', 'GOOGEER', 'BUSHAID'].some((name) => brand.includes(name)));
   }
