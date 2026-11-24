@@ -125,7 +125,7 @@
 
   function networkDiagnosticsReport() {
     const conclusion = networkDiagnosticsConclusion();
-    return ['PLM 助手通信检测 · v' + SCRIPT_VERSION,
+    return ['浮绒通信检测 · v' + SCRIPT_VERSION,
       networkDiagnostics.simulation ? '动画演示：所有结果为模拟，不代表当前网络。' : '真实通信检测',
       '受影响操作：' + (networkDiagnostics.reason || '手动检测'),
       networkDiagnostics.checkedAt ? '检测时间：' + new Date(networkDiagnostics.checkedAt).toLocaleString() : '检测尚未完成',

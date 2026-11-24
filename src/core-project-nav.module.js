@@ -245,7 +245,7 @@
       adoptOpenedProjectDrawer(sku);
       showToast(L.openDetailDone);
     } catch (error) {
-      console.warn('PLM floating helper open detail failed:', error);
+      console.warn('VelvetFloat open detail failed:', error);
       showToast(L.openDetailFailed);
     } finally {
       state.openingProjectDetail = false;

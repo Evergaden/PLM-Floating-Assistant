@@ -1,8 +1,8 @@
 {
-  "name": "plm-floating-assistant",
+  "name": "velvetfloat",
   "version": "1.0.0",
   "private": true,
-  "description": "PLM floating assistant userscript, build tooling and check suite.",
+  "description": "VelvetFloat userscript, build tooling and check suite.",
   "scripts": {
     "build": "node scripts/build-userscript.js",
     "build:release": "node scripts/build-userscript-release.js",

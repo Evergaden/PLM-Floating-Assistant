@@ -120,7 +120,7 @@
       else localStorage.setItem(DAILY_LEDGER_KEY, JSON.stringify(state.ledgerRecords));
       queueCloudBackup();
     } catch (error) {
-      console.warn('PLM floating helper daily ledger save failed:', error);
+      console.warn('VelvetFloat daily ledger save failed:', error);
     }
   }
 
@@ -141,7 +141,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(DAILY_LEDGER_SERIES_EXCLUDED_KEY, values);
       else localStorage.setItem(DAILY_LEDGER_SERIES_EXCLUDED_KEY, JSON.stringify(values));
     } catch (error) {
-      console.warn('PLM floating helper ledger series exclusion save failed:', error);
+      console.warn('VelvetFloat ledger series exclusion save failed:', error);
     }
   }
 
@@ -201,7 +201,7 @@
       else localStorage.setItem(DAILY_LEDGER_TRASH_KEY, JSON.stringify(state.ledgerTrashRecords));
       queueCloudBackup();
     } catch (error) {
-      console.warn('PLM floating helper daily ledger trash save failed:', error);
+      console.warn('VelvetFloat daily ledger trash save failed:', error);
     }
   }
 
@@ -925,7 +925,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(DAILY_LEDGER_MANUAL_MIGRATION_KEY, true);
       else localStorage.setItem(DAILY_LEDGER_MANUAL_MIGRATION_KEY, '1');
     } catch (error) {
-      console.warn('PLM floating helper manual ledger migration flag save failed:', error);
+      console.warn('VelvetFloat manual ledger migration flag save failed:', error);
     }
   }
 
@@ -935,7 +935,7 @@
       try {
         migrateLegacyManualSkuLedger();
       } catch (error) {
-        console.warn('PLM floating helper manual ledger migration failed:', error);
+        console.warn('VelvetFloat manual ledger migration failed:', error);
         addLog('warn', '历史手动 SKU 补录失败', formatErrorMessage(error));
       }
     }, Math.max(0, Number(delayMs) || 0));

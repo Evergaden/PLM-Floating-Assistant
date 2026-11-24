@@ -650,7 +650,7 @@
         state.view = 'about';
         renderShell();
       } catch (error) {
-        console.warn('PLM floating helper import failed:', error);
+        console.warn('VelvetFloat import failed:', error);
         showToast(L.importFailed);
       } finally {
         event.target.value = '';
@@ -860,7 +860,7 @@
     try {
       return await saveCloudBackup({ silent: false });
     } catch (error) {
-      console.warn('PLM floating helper cloud backup failed:', error);
+      console.warn('VelvetFloat cloud backup failed:', error);
     }
   }
 
@@ -966,7 +966,7 @@
       }
       if (getCloudBackupKey() !== backupKey) return false;
       const errorMessage = formatCloudBackupSaveError(error);
-      console.warn('PLM floating helper cloud backup save failed:', errorMessage);
+      console.warn('VelvetFloat cloud backup save failed:', errorMessage);
       setCloudBackupStatus(L.cloudBackupFailed + '\uff1a' + errorMessage);
       addLog('error', '\u4e91\u5907\u4efd\u4e0a\u4f20\u5931\u8d25', errorMessage);
       if (!(options && options.silent) && !isCloudBackupKeyConflict()) showToast(L.cloudBackupFailed + '\uff1a' + errorMessage);
@@ -1021,7 +1021,7 @@
       state.view = 'about';
       renderShell();
     } catch (error) {
-      console.warn('PLM floating helper cloud backup restore failed:', error);
+      console.warn('VelvetFloat cloud backup restore failed:', error);
       setCloudBackupStatus(L.cloudBackupFailed + '\uff1a' + (error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef'));
       addLog('error', '\u4e91\u5907\u4efd\u6062\u590d\u5931\u8d25', error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef');
       showToast(L.cloudBackupFailed + '\uff1a' + (error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef'));

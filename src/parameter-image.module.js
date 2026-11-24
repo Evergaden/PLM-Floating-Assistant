@@ -2532,7 +2532,7 @@
       await processFile(file, data);
       const session = ensureSession(data);
       if (session.error && (!session.productResult || !session.englishResult)) throw new Error(session.error);
-      if (!session.productResult || !session.englishResult) throw new Error('悬浮助手参数图生成失败');
+      if (!session.productResult || !session.englishResult) throw new Error('浮绒参数图生成失败');
       return {
         englishDataUrl: session.englishResult,
         sizeDataUrl: session.productResult,

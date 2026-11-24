@@ -104,7 +104,7 @@
       const cached = loadCachedExcelJsResource();
       if (cached) return Promise.resolve(cached);
     } catch (error) {
-      if (typeof console !== 'undefined' && console.warn) console.warn('PLM floating helper cached ExcelJS resource failed:', error);
+      if (typeof console !== 'undefined' && console.warn) console.warn('VelvetFloat cached ExcelJS resource failed:', error);
     }
     return ensureLazyExternalScript('exceljs');
   }

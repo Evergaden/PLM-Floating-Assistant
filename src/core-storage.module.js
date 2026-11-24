@@ -18,7 +18,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, state.index);
       else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(state.index));
     } catch (error) {
-      console.warn('PLM floating helper index save failed:', error);
+      console.warn('VelvetFloat index save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-index' });
     }
     const notifyFrontendCatalogChanged = typeof window !== 'undefined' && window.notifyFrontendV2CatalogChanged;
@@ -26,7 +26,7 @@
       try {
         notifyFrontendCatalogChanged();
       } catch (error) {
-        console.warn('PLM floating helper frontend catalog notification failed:', error);
+        console.warn('VelvetFloat frontend catalog notification failed:', error);
       }
     }
   }
@@ -72,7 +72,7 @@
           if (typeof GM_setValue === 'function') GM_setValue(SETTINGS_KEY, settings);
           else localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         } catch (error) {
-          console.warn('PLM floating helper list preference migration save failed:', error);
+          console.warn('VelvetFloat list preference migration save failed:', error);
         }
       }
       return settings;
@@ -86,7 +86,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(SETTINGS_KEY, settings);
       else localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     } catch (error) {
-      console.warn('PLM floating helper settings save failed:', error);
+      console.warn('VelvetFloat settings save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-settings' });
     }
   }
@@ -104,7 +104,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(TUTORIAL_SEEN_KEY, Boolean(value));
       else localStorage.setItem(TUTORIAL_SEEN_KEY, JSON.stringify(Boolean(value)));
     } catch (error) {
-      console.warn('PLM floating helper tutorial flag save failed:', error);
+      console.warn('VelvetFloat tutorial flag save failed:', error);
     }
   }
 
@@ -136,7 +136,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(EXCEL_BATCH_QUEUE_KEY, snapshot);
       else localStorage.setItem(EXCEL_BATCH_QUEUE_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper Excel batch queue save failed:', error);
+      console.warn('VelvetFloat Excel batch queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-excel-queue' });
     }
   }
@@ -168,7 +168,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(MANUAL_SKU_ADD_QUEUE_KEY, snapshot);
       else localStorage.setItem(MANUAL_SKU_ADD_QUEUE_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper manual SKU queue save failed:', error);
+      console.warn('VelvetFloat manual SKU queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-manual-sku-queue' });
     }
   }
@@ -253,7 +253,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(TOY_COPYWRITING_BATCH_KEY, snapshot);
       else localStorage.setItem(TOY_COPYWRITING_BATCH_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper toy copywriting batch queue save failed:', error);
+      console.warn('VelvetFloat toy copywriting batch queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-copywriting-queue' });
     }
   }
@@ -263,7 +263,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(UPLOAD_QUEUE_KEY, state.uploadQueue);
       else localStorage.setItem(UPLOAD_QUEUE_KEY, JSON.stringify(state.uploadQueue));
     } catch (error) {
-      console.warn('PLM floating helper upload queue save failed:', error);
+      console.warn('VelvetFloat upload queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-queue' });
     }
   }
@@ -282,7 +282,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(UPLOAD_HISTORY_KEY, state.uploadHistory);
       else localStorage.setItem(UPLOAD_HISTORY_KEY, JSON.stringify(state.uploadHistory));
     } catch (error) {
-      console.warn('PLM floating helper upload history save failed:', error);
+      console.warn('VelvetFloat upload history save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-history' });
     }
   }
@@ -301,7 +301,7 @@
         localStorage.setItem(UPLOAD_QUEUE_KEY, JSON.stringify(queueSnapshot));
       }
     } catch (error) {
-      console.warn('PLM floating helper upload state save failed:', error);
+      console.warn('VelvetFloat upload state save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-state' });
     }
     state.uploadQueue = queueSnapshot;
@@ -484,7 +484,7 @@
         localStorage.setItem(UPLOAD_WORKER_KEY, JSON.stringify(anyRunning));
       }
     } catch (error) {
-      console.warn('PLM floating helper upload worker save failed:', error);
+      console.warn('VelvetFloat upload worker save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-worker' });
     }
   }
@@ -532,7 +532,7 @@
   async function clearToyLabelExportManifest(manifest) {
     const current = manifest || loadToyLabelExportManifest();
     await Promise.all((current.files || []).map((entry) => deleteUploadFile(entry.key).catch((error) => {
-      console.warn('PLM floating helper toy label staged file cleanup failed:', error);
+      console.warn('VelvetFloat toy label staged file cleanup failed:', error);
     })));
     saveToyLabelExportManifest({ signature: '', files: [], downloaded: false });
   }
@@ -611,7 +611,7 @@
       .concat(getCopyrightUploadEntries(item).map((entry) => entry.key))
       .concat(getToyEffectUploadEntries(item).map((entry) => entry.key))
       .filter(Boolean).forEach((key) => {
-      deleteUploadFile(key).catch((error) => console.warn('PLM floating helper upload file cleanup failed:', error));
+      deleteUploadFile(key).catch((error) => console.warn('VelvetFloat upload file cleanup failed:', error));
     });
   }
 
@@ -824,7 +824,7 @@
       else if (typeof GM_setValue === 'function') GM_setValue(STORAGE_PREFIX + sku, null);
       else localStorage.removeItem(STORAGE_PREFIX + sku);
     } catch (error) {
-      console.warn('PLM floating helper SKU delete failed:', error);
+      console.warn('VelvetFloat SKU delete failed:', error);
       addLog('error', '删除产品缓存失败', error);
       showToast('删除产品失败：' + formatErrorMessage(error), { diagnostic: false });
       return;

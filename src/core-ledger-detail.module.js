@@ -1352,7 +1352,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(HOME_TODO_KEY, state.homeTodos);
       else localStorage.setItem(HOME_TODO_KEY, JSON.stringify(state.homeTodos));
     } catch (error) {
-      console.warn('PLM floating helper todo save failed:', error);
+      console.warn('VelvetFloat todo save failed:', error);
     }
   }
 

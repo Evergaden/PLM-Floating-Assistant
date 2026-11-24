@@ -12,7 +12,7 @@
       getWorkflowPatchCssText.cache = codec.strFromU8(codec.gunzipSync(bytes)).split('#$' + '{PANEL_ID}').join('#' + PANEL_ID);
       return getWorkflowPatchCssText.cache;
     } catch (error) {
-      console.warn('PLM floating helper workflow patch decode failed:', error);
+      console.warn('VelvetFloat workflow patch decode failed:', error);
       return '';
     }
   }
@@ -1414,7 +1414,7 @@
     const overlay = document.createElement('div');
     overlay.className = 'pfh-first-run-backdrop';
     overlay.innerHTML = '<section class="pfh-first-run-dialog" role="dialog" aria-modal="true" aria-label="\u4f7f\u7528\u5f15\u5bfc">' +
-      '<div class="pfh-first-run-head"><strong>\u6b22\u8fce\u4f7f\u7528 PLM \u60ac\u6d6e\u52a9\u624b</strong><span>\u9996\u6b21\u5f15\u5bfc</span></div>' +
+      '<div class="pfh-first-run-head"><strong>\u6b22\u8fce\u4f7f\u7528 \u6d6e\u7ed2</strong><span>\u9996\u6b21\u5f15\u5bfc</span></div>' +
       '<ol>' +
         '<li><b>1</b><p>\u6253\u5f00\u4efb\u610f\u4ea7\u54c1\u8be6\u60c5\u9875\uff0c\u6b63\u5f0f\u542f\u52a8\u7a0b\u5e8f\u3002</p></li>' +
         '<li><b>2</b><p>\u62d6\u52a8\u7a97\u53e3\u8c03\u6574\u5230\u5408\u9002\u4f4d\u7f6e\uff0c\u8ba9\u5b83\u4fdd\u6301\u8212\u670d\u7684\u5de5\u4f5c\u59ff\u52bf\u3002</p></li>' +

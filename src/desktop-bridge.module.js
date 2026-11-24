@@ -535,7 +535,7 @@
     state.selectedSku = sku;
     state.data = data;
     resetExcelState();
-    addLog('info', '桌面工作台请求悬浮助手生成资产', sku);
+    addLog('info', '桌面工作台请求浮绒生成资产', sku);
     let extra;
     let excelData;
     if (message.auto) {

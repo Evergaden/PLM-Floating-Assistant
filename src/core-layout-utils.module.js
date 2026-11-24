@@ -100,7 +100,7 @@
         addLog('warn', 'SKU 数据发生变化', sku + ' | ' + detectedChanges.map((item) => item.label + '：' + (item.before || '未识别') + ' → ' + (item.after || '已清空')).join('；'));
       }
     } catch (error) {
-      console.warn('PLM floating helper save failed:', error);
+      console.warn('VelvetFloat save failed:', error);
       addLog('error', '\u7f13\u5b58\u5546\u54c1\u5931\u8d25', (sku || '') + ' ' + formatErrorMessage(error));
     }
   }
@@ -128,7 +128,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(POSITION_KEY, pos);
       else localStorage.setItem(POSITION_KEY, JSON.stringify(pos));
     } catch (error) {
-      console.warn('PLM floating helper position save failed:', error);
+      console.warn('VelvetFloat position save failed:', error);
     }
   }
 
@@ -161,7 +161,7 @@
     const launcherLeft = launcherRect ? Math.round(launcherRect.left) : (loadLauncherPosition()?.left ?? 0);
     const launcherTop = launcherRect ? Math.round(launcherRect.top) : (loadLauncherPosition()?.top ?? 0);
     return [
-      'PLM 悬浮助手默认布局',
+      '浮绒默认布局',
       '窗口位置：right ' + Math.round(panelRight) + 'px / bottom ' + Math.round(panelBottom) + 'px',
       '窗口尺寸：' + Math.round(panelRect.width) + ' x ' + Math.round(panelRect.height),
       '唤起按钮：left ' + launcherLeft + 'px / top ' + launcherTop + 'px',
@@ -207,7 +207,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(LAUNCHER_POSITION_KEY, value);
       else localStorage.setItem(LAUNCHER_POSITION_KEY, JSON.stringify(value));
     } catch (error) {
-      console.warn('PLM floating helper launcher position save failed:', error);
+      console.warn('VelvetFloat launcher position save failed:', error);
     }
   }
 
@@ -249,7 +249,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(key, value);
       else localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {
-      console.warn('PLM floating helper size save failed:', error);
+      console.warn('VelvetFloat size save failed:', error);
     }
   }
 
@@ -285,7 +285,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(SPLIT_KEY, value);
       else localStorage.setItem(SPLIT_KEY, String(value));
     } catch (error) {
-      console.warn('PLM floating helper split save failed:', error);
+      console.warn('VelvetFloat split save failed:', error);
     }
   }
 

@@ -104,7 +104,7 @@
       if (state.excelMissing.length) showExcelMissingToast();
       return true;
     } catch (error) {
-      console.warn('PLM floating helper excel prepare failed:', error);
+      console.warn('VelvetFloat excel prepare failed:', error);
       state.excelExtra = { extra: cachedExtra, excelData: data };
       state.excelMissing = cachedMissing;
       state.excelStatus = formatExcelMissingStatus(cachedMissing);
@@ -1010,7 +1010,7 @@
       renderShell();
       const excelImageSource = getExcelImageSource(excelData, extra);
       const imageInfo = excelImageSource.imageUrl ? await fetchImageForExcel(excelImageSource.imageUrl, excelImageSource.imageFallbackUrl).catch((error) => {
-        console.warn('PLM floating helper image fetch failed:', error);
+        console.warn('VelvetFloat image fetch failed:', error);
         return null;
       }) : null;
       cacheProductThumb(data, extra);
@@ -1055,7 +1055,7 @@
       const buffer = await workbook.xlsx.writeBuffer();
       state.excelStatus = L.excelDownloading + ' ' + fileName;
       renderShell();
-      console.info('PLM floating helper Excel filename:', fileName);
+      console.info('VelvetFloat Excel filename:', fileName);
       await saveExcelBlob(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName, saveTarget);
       dismissToast(generationToastToken);
       syncInsightEvent('excel_generated', { sku: excelData.sku || '', name: excelData.name || '', source: 'excel-generation' });
@@ -1076,7 +1076,7 @@
         missing: exportMissing,
       });
     } catch (error) {
-      console.warn('PLM floating helper excel failed:', error);
+      console.warn('VelvetFloat excel failed:', error);
       const message = formatExcelExportError(error);
       state.excelStatus = L.excelFailed + '：' + message;
       addLog('error', 'Excel 生成失败', data.sku + ' | ' + message);
@@ -1113,7 +1113,7 @@
       extra = ensuredImage.extra;
       const imageSource = ensuredImage.imageSource;
       const productImage = imageSource.imageUrl ? await fetchImageForExcel(imageSource.imageUrl, imageSource.imageFallbackUrl).catch((error) => {
-        console.warn('PLM floating helper label product image fetch failed:', error);
+        console.warn('VelvetFloat label product image fetch failed:', error);
         addLog('error', '\u73a9\u5177\u6807\u7b7e\uff1a\u4ea7\u54c1\u56fe\u83b7\u53d6\u5931\u8d25', error && error.message ? error.message : '');
         return null;
       }) : null;
@@ -1168,7 +1168,7 @@
       showToast(L.labelDone);
       return true;
     } catch (error) {
-      console.warn('PLM floating helper label failed:', error);
+      console.warn('VelvetFloat label failed:', error);
       state.excelStatus = L.labelFailed;
       renderShell();
       addLog('error', '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25', error && error.message ? error.message : '');

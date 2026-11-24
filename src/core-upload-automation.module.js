@@ -114,7 +114,7 @@
       renderShell();
       showToast(skus.length + ' \u4e2a\u7248\u6743\u56fe\u4efb\u52a1\u5df2\u52a0\u5165');
     } catch (error) {
-      console.warn('PLM floating helper copyright queue failed:', error);
+      console.warn('VelvetFloat copyright queue failed:', error);
       showToast('\u7248\u6743\u56fe\u4efb\u52a1\u4fdd\u5b58\u5931\u8d25');
     }
   }
@@ -160,7 +160,7 @@
       const skippedItems = [];
       for (const sku of skus) {
         const item = ensureUploadQueueItem(sku, file.name);
-        if (item.zipKey) deleteUploadFile(item.zipKey).catch((error) => console.warn('PLM floating helper upload file cleanup failed:', error));
+        if (item.zipKey) deleteUploadFile(item.zipKey).catch((error) => console.warn('VelvetFloat upload file cleanup failed:', error));
         item.zipName = file.name;
         item.zipKey = '';
         item.status = '\u5df2\u8df3\u8fc7';
@@ -200,7 +200,7 @@
       renderShell();
       showToast(skus.join(' / ') + ' ' + kind.toUpperCase() + ' \u5df2\u52a0\u5165');
     } catch (error) {
-      console.warn('PLM floating helper store upload file failed:', error);
+      console.warn('VelvetFloat store upload file failed:', error);
       showToast('\u6587\u4ef6\u8bb0\u5f55\u5931\u8d25');
     }
   }
@@ -427,7 +427,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(TOY_EFFECT_CANDIDATE_CACHE_KEY, payload);
       else localStorage.setItem(TOY_EFFECT_CANDIDATE_CACHE_KEY, JSON.stringify(payload));
     } catch (error) {
-      console.warn('PLM floating helper effect candidate cache save failed:', error);
+      console.warn('VelvetFloat effect candidate cache save failed:', error);
     }
   }
 
@@ -578,7 +578,7 @@
       if (added) showToast('\u5df2\u8bc6\u522b\u5e76\u52a0\u5165 ' + added + ' \u5f20\u73a9\u5177\u6548\u679c\u56fe');
       if (unmatched.length) showToast('\u6709 ' + unmatched.length + ' \u5f20\u6548\u679c\u56fe\u672a\u80fd\u552f\u4e00\u5339\u914d\uff0c\u8bf7\u68c0\u67e5\u6587\u4ef6\u540d');
     } catch (error) {
-      console.warn('PLM floating helper toy effect image match failed:', error);
+      console.warn('VelvetFloat toy effect image match failed:', error);
       showToast('\u6548\u679c\u56fe\u5339\u914d\u5931\u8d25\uff1a' + (error && error.message ? error.message : '\u8bf7\u68c0\u67e5\u5f53\u524d\u9875\u9762'));
     }
   }
@@ -1258,7 +1258,7 @@
             continue;
           }
           const message = error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef';
-          console.warn('PLM floating helper upload queue item failed, continue next:', error);
+          console.warn('VelvetFloat upload queue item failed, continue next:', error);
           markUploadQueueBlocked(item, L.uploadFailed, message);
           let closeFailure = null;
           if (workerMode !== 'toy-effect') {
@@ -1266,7 +1266,7 @@
               await closeTopProductDrawer({ skipDraftSave: true });
             } catch (closeError) {
               closeFailure = closeError;
-              console.warn('PLM floating helper close failed after item error:', closeError);
+              console.warn('VelvetFloat close failed after item error:', closeError);
             }
           }
           if (closeFailure || getVisibleModal() || getOpenProductDrawer()) {
@@ -1284,7 +1284,7 @@
         state.uploadQueue = loadUploadQueue();
       }
     } finally {
-      await closeCancelConfigModalIfPresent().catch((error) => console.warn('PLM floating helper final modal cleanup failed:', error));
+      await closeCancelConfigModalIfPresent().catch((error) => console.warn('VelvetFloat final modal cleanup failed:', error));
       state.uploadProcessing = false;
       if (loadUploadWorkerRunning(workerMode)) {
         window.setTimeout(() => processUploadQueue(workerMode), 800);
@@ -1324,7 +1324,7 @@
         await uploadToyLabelPreviewToBom(data, stagedPreview.blob, stagedPreview.filename, { batchRowOnly: true });
         completed = true;
       } catch (error) {
-        console.warn('PLM floating helper staged toy label upload failed:', error);
+        console.warn('VelvetFloat staged toy label upload failed:', error);
       }
     } else {
       completed = await generateToyLabelFromCurrent({ collectFiles: state.toyLabelBatchFiles, batchSignature: state.toyLabelBatchPreparedSignature, skipExcelPrepare: true, batchRowOnly: true });
@@ -1722,7 +1722,7 @@
       addLog('success', '\u63d0\u5ba1\u4e0a\u4f20\u6210\u529f', item.sku);
       showToast(item.sku + ' ' + L.uploadSuccess);
     } catch (error) {
-      console.warn('PLM floating helper upload queue failed:', error);
+      console.warn('VelvetFloat upload queue failed:', error);
       if (isUploadRetryRefreshError(error) || findUploadRetryNotice()) {
         await refreshPageAndRetryUploadItem(item);
         return;
@@ -1759,7 +1759,7 @@
       try {
         await closeTopProductDrawer();
       } catch (closeError) {
-        console.warn('PLM floating helper close after upload failure failed:', closeError);
+        console.warn('VelvetFloat close after upload failure failed:', closeError);
         state.uploadRunning = false;
         saveUploadWorkerRunning(getUploadControlMode(), false);
         markUploadQueueBlocked(item, L.uploadFailed, message + '\uff1b\u5173\u95ed\u5f53\u524d\u5546\u54c1\u9875\u5931\u8d25\uff0c\u5df2\u6682\u505c');
@@ -2163,7 +2163,7 @@
         el.click();
         return true;
       }
-      console.warn('PLM floating helper dispatch event failed:', type, error);
+      console.warn('VelvetFloat dispatch event failed:', type, error);
       return false;
     }
   }
@@ -2622,7 +2622,7 @@
     }
     if (!(options && options.skipDraftSave) && findPurchaseInfoEmptyError()) {
       const saved = await saveProductDraftBeforeClose().catch((error) => {
-        console.warn('PLM floating helper save draft before close failed:', error);
+        console.warn('VelvetFloat save draft before close failed:', error);
         return false;
       });
       result.draftSaved = saved;

@@ -76,7 +76,7 @@
       return { type: 'fileSystem', handle };
     } catch (error) {
       if (error && error.name === 'AbortError') return null;
-      console.warn('PLM floating helper save picker failed, fallback to download:', error);
+      console.warn('VelvetFloat save picker failed, fallback to download:', error);
       showToast(L.excelSavePickerUnavailable);
       return { type: 'download' };
     }
@@ -449,7 +449,7 @@
     const persistedFiles = [];
     for (const entry of manifest.files) {
       const blob = await getUploadFile(entry.key).catch((error) => {
-        console.warn('PLM floating helper toy label staged file read failed:', error);
+        console.warn('VelvetFloat toy label staged file read failed:', error);
         return null;
       });
       if (blob) persistedFiles.push({ sku: entry.sku, filename: entry.filename, blob });

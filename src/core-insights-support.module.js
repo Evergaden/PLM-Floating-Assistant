@@ -183,7 +183,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(LOG_KEY, state.logs || []);
       else localStorage.setItem(LOG_KEY, JSON.stringify(state.logs || []));
     } catch (error) {
-      console.warn('PLM floating helper log save failed:', error);
+      console.warn('VelvetFloat log save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-logs' });
     }
   }
@@ -308,7 +308,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(INSIGHTS_KEY, state.insights);
       else localStorage.setItem(INSIGHTS_KEY, JSON.stringify(state.insights));
     } catch (error) {
-      console.warn('PLM floating helper insights save failed:', error);
+      console.warn('VelvetFloat insights save failed:', error);
     }
   }
 

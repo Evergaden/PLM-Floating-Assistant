@@ -9,8 +9,8 @@
 
 
   const L = {
-    title: '\u0050\u004c\u004d\u60ac\u6d6e\u52a9\u624b',
-    mini: '\u0050\u004c\u004d',
+    title: '\u6d6e\u7ed2',
+    mini: '\u6d6e\u7ed2',
     refresh: '\ud83d\udd04',
     about: '\u2699\ufe0f',
     openDetail: '\ud83d\udcc2',

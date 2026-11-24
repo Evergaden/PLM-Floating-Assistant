@@ -1094,7 +1094,7 @@
     }, true);
     if (!updated) return;
     refreshLedgerCard(updated);
-    showToast((normalizedKind === 'detail' ? '详情图' : '主图') + '已从悬浮助手隐藏，PLM 原图未删除');
+    showToast((normalizedKind === 'detail' ? '详情图' : '主图') + '已从浮绒隐藏，PLM 原图未删除');
     renderLedgerAiImageViewer(ensurePanel());
   }
 
@@ -1417,7 +1417,7 @@
         const isDetail3 = tab === 'detail' && view.displayName === '详情图3';
         const auditClass = isDetail3 && /^(?:warning|error)$/.test(detail3Audit.status) ? ' is-audit-error' : (isDetail3 && detail3Audit.status === 'pass' ? ' is-audit-pass' : '');
         const auditLabel = isDetail3 && detail3Audit.status !== 'idle' ? '<em class="pfh-ledger-detail3-badge is-' + escapeHtml(detail3Audit.status) + '">' + escapeHtml(detail3Audit.status === 'pass' ? '核对通过' : (detail3Audit.status === 'loading' ? '识别中' : '有异常')) + '</em>' : '';
-        const hideLabel = entry.isTask ? '隐藏此修改任务' : '从悬浮助手隐藏此图片';
+        const hideLabel = entry.isTask ? '隐藏此修改任务' : '从浮绒隐藏此图片';
         return '<div class="pfh-ledger-ai-image-thumb-row"><button type="button" class="pfh-ledger-ai-image-thumb' + (selected ? ' is-selected' : '') + (entry.isRetouched ? ' is-retouched' : '') + (entry.isTask ? ' is-retouch-task is-' + escapeHtml(view.task && view.task.status || 'running') : '') + auditClass + '" data-action="ledger-ai-image-select" data-kind="' + tab + '" data-entry-key="' + escapeHtml(view.key) + '" title="' + escapeHtml(view.title) + '">' +
           '<span class="pfh-ledger-ai-image-thumb-media">' + imageHtml + '</span><span class="pfh-ledger-ai-image-thumb-copy"><strong>' + escapeHtml(view.displayName) + '</strong><small>' + escapeHtml(view.variantLabel) + '</small>' + auditLabel + '</span></button><button type="button" class="pfh-ledger-ai-image-delete" data-action="ledger-ai-image-hide" data-kind="' + tab + '" data-sku="' + escapeHtml(record.sku) + '" data-date="' + escapeHtml(record.date) + '" data-entry-key="' + escapeHtml(view.key) + '" title="' + escapeHtml(hideLabel) + '" aria-label="' + escapeHtml(hideLabel) + '">×</button></div>';
       }).join('')

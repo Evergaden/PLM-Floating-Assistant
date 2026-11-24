@@ -792,7 +792,7 @@
     await productDevelopmentDomEnsureEnglishLanguage();
     const values = productDevelopmentDomAvailableValues(PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS, (definition) => productDevelopmentPage1FieldValue(detail, definition.key));
     const warnings = [];
-    if (!values.length) return { warnings: ['悬浮助手页面1暂无可填写的数据'] };
+    if (!values.length) return { warnings: ['浮绒页面1暂无可填写的数据'] };
     for (const item of values) {
       const definition = item.definition;
       const element = productDevelopmentDomResolveField(definition);
@@ -869,7 +869,7 @@
       ? currentInput : currentSku ? productDevelopmentOneShotLoadDraft(currentSku) : null;
     const ingredients = draft ? [draft.regularIngredientsEn, draft.regularIngredientsInactiveEn].map((text) => String(text || '').trim()).filter(Boolean).join('\n') : '';
     const warnings = [];
-    if (!values.length && !procurementValues.length && !ingredients) return { warnings: ['悬浮助手页面2暂无可填写的数据'] };
+    if (!values.length && !procurementValues.length && !ingredients) return { warnings: ['浮绒页面2暂无可填写的数据'] };
     const processType = productDevelopmentProcurementFieldValue(detail, 'processType');
     if (processType) {
       const definition = { key: 'productProcessType', attrId: 118, label: '加工方式', domId: 'form_item_3_attr_group_0_2_attr_language_config_json_0_value', control: 'select' };

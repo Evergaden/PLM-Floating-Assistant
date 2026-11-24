@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         PLM悬浮助手
+// @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.0.51
-// @description  [布局验证版] Store PLM project packaging specs locally and show them in a floating helper.
+// @version      3.0.52
+// @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
 // @match        https://auth.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.0.51';
+  const SCRIPT_VERSION = '3.0.52';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const SKU_DETAIL_LAYOUT_CSS = "/* Detail view navigation owns its layout, indicator motion, and interaction states. */\r\n#plm-floating-helper .pfh-detail-view-frame {\r\n  display: flex;\r\n  flex-direction: column;\r\n  height: 100%;\r\n  min-width: 0;\r\n  min-height: 0;\r\n  box-sizing: border-box;\r\n  padding: 12px;\r\n  overflow: hidden;\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-frame > :is(.pfh-size-image-scroll, .pfh-parameter-scroll) {\r\n  flex: 1 1 auto;\r\n  height: auto;\r\n  min-width: 0;\r\n  min-height: 0;\r\n  box-sizing: border-box;\r\n  overflow-x: hidden;\r\n  overflow-y: auto;\r\n  padding: 0 6px 12px 0;\r\n}\r\n\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-detail-view-frame {\r\n    padding: 9px;\r\n  }\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs {\r\n  position: sticky;\r\n  top: 0;\r\n  z-index: 20;\r\n  isolation: isolate;\r\n  display: grid;\r\n  flex: 0 0 42px;\r\n  grid-template-columns: repeat(4, minmax(0, 1fr));\r\n  grid-auto-rows: 34px;\r\n  gap: 0;\r\n  box-sizing: border-box;\r\n  width: 100%;\r\n  height: 42px;\r\n  min-height: 42px;\r\n  max-height: 42px;\r\n  align-self: stretch;\r\n  margin: 0 0 12px;\r\n  padding: 3px;\r\n  overflow: hidden;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 13px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .86), 0 7px 18px var(--pfh-theme-shadow-soft);\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-indicator {\r\n  position: absolute;\r\n  z-index: 0;\r\n  top: 3px;\r\n  left: 3px;\r\n  width: calc((100% - 6px) / 4);\r\n  height: 34px;\r\n  max-height: 34px;\r\n  border: 0;\r\n  border-radius: 10px;\r\n  background: linear-gradient(135deg, var(--pfh-theme-primary), var(--pfh-theme-primary-hover));\r\n  box-shadow: 0 7px 16px var(--pfh-theme-shadow-soft);\r\n  pointer-events: none;\r\n  will-change: left, width;\r\n  transition: left .6s cubic-bezier(.25, 1.2, .35, 1), width .6s cubic-bezier(.25, 1.2, .35, 1);\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button {\r\n  position: relative;\r\n  z-index: 1;\r\n  display: flex;\r\n  min-width: 0;\r\n  height: 34px;\r\n  min-height: 34px;\r\n  max-height: 34px;\r\n  align-items: center;\r\n  justify-content: center;\r\n  margin: 0;\r\n  padding: 0 8px;\r\n  border: 0;\r\n  border-radius: 10px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-muted);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 400;\r\n  line-height: 1;\r\n  cursor: pointer;\r\n  transition: color .28s ease;\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button.is-active {\r\n  background: transparent;\r\n  box-shadow: none;\r\n  color: #fff;\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button::after {\r\n  content: \"\";\r\n  position: absolute;\r\n  inset: 0;\r\n  border-radius: 10px;\r\n  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .18) 0%, transparent 65%);\r\n  opacity: 0;\r\n  pointer-events: none;\r\n  transition: opacity .25s;\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button:hover::after {\r\n  opacity: 1;\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button.is-active::after {\r\n  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .28) 0%, transparent 65%);\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-view-tabs button:disabled,\r\n#plm-floating-helper .pfh-detail-view-tabs button.is-access-locked {\r\n  cursor: not-allowed;\r\n  opacity: .48;\r\n}\r\n\r\n/* Integrated design/development navigation keeps the selected tool compact. */\r\n#plm-floating-helper .pfh-design-development-tabs {\r\n  display: flex;\r\n  overflow-x: auto;\r\n  scrollbar-width: none;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs button {\r\n  flex: 1 0 auto;\r\n  padding: 0 9px;\r\n  white-space: nowrap;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs button.is-active {\r\n  flex: 0 0 34px;\r\n  padding: 0;\r\n  color: var(--pfh-theme-primary);\r\n}\r\n\r\n#plm-floating-helper .pfh-detail-tab-icon,\r\n#plm-floating-helper .pfh-design-development-tabs button.is-active .pfh-detail-tab-label {\r\n  display: none;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs button.is-active .pfh-detail-tab-icon {\r\n  display: inline-flex;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs .pfh-detail-tab-icon .pfh-icon {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 18px;\r\n  min-width: 18px;\r\n  height: 18px;\r\n  min-height: 18px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 0;\r\n  background: transparent;\r\n  box-shadow: none;\r\n  color: inherit;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs button.is-development,\r\n#plm-floating-helper .pfh-design-development-tabs button.is-development.is-active {\r\n  color: #1b8d6c;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs .pfh-detail-view-indicator,\r\n#plm-floating-helper .pfh-design-development-tabs button.is-active::after {\r\n  display: none;\r\n}\r\n\r\n#plm-floating-helper .pfh-design-development-tabs button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: -2px;\r\n}\r\n\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-detail-view-tabs button,\r\n  #plm-floating-helper .pfh-detail-view-indicator {\r\n    transition: none;\r\n  }\r\n}\r\n\n/* Keep SKU identity above the independently scrolling detail content. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-sku-detail-frame {\r\n  display: flex;\r\n  flex-direction: column;\r\n  flex: 1 1 auto;\r\n  height: auto;\r\n  min-width: 0;\r\n  min-height: 0;\r\n  box-sizing: border-box;\r\n  padding: 12px 14px 0;\r\n  overflow: hidden;\r\n}\r\n\r\n#plm-floating-helper .pfh-sku-detail-frame > .pfh-file-section {\r\n  flex: 0 0 auto;\r\n}\r\n\r\n#plm-floating-helper .pfh-sku-detail-frame > .pfh-sku-detail-content {\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  min-height: 0;\r\n  box-sizing: border-box;\r\n  overflow-x: hidden;\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 0 0;\r\n}\r\n\n#plm-floating-helper .pfh-material-card {\r\n  display: flex;\r\n  flex-direction: column;\r\n  align-items: stretch;\r\n  gap: 8px;\r\n  min-width: 0;\r\n  padding: 16px 18px;\r\n  border: 1px solid var(--pfh-theme-border, #e8e2ff);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-card, #fff);\r\n}\r\n#plm-floating-helper .pfh-material-card small {\r\n  color: var(--pfh-theme-muted, #8793ad);\r\n  font-size: 12px;\r\n  font-weight: 700;\r\n}\r\n#plm-floating-helper .pfh-material-card [data-material-copy-key] {\r\n  display: block;\r\n  min-width: 0;\r\n  overflow-wrap: anywhere;\r\n  /* Fill the inter-row gap without moving the text or overlapping targets. */\r\n  padding: 4px 10px;\r\n  margin: -4px -10px;\r\n  cursor: pointer;\r\n  border-radius: 6px;\r\n  transition: color .15s, background .15s;\r\n}\r\n#plm-floating-helper .pfh-material-size {\r\n  color: var(--pfh-theme-text, #17213a);\r\n  font-size: 15px;\r\n  font-weight: 700;\r\n}\r\n#plm-floating-helper .pfh-material-code {\r\n  color: var(--pfh-theme-muted, #8793ad);\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-material-card [data-material-copy-key]:hover,\r\n#plm-floating-helper .pfh-material-card [data-material-copy-key]:focus-visible,\r\n#plm-floating-helper .pfh-material-card .is-copied {\r\n  color: var(--pfh-theme-primary, #7c3aed);\r\n  background: var(--pfh-theme-soft, #f4efff);\r\n  outline: none;\r\n}\r\n\n/* Keep product context in the selected SKU card while the editor owns the detail pane. */\r\n#plm-floating-helper[data-view=\"parameterImage\"] .pfh-list :is(.pfh-sku, .pfh-sku-waterfall-card, .pfh-workspace-row):not(.is-active) {\r\n  position: relative;\r\n}\r\n#plm-floating-helper[data-view=\"parameterImage\"] .pfh-list :is(.pfh-sku, .pfh-sku-waterfall-card, .pfh-workspace-row):not(.is-active)::after {\r\n  content: \"\";\r\n  position: absolute;\r\n  inset: 0;\r\n  z-index: 10;\r\n  border-radius: inherit;\r\n  background: color-mix(in srgb, var(--pfh-theme-page, #f8f9ff) 58%, transparent);\r\n  pointer-events: none;\r\n}\r\n#plm-floating-helper[data-view=\"parameterImage\"] .pfh-list :is(.pfh-list-head, .pfh-sku-list-toolbar, .pfh-sku-filter-toolbar, .pfh-list-pager, .pfh-search-result-toolbar, .pfh-workspace-search-host) {\r\n  opacity: .5;\r\n}\r\n\n#plm-floating-helper .pfh-development-detail-jump {\n  position: absolute;\n  z-index: 80;\n  display: grid;\n  gap: 4px;\n  width: 188px;\n  max-width: calc(100% - 16px);\n  box-sizing: border-box;\n  padding: 8px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 12px;\n  background: var(--pfh-theme-surface);\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\n}\n#plm-floating-helper .pfh-development-detail-jump button {\n  min-height: 36px;\n  padding: 8px 12px;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--pfh-theme-text);\n  text-align: left;\n  font: inherit;\n  font-size: 12px;\n  line-height: 1.5;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-development-detail-jump button:is(:hover, :focus-visible, .is-active) { background: var(--pfh-theme-primary-soft); color: var(--pfh-theme-primary); }\n#plm-floating-helper .pfh-development-detail-jump button:focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 1px; }\n#plm-floating-helper .pfh-development-detail-jump button:disabled { opacity: .45; cursor: default; }\n";
   const HOME_COLLECTION_CSS = "/* Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083 */\r\n/* Third home carousel page. Reuse #083 bar motion; fit its progress-only slot. */\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection {\r\n  display: grid;\r\n  gap: 10px;\r\n  min-width: 0;\r\n  padding: 15px 16px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n  color: var(--pfh-theme-text);\r\n  box-shadow: none;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection header,\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary,\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection footer {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection header {\r\n  align-items: flex-start;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-heading {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 4px;\r\n  min-width: 0;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection h3 {\r\n  position: relative;\r\n  margin: 0;\r\n  padding-left: 10px;\r\n  font-size: 13px;\r\n  line-height: 1.3;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection h3::before {\r\n  content: \"\";\r\n  position: absolute;\r\n  left: 0;\r\n  top: 2px;\r\n  width: 3px;\r\n  height: 13px;\r\n  border-radius: 99px;\r\n  background: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-heading small {\r\n  margin: 0;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.4;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection header span {\r\n  flex: 0 0 auto;\r\n  height: 22px;\r\n  display: inline-flex;\r\n  align-items: center;\r\n  padding: 0 9px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 999px;\r\n  color: var(--pfh-theme-primary);\r\n  font-size: 10px;\r\n  line-height: 1;\r\n  background: var(--pfh-theme-control-surface, var(--pfh-theme-surface));\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection .pfh-home-collection-progress {\r\n  display: block;\r\n  width: 100%;\r\n  height: auto;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 0;\r\n  background: transparent;\r\n  box-shadow: none;\r\n  overflow: visible;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection .u083-fill {\r\n  background: linear-gradient(90deg, var(--pfh-theme-primary), var(--pfh-theme-secondary, var(--pfh-theme-primary)));\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection .is-done .u083-fill {\r\n  background: var(--ux-mint);\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection p,\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary,\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection footer small {\r\n  margin: 0;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 12px;\r\n  line-height: 1.6;\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary {\r\n  padding: 8px 10px;\r\n  border-radius: 10px;\r\n  background: var(--pfh-theme-surface-alt, var(--pfh-theme-primary-soft));\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary strong {\r\n  color: var(--pfh-theme-text);\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary span {\r\n  font-variant-numeric: tabular-nums;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection footer {\r\n  padding-top: 2px;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection footer button {\r\n  flex: 0 0 auto;\r\n  height: 30px;\r\n  padding: 0 14px;\r\n  border: 0;\r\n  border-radius: 9px;\r\n  background: var(--pfh-theme-primary);\r\n  color: #fff;\r\n  font-size: 11px;\r\n  line-height: 1;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper[data-pfh-theme] .pfh-home-collection footer button:disabled {\r\n  opacity: .55;\r\n  cursor: default;\r\n}\r\n";
@@ -505,7 +505,7 @@
       const cached = loadCachedExcelJsResource();
       if (cached) return Promise.resolve(cached);
     } catch (error) {
-      if (typeof console !== 'undefined' && console.warn) console.warn('PLM floating helper cached ExcelJS resource failed:', error);
+      if (typeof console !== 'undefined' && console.warn) console.warn('VelvetFloat cached ExcelJS resource failed:', error);
     }
     return ensureLazyExternalScript('exceljs');
   }
@@ -3120,7 +3120,7 @@
       await processFile(file, data);
       const session = ensureSession(data);
       if (session.error && (!session.productResult || !session.englishResult)) throw new Error(session.error);
-      if (!session.productResult || !session.englishResult) throw new Error('悬浮助手参数图生成失败');
+      if (!session.productResult || !session.englishResult) throw new Error('浮绒参数图生成失败');
       return {
         englishDataUrl: session.englishResult,
         sizeDataUrl: session.productResult,
@@ -3753,7 +3753,7 @@
 
   function networkDiagnosticsReport() {
     const conclusion = networkDiagnosticsConclusion();
-    return ['PLM 助手通信检测 · v' + SCRIPT_VERSION,
+    return ['浮绒通信检测 · v' + SCRIPT_VERSION,
       networkDiagnostics.simulation ? '动画演示：所有结果为模拟，不代表当前网络。' : '真实通信检测',
       '受影响操作：' + (networkDiagnostics.reason || '手动检测'),
       networkDiagnostics.checkedAt ? '检测时间：' + new Date(networkDiagnostics.checkedAt).toLocaleString() : '检测尚未完成',
@@ -5593,7 +5593,7 @@
     state.selectedSku = sku;
     state.data = data;
     resetExcelState();
-    addLog('info', '桌面工作台请求悬浮助手生成资产', sku);
+    addLog('info', '桌面工作台请求浮绒生成资产', sku);
     let extra;
     let excelData;
     if (message.auto) {
@@ -11195,7 +11195,7 @@
     await productDevelopmentDomEnsureEnglishLanguage();
     const values = productDevelopmentDomAvailableValues(PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS, (definition) => productDevelopmentPage1FieldValue(detail, definition.key));
     const warnings = [];
-    if (!values.length) return { warnings: ['悬浮助手页面1暂无可填写的数据'] };
+    if (!values.length) return { warnings: ['浮绒页面1暂无可填写的数据'] };
     for (const item of values) {
       const definition = item.definition;
       const element = productDevelopmentDomResolveField(definition);
@@ -11272,7 +11272,7 @@
       ? currentInput : currentSku ? productDevelopmentOneShotLoadDraft(currentSku) : null;
     const ingredients = draft ? [draft.regularIngredientsEn, draft.regularIngredientsInactiveEn].map((text) => String(text || '').trim()).filter(Boolean).join('\n') : '';
     const warnings = [];
-    if (!values.length && !procurementValues.length && !ingredients) return { warnings: ['悬浮助手页面2暂无可填写的数据'] };
+    if (!values.length && !procurementValues.length && !ingredients) return { warnings: ['浮绒页面2暂无可填写的数据'] };
     const processType = productDevelopmentProcurementFieldValue(detail, 'processType');
     if (processType) {
       const definition = { key: 'productProcessType', attrId: 118, label: '加工方式', domId: 'form_item_3_attr_group_0_2_attr_language_config_json_0_value', control: 'select' };
@@ -19939,8 +19939,8 @@
 
 
   const L = {
-    title: '\u0050\u004c\u004d\u60ac\u6d6e\u52a9\u624b',
-    mini: '\u0050\u004c\u004d',
+    title: '\u6d6e\u7ed2',
+    mini: '\u6d6e\u7ed2',
     refresh: '\ud83d\udd04',
     about: '\u2699\ufe0f',
     openDetail: '\ud83d\udcc2',
@@ -25178,7 +25178,7 @@
       getWorkflowPatchCssText.cache = codec.strFromU8(codec.gunzipSync(bytes)).split('#$' + '{PANEL_ID}').join('#' + PANEL_ID);
       return getWorkflowPatchCssText.cache;
     } catch (error) {
-      console.warn('PLM floating helper workflow patch decode failed:', error);
+      console.warn('VelvetFloat workflow patch decode failed:', error);
       return '';
     }
   }
@@ -26580,7 +26580,7 @@
     const overlay = document.createElement('div');
     overlay.className = 'pfh-first-run-backdrop';
     overlay.innerHTML = '<section class="pfh-first-run-dialog" role="dialog" aria-modal="true" aria-label="\u4f7f\u7528\u5f15\u5bfc">' +
-      '<div class="pfh-first-run-head"><strong>\u6b22\u8fce\u4f7f\u7528 PLM \u60ac\u6d6e\u52a9\u624b</strong><span>\u9996\u6b21\u5f15\u5bfc</span></div>' +
+      '<div class="pfh-first-run-head"><strong>\u6b22\u8fce\u4f7f\u7528 \u6d6e\u7ed2</strong><span>\u9996\u6b21\u5f15\u5bfc</span></div>' +
       '<ol>' +
         '<li><b>1</b><p>\u6253\u5f00\u4efb\u610f\u4ea7\u54c1\u8be6\u60c5\u9875\uff0c\u6b63\u5f0f\u542f\u52a8\u7a0b\u5e8f\u3002</p></li>' +
         '<li><b>2</b><p>\u62d6\u52a8\u7a97\u53e3\u8c03\u6574\u5230\u5408\u9002\u4f4d\u7f6e\uff0c\u8ba9\u5b83\u4fdd\u6301\u8212\u670d\u7684\u5de5\u4f5c\u59ff\u52bf\u3002</p></li>' +
@@ -32155,7 +32155,7 @@
       if (typeof GM_setValue === 'function') GM_setValue(HOME_TODO_KEY, state.homeTodos);
       else localStorage.setItem(HOME_TODO_KEY, JSON.stringify(state.homeTodos));
     } catch (error) {
-      console.warn('PLM floating helper todo save failed:', error);
+      console.warn('VelvetFloat todo save failed:', error);
     }
   }
 
@@ -35083,7 +35083,7 @@
       if (!imageInfo || !imageInfo.dataUrl) return null;
       return { dataUrl: imageInfo.dataUrl, image: await loadSizeImageSource(imageInfo.dataUrl) };
     } catch (error) {
-      console.warn('PLM floating helper printed bag product image load failed:', error);
+      console.warn('VelvetFloat printed bag product image load failed:', error);
       return null;
     }
   }
@@ -35944,7 +35944,7 @@ self.onmessage = async function(event) {
         showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
       } catch (error) {
         if (error && error.name === 'AbortError') return;
-        console.warn('PLM floating helper size image folder save failed:', error);
+        console.warn('VelvetFloat size image folder save failed:', error);
         showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
       }
       return;
@@ -35967,7 +35967,7 @@ self.onmessage = async function(event) {
       showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
     } catch (error) {
       if (error && error.name === 'AbortError') return;
-      console.warn('PLM floating helper size image folder save failed:', error);
+      console.warn('VelvetFloat size image folder save failed:', error);
       showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
     }
   }
@@ -42385,7 +42385,7 @@ self.onmessage = async function(event) {
       renderShell();
       showToast(skus.length + ' \u4e2a\u7248\u6743\u56fe\u4efb\u52a1\u5df2\u52a0\u5165');
     } catch (error) {
-      console.warn('PLM floating helper copyright queue failed:', error);
+      console.warn('VelvetFloat copyright queue failed:', error);
       showToast('\u7248\u6743\u56fe\u4efb\u52a1\u4fdd\u5b58\u5931\u8d25');
     }
   }
@@ -42431,7 +42431,7 @@ self.onmessage = async function(event) {
       const skippedItems = [];
       for (const sku of skus) {
         const item = ensureUploadQueueItem(sku, file.name);
-        if (item.zipKey) deleteUploadFile(item.zipKey).catch((error) => console.warn('PLM floating helper upload file cleanup failed:', error));
+        if (item.zipKey) deleteUploadFile(item.zipKey).catch((error) => console.warn('VelvetFloat upload file cleanup failed:', error));
         item.zipName = file.name;
         item.zipKey = '';
         item.status = '\u5df2\u8df3\u8fc7';
@@ -42471,7 +42471,7 @@ self.onmessage = async function(event) {
       renderShell();
       showToast(skus.join(' / ') + ' ' + kind.toUpperCase() + ' \u5df2\u52a0\u5165');
     } catch (error) {
-      console.warn('PLM floating helper store upload file failed:', error);
+      console.warn('VelvetFloat store upload file failed:', error);
       showToast('\u6587\u4ef6\u8bb0\u5f55\u5931\u8d25');
     }
   }
@@ -42698,7 +42698,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(TOY_EFFECT_CANDIDATE_CACHE_KEY, payload);
       else localStorage.setItem(TOY_EFFECT_CANDIDATE_CACHE_KEY, JSON.stringify(payload));
     } catch (error) {
-      console.warn('PLM floating helper effect candidate cache save failed:', error);
+      console.warn('VelvetFloat effect candidate cache save failed:', error);
     }
   }
 
@@ -42849,7 +42849,7 @@ self.onmessage = async function(event) {
       if (added) showToast('\u5df2\u8bc6\u522b\u5e76\u52a0\u5165 ' + added + ' \u5f20\u73a9\u5177\u6548\u679c\u56fe');
       if (unmatched.length) showToast('\u6709 ' + unmatched.length + ' \u5f20\u6548\u679c\u56fe\u672a\u80fd\u552f\u4e00\u5339\u914d\uff0c\u8bf7\u68c0\u67e5\u6587\u4ef6\u540d');
     } catch (error) {
-      console.warn('PLM floating helper toy effect image match failed:', error);
+      console.warn('VelvetFloat toy effect image match failed:', error);
       showToast('\u6548\u679c\u56fe\u5339\u914d\u5931\u8d25\uff1a' + (error && error.message ? error.message : '\u8bf7\u68c0\u67e5\u5f53\u524d\u9875\u9762'));
     }
   }
@@ -43529,7 +43529,7 @@ self.onmessage = async function(event) {
             continue;
           }
           const message = error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef';
-          console.warn('PLM floating helper upload queue item failed, continue next:', error);
+          console.warn('VelvetFloat upload queue item failed, continue next:', error);
           markUploadQueueBlocked(item, L.uploadFailed, message);
           let closeFailure = null;
           if (workerMode !== 'toy-effect') {
@@ -43537,7 +43537,7 @@ self.onmessage = async function(event) {
               await closeTopProductDrawer({ skipDraftSave: true });
             } catch (closeError) {
               closeFailure = closeError;
-              console.warn('PLM floating helper close failed after item error:', closeError);
+              console.warn('VelvetFloat close failed after item error:', closeError);
             }
           }
           if (closeFailure || getVisibleModal() || getOpenProductDrawer()) {
@@ -43555,7 +43555,7 @@ self.onmessage = async function(event) {
         state.uploadQueue = loadUploadQueue();
       }
     } finally {
-      await closeCancelConfigModalIfPresent().catch((error) => console.warn('PLM floating helper final modal cleanup failed:', error));
+      await closeCancelConfigModalIfPresent().catch((error) => console.warn('VelvetFloat final modal cleanup failed:', error));
       state.uploadProcessing = false;
       if (loadUploadWorkerRunning(workerMode)) {
         window.setTimeout(() => processUploadQueue(workerMode), 800);
@@ -43595,7 +43595,7 @@ self.onmessage = async function(event) {
         await uploadToyLabelPreviewToBom(data, stagedPreview.blob, stagedPreview.filename, { batchRowOnly: true });
         completed = true;
       } catch (error) {
-        console.warn('PLM floating helper staged toy label upload failed:', error);
+        console.warn('VelvetFloat staged toy label upload failed:', error);
       }
     } else {
       completed = await generateToyLabelFromCurrent({ collectFiles: state.toyLabelBatchFiles, batchSignature: state.toyLabelBatchPreparedSignature, skipExcelPrepare: true, batchRowOnly: true });
@@ -43993,7 +43993,7 @@ self.onmessage = async function(event) {
       addLog('success', '\u63d0\u5ba1\u4e0a\u4f20\u6210\u529f', item.sku);
       showToast(item.sku + ' ' + L.uploadSuccess);
     } catch (error) {
-      console.warn('PLM floating helper upload queue failed:', error);
+      console.warn('VelvetFloat upload queue failed:', error);
       if (isUploadRetryRefreshError(error) || findUploadRetryNotice()) {
         await refreshPageAndRetryUploadItem(item);
         return;
@@ -44030,7 +44030,7 @@ self.onmessage = async function(event) {
       try {
         await closeTopProductDrawer();
       } catch (closeError) {
-        console.warn('PLM floating helper close after upload failure failed:', closeError);
+        console.warn('VelvetFloat close after upload failure failed:', closeError);
         state.uploadRunning = false;
         saveUploadWorkerRunning(getUploadControlMode(), false);
         markUploadQueueBlocked(item, L.uploadFailed, message + '\uff1b\u5173\u95ed\u5f53\u524d\u5546\u54c1\u9875\u5931\u8d25\uff0c\u5df2\u6682\u505c');
@@ -44434,7 +44434,7 @@ self.onmessage = async function(event) {
         el.click();
         return true;
       }
-      console.warn('PLM floating helper dispatch event failed:', type, error);
+      console.warn('VelvetFloat dispatch event failed:', type, error);
       return false;
     }
   }
@@ -44893,7 +44893,7 @@ self.onmessage = async function(event) {
     }
     if (!(options && options.skipDraftSave) && findPurchaseInfoEmptyError()) {
       const saved = await saveProductDraftBeforeClose().catch((error) => {
-        console.warn('PLM floating helper save draft before close failed:', error);
+        console.warn('VelvetFloat save draft before close failed:', error);
         return false;
       });
       result.draftSaved = saved;
@@ -45298,7 +45298,7 @@ self.onmessage = async function(event) {
       adoptOpenedProjectDrawer(sku);
       showToast(L.openDetailDone);
     } catch (error) {
-      console.warn('PLM floating helper open detail failed:', error);
+      console.warn('VelvetFloat open detail failed:', error);
       showToast(L.openDetailFailed);
     } finally {
       state.openingProjectDetail = false;
@@ -45891,7 +45891,7 @@ self.onmessage = async function(event) {
       if (state.excelMissing.length) showExcelMissingToast();
       return true;
     } catch (error) {
-      console.warn('PLM floating helper excel prepare failed:', error);
+      console.warn('VelvetFloat excel prepare failed:', error);
       state.excelExtra = { extra: cachedExtra, excelData: data };
       state.excelMissing = cachedMissing;
       state.excelStatus = formatExcelMissingStatus(cachedMissing);
@@ -46797,7 +46797,7 @@ self.onmessage = async function(event) {
       renderShell();
       const excelImageSource = getExcelImageSource(excelData, extra);
       const imageInfo = excelImageSource.imageUrl ? await fetchImageForExcel(excelImageSource.imageUrl, excelImageSource.imageFallbackUrl).catch((error) => {
-        console.warn('PLM floating helper image fetch failed:', error);
+        console.warn('VelvetFloat image fetch failed:', error);
         return null;
       }) : null;
       cacheProductThumb(data, extra);
@@ -46842,7 +46842,7 @@ self.onmessage = async function(event) {
       const buffer = await workbook.xlsx.writeBuffer();
       state.excelStatus = L.excelDownloading + ' ' + fileName;
       renderShell();
-      console.info('PLM floating helper Excel filename:', fileName);
+      console.info('VelvetFloat Excel filename:', fileName);
       await saveExcelBlob(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName, saveTarget);
       dismissToast(generationToastToken);
       syncInsightEvent('excel_generated', { sku: excelData.sku || '', name: excelData.name || '', source: 'excel-generation' });
@@ -46863,7 +46863,7 @@ self.onmessage = async function(event) {
         missing: exportMissing,
       });
     } catch (error) {
-      console.warn('PLM floating helper excel failed:', error);
+      console.warn('VelvetFloat excel failed:', error);
       const message = formatExcelExportError(error);
       state.excelStatus = L.excelFailed + '：' + message;
       addLog('error', 'Excel 生成失败', data.sku + ' | ' + message);
@@ -46900,7 +46900,7 @@ self.onmessage = async function(event) {
       extra = ensuredImage.extra;
       const imageSource = ensuredImage.imageSource;
       const productImage = imageSource.imageUrl ? await fetchImageForExcel(imageSource.imageUrl, imageSource.imageFallbackUrl).catch((error) => {
-        console.warn('PLM floating helper label product image fetch failed:', error);
+        console.warn('VelvetFloat label product image fetch failed:', error);
         addLog('error', '\u73a9\u5177\u6807\u7b7e\uff1a\u4ea7\u54c1\u56fe\u83b7\u53d6\u5931\u8d25', error && error.message ? error.message : '');
         return null;
       }) : null;
@@ -46955,7 +46955,7 @@ self.onmessage = async function(event) {
       showToast(L.labelDone);
       return true;
     } catch (error) {
-      console.warn('PLM floating helper label failed:', error);
+      console.warn('VelvetFloat label failed:', error);
       state.excelStatus = L.labelFailed;
       renderShell();
       addLog('error', '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25', error && error.message ? error.message : '');
@@ -47996,7 +47996,7 @@ self.onmessage = async function(event) {
       return { type: 'fileSystem', handle };
     } catch (error) {
       if (error && error.name === 'AbortError') return null;
-      console.warn('PLM floating helper save picker failed, fallback to download:', error);
+      console.warn('VelvetFloat save picker failed, fallback to download:', error);
       showToast(L.excelSavePickerUnavailable);
       return { type: 'download' };
     }
@@ -48369,7 +48369,7 @@ self.onmessage = async function(event) {
     const persistedFiles = [];
     for (const entry of manifest.files) {
       const blob = await getUploadFile(entry.key).catch((error) => {
-        console.warn('PLM floating helper toy label staged file read failed:', error);
+        console.warn('VelvetFloat toy label staged file read failed:', error);
         return null;
       });
       if (blob) persistedFiles.push({ sku: entry.sku, filename: entry.filename, blob });
@@ -49279,7 +49279,7 @@ self.onmessage = async function(event) {
       else localStorage.setItem(DAILY_LEDGER_KEY, JSON.stringify(state.ledgerRecords));
       queueCloudBackup();
     } catch (error) {
-      console.warn('PLM floating helper daily ledger save failed:', error);
+      console.warn('VelvetFloat daily ledger save failed:', error);
     }
   }
 
@@ -49300,7 +49300,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(DAILY_LEDGER_SERIES_EXCLUDED_KEY, values);
       else localStorage.setItem(DAILY_LEDGER_SERIES_EXCLUDED_KEY, JSON.stringify(values));
     } catch (error) {
-      console.warn('PLM floating helper ledger series exclusion save failed:', error);
+      console.warn('VelvetFloat ledger series exclusion save failed:', error);
     }
   }
 
@@ -49360,7 +49360,7 @@ self.onmessage = async function(event) {
       else localStorage.setItem(DAILY_LEDGER_TRASH_KEY, JSON.stringify(state.ledgerTrashRecords));
       queueCloudBackup();
     } catch (error) {
-      console.warn('PLM floating helper daily ledger trash save failed:', error);
+      console.warn('VelvetFloat daily ledger trash save failed:', error);
     }
   }
 
@@ -50084,7 +50084,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(DAILY_LEDGER_MANUAL_MIGRATION_KEY, true);
       else localStorage.setItem(DAILY_LEDGER_MANUAL_MIGRATION_KEY, '1');
     } catch (error) {
-      console.warn('PLM floating helper manual ledger migration flag save failed:', error);
+      console.warn('VelvetFloat manual ledger migration flag save failed:', error);
     }
   }
 
@@ -50094,7 +50094,7 @@ self.onmessage = async function(event) {
       try {
         migrateLegacyManualSkuLedger();
       } catch (error) {
-        console.warn('PLM floating helper manual ledger migration failed:', error);
+        console.warn('VelvetFloat manual ledger migration failed:', error);
         addLog('warn', '历史手动 SKU 补录失败', formatErrorMessage(error));
       }
     }, Math.max(0, Number(delayMs) || 0));
@@ -51601,7 +51601,7 @@ self.onmessage = async function(event) {
     }, true);
     if (!updated) return;
     refreshLedgerCard(updated);
-    showToast((normalizedKind === 'detail' ? '详情图' : '主图') + '已从悬浮助手隐藏，PLM 原图未删除');
+    showToast((normalizedKind === 'detail' ? '详情图' : '主图') + '已从浮绒隐藏，PLM 原图未删除');
     renderLedgerAiImageViewer(ensurePanel());
   }
 
@@ -51924,7 +51924,7 @@ self.onmessage = async function(event) {
         const isDetail3 = tab === 'detail' && view.displayName === '详情图3';
         const auditClass = isDetail3 && /^(?:warning|error)$/.test(detail3Audit.status) ? ' is-audit-error' : (isDetail3 && detail3Audit.status === 'pass' ? ' is-audit-pass' : '');
         const auditLabel = isDetail3 && detail3Audit.status !== 'idle' ? '<em class="pfh-ledger-detail3-badge is-' + escapeHtml(detail3Audit.status) + '">' + escapeHtml(detail3Audit.status === 'pass' ? '核对通过' : (detail3Audit.status === 'loading' ? '识别中' : '有异常')) + '</em>' : '';
-        const hideLabel = entry.isTask ? '隐藏此修改任务' : '从悬浮助手隐藏此图片';
+        const hideLabel = entry.isTask ? '隐藏此修改任务' : '从浮绒隐藏此图片';
         return '<div class="pfh-ledger-ai-image-thumb-row"><button type="button" class="pfh-ledger-ai-image-thumb' + (selected ? ' is-selected' : '') + (entry.isRetouched ? ' is-retouched' : '') + (entry.isTask ? ' is-retouch-task is-' + escapeHtml(view.task && view.task.status || 'running') : '') + auditClass + '" data-action="ledger-ai-image-select" data-kind="' + tab + '" data-entry-key="' + escapeHtml(view.key) + '" title="' + escapeHtml(view.title) + '">' +
           '<span class="pfh-ledger-ai-image-thumb-media">' + imageHtml + '</span><span class="pfh-ledger-ai-image-thumb-copy"><strong>' + escapeHtml(view.displayName) + '</strong><small>' + escapeHtml(view.variantLabel) + '</small>' + auditLabel + '</span></button><button type="button" class="pfh-ledger-ai-image-delete" data-action="ledger-ai-image-hide" data-kind="' + tab + '" data-sku="' + escapeHtml(record.sku) + '" data-date="' + escapeHtml(record.date) + '" data-entry-key="' + escapeHtml(view.key) + '" title="' + escapeHtml(hideLabel) + '" aria-label="' + escapeHtml(hideLabel) + '">×</button></div>';
       }).join('')
@@ -53250,7 +53250,7 @@ self.onmessage = async function(event) {
         state.view = 'about';
         renderShell();
       } catch (error) {
-        console.warn('PLM floating helper import failed:', error);
+        console.warn('VelvetFloat import failed:', error);
         showToast(L.importFailed);
       } finally {
         event.target.value = '';
@@ -53460,7 +53460,7 @@ self.onmessage = async function(event) {
     try {
       return await saveCloudBackup({ silent: false });
     } catch (error) {
-      console.warn('PLM floating helper cloud backup failed:', error);
+      console.warn('VelvetFloat cloud backup failed:', error);
     }
   }
 
@@ -53566,7 +53566,7 @@ self.onmessage = async function(event) {
       }
       if (getCloudBackupKey() !== backupKey) return false;
       const errorMessage = formatCloudBackupSaveError(error);
-      console.warn('PLM floating helper cloud backup save failed:', errorMessage);
+      console.warn('VelvetFloat cloud backup save failed:', errorMessage);
       setCloudBackupStatus(L.cloudBackupFailed + '\uff1a' + errorMessage);
       addLog('error', '\u4e91\u5907\u4efd\u4e0a\u4f20\u5931\u8d25', errorMessage);
       if (!(options && options.silent) && !isCloudBackupKeyConflict()) showToast(L.cloudBackupFailed + '\uff1a' + errorMessage);
@@ -53621,7 +53621,7 @@ self.onmessage = async function(event) {
       state.view = 'about';
       renderShell();
     } catch (error) {
-      console.warn('PLM floating helper cloud backup restore failed:', error);
+      console.warn('VelvetFloat cloud backup restore failed:', error);
       setCloudBackupStatus(L.cloudBackupFailed + '\uff1a' + (error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef'));
       addLog('error', '\u4e91\u5907\u4efd\u6062\u590d\u5931\u8d25', error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef');
       showToast(L.cloudBackupFailed + '\uff1a' + (error && error.message ? error.message : '\u672a\u77e5\u9519\u8bef'));
@@ -54583,7 +54583,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(LOG_KEY, state.logs || []);
       else localStorage.setItem(LOG_KEY, JSON.stringify(state.logs || []));
     } catch (error) {
-      console.warn('PLM floating helper log save failed:', error);
+      console.warn('VelvetFloat log save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-logs' });
     }
   }
@@ -54708,7 +54708,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(INSIGHTS_KEY, state.insights);
       else localStorage.setItem(INSIGHTS_KEY, JSON.stringify(state.insights));
     } catch (error) {
-      console.warn('PLM floating helper insights save failed:', error);
+      console.warn('VelvetFloat insights save failed:', error);
     }
   }
 
@@ -55119,7 +55119,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, state.index);
       else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(state.index));
     } catch (error) {
-      console.warn('PLM floating helper index save failed:', error);
+      console.warn('VelvetFloat index save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-index' });
     }
     const notifyFrontendCatalogChanged = typeof window !== 'undefined' && window.notifyFrontendV2CatalogChanged;
@@ -55127,7 +55127,7 @@ self.onmessage = async function(event) {
       try {
         notifyFrontendCatalogChanged();
       } catch (error) {
-        console.warn('PLM floating helper frontend catalog notification failed:', error);
+        console.warn('VelvetFloat frontend catalog notification failed:', error);
       }
     }
   }
@@ -55173,7 +55173,7 @@ self.onmessage = async function(event) {
           if (typeof GM_setValue === 'function') GM_setValue(SETTINGS_KEY, settings);
           else localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         } catch (error) {
-          console.warn('PLM floating helper list preference migration save failed:', error);
+          console.warn('VelvetFloat list preference migration save failed:', error);
         }
       }
       return settings;
@@ -55187,7 +55187,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(SETTINGS_KEY, settings);
       else localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     } catch (error) {
-      console.warn('PLM floating helper settings save failed:', error);
+      console.warn('VelvetFloat settings save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-settings' });
     }
   }
@@ -55205,7 +55205,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(TUTORIAL_SEEN_KEY, Boolean(value));
       else localStorage.setItem(TUTORIAL_SEEN_KEY, JSON.stringify(Boolean(value)));
     } catch (error) {
-      console.warn('PLM floating helper tutorial flag save failed:', error);
+      console.warn('VelvetFloat tutorial flag save failed:', error);
     }
   }
 
@@ -55237,7 +55237,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(EXCEL_BATCH_QUEUE_KEY, snapshot);
       else localStorage.setItem(EXCEL_BATCH_QUEUE_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper Excel batch queue save failed:', error);
+      console.warn('VelvetFloat Excel batch queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-excel-queue' });
     }
   }
@@ -55269,7 +55269,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(MANUAL_SKU_ADD_QUEUE_KEY, snapshot);
       else localStorage.setItem(MANUAL_SKU_ADD_QUEUE_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper manual SKU queue save failed:', error);
+      console.warn('VelvetFloat manual SKU queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-manual-sku-queue' });
     }
   }
@@ -55354,7 +55354,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(TOY_COPYWRITING_BATCH_KEY, snapshot);
       else localStorage.setItem(TOY_COPYWRITING_BATCH_KEY, JSON.stringify(snapshot));
     } catch (error) {
-      console.warn('PLM floating helper toy copywriting batch queue save failed:', error);
+      console.warn('VelvetFloat toy copywriting batch queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-copywriting-queue' });
     }
   }
@@ -55364,7 +55364,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(UPLOAD_QUEUE_KEY, state.uploadQueue);
       else localStorage.setItem(UPLOAD_QUEUE_KEY, JSON.stringify(state.uploadQueue));
     } catch (error) {
-      console.warn('PLM floating helper upload queue save failed:', error);
+      console.warn('VelvetFloat upload queue save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-queue' });
     }
   }
@@ -55383,7 +55383,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(UPLOAD_HISTORY_KEY, state.uploadHistory);
       else localStorage.setItem(UPLOAD_HISTORY_KEY, JSON.stringify(state.uploadHistory));
     } catch (error) {
-      console.warn('PLM floating helper upload history save failed:', error);
+      console.warn('VelvetFloat upload history save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-history' });
     }
   }
@@ -55402,7 +55402,7 @@ self.onmessage = async function(event) {
         localStorage.setItem(UPLOAD_QUEUE_KEY, JSON.stringify(queueSnapshot));
       }
     } catch (error) {
-      console.warn('PLM floating helper upload state save failed:', error);
+      console.warn('VelvetFloat upload state save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-state' });
     }
     state.uploadQueue = queueSnapshot;
@@ -55585,7 +55585,7 @@ self.onmessage = async function(event) {
         localStorage.setItem(UPLOAD_WORKER_KEY, JSON.stringify(anyRunning));
       }
     } catch (error) {
-      console.warn('PLM floating helper upload worker save failed:', error);
+      console.warn('VelvetFloat upload worker save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-upload-worker' });
     }
   }
@@ -55633,7 +55633,7 @@ self.onmessage = async function(event) {
   async function clearToyLabelExportManifest(manifest) {
     const current = manifest || loadToyLabelExportManifest();
     await Promise.all((current.files || []).map((entry) => deleteUploadFile(entry.key).catch((error) => {
-      console.warn('PLM floating helper toy label staged file cleanup failed:', error);
+      console.warn('VelvetFloat toy label staged file cleanup failed:', error);
     })));
     saveToyLabelExportManifest({ signature: '', files: [], downloaded: false });
   }
@@ -55712,7 +55712,7 @@ self.onmessage = async function(event) {
       .concat(getCopyrightUploadEntries(item).map((entry) => entry.key))
       .concat(getToyEffectUploadEntries(item).map((entry) => entry.key))
       .filter(Boolean).forEach((key) => {
-      deleteUploadFile(key).catch((error) => console.warn('PLM floating helper upload file cleanup failed:', error));
+      deleteUploadFile(key).catch((error) => console.warn('VelvetFloat upload file cleanup failed:', error));
     });
   }
 
@@ -55925,7 +55925,7 @@ self.onmessage = async function(event) {
       else if (typeof GM_setValue === 'function') GM_setValue(STORAGE_PREFIX + sku, null);
       else localStorage.removeItem(STORAGE_PREFIX + sku);
     } catch (error) {
-      console.warn('PLM floating helper SKU delete failed:', error);
+      console.warn('VelvetFloat SKU delete failed:', error);
       addLog('error', '删除产品缓存失败', error);
       showToast('删除产品失败：' + formatErrorMessage(error), { diagnostic: false });
       return;
@@ -56049,7 +56049,7 @@ self.onmessage = async function(event) {
         addLog('warn', 'SKU 数据发生变化', sku + ' | ' + detectedChanges.map((item) => item.label + '：' + (item.before || '未识别') + ' → ' + (item.after || '已清空')).join('；'));
       }
     } catch (error) {
-      console.warn('PLM floating helper save failed:', error);
+      console.warn('VelvetFloat save failed:', error);
       addLog('error', '\u7f13\u5b58\u5546\u54c1\u5931\u8d25', (sku || '') + ' ' + formatErrorMessage(error));
     }
   }
@@ -56077,7 +56077,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(POSITION_KEY, pos);
       else localStorage.setItem(POSITION_KEY, JSON.stringify(pos));
     } catch (error) {
-      console.warn('PLM floating helper position save failed:', error);
+      console.warn('VelvetFloat position save failed:', error);
     }
   }
 
@@ -56110,7 +56110,7 @@ self.onmessage = async function(event) {
     const launcherLeft = launcherRect ? Math.round(launcherRect.left) : (loadLauncherPosition()?.left ?? 0);
     const launcherTop = launcherRect ? Math.round(launcherRect.top) : (loadLauncherPosition()?.top ?? 0);
     return [
-      'PLM 悬浮助手默认布局',
+      '浮绒默认布局',
       '窗口位置：right ' + Math.round(panelRight) + 'px / bottom ' + Math.round(panelBottom) + 'px',
       '窗口尺寸：' + Math.round(panelRect.width) + ' x ' + Math.round(panelRect.height),
       '唤起按钮：left ' + launcherLeft + 'px / top ' + launcherTop + 'px',
@@ -56156,7 +56156,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(LAUNCHER_POSITION_KEY, value);
       else localStorage.setItem(LAUNCHER_POSITION_KEY, JSON.stringify(value));
     } catch (error) {
-      console.warn('PLM floating helper launcher position save failed:', error);
+      console.warn('VelvetFloat launcher position save failed:', error);
     }
   }
 
@@ -56198,7 +56198,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(key, value);
       else localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {
-      console.warn('PLM floating helper size save failed:', error);
+      console.warn('VelvetFloat size save failed:', error);
     }
   }
 
@@ -56234,7 +56234,7 @@ self.onmessage = async function(event) {
       if (typeof GM_setValue === 'function') GM_setValue(SPLIT_KEY, value);
       else localStorage.setItem(SPLIT_KEY, String(value));
     } catch (error) {
-      console.warn('PLM floating helper split save failed:', error);
+      console.warn('VelvetFloat split save failed:', error);
     }
   }
 

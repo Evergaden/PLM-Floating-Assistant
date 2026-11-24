@@ -1821,7 +1821,7 @@
       if (!imageInfo || !imageInfo.dataUrl) return null;
       return { dataUrl: imageInfo.dataUrl, image: await loadSizeImageSource(imageInfo.dataUrl) };
     } catch (error) {
-      console.warn('PLM floating helper printed bag product image load failed:', error);
+      console.warn('VelvetFloat printed bag product image load failed:', error);
       return null;
     }
   }
@@ -2682,7 +2682,7 @@ self.onmessage = async function(event) {
         showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
       } catch (error) {
         if (error && error.name === 'AbortError') return;
-        console.warn('PLM floating helper size image folder save failed:', error);
+        console.warn('VelvetFloat size image folder save failed:', error);
         showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
       }
       return;
@@ -2705,7 +2705,7 @@ self.onmessage = async function(event) {
       showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
     } catch (error) {
       if (error && error.name === 'AbortError') return;
-      console.warn('PLM floating helper size image folder save failed:', error);
+      console.warn('VelvetFloat size image folder save failed:', error);
       showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
     }
   }
