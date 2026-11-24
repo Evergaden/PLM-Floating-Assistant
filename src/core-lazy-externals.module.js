@@ -100,7 +100,26 @@
   function ensureExcelJsLoaded() {
     const existing = getExcelJsRuntime();
     if (existing) return Promise.resolve(existing);
+    try {
+      const cached = loadCachedExcelJsResource();
+      if (cached) return Promise.resolve(cached);
+    } catch (error) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('PLM floating helper cached ExcelJS resource failed:', error);
+    }
     return ensureLazyExternalScript('exceljs');
+  }
+
+  function loadCachedExcelJsResource() {
+    if (typeof GM_getResourceText !== 'function') return null;
+    let source = '';
+    try { source = String(GM_getResourceText('ExcelJS') || ''); } catch (_) { return null; }
+    if (source.length < 100000 || !source.includes('ExcelJS')) return null;
+    const targetWindow = typeof unsafeWindow !== 'undefined' && unsafeWindow
+      ? unsafeWindow
+      : (typeof window !== 'undefined' && window ? window : globalThis);
+    const execute = new Function('window', 'self', 'global', 'globalThis', 'exports', 'module', 'define', source);
+    execute.call(targetWindow, targetWindow, targetWindow, targetWindow, targetWindow, undefined, undefined, undefined);
+    return getExcelJsRuntime();
   }
 
   function focusGeneratedAssetSaveButton(action, expectedView) {
