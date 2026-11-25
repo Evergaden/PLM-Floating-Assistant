@@ -8,7 +8,6 @@
   border: 1px solid color-mix(in srgb, var(--pfh-theme-primary, #6d35e8) 26%, #f1c76c);
   border-radius: 15px;
   background: color-mix(in srgb, var(--pfh-theme-surface, #fff) 88%, #fff4cf);
-  box-shadow: 0 9px 22px var(--pfh-theme-shadow-soft, rgba(78, 49, 20, .08));
   color: var(--pfh-theme-text, #2f2737);
 }
 

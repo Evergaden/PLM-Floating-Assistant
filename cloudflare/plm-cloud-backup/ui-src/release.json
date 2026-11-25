@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.345",
+  "version": "2.5.346",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
       "path": "legacy.css",
       "mode": "legacy",
-      "maxBytes": 245724,
-      "maxImportant": 1668,
+      "maxBytes": 245056,
+      "maxImportant": 1663,
       "forbidSelectorFragments": [
         ".pfh-toast",
         ".pfh-note-toast",
@@ -221,7 +221,7 @@
     { "path": "modules/lucian-preview.css", "mode": "module" }
   ],
   "budgets": {
-    "important": 1668,
+    "important": 1663,
     "supersededImportantDeclarations": 0,
     "duplicateSelectors": 450,
     "conflictingSelectors": 417
