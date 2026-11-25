@@ -96,6 +96,35 @@
       if (!opts.suppressDataQuality) recordDataQuality(normalized, 'saveData');
       queueCloudBackup();
       scheduleDesktopBridgeSnapshot();
+      const clearedChanges = detectedChanges.filter((item) => !normalizeTrackedDataValue(item.key, item.after));
+      if (clearedChanges.length) {
+        const source = String(opts.changeSource || '自动获取').slice(0, 24);
+        const outputKeySet = new Set(clearedChanges.map((item) => item.key));
+        const apiStateKeySet = new Set();
+        clearedChanges.forEach((item) => {
+          if (/^package/.test(item.key)) {
+            ['packageCode', 'packageSizeText', 'packageSizeLabel'].forEach((key) => outputKeySet.add(key));
+            ['materialSize', 'packageSize', 'packageLabel', 'packageCode'].forEach((key) => apiStateKeySet.add(key));
+          }
+          if (/^print/.test(item.key)) {
+            ['printCode', 'printSizeText', 'printSizeLabel'].forEach((key) => outputKeySet.add(key));
+            ['materialSize', 'printSize', 'printLabel', 'printCode'].forEach((key) => apiStateKeySet.add(key));
+          }
+          if (item.key === 'netContent') apiStateKeySet.add('netContent');
+          if (item.key === 'grossWeight') apiStateKeySet.add('grossWeight');
+        });
+        const outputKeys = Array.from(outputKeySet).slice(0, 12);
+        const apiStateKeys = Array.from(apiStateKeySet);
+        const apiFieldStates = normalized.apiFieldStates && typeof normalized.apiFieldStates === 'object' ? normalized.apiFieldStates : {};
+        const transitions = clearedChanges.slice(0, 12).map((item) => item.key + ':' + String(item.before || '未识别').slice(0, 28) + '→空').join(';');
+        const output = outputKeys.map((key) => key + '=' + String(normalizeTrackedDataValue(key, normalized[key]) || '').slice(0, 24)).join(';');
+        const states = apiStateKeys.filter((key) => apiFieldStates[key]).map((key) => key + '=' + String(apiFieldStates[key]).slice(0, 10)).join(';');
+        addLog('info', 'SKU 清空字段变更', sku + ' | source=' + source + ' | ' + transitions);
+        addLog('info', 'SKU 清空时读取输出', sku + ' | api=' + String(normalized.apiMaterialSource || '无').slice(0, 24)
+          + ' | package=' + String(normalized.packageSource || '无').slice(0, 24)
+          + ' | seen=' + (normalized.seenMaterial ? 'material' : '-') + ',' + (normalized.seenProduct ? 'product' : '-')
+          + ' | states=' + (states || '无') + ' | fields=' + output);
+      }
       if (detectedChanges.length) {
         addLog('warn', 'SKU 数据发生变化', sku + ' | ' + detectedChanges.map((item) => item.label + '：' + (item.before || '未识别') + ' → ' + (item.after || '已清空')).join('；'));
       }
