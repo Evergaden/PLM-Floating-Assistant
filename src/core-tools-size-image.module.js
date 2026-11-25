@@ -1917,19 +1917,13 @@
     const scaleY = bodyHeight / spec.height;
     const scaleDelta = Math.abs(scaleX - scaleY) / Math.max(scaleX, scaleY);
     if (scaleDelta > 0.045) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u6bd4\u4f8b\u4e0e PLM \u5c3a\u5bf8\u4e0d\u4e00\u81f4\uff0c\u8bf7\u786e\u8ba4 SKU \u548c\u5bfc\u51fa\u56fe\u662f\u5426\u5339\u914d\u3002');
-    const topRect = {
-      x: bodyLeft + spec.width * scaleX,
-      y: bestStart - spec.width * scaleY,
-      width: spec.length * scaleX,
-      height: spec.width * scaleY,
-    };
-    const bottomRect = {
-      x: bodyLeft + (2 * spec.width + spec.length) * scaleX,
-      y: bestEnd,
-      width: spec.length * scaleX,
-      height: spec.width * scaleY,
-    };
-    if (topRect.y < -2 || bottomRect.y + bottomRect.height > height + 2) throw new Error('\u9876\u76d6\u6216\u5e95\u76d6\u4e0d\u5b8c\u6574\uff0c\u8bf7\u5bfc\u51fa\u5305\u542b\u5b8c\u6574\u7eb8\u76d2\u8f6e\u5ed3\u7684 PNG\u3002');
+    const bodyWidths = getCartonBodyWidths(spec);
+    const panelOffsets = [];
+    let panelOffset = 0;
+    bodyWidths.forEach((panelWidth) => {
+      panelOffsets.push(panelOffset);
+      panelOffset += panelWidth;
+    });
     const coverage = (rect) => {
       const x0 = Math.max(0, Math.round(rect.x));
       const y0 = Math.max(0, Math.round(rect.y));
@@ -1946,15 +1940,46 @@
       }
       return samples ? hits / samples : 0;
     };
+    const flapPanels = bodyWidths.map((panelWidth, panelIndex) => ({ panelWidth, panelIndex }))
+      .filter((panel) => Math.abs(panel.panelWidth - spec.length) / spec.length <= 0.045);
+    const flapCandidates = (edge) => flapPanels.map(({ panelIndex }) => {
+      const rect = {
+        x: bodyLeft + panelOffsets[panelIndex] * scaleX,
+        y: edge === 'top' ? bestStart - spec.width * scaleY : bestEnd,
+        width: spec.length * scaleX,
+        height: spec.width * scaleY,
+      };
+      if (rect.x < -2 || rect.y < -2 || rect.x + rect.width > width + 2 || rect.y + rect.height > height + 2) return null;
+      const fill = coverage(rect);
+      return fill >= 0.82 ? { panelIndex, rect, fill } : null;
+    }).filter(Boolean);
+    const topFlaps = flapCandidates('top');
+    const bottomFlaps = flapCandidates('bottom');
+    const flapPairs = [];
+    topFlaps.forEach((top) => bottomFlaps.forEach((bottom) => {
+      const layoutPriority = top.panelIndex === 1 && bottom.panelIndex === 3 ? 3
+        : top.panelIndex === 3 && bottom.panelIndex === 1 ? 2
+          : top.panelIndex === bottom.panelIndex ? 1 : 0;
+      flapPairs.push({ top, bottom, layoutPriority });
+    }));
+    flapPairs.sort((a, b) => {
+      const weakestFillDelta = Math.min(b.top.fill, b.bottom.fill) - Math.min(a.top.fill, a.bottom.fill);
+      if (Math.abs(weakestFillDelta) > 0.01) return weakestFillDelta;
+      const totalFillDelta = b.top.fill + b.bottom.fill - a.top.fill - a.bottom.fill;
+      if (Math.abs(totalFillDelta) > 0.015) return totalFillDelta;
+      return b.layoutPriority - a.layoutPriority;
+    });
+    const flapPair = flapPairs[0];
+    if (!flapPair) throw new Error('\u65e0\u6cd5\u627e\u5230\u5b8c\u6574\u7684\u7eb8\u76d2\u4e0a\u4e0b\u76d6\u8f6e\u5ed3\uff0c\u8bf7\u786e\u8ba4\u5bfc\u51fa\u56fe\u5305\u542b\u8fde\u7eed\u7eb8\u76d2\u4e3b\u4f53\u548c\u4e24\u4e2a\u5b8c\u6574\u76d6\u7247\u3002');
     const bodyCoverage = coverage({ x: bodyLeft, y: bestStart, width: bodyWidth, height: bodyHeight });
-    if (bodyCoverage < 0.94 || coverage(topRect) < 0.82 || coverage(bottomRect) < 0.82) {
-      throw new Error('\u900f\u660e\u8f6e\u5ed3\u4e0d\u7b26\u5408\u201c\u8fde\u7eed\u4e3b\u4f53 + \u7b2c\u4e8c\u9762\u9876\u76d6 + \u7b2c\u56db\u9762\u5e95\u76d6\u201d\u7ed3\u6784\u3002');
-    }
+    if (bodyCoverage < 0.94) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u900f\u660e\u8f6e\u5ed3\u4e0d\u5b8c\u6574\uff0c\u8bf7\u5bfc\u51fa\u5305\u542b\u5b8c\u6574\u5200\u7ebf\u7684 PNG\u3002');
     return {
       bodyLeft: bodyLeft * source.width / width,
       bodyTop: bestStart * source.height / height,
       pixelsPerCmX: scaleX * source.width / width,
       pixelsPerCmY: scaleY * source.height / height,
+      topPanelIndex: flapPair.top.panelIndex,
+      bottomPanelIndex: flapPair.bottom.panelIndex,
     };
   }
 
@@ -2068,9 +2093,12 @@
     const bodyBottom = bodyTop + spec.height * drawScale;
     context.save();
     context.beginPath();
-    context.rect(artX + spec.width * drawScale, artY, spec.length * drawScale, spec.width * drawScale);
+    const topPanelIndex = Number.isInteger(geometry.topPanelIndex) ? geometry.topPanelIndex : 1;
+    const bottomPanelIndex = Number.isInteger(geometry.bottomPanelIndex) ? geometry.bottomPanelIndex : 3;
+    const panelOffset = (panelIndex) => bodyWidths.slice(0, panelIndex).reduce((sum, value) => sum + value, 0);
+    context.rect(artX + panelOffset(topPanelIndex) * drawScale, artY, spec.length * drawScale, spec.width * drawScale);
     context.rect(artX, bodyTop, physicalWidth * drawScale, spec.height * drawScale);
-    context.rect(artX + (2 * spec.width + spec.length) * drawScale, bodyBottom, spec.length * drawScale, spec.width * drawScale);
+    context.rect(artX + panelOffset(bottomPanelIndex) * drawScale, bodyBottom, spec.length * drawScale, spec.width * drawScale);
     context.clip();
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
@@ -2079,7 +2107,7 @@
     const source = getSizeImageSourceDimensions(image);
     context.drawImage(image, imageX, imageY, source.width / geometry.pixelsPerCmX * drawScale, source.height / geometry.pixelsPerCmY * drawScale);
     context.restore();
-    traceCartonSizeImageOutline(context, artX, artY, drawScale, spec);
+    traceCartonSizeImageOutline(context, artX, artY, drawScale, spec, geometry);
     context.strokeStyle = '#000000';
     context.lineWidth = 1;
     context.stroke();
@@ -2132,25 +2160,33 @@
     return [spec.width, spec.length, spec.width, spec.length].concat(Array.isArray(spec.extraWidths) ? spec.extraWidths : []);
   }
 
-  function traceCartonSizeImageOutline(context, artX, artY, scale, spec) {
+  function traceCartonSizeImageOutline(context, artX, artY, scale, spec, geometry) {
     const width = spec.width;
     const length = spec.length;
     const bodyTop = artY + width * scale;
     const bodyBottom = bodyTop + spec.height * scale;
     const flapBottom = bodyBottom + width * scale;
+    const bodyWidths = getCartonBodyWidths(spec);
+    const panelOffset = (panelIndex) => bodyWidths.slice(0, panelIndex).reduce((sum, value) => sum + value, 0);
+    const topPanelIndex = Number.isInteger(geometry && geometry.topPanelIndex) ? geometry.topPanelIndex : 1;
+    const bottomPanelIndex = Number.isInteger(geometry && geometry.bottomPanelIndex) ? geometry.bottomPanelIndex : 3;
+    const topFlapLeft = artX + panelOffset(topPanelIndex) * scale;
+    const topFlapRight = topFlapLeft + length * scale;
+    const bottomFlapLeft = artX + panelOffset(bottomPanelIndex) * scale;
+    const bottomFlapRight = bottomFlapLeft + length * scale;
     context.beginPath();
     context.moveTo(artX, bodyTop);
-    context.lineTo(artX + width * scale, bodyTop);
-    context.lineTo(artX + width * scale, artY);
-    context.lineTo(artX + (width + length) * scale, artY);
-    context.lineTo(artX + (width + length) * scale, bodyTop);
     const bodyWidth = getCartonBodyWidths(spec).reduce((sum, value) => sum + value, 0);
+    context.lineTo(topFlapLeft, bodyTop);
+    context.lineTo(topFlapLeft, artY);
+    context.lineTo(topFlapRight, artY);
+    context.lineTo(topFlapRight, bodyTop);
     context.lineTo(artX + bodyWidth * scale, bodyTop);
     context.lineTo(artX + bodyWidth * scale, bodyBottom);
-    context.lineTo(artX + 2 * (width + length) * scale, bodyBottom);
-    context.lineTo(artX + 2 * (width + length) * scale, flapBottom);
-    context.lineTo(artX + (2 * width + length) * scale, flapBottom);
-    context.lineTo(artX + (2 * width + length) * scale, bodyBottom);
+    context.lineTo(bottomFlapRight, bodyBottom);
+    context.lineTo(bottomFlapRight, flapBottom);
+    context.lineTo(bottomFlapLeft, flapBottom);
+    context.lineTo(bottomFlapLeft, bodyBottom);
     context.lineTo(artX, bodyBottom);
     context.closePath();
   }

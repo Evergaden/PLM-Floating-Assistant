@@ -9,6 +9,50 @@ function extract(name, async = false) {
   const end = source.indexOf('\n  }', from) + 4;
   return source.slice(from, end);
 }
+function makePixelCanvas(width, height) {
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  const context = {
+    drawImage(image, _x, _y, targetWidth, targetHeight) {
+      for (let y = 0; y < targetHeight; y += 1) {
+        const sourceY = Math.min(image.height - 1, Math.floor(y * image.height / targetHeight));
+        for (let x = 0; x < targetWidth; x += 1) {
+          const sourceX = Math.min(image.width - 1, Math.floor(x * image.width / targetWidth));
+          const sourceOffset = (sourceY * image.width + sourceX) * 4;
+          const targetOffset = (y * width + x) * 4;
+          pixels[targetOffset + 3] = image.data[sourceOffset + 3];
+        }
+      }
+    },
+    getImageData() { return { data: pixels }; },
+  };
+  return { getContext: () => context };
+}
+function createCartonFixture(topPanelIndex, bottomPanelIndex) {
+  const spec = { length: 4, width: 2, height: 6, extraWidths: [] };
+  const bodyWidths = [spec.width, spec.length, spec.width, spec.length];
+  const scale = 20;
+  const margin = 24;
+  const bodyLeft = margin;
+  const bodyTop = margin + spec.width * scale;
+  const bodyWidth = bodyWidths.reduce((sum, value) => sum + value, 0) * scale;
+  const bodyHeight = spec.height * scale;
+  const image = {
+    width: bodyWidth + margin * 2,
+    height: bodyTop + bodyHeight + spec.width * scale + margin,
+    data: null,
+  };
+  image.data = new Uint8ClampedArray(image.width * image.height * 4);
+  const fillRect = (x, y, width, height) => {
+    for (let row = y; row < y + height; row += 1) {
+      for (let column = x; column < x + width; column += 1) image.data[(row * image.width + column) * 4 + 3] = 255;
+    }
+  };
+  const panelOffset = (index) => bodyWidths.slice(0, index).reduce((sum, value) => sum + value, 0);
+  fillRect(bodyLeft, bodyTop, bodyWidth, bodyHeight);
+  fillRect(bodyLeft + panelOffset(topPanelIndex) * scale, bodyTop - spec.width * scale, spec.length * scale, spec.width * scale);
+  fillRect(bodyLeft + panelOffset(bottomPanelIndex) * scale, bodyTop + bodyHeight, spec.length * scale, spec.width * scale);
+  return { image, spec, bodyWidths, panelOffset };
+}
 const file = { name: 'carton<&.png' };
 const session = { pendingLabelMatches: [{ id: 'pending1', file, cartonError: 'shape <mismatch>' }] };
 const calls = [];
@@ -43,6 +87,82 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   value = 'carton'; context.state.sizeImageBusySku = 'SKU1';
   await context.confirmPendingSizeImageMatch('pending1');
   assert.equal(calls.length, count);
+
+  const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });
+  vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
+  const rendererContext = vm.createContext({
+    clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
+    formatSizeImageNumber: (value) => String(value),
+    getSizeImageTitle: () => '纸盒尺寸图',
+    drawSizeImageLine: () => {},
+    cartonBottomLabelPositions: () => [0, 0],
+    exportSizeImageCanvas: (canvas) => canvas,
+    getSizeImageSourceDimensions: (image) => ({ width: image.width, height: image.height }),
+    getCartonBodyWidths: (spec) => [spec.width, spec.length, spec.width, spec.length].concat(spec.extraWidths || []),
+  });
+  let renderedCanvas = null;
+  rendererContext.createSizeImageCanvas = () => {
+    let currentRects = [];
+    const output = { clipRects: [], outlinePaths: [] };
+    const path = [];
+    const drawing = {
+      beginPath() { currentRects = []; path.length = 0; },
+      rect(x, y, width, height) { currentRects.push({ x, y, width, height }); },
+      clip() { output.clipRects.push(currentRects.slice()); },
+      moveTo(x, y) { path.push({ type: 'move', x, y }); },
+      lineTo(x, y) { path.push({ type: 'line', x, y }); },
+      closePath() { output.outlinePaths.push(path.slice()); },
+      save() {}, restore() {}, fillRect() {}, fillText() {}, drawImage() {}, stroke() {}, translate() {}, rotate() {},
+    };
+    renderedCanvas = { width: 3000, height: 3000, output, getContext: () => drawing };
+    return renderedCanvas;
+  };
+  vm.runInContext(['getCartonBodyWidths', 'traceCartonSizeImageOutline', 'generateSizeImageJpeg'].map((name) => extract(name)).join('\n'), rendererContext);
+  for (const [label, topPanelIndex, bottomPanelIndex] of [
+    ['standard opposite panels', 1, 3],
+    ['both flaps on second panel', 1, 1],
+    ['both flaps on fourth panel', 3, 3],
+    ['reversed opposite panels', 3, 1],
+  ]) {
+    const fixture = createCartonFixture(topPanelIndex, bottomPanelIndex);
+    const geometry = geometryContext.analyzeSizeImageGeometry(fixture.image, fixture.spec);
+    assert.equal(geometry.topPanelIndex, topPanelIndex, label + ' top flap panel');
+    assert.equal(geometry.bottomPanelIndex, bottomPanelIndex, label + ' bottom flap panel');
+    rendererContext.generateSizeImageJpeg(fixture.image, geometry, fixture.spec, {}, true, false, '', { returnCanvas: true });
+    const clipRects = renderedCanvas.output.clipRects[0];
+    assert.equal(clipRects.length, 3, label + ' clips two flaps and body');
+    const scale = clipRects[1].width / fixture.bodyWidths.reduce((sum, value) => sum + value, 0);
+    assert(Math.abs((clipRects[0].x - clipRects[1].x) / scale - fixture.panelOffset(topPanelIndex)) < 0.01, label + ' top flap crop');
+    assert(Math.abs((clipRects[2].x - clipRects[1].x) / scale - fixture.panelOffset(bottomPanelIndex)) < 0.01, label + ' bottom flap crop');
+    const outline = renderedCanvas.output.outlinePaths[0];
+    assert(outline.some((point) => point.type === 'line' && point.x === clipRects[0].x && point.y === clipRects[0].y), label + ' top flap outline');
+    assert(outline.some((point) => point.type === 'line' && point.x === clipRects[2].x + clipRects[2].width && point.y === clipRects[2].y + clipRects[2].height), label + ' bottom flap outline');
+    if (topPanelIndex === bottomPanelIndex) assert.equal(clipRects[0].x, clipRects[2].x, label + ' keeps both flaps aligned on the same panel');
+  }
+  const workerContext = vm.createContext({ sizeImageWorkerSource: '' });
+  [
+    'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark',
+    'exportSizeImageCanvas', 'getSizeImageSourceDimensions', 'getCartonBodyWidths', 'drawSizeImageLine',
+    'isDoubleSidedPrintedBagSizeImage', 'drawSizeImageContained', 'drawPrintedBagSealDimension',
+    'traceSizeImageRoundedRect', 'traceCartonSizeImageOutline', 'matchFlatSizeImageRatio',
+    'analyzeSizeImageGeometry', 'analyzeLabelSizeImageGeometry', 'hasSizeImageBarcodePixels',
+    'detectSizeImageBarcode', 'getLabelBatchNoteText', 'cartonBottomLabelPositions',
+    'generateSizeImageJpeg', 'generateLabelSizeImageJpeg',
+  ].forEach((name) => { workerContext[name] = function workerStub() {}; });
+  const workerGeneratorStart = source.indexOf('  function getSizeImageWorkerSource() {');
+  const workerGeneratorEnd = source.indexOf('\n  function sizeImageBlobToDataUrl(', workerGeneratorStart);
+  assert(workerGeneratorStart >= 0 && workerGeneratorEnd > workerGeneratorStart, 'worker generator boundaries');
+  vm.runInContext([
+    'getSizeImageSourceDimensions', 'getCartonBodyWidths', 'traceCartonSizeImageOutline',
+    'analyzeSizeImageGeometry', 'generateSizeImageJpeg',
+  ].map((name) => extract(name)).join('\n') + '\n' + source.slice(workerGeneratorStart, workerGeneratorEnd), workerContext);
+  const workerSource = workerContext.getSizeImageWorkerSource();
+  assert(workerSource.includes('topPanelIndex: flapPair.top.panelIndex'), 'worker detects the top flap panel');
+  assert(workerSource.includes('bottomPanelIndex: flapPair.bottom.panelIndex'), 'worker detects the bottom flap panel');
+  assert(workerSource.includes('panelOffset(topPanelIndex)'), 'worker clips the detected top flap panel');
+  assert(workerSource.includes('panelOffset(bottomPanelIndex)'), 'worker clips the detected bottom flap panel');
+  new vm.Script(workerSource);
+
   const imagePath = process.argv[2];
   if (imagePath) {
     const { createCanvas, loadImage } = require(process.env.PLM_CANVAS_MODULE || '@napi-rs/canvas');
@@ -54,5 +174,5 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     assert(Math.abs(geometry.pixelsPerCmX - geometry.pixelsPerCmY) / geometry.pixelsPerCmX < .045);
     console.log('Attached transparent carton passes geometry check at 3.8 x 3.8 x 11 cm.');
   }
-  console.log('PASS: carton/label options, explicit selection, escaped diagnostics, compatible routing and busy guard.');
+  console.log('PASS: carton/label routing plus same/opposite-side flap detection, crop and outline geometry.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
