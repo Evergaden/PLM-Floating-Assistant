@@ -25,9 +25,9 @@ export const STATIC_ASSET_MANIFEST = {
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.343.css",
-      "bytes": 818071,
-      "sha256": "1a7c8443bd61f97b7f02bd711bf0a6bfdfdd852048c90aad54c475954d9ac9b4"
+      "path": "v15/ui-2.5.344.css",
+      "bytes": 818016,
+      "sha256": "1559dd318ed981d8d614a6e9f083db13b76476d26bbce9ea2068711f1bf19300"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -919,6 +919,11 @@ export const STATIC_ASSET_MANIFEST = {
         "path": "v15/ui-2.5.343.css",
         "bytes": 818071,
         "sha256": "1a7c8443bd61f97b7f02bd711bf0a6bfdfdd852048c90aad54c475954d9ac9b4"
+      },
+      "2.5.344": {
+        "path": "v15/ui-2.5.344.css",
+        "bytes": 818016,
+        "sha256": "1559dd318ed981d8d614a6e9f083db13b76476d26bbce9ea2068711f1bf19300"
       }
     }
   }
