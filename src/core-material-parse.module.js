@@ -96,7 +96,7 @@
   function extractDeveloperName(value) {
     const source = compactText(value || '').replace(/^(?:\u5f00\u53d1\u4eba\u5458|\u5f00\u53d1)\s*[:\uff1a]?\s*/, '').trim();
     if (!source) return '';
-    const match = source.match(/^([\u4e00-\u9fa5A-Za-z ._-]+?)(?=\s+(?:\u5f00\u53d1|\u4e3b\u7ba1|\u7ecf\u7406|\u4e13\u5458)|\s*\||$)/);
+    const match = source.match(/^([\u4e00-\u9fa5A-Za-z ._-]+?)(?=\s+(?:(?:\u9ad8\u7ea7|\u8d44\u6df1|\u4e2d\u7ea7|\u521d\u7ea7|\u52a9\u7406|\u526f)?(?:\u9879\u76ee|\u4ea7\u54c1|\u5f00\u53d1|\u8bbe\u8ba1)?(?:\u4e13\u5458|\u4e3b\u7ba1|\u7ecf\u7406|\u603b\u76d1|\u5de5\u7a0b\u5e08|\u987e\u95ee|\u8d1f\u8d23\u4eba|\u7ec4\u957f|\u4e3b\u4efb|\u4e13\u5bb6|\u4eba\u5458))|\s*\||$)/);
     return compactText(match ? match[1] : source.split(/[|｜/\\]/)[0]);
   }
 

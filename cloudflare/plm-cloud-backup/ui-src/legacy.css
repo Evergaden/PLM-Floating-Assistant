@@ -3708,34 +3708,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      #plm-floating-helper .pfh-size-image-actions {
-        display: grid;
-        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-        gap: 8px;
-        margin-top: auto;
-      }
-      #plm-floating-helper .pfh-size-image-actions button {
-        min-height: 34px;
-        min-width: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 4px 6px;
-        border-radius: 10px;
-        font-size: 11px;
-        overflow: hidden;
-      }
-      #plm-floating-helper .pfh-size-image-actions button.is-primary {
-        color: #fff;
-        border-color: #7c3aed;
-        background: linear-gradient(135deg, #8b5cf6, #6d35e8);
-      }
-      #plm-floating-helper .pfh-size-image-actions button.is-secondary {
-        color: #6d35e8;
-        border-color: rgba(124,58,237,.34);
-        background: rgba(255,255,255,.88);
-      }
       #plm-floating-helper .pfh-size-image-file-input {
         display: none;
       }

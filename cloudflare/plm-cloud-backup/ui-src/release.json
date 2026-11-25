@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.342",
+  "version": "2.5.343",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
       "path": "legacy.css",
       "mode": "legacy",
-      "maxBytes": 246635,
+      "maxBytes": 245724,
       "maxImportant": 1668,
       "forbidSelectorFragments": [
         ".pfh-toast",
