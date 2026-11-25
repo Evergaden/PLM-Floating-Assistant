@@ -1,3 +1,6 @@
+  // The detail view switches from cache immediately; serialize only its background refreshes.
+  let materialApiRefreshQueue = Promise.resolve();
+  const materialApiRefreshTasks = new Map();
 
   function getProjectIdForMaterialApi(data) {
     const candidates = [data && data.projectRowId, data && data.projectId];
@@ -1705,7 +1708,23 @@
     });
   }
 
-  async function refreshMaterialFromApiWithoutDrawer(sku, seedData, options) {
+  function refreshMaterialFromApiWithoutDrawer(sku, seedData, options) {
+    const key = String(sku || '').trim().toUpperCase();
+    if (!state.settings.collectionEnabled || !key) return Promise.resolve();
+    const opts = options || {};
+    const existing = materialApiRefreshTasks.get(key);
+    if (existing && !opts.force) return existing;
+    const task = materialApiRefreshQueue.catch(() => {}).then(() => refreshMaterialFromApiWithoutDrawerNow(sku, seedData, opts));
+    let scheduled = null;
+    scheduled = task.finally(() => {
+      if (materialApiRefreshTasks.get(key) === scheduled) materialApiRefreshTasks.delete(key);
+    });
+    materialApiRefreshTasks.set(key, scheduled);
+    materialApiRefreshQueue = scheduled.then(() => undefined, () => undefined);
+    return scheduled;
+  }
+
+  async function refreshMaterialFromApiWithoutDrawerNow(sku, seedData, options) {
     if (!state.settings.collectionEnabled || !sku) return;
     const opts = options || {};
     const indexed = state.index.find((entry) => entry && entry.sku === sku);

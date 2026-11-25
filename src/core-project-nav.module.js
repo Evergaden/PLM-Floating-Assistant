@@ -1,4 +1,6 @@
 
+  // The PLM drawer is shared; wait for the active open and keep only the latest selection.
+  let selectedProjectDetailOpenPromise = null;
   const CREATE_PROJECT_TEMPLATE_KEY = 'pfh.createProjectTemplate.v1';
   const CREATE_PROJECT_TEMPLATE_SELECTS = [
     ['form_item_design_type', '设计类型'], ['form_item_priority', '美工处理优先级'],
@@ -206,10 +208,6 @@
   }
 
   async function openSelectedProjectDetail(options) {
-    if (state.openingProjectDetail) {
-      showToast(L.openingDetail);
-      return;
-    }
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     const sku = data && data.sku;
     if (!sku) {
@@ -217,6 +215,25 @@
       return;
     }
     const preserveCopywriting = Boolean(options && options.preserveCopywriting && state.copywritingMode && state.selectedSku === sku);
+    if (selectedProjectDetailOpenPromise) {
+      await selectedProjectDetailOpenPromise.catch(() => {});
+      if (String(state.selectedSku || '') !== String(sku)) return;
+      if (getProjectDrawerForSku(sku)) return;
+    }
+    if (state.openingProjectDetail) {
+      showToast(L.openingDetail);
+      return;
+    }
+    const task = performSelectedProjectDetailOpen(data, sku, preserveCopywriting);
+    selectedProjectDetailOpenPromise = task;
+    try {
+      await task;
+    } finally {
+      if (selectedProjectDetailOpenPromise === task) selectedProjectDetailOpenPromise = null;
+    }
+  }
+
+  async function performSelectedProjectDetailOpen(data, sku, preserveCopywriting) {
     state.ignoreOutsideClickUntil = Date.now() + 2500;
     if (preserveCopywriting) {
       state.openingProjectDetail = false;
@@ -231,6 +248,7 @@
     showToast(L.openingDetail);
     try {
       if (!(await ensureNewProductProjectPage())) throw new Error('new product project page not ready');
+      if (String(state.selectedSku || '') !== String(sku)) return;
       let rowId = data.projectRowId || data.projectId || '';
       if (rowId && await clickProjectDetailByRowId(rowId, sku)) {
         cacheProjectRowId(sku, rowId);
@@ -239,7 +257,9 @@
         return;
       }
 
+      if (String(state.selectedSku || '') !== String(sku)) return;
       rowId = await queryProjectRowIdBySku(sku);
+      if (String(state.selectedSku || '') !== String(sku)) return;
       if (!rowId || !(await clickProjectDetailByRowId(rowId, sku))) throw new Error('detail button not found');
       cacheProjectRowId(sku, rowId);
       adoptOpenedProjectDrawer(sku);
