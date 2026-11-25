@@ -126,28 +126,53 @@
       .filter((item) => item.name && item.dataUrl);
     if (!items.length) return { mode: 'empty', count: 0 };
 
-    let directory = null;
     const directoryPicker = getDirectoryPicker();
+    let directoryPromise = null;
     if (directoryPicker) {
       try {
-        directory = await directoryPicker({ mode: 'readwrite' });
+        directoryPromise = directoryPicker({ mode: 'readwrite' });
       } catch (error) {
         if (error && error.name === 'AbortError') return { mode: 'cancelled', cancelled: true, count: 0 };
         // Permission/security errors fall back to the existing per-file picker.
       }
     }
 
-    const blobs = await Promise.all(items.map(async (item) => {
+    // Decode the generated JPGs while the user is choosing a destination folder.
+    // This used to begin only after the folder picker closed, adding a visible pause.
+    const blobPreparation = Promise.all(items.map(async (item) => {
       const response = await fetch(item.dataUrl);
       if (!response.ok) throw new Error('图片数据读取失败');
       return { ...item, blob: await response.blob() };
-    }));
+    })).then((value) => ({ value }), (error) => ({ error }));
+
+    let directory = null;
+    if (directoryPromise) {
+      try {
+        directory = await directoryPromise;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return { mode: 'cancelled', cancelled: true, count: 0 };
+        // Permission/security errors fall back to the existing per-file picker.
+      }
+    }
+
+    const prepared = await blobPreparation;
+    if (prepared.error) throw prepared.error;
+    const blobs = prepared.value;
 
     if (directory) {
-      for (const item of blobs) {
-        const handle = await directory.getFileHandle(item.name, { create: true });
-        await writeImageBlobToFileHandle(handle, item.blob);
-      }
+      // Keep duplicate names ordered (the later item overwrites the earlier one),
+      // while independent files are written concurrently.
+      const byName = new Map();
+      blobs.forEach((item) => {
+        if (!byName.has(item.name)) byName.set(item.name, []);
+        byName.get(item.name).push(item);
+      });
+      const writeResults = await Promise.allSettled(Array.from(byName, async ([name, namedItems]) => {
+        const handle = await directory.getFileHandle(name, { create: true });
+        for (const item of namedItems) await writeImageBlobToFileHandle(handle, item.blob);
+      }));
+      const failedWrite = writeResults.find((result) => result.status === 'rejected');
+      if (failedWrite) throw failedWrite.reason;
       return { mode: 'folder', count: blobs.length };
     }
 
