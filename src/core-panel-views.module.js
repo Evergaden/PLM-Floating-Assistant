@@ -945,7 +945,7 @@
 
 
   function capturePanelScroll(panel) {
-    const selectors = ['.pfh-sku-scroll', '.pfh-detail-scroll', '.pfh-upload-list', '.pfh-ledger-list'];
+    const selectors = ['.pfh-sku-scroll', '.pfh-detail-scroll', '.pfh-settings-content', '.pfh-upload-list', '.pfh-ledger-list'];
     return selectors.reduce((snapshot, selector) => {
       const node = panel && panel.querySelector(selector);
       if (node) snapshot[selector] = {
@@ -1244,11 +1244,12 @@
     }
     if (action === 'settings-page') {
       const page = target.getAttribute('data-settings-page');
-      state.settingsPage = SETTINGS_PAGES.some((item) => item.id === page) ? page : 'general';
+      const nextPage = SETTINGS_PAGES.some((item) => item.id === page) ? page : 'general';
+      if (state.settingsPage === nextPage) return true;
+      state.settingsPage = nextPage;
       state.shortcutRecording = '';
       state.shortcutHint = '';
-      renderShell();
-      ensurePanel().querySelector('[data-action="settings-page"][data-settings-page="' + state.settingsPage + '"]')?.focus();
+      renderAbout(ensurePanel(), true);
       return true;
     }
     if (action !== 'shortcut-record' && action !== 'shortcut-delete') return false;
@@ -1370,7 +1371,7 @@
     }).finally(() => { state.shortcutRunning.delete(item.id); });
   }
 
-  function renderAbout(panel) {
+  function renderAbout(panel, contentOnly) {
     const detail = panel.querySelector('.pfh-detail');
     const cloudBody = '<label class="pfh-cloud-key"><span>' + escapeHtml(L.cloudBackupKey) + '</span><input type="text" class="pfh-cloud-backup-key" value="' + escapeHtml(state.settings.cloudBackupKey || '') + '" placeholder="' + escapeHtml(L.cloudBackupPlaceholder) + '" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true"></label>' +
       '<div class="pfh-about-actions"><button type="button" data-action="cloud-backup-save">保存并验证密钥</button><button type="button" data-action="cloud-backup-restore">' + escapeHtml(L.cloudBackupRestore) + '</button><span class="pfh-cloud-status">' + escapeHtml(getCloudBackupStatusText()) + '</span></div>' +
@@ -1411,6 +1412,17 @@
       runtime: () => settingsGroupHtml('runtime', '运行与诊断', runtimeBody),
     };
     const navigation = SETTINGS_PAGES.map((item) => '<button type="button" data-action="settings-page" data-settings-page="' + item.id + '" aria-pressed="' + (page === item.id) + '"><span class="pfh-settings-nav-icon" aria-hidden="true">' + (SETTINGS_GROUP_ICONS[item.icon] || '') + '</span><span>' + escapeHtml(item.label) + '</span>' + (item.id === 'updates' && isScriptUpdateAvailable() ? '<span class="pfh-settings-nav-dot" aria-label="有新版本"></span>' : '') + '</button>').join('');
+    const content = contentOnly && detail.querySelector('.pfh-settings-content');
+    const tabs = contentOnly && detail.querySelector('.pfh-settings-tabs');
+    if (content && tabs) {
+      tabs.querySelectorAll('[data-action="settings-page"]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.getAttribute('data-settings-page') === page));
+      });
+      content.setAttribute('aria-label', SETTINGS_PAGES.find((item) => item.id === page).label);
+      content.innerHTML = pageContent[page]();
+      content.scrollTop = 0;
+      return;
+    }
     detail.innerHTML = [
       '<div class="pfh-detail-scroll"><section class="pfh-section pfh-about-section pfh-settings-page">',
       renderSettingsPageStyle(),

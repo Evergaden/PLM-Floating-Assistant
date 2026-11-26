@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.347",
+  "version": "2.5.348",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {

@@ -6,6 +6,8 @@ const assert = require('node:assert/strict');
 const source = fs.readFileSync(path.join(__dirname, '../src/core-panel-views.module.js'), 'utf8');
 const pages = source.slice(source.indexOf('  const SETTINGS_PAGES ='), source.indexOf('  function normalizeShortcutBindings('));
 const render = source.slice(source.indexOf('  function renderAbout('), source.indexOf('  function renderFirstRunTutorialModal('));
+const actions = source.slice(source.indexOf('  function handleShortcutSettingsAction('), source.indexOf('  async function executeShortcut('));
+const scroll = source.slice(source.indexOf('  function capturePanelScroll('), source.indexOf('  const CLOUD_RULE_VERSION_CACHE_KEY'));
 const detail = {};
 const context = {
   state: { settings: {}, settingsPage: 'general', index: [], developerToolsOpen: false, developerInsightsOpen: false },
@@ -23,7 +25,8 @@ const context = {
   isScriptUpdateAvailable: () => true,
 };
 vm.createContext(context);
-vm.runInContext(pages + render, context);
+context.window = { requestAnimationFrame: (callback) => callback() };
+vm.runInContext(pages + render + actions + scroll, context);
 const expected = {
   general: ['LAYOUT', 'PIXEL_ROOM'], export: ['WATERMARK', 'pfh-keyword-mode', 'pfh-download-mode'],
   data: ['pfh-cloud-backup-key', 'export-cache', 'import-cache'], connect: ['DESKTOP'],
@@ -44,4 +47,38 @@ context.state.developerInsightsOpen = true;
 context.renderAbout({ querySelector: () => detail });
 assert.match(detail.innerHTML, /DEVELOPER.*INSIGHTS.*LOGS/);
 assert.match(detail.innerHTML, /pfh-settings-nav-dot/);
-console.log('Settings categories and developer visibility verified.');
+
+const buttons = Object.keys(expected).map((id) => ({
+  id, pressed: '', getAttribute(name) { return name === 'data-settings-page' ? this.id : this.pressed; },
+  setAttribute(name, value) { if (name === 'aria-pressed') this.pressed = value; },
+}));
+const tabs = { querySelectorAll: () => buttons };
+const content = { innerHTML: '', scrollTop: 280, setAttribute(name, value) { this[name] = value; } };
+const originalShell = detail.innerHTML;
+detail.querySelector = (selector) => selector === '.pfh-settings-tabs' ? tabs : selector === '.pfh-settings-content' ? content : null;
+context.ensurePanel = () => ({ querySelector: () => detail });
+context.renderShell = () => { throw new Error('Switching settings categories must not redraw the shell'); };
+context.state.settingsPage = 'general';
+context.state.shortcutRecording = 'search';
+assert.equal(context.handleShortcutSettingsAction('settings-page', buttons.find((button) => button.id === 'shortcuts')), true);
+assert.equal(context.state.settingsPage, 'shortcuts');
+assert.equal(context.state.shortcutRecording, '');
+assert.equal(detail.innerHTML, originalShell);
+assert.equal(buttons.find((button) => button.id === 'shortcuts').pressed, 'true');
+assert.equal(buttons.find((button) => button.id === 'general').pressed, 'false');
+assert.equal(content.innerHTML, 'SHORTCUTS');
+assert.equal(content.scrollTop, 0);
+assert.equal(content['aria-label'], '快捷键');
+content.scrollTop = 42;
+context.handleShortcutSettingsAction('settings-page', buttons.find((button) => button.id === 'shortcuts'));
+assert.equal(content.scrollTop, 42, 'reselecting the current category preserves its scroll position');
+context.handleShortcutSettingsAction('settings-page', buttons.find((button) => button.id === 'updates'));
+assert.match(content.innerHTML, /SCRIPT_UPDATE.*CLOUD_RULES/);
+assert.equal(content.scrollTop, 0);
+assert.equal(detail.innerHTML, originalShell);
+const oldScroll = { scrollTop: 230, scrollLeft: 0, getAttribute: () => '' };
+const newScroll = { scrollTop: 0, scrollLeft: 0, getAttribute: () => '' };
+const snapshot = context.capturePanelScroll({ querySelector: (selector) => selector === '.pfh-settings-content' ? oldScroll : null });
+context.restorePanelScroll({ querySelector: (selector) => selector === '.pfh-settings-content' ? newScroll : null }, snapshot);
+assert.equal(newScroll.scrollTop, 230, 'a settings redraw preserves the content scroll position');
+console.log('Settings categories, stable navigation, and developer visibility verified.');
