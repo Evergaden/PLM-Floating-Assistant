@@ -602,66 +602,69 @@
   });
   state.expanded = firstTutorial;
 
-  if (isWestmonthLoginPage()) {
-    autoClickWestmonthLogin();
-    injectStyle();
-    const offlinePanel = ensurePanel();
-    const offlineBanner = document.createElement('div');
-    offlineBanner.textContent = '缓存模式 · 登录页无法读取或写入 PLM，数据可能不是最新';
-    offlineBanner.setAttribute('role', 'status');
-    offlineBanner.style.cssText = 'padding:8px 14px;background:#fff3d8;color:#71460b;font-size:12px;text-align:center;';
-    const offlineBody = offlinePanel.querySelector('.pfh-full');
-    if (offlineBody) offlineBody.prepend(offlineBanner);
-    document.addEventListener('keydown', handleShortcutKeydown, true);
-    ensureLauncher();
-    renderShell('缓存模式：显示本机已保存的数据');
-    window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
-    return;
-  }
+  // Run only after every concatenated module has initialized its constants.
+  function startUserscript() {
+    if (isWestmonthLoginPage()) {
+      autoClickWestmonthLogin();
+      injectStyle();
+      const offlinePanel = ensurePanel();
+      const offlineBanner = document.createElement('div');
+      offlineBanner.textContent = '缓存模式 · 登录页无法读取或写入 PLM，数据可能不是最新';
+      offlineBanner.setAttribute('role', 'status');
+      offlineBanner.style.cssText = 'padding:8px 14px;background:#fff3d8;color:#71460b;font-size:12px;text-align:center;';
+      const offlineBody = offlinePanel.querySelector('.pfh-full');
+      if (offlineBody) offlineBody.prepend(offlineBanner);
+      document.addEventListener('keydown', handleShortcutKeydown, true);
+      ensureLauncher();
+      renderShell('缓存模式：显示本机已保存的数据');
+      window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
+      return;
+    }
 
-  injectStyle();
-  ensurePanel();
-  scheduleProductDevelopmentTranslateCloudBackup();
-  if (typeof GM_addValueChangeListener === 'function') {
-    GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
-  }
-  document.addEventListener('paste', handleSizeImageHoverPaste, true);
-  document.addEventListener('keydown', handleShortcutKeydown, true);
-  document.addEventListener('click', handleUserDrawerTabClick, true);
-  document.addEventListener('click', handlePageToyCopywritingClick, true);
-  ensureLauncher();
-  renderShell(L.noDrawer);
-  if (isCloudBackupKeyConflict()) window.setTimeout(() => {
-    if (isCloudBackupKeyConflict()) notifyCloudBackupKeyConflict();
-  }, 1500);
-  guideShortcutUpdate();
-  window.setTimeout(() => refreshLoadingTips(false), 500 + Math.floor(Math.random() * 4500));
-  scheduleCloudAssetRefresh(50);
-  if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('检测网络 / 复制检测结果', () => requestNetworkDiagnostics(true));
-  scheduleSizeImageAccessRefresh(300);
-  scheduleParameterImageAccessRefresh(420);
-  scheduleLuluThemeAccessRefresh(540);
-  scheduleUserHeartbeat(800);
-  window.setTimeout(() => refreshProductDevelopmentAccess().catch(() => {}), 800);
-  window.addEventListener('focus', () => refreshProductDevelopmentAccess({ force: true }).catch(() => {}));
-  scheduleNotificationRefresh(1600);
-  scheduleScriptUpdateRefresh(2400, true);
-  scheduleHomeGreetingRefresh(700 + Math.floor(Math.random() * 4500));
-  window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
-  startDrawerWatcher();
-  startDailyLedgerSync();
-  startDesktopBridge();
-  startUploadQueueSync();
-  handleDrawerState();
-  ensurePageToyCopywritingButton();
-  scheduleProjectListPrefetch();
-  scheduleAssignedDesignTaskAutoSync(1400);
-  scheduleLegacyManualSkuLedgerMigration(1800);
-  scheduleMissingManualSkuImageRefresh(2600);
-  window.setTimeout(() => startManualSkuAddQueue(), 700);
-  window.setTimeout(() => ensureCurrentTraceNameInitials(true), 1200);
-  // Defer until all modules initialize; indexing is independent of filtering.
-  window.setTimeout(() => scheduleSkuImageColorIndex(0), 15000);
-  if (shouldStartUploadWorkerOnLoad()) {
-    window.setTimeout(() => processUploadQueue(), 1200);
+    injectStyle();
+    ensurePanel();
+    scheduleProductDevelopmentTranslateCloudBackup();
+    if (typeof GM_addValueChangeListener === 'function') {
+      GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
+    }
+    document.addEventListener('paste', handleSizeImageHoverPaste, true);
+    document.addEventListener('keydown', handleShortcutKeydown, true);
+    document.addEventListener('click', handleUserDrawerTabClick, true);
+    document.addEventListener('click', handlePageToyCopywritingClick, true);
+    ensureLauncher();
+    renderShell(L.noDrawer);
+    if (isCloudBackupKeyConflict()) window.setTimeout(() => {
+      if (isCloudBackupKeyConflict()) notifyCloudBackupKeyConflict();
+    }, 1500);
+    guideShortcutUpdate();
+    window.setTimeout(() => refreshLoadingTips(false), 500 + Math.floor(Math.random() * 4500));
+    scheduleCloudAssetRefresh(50);
+    if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('检测网络 / 复制检测结果', () => requestNetworkDiagnostics(true));
+    scheduleSizeImageAccessRefresh(300);
+    scheduleParameterImageAccessRefresh(420);
+    scheduleLuluThemeAccessRefresh(540);
+    scheduleUserHeartbeat(800);
+    window.setTimeout(() => refreshProductDevelopmentAccess().catch(() => {}), 800);
+    window.addEventListener('focus', () => refreshProductDevelopmentAccess({ force: true }).catch(() => {}));
+    scheduleNotificationRefresh(1600);
+    scheduleScriptUpdateRefresh(2400, true);
+    scheduleHomeGreetingRefresh(700 + Math.floor(Math.random() * 4500));
+    window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
+    startDrawerWatcher();
+    startDailyLedgerSync();
+    startDesktopBridge();
+    startUploadQueueSync();
+    handleDrawerState();
+    ensurePageToyCopywritingButton();
+    scheduleProjectListPrefetch();
+    scheduleAssignedDesignTaskAutoSync(1400);
+    scheduleLegacyManualSkuLedgerMigration(1800);
+    scheduleMissingManualSkuImageRefresh(2600);
+    window.setTimeout(() => startManualSkuAddQueue(), 700);
+    window.setTimeout(() => ensureCurrentTraceNameInitials(true), 1200);
+    // Defer until all modules initialize; indexing is independent of filtering.
+    window.setTimeout(() => scheduleSkuImageColorIndex(0), 15000);
+    if (shouldStartUploadWorkerOnLoad()) {
+      window.setTimeout(() => processUploadQueue(), 1200);
+    }
   }

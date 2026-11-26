@@ -561,5 +561,5 @@
     }[char]));
   }
 
-
+  startUserscript();
 })();

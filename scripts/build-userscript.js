@@ -146,14 +146,16 @@ function verifyOutputContract(output) {
     throw new Error(`userscript bootstrap contract failed; missing: ${missingBootstrapMarkers.join(', ')}`);
   }
 
-  const startupIndex = output.indexOf('\n  injectStyle();');
+  const startupIndex = output.lastIndexOf('\n  startUserscript();');
   if (startupIndex < 0) throw new Error('userscript startup marker is missing');
-  for (const name of ['cloud-assets', 'icon-assets', 'notifications', 'desktop-bridge', 'ui-loader']) {
+  for (const name of ['cloud-assets', 'icon-assets', 'notifications', 'desktop-bridge', 'ui-loader', 'core-app-main']) {
     const moduleIndex = output.indexOf(`  // <${name}-module>`);
     if (moduleIndex < 0 || moduleIndex > startupIndex) {
       throw new Error(`${name} module must be initialized before userscript startup`);
     }
   }
+  const eyeDataIndex = output.indexOf('const LAUNCHER_EYE_EXPRESSION_V =');
+  if (eyeDataIndex < 0 || startupIndex < eyeDataIndex) throw new Error('Launcher eye data must initialize before userscript startup');
 }
 
 function main() {
