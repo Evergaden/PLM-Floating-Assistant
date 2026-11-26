@@ -403,12 +403,13 @@
     }
     if (action === 'developer-mode-toggle' && state.developerInsightsUnlocked) {
       state.developerToolsOpen = !state.developerToolsOpen;
-      if (!state.developerToolsOpen) state.productDevelopmentPermissionPreview = false;
       state.settingsPage = 'runtime';
       renderShell(); return;
     }
-    if (action === 'developer-permission-preview' && state.developerInsightsUnlocked && state.developerToolsOpen) {
-      state.productDevelopmentPermissionPreview = !state.productDevelopmentPermissionPreview;
+    if (action === 'developer-permission-preview' && state.developerInsightsUnlocked) {
+      if (state.productDevelopmentPermissionPreview) state.productDevelopmentPermissionPreview = false;
+      else if (state.developerToolsOpen) state.productDevelopmentPermissionPreview = true;
+      else return;
       renderShell();
       showToast(state.productDevelopmentPermissionPreview ? '无权限预览已开启：仅本地模拟，未更改账号权限' : '已退出无权限预览，恢复当前账号权限显示');
       return;
@@ -445,7 +446,6 @@
     if (action === 'developer-tools-close') {
       if (actionTarget.classList.contains('pfh-developer-backdrop') && event.target !== actionTarget) return;
       state.developerToolsOpen = false;
-      state.productDevelopmentPermissionPreview = false;
       renderShell();
       return;
     }

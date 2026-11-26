@@ -3,7 +3,7 @@
   }
 
   function productDevelopmentHasAccess(feature) {
-    if (state.developerInsightsUnlocked && state.developerToolsOpen && state.productDevelopmentPermissionPreview === true) return false;
+    if (state.developerInsightsUnlocked && state.productDevelopmentPermissionPreview === true) return false;
     const access = state.productDevelopmentAccess;
     const name = findCurrentPlmUserName();
     return Boolean(name && access && access.name === name && access[feature] === true);

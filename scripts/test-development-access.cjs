@@ -103,6 +103,17 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   responseNames = ['Alice'];
   await frontend.refreshProductDevelopmentAccess({ force: true });
   assert.equal(frontend.productDevelopmentHasAccess('development-review'), false, 'A grant returned for another signed identity cannot unlock this page');
+  currentUser = 'Alice';
+  state.productDevelopmentAccess = { name: 'Alice', 'development-review': true };
+  state.developerInsightsUnlocked = true;
+  state.developerToolsOpen = true;
+  state.productDevelopmentPermissionPreview = true;
+  assert.equal(frontend.productDevelopmentHasAccess('development-review'), false, 'Local no-permission preview overrides a real grant');
+  state.developerToolsOpen = false;
+  assert.equal(frontend.productDevelopmentHasAccess('development-review'), false, 'No-permission preview persists after leaving developer tools');
+  state.productDevelopmentPermissionPreview = false;
+  assert.equal(frontend.productDevelopmentHasAccess('development-review'), true, 'Exiting preview restores the real grant');
+  currentUser = 'Bob';
   frontend.PRODUCT_DEVELOPMENT_TASK_TABS = [{ id: 'detail', label: '详情' }, { id: 'review', label: '侵权图' }];
   frontend.normalizeProductDevelopmentTaskTab = (view) => view || 'detail';
   frontend.escapeHtml = (text) => text;
@@ -117,5 +128,5 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   assert(!page.includes('当前 SKU'));
   const art = read('src/product-development/pd-permission-art.module.js').match(/base64,([^']+)/)[1];
   assert.equal(Buffer.from(art, 'base64').subarray(0, 4).toString(), 'RIFF');
-  console.log('Development access: default deny, independent flags, signed identity, API denial, workspace routing and embedded illustration passed.');
+  console.log('Development access: default deny, independent flags, signed identity, API denial, persistent local no-permission preview, workspace routing and embedded illustration passed.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

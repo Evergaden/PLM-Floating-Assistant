@@ -986,6 +986,7 @@
       state.toolsActiveTool = 'unit';
     }
     panel.dataset.view = state.view || 'home';
+    syncProductDevelopmentPermissionPreviewNotice(panel);
     if (!['detail', 'parameterImage', 'sizeImage'].includes(state.view)) state.skuFilterOpen = false;
     renderSkuFilterModal(panel);
     renderWorkspacePreviewShell(panel);
@@ -1098,6 +1099,26 @@
     renderDetail(panel, statusText);
     setupDetailViewTabs(panel);
     restorePanelScroll(panel, scrollSnapshot);
+  }
+
+  function syncProductDevelopmentPermissionPreviewNotice(panel) {
+    const full = panel && panel.querySelector('.pfh-full');
+    const main = full && full.querySelector('.pfh-main');
+    if (!full || !main) return;
+    let notice = full.querySelector('.pfh-permission-preview-banner');
+    const active = Boolean(state.developerInsightsUnlocked && state.productDevelopmentPermissionPreview);
+    if (!active) {
+      if (notice) notice.remove();
+      return;
+    }
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'pfh-permission-preview-banner';
+      notice.setAttribute('role', 'status');
+      notice.style.cssText = 'display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;min-height:34px;padding:5px 12px;border-bottom:1px solid rgba(234,145,67,.24);background:rgba(255,247,237,.96);color:#9a4c16;font:inherit;font-size:11px;font-weight:600;line-height:1.4;';
+      notice.innerHTML = '<span>无权限预览中 · 仅本地模拟</span><button type="button" data-action="developer-permission-preview" aria-pressed="true" style="flex:0 0 auto;padding:3px 9px;border:1px solid rgba(194,101,34,.3);border-radius:999px;background:#fff;color:#9a4c16;font:inherit;cursor:pointer">退出预览</button>';
+      full.insertBefore(notice, main);
+    }
   }
 
   function syncBatchExcelPauseControl(panel) {
@@ -1642,7 +1663,7 @@
   function renderDeveloperTools() {
     return '<section class="pfh-settings-card pfh-developer-mode-card" aria-label="开发者模式">'
       + '<div class="pfh-settings-card-head"><strong>开发者模式</strong><span>测试与调试</span></div>'
-      + '<p class="pfh-developer-description">无权限预览只强制本地界面显示未授权，不改账号权限或服务端权限；关闭开发者模式后自动恢复。</p>'
+      + '<p class="pfh-developer-description">无权限预览只强制本地界面显示未授权，不改账号权限或服务端权限；点退出预览或刷新页面恢复。</p>'
       + '<div class="pfh-about-actions"><button type="button" data-action="developer-permission-preview" aria-pressed="' + String(Boolean(state.productDevelopmentPermissionPreview)) + '">' + (state.productDevelopmentPermissionPreview ? '退出无权限预览' : '预览无权限用户页面') + '</button>'
       + '<button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
       + '<button type="button" data-action="developer-network-check">真实通信检测</button>'
