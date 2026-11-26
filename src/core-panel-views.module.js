@@ -338,8 +338,9 @@
     if (eyes.target === target) return;
     eyes.target = target;
     if (eyes.frame) window.cancelAnimationFrame(eyes.frame);
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof window.requestAnimationFrame !== 'function') {
+    // The eye animation is explicitly requested by the user even when the OS
+    // disables general UI animation. Leave the system setting untouched.
+    if (typeof window.requestAnimationFrame !== 'function') {
       eyes.frame = 0;
       eyes.progress = target;
       paintLauncherEyes(eyes.eyes, target);
@@ -351,10 +352,10 @@
       if (!launcher.isConnected) { eyes.frame = 0; return; }
       if (startedAt === null) startedAt = now;
       const elapsed = Math.max(0, (now - startedAt) / 1000);
-      const eased = 1 - (1 + 14 * elapsed) * Math.exp(-14 * elapsed);
-      eyes.progress = elapsed >= .45 ? target : from + (target - from) * eased;
+      const eased = 1 - Math.exp(-9 * elapsed) * (Math.cos(9 * elapsed) + Math.sin(9 * elapsed));
+      eyes.progress = elapsed >= .65 ? target : from + (target - from) * eased;
       paintLauncherEyes(eyes.eyes, eyes.progress);
-      if (elapsed >= .45) eyes.frame = 0;
+      if (elapsed >= .65) eyes.frame = 0;
       else eyes.frame = window.requestAnimationFrame(tick);
     };
     eyes.frame = window.requestAnimationFrame(tick);
