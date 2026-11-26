@@ -2001,6 +2001,29 @@
     return structural.find((name) => node.classList.contains(name)) || '';
   }
 
+  function assistantPanelImageSource(image) {
+    if (!image || image.nodeName !== 'IMG') return '';
+    return image.getAttribute('data-local-image') || image.pfhLocalImageSource ||
+      image.getAttribute('data-sku-image') || image.getAttribute('src') || '';
+  }
+
+  function preserveAssistantPanelImages(currentRoot, nextRoot) {
+    if (!currentRoot || !nextRoot || !currentRoot.querySelectorAll || !nextRoot.querySelectorAll) return;
+    const reusable = new Map();
+    currentRoot.querySelectorAll('img').forEach((image) => {
+      const source = assistantPanelImageSource(image);
+      if (!source) return;
+      if (!reusable.has(source)) reusable.set(source, []);
+      reusable.get(source).push(image);
+    });
+    nextRoot.querySelectorAll('img').forEach((image) => {
+      const source = assistantPanelImageSource(image);
+      const candidates = source && reusable.get(source);
+      if (!candidates || !candidates.length) return;
+      image.replaceWith(candidates.shift());
+    });
+  }
+
   function reconcileAssistantPanelNode(current, next) {
     if (current.nodeType !== next.nodeType || current.nodeName !== next.nodeName) {
       current.replaceWith(next);
@@ -2010,9 +2033,15 @@
       if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
       return;
     }
-    if (current.matches('img.pfh-copywriting-barcode-image') && next.matches('img.pfh-copywriting-barcode-image')) {
-      const source = current.getAttribute('data-local-image') || current.pfhLocalImageSource;
-      if (source && source === next.getAttribute('data-local-image')) return;
+    if (current.matches('img') && next.matches('img')) {
+      const source = assistantPanelImageSource(current);
+      if (source && source === assistantPanelImageSource(next)) {
+        ['alt', 'class', 'width', 'height', 'loading', 'decoding', 'fetchpriority', 'aria-hidden', 'role'].forEach((name) => {
+          if (next.hasAttribute(name)) current.setAttribute(name, next.getAttribute(name));
+          else current.removeAttribute(name);
+        });
+        return;
+      }
       current.replaceWith(next);
       return;
     }
@@ -2071,17 +2100,12 @@
       const next = detail.cloneNode(false);
       next.innerHTML = html;
       reconcileAssistantPanelNode(detail, next);
-    } else if (String(detail.pfhDetailRenderContext || '').endsWith('|copywriting') && String(context || '').endsWith('|copywriting')) {
-      // The barcode illustration is shared by all SKUs. Move its existing node
-      // into the new product's markup before replacing the rest of the detail.
+    } else {
       const next = detail.cloneNode(false);
       next.innerHTML = html;
-      const currentImage = detail.querySelector('img.pfh-copywriting-barcode-image');
-      const nextImage = next.querySelector('img.pfh-copywriting-barcode-image');
-      const currentSource = currentImage && (currentImage.getAttribute('data-local-image') || currentImage.pfhLocalImageSource);
-      if (currentSource && nextImage && currentSource === nextImage.getAttribute('data-local-image')) nextImage.replaceWith(currentImage);
+      preserveAssistantPanelImages(detail, next);
       detail.replaceChildren(...Array.from(next.childNodes));
-    } else detail.innerHTML = html;
+    }
     detail.pfhDetailRenderContext = context;
     detail.pfhDetailRenderRoot = detail.firstChild;
     detail.pfhDetailRenderHtml = html;

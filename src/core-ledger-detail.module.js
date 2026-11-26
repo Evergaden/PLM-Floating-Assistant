@@ -600,7 +600,15 @@
       ? '<div class="pfh-copywriting-alert is-error"><strong>文案读取未完成</strong><span>' + escapeHtml(state.copywritingError) + '</span></div>'
       : '';
     if (!record || !record.fullText) {
-      return '<section class="pfh-copywriting-page">' + errorHtml + '<div class="pfh-copywriting-empty"><strong>还没有可展示的文案</strong><p>点击重新获取后，脚本会读取产品信息里的产品文案 Word。</p></div></section>';
+      const emptyAssets = [
+        { file: 'excel-glass-v1.png', className: 'is-document' },
+        { file: 'toy-label-glass-v1.png', className: 'is-label' },
+      ].map((asset) => {
+        const url = CLOUD_BACKUP_API_BASE + '/assets/export-icons/' + asset.file;
+        const fallbackUrl = CLOUD_ASSET_FALLBACK_API_BASE + '/assets/export-icons/' + asset.file;
+        return '<img class="pfh-copywriting-empty-asset ' + asset.className + '" data-local-image="' + escapeHtml(url) + '" data-local-image-fallback="' + escapeHtml(fallbackUrl) + '" alt="" width="76" height="76" decoding="async">';
+      }).join('');
+      return '<section class="pfh-copywriting-page">' + errorHtml + '<div class="pfh-copywriting-empty"><div class="pfh-copywriting-empty-art" aria-hidden="true">' + emptyAssets + '</div><strong>还没有可展示的文案</strong><p>该产品暂未找到文案 Word 文档，点击“重新获取”后可以再试一次。</p></div></section>';
     }
     const changed = new Set(record.changedSectionKeys || []);
     const updateHtml = record.updatePending

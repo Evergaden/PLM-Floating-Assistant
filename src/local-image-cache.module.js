@@ -1,4 +1,59 @@
   // Browser-profile disk cache. Blobs never enter SKU storage or cloud backups.
+  const LOCAL_IMAGE_OBJECT_URL_MAX_COUNT = 96;
+  const LOCAL_IMAGE_OBJECT_URL_MAX_BYTES = 64 * 1024 * 1024;
+  const localImageObjectUrls = new Map();
+  let localImageObjectUrlBytes = 0;
+
+  function pruneLocalImageObjectUrls() {
+    if (localImageObjectUrls.size <= LOCAL_IMAGE_OBJECT_URL_MAX_COUNT && localImageObjectUrlBytes <= LOCAL_IMAGE_OBJECT_URL_MAX_BYTES) return;
+    const unused = Array.from(localImageObjectUrls.values())
+      .filter(record => !record.images.size)
+      .sort((a, b) => a.lastUsed - b.lastUsed);
+    while (unused.length && (localImageObjectUrls.size > LOCAL_IMAGE_OBJECT_URL_MAX_COUNT || localImageObjectUrlBytes > LOCAL_IMAGE_OBJECT_URL_MAX_BYTES)) {
+      const record = unused.shift();
+      if (localImageObjectUrls.get(record.source) !== record) continue;
+      localImageObjectUrls.delete(record.source);
+      localImageObjectUrlBytes = Math.max(0, localImageObjectUrlBytes - record.size);
+      URL.revokeObjectURL(record.objectUrl);
+    }
+  }
+
+  function releaseLocalImageObjectUrl(image) {
+    const record = image && image.pfhLocalImageRecord;
+    if (!record) return;
+    record.images.delete(image);
+    record.lastUsed = Date.now();
+    delete image.pfhLocalImageRecord;
+    delete image.pfhLocalObjectUrl;
+    if (image.removeAttribute) image.removeAttribute('src');
+    if (record.retired && !record.images.size) URL.revokeObjectURL(record.objectUrl);
+    pruneLocalImageObjectUrls();
+  }
+
+  function getLocalImageObjectUrl(image, source, blob) {
+    let record = localImageObjectUrls.get(source);
+    if (!record) {
+      record = { source, objectUrl: URL.createObjectURL(blob), size: Number(blob.size || 0), lastUsed: Date.now(), images: new Set(), retired: false };
+      localImageObjectUrls.set(source, record);
+      localImageObjectUrlBytes += record.size;
+    }
+    record.lastUsed = Date.now();
+    record.images.add(image);
+    image.pfhLocalImageRecord = record;
+    image.pfhLocalObjectUrl = record.objectUrl;
+    pruneLocalImageObjectUrls();
+    return record.objectUrl;
+  }
+
+  function discardLocalImageObjectUrl(source, objectUrl) {
+    const record = localImageObjectUrls.get(source);
+    if (!record || record.objectUrl !== objectUrl) return;
+    localImageObjectUrls.delete(source);
+    localImageObjectUrlBytes = Math.max(0, localImageObjectUrlBytes - record.size);
+    record.retired = true;
+    if (!record.images.size) URL.revokeObjectURL(record.objectUrl);
+  }
+
   function openLocalImageDb() {
     if (!openLocalImageDb.promise) openLocalImageDb.promise = new Promise((resolve, reject) => {
       const request = indexedDB.open('plm-floating-helper-image-cache-v1', 1);
@@ -78,17 +133,17 @@
       image.addEventListener('load', () => image.removeAttribute('data-pfh-image-error'));
     }
     if (image.pfhLocalImageSource === url && image.getAttribute && image.getAttribute('src')) return;
+    if (image.pfhLocalImageSource !== url) releaseLocalImageObjectUrl(image);
     image.pfhLocalImageSource = url;
     if (!/^https?:\/\//i.test(url)) { image.src = url; return; }
     try {
       const blob = await getLocalImageBlob(url);
       if (!image.isConnected || image.pfhLocalImageSource !== url) return;
-      if (image.pfhLocalObjectUrl) URL.revokeObjectURL(image.pfhLocalObjectUrl);
-      const objectUrl = URL.createObjectURL(blob);
-      image.pfhLocalObjectUrl = objectUrl;
+      const objectUrl = getLocalImageObjectUrl(image, url, blob);
       image.addEventListener('error', () => {
         if (image.pfhLocalObjectUrl !== objectUrl || image.pfhLocalImageSource !== url) return;
-        URL.revokeObjectURL(objectUrl); delete image.pfhLocalObjectUrl;
+        discardLocalImageObjectUrl(url, objectUrl);
+        releaseLocalImageObjectUrl(image);
         localImageTransaction('readwrite', store => store.delete(url)).catch(() => {});
         if (fallbackUrl && fallbackUrl !== url) setLocalImageSource(image, fallbackUrl);
         else image.src = url;
@@ -125,7 +180,7 @@
         if (removed) {
           if (image.isConnected) return;
           if (visible) visible.unobserve(image);
-          if (image.pfhLocalObjectUrl) { URL.revokeObjectURL(image.pfhLocalObjectUrl); delete image.pfhLocalObjectUrl; }
+          releaseLocalImageObjectUrl(image);
         } else if (image.hasAttribute('data-local-image')) {
           if (visible) visible.observe(image); else queue.push(image);
         }

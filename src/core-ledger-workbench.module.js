@@ -1324,7 +1324,12 @@
 
   function excelTriggerHtml() {
     const readiness = getCurrentExportReadiness();
-    const exportIcon = (type) => '<img class="pfh-export-choice-icon" src="' + escapeHtml(CLOUD_BACKUP_API_BASE + '/assets/export-icons/' + (type === 'excel' ? 'excel-glass-v1.png' : 'toy-label-glass-v1.png')) + '" alt="" width="36" height="36" decoding="async">';
+    const exportIcon = (type) => {
+      const filename = type === 'excel' ? 'excel-glass-v1.png' : 'toy-label-glass-v1.png';
+      const url = CLOUD_BACKUP_API_BASE + '/assets/export-icons/' + filename;
+      const fallbackUrl = CLOUD_ASSET_FALLBACK_API_BASE + '/assets/export-icons/' + filename;
+      return '<img class="pfh-export-choice-icon" data-local-image="' + escapeHtml(url) + '" data-local-image-fallback="' + escapeHtml(fallbackUrl) + '" alt="" width="36" height="36" decoding="async">';
+    };
     const option = (type, label, missing) => '<button type="button" class="pfh-export-choice' + (missing.length ? ' is-missing' : ' is-ready') + (state.exportType === type ? ' is-active' : '') + '" data-action="export-type" data-export-type="' + type + '" aria-pressed="' + String(state.exportType === type) + '">' + exportIcon(type) + '<span class="pfh-export-choice-copy"><b>' + escapeHtml(label) + '</b><small>' + escapeHtml(missing.length ? '缺' + missing.join('、') + (type === 'excel' ? ' · 可缺项导出' : ' · 需获取') : '资料齐全 · 可直接导出') + '</small></span></button>';
     return '<div class="pfh-readiness-menu' + (state.exportMenuOpen ? ' is-open' : '') + '"><button type="button" class="pfh-readiness-trigger" data-action="export-menu-toggle" aria-expanded="' + String(state.exportMenuOpen) + '" title="选择导出类型">导出</button><div class="pfh-readiness-dropdown">' + option('excel', L.exportTypeExcel, readiness.excelMissing) + option('toy-label', L.exportTypeToyLabel, readiness.toyMissing) + excelOptionsHtml() + '</div></div>';
   }

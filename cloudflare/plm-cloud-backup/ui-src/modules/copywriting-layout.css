@@ -325,6 +325,22 @@
         color: #7d86a8;
         text-align: center;
       }
+      #plm-floating-helper .pfh-copywriting-empty-art {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        height: 96px;
+        margin-bottom: 4px;
+      }
+      #plm-floating-helper .pfh-copywriting-empty-asset {
+        display: block;
+        width: 76px;
+        height: 76px;
+        object-fit: contain;
+      }
+      #plm-floating-helper .pfh-copywriting-empty-asset.is-document { transform: translateY(4px) rotate(-7deg); }
+      #plm-floating-helper .pfh-copywriting-empty-asset.is-label { transform: translateY(-3px) rotate(7deg); }
       #plm-floating-helper .pfh-copywriting-empty strong {
         color: #30285e;
         font-size: 14px;
