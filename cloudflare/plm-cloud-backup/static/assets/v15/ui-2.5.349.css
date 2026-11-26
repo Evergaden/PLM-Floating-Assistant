@@ -6679,7 +6679,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
           grid-template-columns: 1fr
         }
 }
-#plm-floating-helper .pfh-settings-page .pfh-set-hero {position:relative;display:flex;align-items:center;gap:14px;padding:17px 18px;border-radius:20px;border:1px solid var(--pfh-theme-border,rgba(226,224,240,.9));background:linear-gradient(140deg,var(--pfh-theme-surface,#fff),var(--pfh-theme-surface-alt,#FBFAFF));overflow:hidden;flex-wrap: wrap;min-width: 0;max-width: 100%;box-sizing: border-box
+#plm-floating-helper .pfh-settings-page .pfh-set-hero {position:relative;display:flex;flex:0 0 auto;align-items:center;gap:14px;padding:17px 18px;border-radius:20px;border:1px solid var(--pfh-theme-border,rgba(226,224,240,.9));background:linear-gradient(140deg,var(--pfh-theme-surface,#fff),var(--pfh-theme-surface-alt,#FBFAFF));overflow:hidden;flex-wrap: wrap;min-width: 0;max-width: 100%;box-sizing: border-box
 }
 #plm-floating-helper .pfh-settings-page .pfh-set-hero::before {content:"";position:absolute;inset:0;background:radial-gradient(82% 140% at 100% 0%,var(--pfh-theme-primary-soft,rgba(109,53,232,.16)),transparent 62%);pointer-events:none
 }
