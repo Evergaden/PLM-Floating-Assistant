@@ -351,8 +351,9 @@
     }
     if (action === 'theme-resource-enable') {
       if (!isFeatureAccessGranted('lulu-theme')) {
-        showToast(state.luluThemeAccessLoading ? '正在准备功能' : '噜噜乐园主题暂未开放，敬请期待');
-        scheduleLuluThemeAccessRefresh(0);
+        if (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading) showProductDevelopmentPermissionDialog();
+        else showToast('正在检查噜噜乐园主题权限');
+        if (!isNoPermissionPreviewActive()) scheduleLuluThemeAccessRefresh(0);
         return;
       }
       state.settings.theme = 'lulu';
@@ -795,7 +796,8 @@
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
       if (!isFeatureAccessGranted('size-image')) {
-        showToast(state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
+        if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProductDevelopmentPermissionDialog();
+        else showToast('正在准备尺寸图权限');
         if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
         return;
       }
@@ -841,7 +843,8 @@
     }
     if (action === 'home-parameter-image') {
       if (!isFeatureAccessGranted('parameter-image')) {
-        showToast(state.parameterImageAccessLoading ? '正在准备功能' : '生成参数图暂未开放，敬请期待');
+        if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProductDevelopmentPermissionDialog();
+        else showToast('正在准备参数图权限');
         if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
         return;
       }

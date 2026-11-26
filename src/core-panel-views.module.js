@@ -797,9 +797,10 @@
       const selected = tab.id === active;
       const locked = tab.view && productDevelopmentFeatureForView(tab.view) && !productDevelopmentHasAccess(productDevelopmentFeatureForView(tab.view));
       const disabled = (tab.id === 'sizeImage' && sizeImageDisabled) || (tab.id === 'parameterImage' && parameterImageDisabled);
+      const permissionLocked = Boolean(locked || disabled);
       const title = tab.id === 'parameterImage' ? parameterImageTitle : sizeImageTitle;
       const icon = tab.icon || ({ detail: 'folder', copywriting: 'batchExcel', parameterImage: 'image', sizeImage: 'tools' })[tab.id];
-      return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (locked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(disabled ? title : tab.label) + '"' + (disabled ? ' disabled aria-disabled="true"' : locked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
+      return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (permissionLocked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(disabled ? title : tab.label) + '"' + (permissionLocked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
     }).join('');
     return '<nav class="pfh-detail-view-tabs' + (integrated ? ' pfh-design-development-tabs' : '') + '" data-active-view="' + escapeHtml(active) + '" role="tablist" aria-label="SKU详情视图"><span class="pfh-detail-view-indicator" aria-hidden="true"></span>' + buttons + '</nav>';
   }
@@ -1601,10 +1602,10 @@
       const selected = normalizeThemeId(state.settings.theme) === theme.id;
       const isLulu = theme.id === 'lulu';
       const action = isLulu ? 'theme-resource-enable' : 'theme-select';
-      const optionClass = 'pfh-theme-option' + (isLulu ? ' pfh-theme-option-lulu' : '') + (selected ? ' is-selected' : '');
       const luluLocked = isLulu && (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading && !isFeatureAccessGranted('lulu-theme'));
+      const optionClass = 'pfh-theme-option' + (isLulu ? ' pfh-theme-option-lulu' : '') + (selected ? ' is-selected' : '') + (luluLocked ? ' is-disabled' : '');
       const resourceHint = isLulu ? '<small class="pfh-theme-option-download">' + escapeHtml(state.luluThemeAccessLoading ? '正在检查权限…' : (luluLocked ? '暂未开放' : '点击启用 · 在线加载皮肤')) + '</small>' : '';
-      return '<button type="button" class="' + optionClass + '" data-action="' + action + '" data-theme-id="' + escapeHtml(theme.id) + '" aria-pressed="' + String(selected) + '"' + (luluLocked ? ' disabled aria-disabled="true" title="噜噜乐园主题暂未开放"' : '') + ' style="--pfh-theme-option-primary:' + escapeHtml(theme.primary) + ';--pfh-theme-option-secondary:' + escapeHtml(theme.secondary) + ';--pfh-theme-option-soft:' + escapeHtml(theme.primarySoft) + '"><span class="pfh-theme-option-swatch"></span><span class="pfh-theme-option-label">' + escapeHtml(theme.name) + '</span>' + resourceHint + '</button>';
+      return '<button type="button" class="' + optionClass + '" data-action="' + action + '" data-theme-id="' + escapeHtml(theme.id) + '" aria-pressed="' + String(selected) + '"' + (luluLocked ? ' aria-disabled="true" title="噜噜乐园主题暂未开放"' : '') + ' style="--pfh-theme-option-primary:' + escapeHtml(theme.primary) + ';--pfh-theme-option-secondary:' + escapeHtml(theme.secondary) + ';--pfh-theme-option-soft:' + escapeHtml(theme.primarySoft) + (luluLocked ? ';opacity:.48;cursor:not-allowed' : '') + '"><span class="pfh-theme-option-swatch"></span><span class="pfh-theme-option-label">' + escapeHtml(theme.name) + '</span>' + resourceHint + '</button>';
     }).join('');
     const themeBody = '<div class="pfh-settings-card pfh-theme-settings-card"><div class="pfh-settings-card-head"><strong>主题颜色</strong><span>' + escapeHtml(getActiveTheme().name) + '</span></div><div class="pfh-about-note">普通色卡直接切换；点击噜噜乐园会切换暖黄配色并按需加载皮肤彩蛋。</div><div class="pfh-theme-grid">' + themeOptions + '</div></div>' + pixelRoomSettingsHtml();
     const cacheBody = '<div class="pfh-about-actions"><button type="button" data-action="export-cache">' + escapeHtml(L.exportCache) + '</button><button type="button" data-action="import-cache">' + escapeHtml(L.importCache) + '</button></div>';

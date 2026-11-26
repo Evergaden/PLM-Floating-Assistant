@@ -288,11 +288,14 @@
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
     if (target === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
-      showToast(state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
+      if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProductDevelopmentPermissionDialog();
+      else showToast('正在准备功能');
+      if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
       return;
     }
     if (target === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
-      showToast(state.parameterImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
+      if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProductDevelopmentPermissionDialog();
+      else showToast('正在准备功能');
       if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
       return;
     }

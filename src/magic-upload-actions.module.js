@@ -133,7 +133,8 @@
     }
     if (action === 'home-magic-upload') {
       if (!isFeatureAccessGranted('magic-upload')) {
-        showToast(state.magicUploadAccessLoading ? '正在准备功能' : '魔法上传暂未开放，敬请期待');
+        if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) showProductDevelopmentPermissionDialog();
+        else showToast('正在准备魔法上传权限');
         if (!isNoPermissionPreviewActive()) scheduleMagicUploadAccessRefresh(0);
         return true;
       }

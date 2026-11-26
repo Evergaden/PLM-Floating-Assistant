@@ -1145,7 +1145,7 @@
   async function processMagicUploadZipFiles(files) {
     if (!isFeatureAccessGranted('magic-upload')) {
       magicUploadLog('warn', '文件处理被拦截', '当前账号没有魔法上传权限');
-      showToast('魔法上传暂未开放');
+      notifyApiUploadAccessDenied();
       return { added: 0, errors: ['魔法上传暂未开放'] };
     }
     const sourceFiles = (files || []).filter((file) => {
@@ -1780,7 +1780,7 @@
     if (magicUploadQueueRunPromise) return magicUploadQueueRunPromise;
     if (state.magicUploadRunning) return Promise.resolve();
     if (!isFeatureAccessGranted('magic-upload')) {
-      showToast('魔法上传暂未开放');
+      notifyApiUploadAccessDenied();
       return Promise.resolve();
     }
     if (magicUploadAuthPaused) {
@@ -1887,13 +1887,11 @@
   }
 
   function notifyApiUploadAccessDenied() {
-    if (isNoPermissionPreviewActive()) {
-      showToast('魔法上传暂未开放');
-    } else if (state.magicUploadAccessLoading) {
+    if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) {
+      showProductDevelopmentPermissionDialog();
+    } else {
       showToast('正在检查 API 权限，请稍后再试');
       scheduleMagicUploadAccessRefresh(0);
-    } else {
-      showToast('当前账号没有 API 上传权限，普通图包表格仍可使用');
     }
   }
 
