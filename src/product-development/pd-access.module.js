@@ -2,8 +2,23 @@
     return ({ review: 'development-review', copywriting: 'development-copywriting', ingredient: 'development-ingredient', ingredientFacts: 'development-ingredient' })[view] || '';
   }
 
+  function isNoPermissionPreviewActive() {
+    return Boolean(state.developerInsightsUnlocked && state.productDevelopmentPermissionPreview === true);
+  }
+
+  function isFeatureAccessGranted(feature) {
+    if (isNoPermissionPreviewActive()) return false;
+    const flag = ({
+      'size-image': 'sizeImageAccessEnabled',
+      'parameter-image': 'parameterImageAccessEnabled',
+      'magic-upload': 'magicUploadAccessEnabled',
+      'lulu-theme': 'luluThemeAccessEnabled',
+    })[String(feature || '')];
+    return Boolean(flag && state[flag]);
+  }
+
   function productDevelopmentHasAccess(feature) {
-    if (state.developerInsightsUnlocked && state.productDevelopmentPermissionPreview === true) return false;
+    if (isNoPermissionPreviewActive()) return false;
     const access = state.productDevelopmentAccess;
     const name = findCurrentPlmUserName();
     return Boolean(name && access && access.name === name && access[feature] === true);

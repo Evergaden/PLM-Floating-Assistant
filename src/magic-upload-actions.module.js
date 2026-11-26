@@ -132,9 +132,9 @@
       return true;
     }
     if (action === 'home-magic-upload') {
-      if (!state.magicUploadAccessEnabled) {
+      if (!isFeatureAccessGranted('magic-upload')) {
         showToast(state.magicUploadAccessLoading ? '正在准备功能' : '魔法上传暂未开放，敬请期待');
-        scheduleMagicUploadAccessRefresh(0);
+        if (!isNoPermissionPreviewActive()) scheduleMagicUploadAccessRefresh(0);
         return true;
       }
       state.view = 'magicUpload';

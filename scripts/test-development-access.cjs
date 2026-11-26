@@ -108,11 +108,22 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   state.developerInsightsUnlocked = true;
   state.developerToolsOpen = true;
   state.productDevelopmentPermissionPreview = true;
+  state.sizeImageAccessEnabled = true;
+  state.parameterImageAccessEnabled = true;
+  state.magicUploadAccessEnabled = true;
+  state.luluThemeAccessEnabled = true;
   assert.equal(frontend.productDevelopmentHasAccess('development-review'), false, 'Local no-permission preview overrides a real grant');
+  for (const feature of ['size-image', 'parameter-image', 'magic-upload', 'lulu-theme']) {
+    assert.equal(frontend.isFeatureAccessGranted(feature), false, 'Local no-permission preview denies ' + feature);
+  }
   state.developerToolsOpen = false;
   assert.equal(frontend.productDevelopmentHasAccess('development-review'), false, 'No-permission preview persists after leaving developer tools');
+  assert.equal(frontend.isFeatureAccessGranted('size-image'), false, 'Image permission preview also persists after leaving developer tools');
   state.productDevelopmentPermissionPreview = false;
   assert.equal(frontend.productDevelopmentHasAccess('development-review'), true, 'Exiting preview restores the real grant');
+  for (const feature of ['size-image', 'parameter-image', 'magic-upload', 'lulu-theme']) {
+    assert.equal(frontend.isFeatureAccessGranted(feature), true, 'Exiting preview restores ' + feature);
+  }
   currentUser = 'Bob';
   frontend.PRODUCT_DEVELOPMENT_TASK_TABS = [{ id: 'detail', label: '详情' }, { id: 'review', label: '侵权图' }];
   frontend.normalizeProductDevelopmentTaskTab = (view) => view || 'detail';

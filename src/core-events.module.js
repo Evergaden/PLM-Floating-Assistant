@@ -350,7 +350,7 @@
       return;
     }
     if (action === 'theme-resource-enable') {
-      if (!state.luluThemeAccessEnabled) {
+      if (!isFeatureAccessGranted('lulu-theme')) {
         showToast(state.luluThemeAccessLoading ? '正在准备功能' : '噜噜乐园主题暂未开放，敬请期待');
         scheduleLuluThemeAccessRefresh(0);
         return;
@@ -794,9 +794,9 @@
       return;
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
-      if (!state.sizeImageAccessEnabled) {
+      if (!isFeatureAccessGranted('size-image')) {
         showToast(state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
-        scheduleSizeImageAccessRefresh(0);
+        if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
         return;
       }
       if (action === 'home-free-size-image') {
@@ -840,9 +840,9 @@
       return;
     }
     if (action === 'home-parameter-image') {
-      if (!state.parameterImageAccessEnabled) {
+      if (!isFeatureAccessGranted('parameter-image')) {
         showToast(state.parameterImageAccessLoading ? '正在准备功能' : '生成参数图暂未开放，敬请期待');
-        scheduleParameterImageAccessRefresh(0);
+        if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
         return;
       }
       state.view = 'parameterImage';

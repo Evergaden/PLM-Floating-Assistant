@@ -287,13 +287,13 @@
   function switchDetailViewTab(nextView) {
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
-    if (target === 'sizeImage' && !state.sizeImageAccessEnabled) {
+    if (target === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
       showToast(state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
       return;
     }
-    if (target === 'parameterImage' && !state.parameterImageAccessEnabled) {
+    if (target === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
       showToast(state.parameterImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待');
-      scheduleParameterImageAccessRefresh(0);
+      if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
       return;
     }
     if (target === current) return;

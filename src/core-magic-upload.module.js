@@ -1143,7 +1143,7 @@
   }
 
   async function processMagicUploadZipFiles(files) {
-    if (!state.magicUploadAccessEnabled) {
+    if (!isFeatureAccessGranted('magic-upload')) {
       magicUploadLog('warn', '文件处理被拦截', '当前账号没有魔法上传权限');
       showToast('魔法上传暂未开放');
       return { added: 0, errors: ['魔法上传暂未开放'] };
@@ -1560,7 +1560,7 @@
   }
 
   function magicUploadViewHtml() {
-    if (!state.magicUploadAccessEnabled) return '<div class="pfh-detail-scroll"><section class="pfh-magic-page is-locked"><div class="pfh-magic-canvas"><div class="pfh-magic-lab-head"><div class="pfh-magic-head-left"><button type="button" class="pfh-upload-back pfh-magic-back" data-action="home-back" aria-label="返回主页">' + iconHtml('back') + '</button><h1 class="pfh-magic-lab-title">魔法上传 <em>BETA</em></h1></div><span class="pfh-magic-pipeline">后台流程</span></div><div class="pfh-magic-main-card"><div class="pfh-magic-hero"><div><small>MAGIC UPLOAD / AURORA GLASS</small><h2>极光投放</h2><p>' + escapeHtml(state.magicUploadAccessLoading ? '正在检查权限…' : '该功能暂未开放，请联系管理员开通。') + '</p></div></div></div></div></section></div>';
+    if (!isFeatureAccessGranted('magic-upload')) return '<div class="pfh-detail-scroll"><section class="pfh-magic-page is-locked"><div class="pfh-magic-canvas"><div class="pfh-magic-lab-head"><div class="pfh-magic-head-left"><button type="button" class="pfh-upload-back pfh-magic-back" data-action="home-back" aria-label="返回主页">' + iconHtml('back') + '</button><h1 class="pfh-magic-lab-title">魔法上传 <em>BETA</em></h1></div><span class="pfh-magic-pipeline">后台流程</span></div><div class="pfh-magic-main-card"><div class="pfh-magic-hero"><div><small>MAGIC UPLOAD / AURORA GLASS</small><h2>极光投放</h2><p>' + escapeHtml(state.magicUploadAccessLoading ? '正在检查权限…' : '该功能暂未开放，请联系管理员开通。') + '</p></div></div></div></div></section></div>';
     const magicMode = state.magicUploadMode === 'effect' ? 'effect' : (state.magicUploadMode === 'toy-label' ? 'toy-label' : 'package');
     const modeTabs = '<div class="pfh-magic-mode-tabs ' + (magicMode === 'effect' ? 'is-effect' : (magicMode === 'toy-label' ? 'is-toy-label' : '')) + '" data-active-mode="' + magicMode + '"><i class="pfh-magic-mode-indicator" aria-hidden="true"></i><button type="button" data-action="magic-upload-mode" data-magic-mode="package" class="' + (magicMode === 'package' ? 'is-active' : '') + '">图包上传</button><button type="button" data-action="magic-upload-mode" data-magic-mode="effect" class="' + (magicMode === 'effect' ? 'is-active' : '') + '">效果图</button><button type="button" data-action="magic-upload-mode" data-magic-mode="toy-label" class="' + (magicMode === 'toy-label' ? 'is-active' : '') + '">玩具标签</button></div>';
     if (magicMode === 'toy-label') return magicToyLabelViewHtml(modeTabs);
@@ -1751,8 +1751,8 @@
     task.files.forEach((entry) => { if (entry.status !== 'success') { entry.status = 'pending'; entry.error = ''; } });
     saveMagicUploadQueue(state.magicUploadQueue);
     renderShell();
-    if (state.magicUploadAccessEnabled && task.status === 'pending') {
-      const restart = () => { if (state.magicUploadAccessEnabled) startMagicUploadQueue(); };
+    if (isFeatureAccessGranted('magic-upload') && task.status === 'pending') {
+      const restart = () => { if (isFeatureAccessGranted('magic-upload')) startMagicUploadQueue(); };
       const activeRun = magicUploadQueueRunPromise;
       if (activeRun) activeRun.then(() => { restart(); }, () => { restart(); });
       else restart();
@@ -1779,7 +1779,7 @@
   function startMagicUploadQueue() {
     if (magicUploadQueueRunPromise) return magicUploadQueueRunPromise;
     if (state.magicUploadRunning) return Promise.resolve();
-    if (!state.magicUploadAccessEnabled) {
+    if (!isFeatureAccessGranted('magic-upload')) {
       showToast('魔法上传暂未开放');
       return Promise.resolve();
     }
@@ -1883,11 +1883,13 @@
   }
 
   function hasApiUploadAccess() {
-    return Boolean(state.magicUploadAccessEnabled);
+    return isFeatureAccessGranted('magic-upload');
   }
 
   function notifyApiUploadAccessDenied() {
-    if (state.magicUploadAccessLoading) {
+    if (isNoPermissionPreviewActive()) {
+      showToast('魔法上传暂未开放');
+    } else if (state.magicUploadAccessLoading) {
       showToast('正在检查 API 权限，请稍后再试');
       scheduleMagicUploadAccessRefresh(0);
     } else {

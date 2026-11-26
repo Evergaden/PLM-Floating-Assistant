@@ -788,9 +788,9 @@
 
   function detailViewTabsHtml(activeView) {
     const active = normalizeDetailViewTab(activeView || getCurrentDetailViewTab());
-    const sizeImageDisabled = !state.sizeImageAccessEnabled;
+    const sizeImageDisabled = !isFeatureAccessGranted('size-image');
     const sizeImageTitle = state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待';
-    const parameterImageDisabled = !state.parameterImageAccessEnabled;
+    const parameterImageDisabled = !isFeatureAccessGranted('parameter-image');
     const parameterImageTitle = state.parameterImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待';
     const integrated = state.settings.designDevelopmentTabs === true;
     const buttons = designDetailTabs().map((tab) => {
@@ -981,6 +981,15 @@
     stopPixelRoomAnimation();
     const panel = ensurePanel();
     closeProductDevelopmentDetailJumpMenu(panel);
+    if (state.view === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
+      state.view = state.selectedSku || state.data && state.data.sku ? 'detail' : 'home';
+      state.sizeImageFreeMode = false;
+      state.copywritingMode = false;
+    }
+    if (state.view === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
+      state.view = state.selectedSku || state.data && state.data.sku ? 'detail' : 'home';
+      state.copywritingMode = false;
+    }
     if (state.view === 'unitConverter') {
       state.view = 'tools';
       state.toolsActiveTool = 'unit';
@@ -1593,7 +1602,7 @@
       const isLulu = theme.id === 'lulu';
       const action = isLulu ? 'theme-resource-enable' : 'theme-select';
       const optionClass = 'pfh-theme-option' + (isLulu ? ' pfh-theme-option-lulu' : '') + (selected ? ' is-selected' : '');
-      const luluLocked = isLulu && !state.luluThemeAccessLoading && !state.luluThemeAccessEnabled;
+      const luluLocked = isLulu && (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading && !isFeatureAccessGranted('lulu-theme'));
       const resourceHint = isLulu ? '<small class="pfh-theme-option-download">' + escapeHtml(state.luluThemeAccessLoading ? '正在检查权限…' : (luluLocked ? '暂未开放' : '点击启用 · 在线加载皮肤')) + '</small>' : '';
       return '<button type="button" class="' + optionClass + '" data-action="' + action + '" data-theme-id="' + escapeHtml(theme.id) + '" aria-pressed="' + String(selected) + '"' + (luluLocked ? ' disabled aria-disabled="true" title="噜噜乐园主题暂未开放"' : '') + ' style="--pfh-theme-option-primary:' + escapeHtml(theme.primary) + ';--pfh-theme-option-secondary:' + escapeHtml(theme.secondary) + ';--pfh-theme-option-soft:' + escapeHtml(theme.primarySoft) + '"><span class="pfh-theme-option-swatch"></span><span class="pfh-theme-option-label">' + escapeHtml(theme.name) + '</span>' + resourceHint + '</button>';
     }).join('');
@@ -1663,7 +1672,7 @@
   function renderDeveloperTools() {
     return '<section class="pfh-settings-card pfh-developer-mode-card" aria-label="开发者模式">'
       + '<div class="pfh-settings-card-head"><strong>开发者模式</strong><span>测试与调试</span></div>'
-      + '<p class="pfh-developer-description">无权限预览只强制本地界面显示未授权，不改账号权限或服务端权限；点退出预览或刷新页面恢复。</p>'
+      + '<p class="pfh-developer-description">预览会把尺寸图、参数图、魔法上传、噜噜主题和开发工作区权限都显示为未开通；仅影响本地界面，不改账号或服务端权限。</p>'
       + '<div class="pfh-about-actions"><button type="button" data-action="developer-permission-preview" aria-pressed="' + String(Boolean(state.productDevelopmentPermissionPreview)) + '">' + (state.productDevelopmentPermissionPreview ? '退出无权限预览' : '预览无权限用户页面') + '</button>'
       + '<button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
       + '<button type="button" data-action="developer-network-check">真实通信检测</button>'

@@ -312,7 +312,7 @@
     const items = Array.isArray(message && message.items) ? message.items : [];
     const item = items[0] || {};
     const requestId = String(message && message.requestId || '');
-    if (!state.magicUploadAccessEnabled) {
+    if (!isFeatureAccessGranted('magic-upload')) {
       const error = '当前账号没有魔法上传权限';
       magicUploadLog('warn', '桌面工作台任务被拦截', error);
       sendDesktopBridgeMessage({ type: 'upload.queue.ack', mode: 'magic-package', requestId, added: 0, skipped: 0, error });

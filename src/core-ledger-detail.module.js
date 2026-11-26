@@ -2117,8 +2117,8 @@
   }
 
   function getHomeFeatureEntries() {
-    const magicLocked = !state.magicUploadAccessEnabled;
-    const parameterImageLocked = !state.parameterImageAccessEnabled;
+    const magicLocked = !isFeatureAccessGranted('magic-upload');
+    const parameterImageLocked = !isFeatureAccessGranted('parameter-image');
     return HOME_FEATURE_DEFINITIONS.map((definition) => {
       const entry = { ...definition };
       if (entry.id === 'magicUpload') {
@@ -2134,10 +2134,10 @@
         entry.disabled = parameterImageLocked;
       }
       if (entry.id === 'freeSizeImage') {
-        entry.description = !state.sizeImageAccessEnabled
+        entry.description = !isFeatureAccessGranted('size-image')
           ? (state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放')
           : definition.description;
-        entry.disabled = !state.sizeImageAccessEnabled;
+        entry.disabled = !isFeatureAccessGranted('size-image');
       }
       return entry;
     });
