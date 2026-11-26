@@ -24,6 +24,7 @@ const definitions = {
   runtimeData: 'v1/runtime-data.json',
   excelTemplate: 'v1/excel-template.xlsx',
   icons: 'v1/icons.json',
+  barcodeIcon: 'v1/barcode-glass-3d.png',
   ingredientTemplates: 'v1/product-development-ingredient-templates.json',
   uiStyles: `v15/ui-${uiRelease.version}.css`,
 };

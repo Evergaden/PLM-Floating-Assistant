@@ -8266,6 +8266,71 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
         min-width: 0;
         overflow: hidden;
       }
+      #plm-floating-helper .pfh-copywriting-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        min-width: 0;
+      }
+      #plm-floating-helper .pfh-copywriting-heading .pfh-parameter-hero-copy {
+        flex: 1 1 150px;
+      }
+      #plm-floating-helper[data-pfh-theme] .pfh-copywriting-barcode-action {
+        display: inline-flex;
+        flex: 0 1 168px;
+        align-items: center;
+        gap: 6px;
+        min-width: min(145px, 100%);
+        max-width: 100%;
+        min-height: 58px;
+        padding: 4px 10px 4px 5px;
+        box-sizing: border-box;
+        border: 1px solid #91cda7;
+        border-radius: 11px;
+        background: #edf8f0;
+        color: #294536;
+        text-align: left;
+        cursor: pointer;
+      }
+      #plm-floating-helper[data-pfh-theme] .pfh-copywriting-barcode-action:hover:not(:disabled) {
+        border-color: #55a875;
+        background: #e2f3e8;
+        color: #213e2d;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action:focus-visible {
+        outline: 2px solid #398c5d;
+        outline-offset: 2px;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action > img {
+        display: block;
+        flex: 0 0 48px;
+        width: 48px;
+        height: 44px;
+        object-fit: contain;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action > img:not([src]),
+      #plm-floating-helper .pfh-copywriting-barcode-action > img[data-pfh-image-error] {
+        visibility: hidden;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action > span {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action strong {
+        color: inherit;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      #plm-floating-helper .pfh-copywriting-barcode-action small {
+        color: #5c8068;
+        font-size: 10px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
       #plm-floating-helper .pfh-copywriting-parameter-hero .pfh-parameter-hero-copy h3,
       #plm-floating-helper .pfh-copywriting-parameter-hero .pfh-parameter-hero-copy p {
         overflow: hidden;

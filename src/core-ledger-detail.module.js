@@ -407,7 +407,12 @@
       : '<span class="pfh-parameter-hero-thumb is-empty">' + escapeHtml(sku) + '</span>';
     const title = sku + ' 文案';
     const subtitle = [data && data.brand, data && data.name].filter(Boolean).join(' ') || L.noDrawer;
-    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section"><header class="pfh-parameter-hero pfh-copywriting-parameter-hero">' + heroThumb + '<div class="pfh-parameter-hero-copy"><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(subtitle) + '</p></div>' + copywritingHeroControlsHtml(data) + '</header></section>';
+    const barcodeAction = data && data.sku
+      ? '<button type="button" class="pfh-copywriting-barcode-action" data-action="sku-context-barcode" data-sku="' + escapeHtml(sku) + '" aria-label="生成并下载 ' + escapeHtml(sku) + ' 条码">' +
+        '<img class="pfh-copywriting-barcode-image" data-local-image="' + escapeHtml(CLOUD_BACKUP_API_BASE + '/assets/v1/barcode-glass-3d.png') + '" data-local-image-fallback="' + escapeHtml(CLOUD_ASSET_FALLBACK_API_BASE + '/assets/v1/barcode-glass-3d.png') + '" alt="" aria-hidden="true" decoding="async">' +
+        '<span><strong>生成条码</strong><small>SKU 条码 · SVG</small></span></button>'
+      : '';
+    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section"><header class="pfh-parameter-hero pfh-copywriting-parameter-hero">' + heroThumb + '<div class="pfh-copywriting-heading"><div class="pfh-parameter-hero-copy"><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(subtitle) + '</p></div>' + barcodeAction + '</div>' + copywritingHeroControlsHtml(data) + '</header></section>';
   }
 
   function copywritingCopyIconHtml() {

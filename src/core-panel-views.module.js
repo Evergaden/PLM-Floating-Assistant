@@ -1792,6 +1792,12 @@
       if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
       return;
     }
+    if (current.matches('img.pfh-copywriting-barcode-image') && next.matches('img.pfh-copywriting-barcode-image')) {
+      const source = current.getAttribute('data-local-image') || current.pfhLocalImageSource;
+      if (source && source === next.getAttribute('data-local-image')) return;
+      current.replaceWith(next);
+      return;
+    }
     // Keep decoded pixels, pending loads, object URLs and reveal state together.
     if (current.classList.contains('pfh-sku-waterfall-thumb') && next.classList.contains('pfh-sku-waterfall-thumb')) {
       const source = (frame) => {

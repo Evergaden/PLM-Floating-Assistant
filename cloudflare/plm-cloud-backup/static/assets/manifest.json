@@ -18,6 +18,11 @@
       "bytes": 21940,
       "sha256": "c612ee5b7df3d79bb6c15ffea30c5748c4a9dd9cd2086d3384bac8eea456eb50"
     },
+    "barcodeIcon": {
+      "path": "v1/barcode-glass-3d.png",
+      "bytes": 1116943,
+      "sha256": "59ad7001828faf42e88a21bb97e8c202d7da8ea5272795054476111a4d253d34"
+    },
     "ingredientTemplates": {
       "path": "v1/product-development-ingredient-templates.json",
       "bytes": 191049,
@@ -25,8 +30,8 @@
     },
     "uiStyles": {
       "path": "v15/ui-2.5.349.css",
-      "bytes": 820484,
-      "sha256": "ef93f9ca585f6e226e83fc66faf5d4a5e46728ca27beb53d9f80b1d135994078"
+      "bytes": 822550,
+      "sha256": "25dabad0de4e89d9bcf83eadf16e189a35ccefa9f87a6e8fcd4d55ada9ada406"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -946,8 +951,8 @@
       },
       "2.5.349": {
         "path": "v15/ui-2.5.349.css",
-        "bytes": 820484,
-        "sha256": "ef93f9ca585f6e226e83fc66faf5d4a5e46728ca27beb53d9f80b1d135994078"
+        "bytes": 822550,
+        "sha256": "25dabad0de4e89d9bcf83eadf16e189a35ccefa9f87a6e8fcd4d55ada9ada406"
       }
     }
   }

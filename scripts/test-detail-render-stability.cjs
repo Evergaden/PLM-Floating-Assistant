@@ -106,6 +106,23 @@ ctx.updateAssistantDetailMarkup(detail, '<div class="pfh-detail-scroll"><section
 assert.equal(detail.querySelector('.pfh-copywriting-content'), copyContent, 'Removing a status and updating copy preserves the scroll container');
 assert.equal(copyContent.scrollTop, 320);
 
+const iconHolder = document.createElement('div');
+iconHolder.innerHTML = '<img class="pfh-copywriting-barcode-image" src="blob:ready">';
+const icon = iconHolder.querySelector('img');
+icon.pfhLocalImageSource = 'https://example.test/barcode.png';
+const nextIcon = document.createElement('img');
+nextIcon.className = 'pfh-copywriting-barcode-image';
+nextIcon.setAttribute('data-local-image', icon.pfhLocalImageSource);
+ctx.reconcileAssistantPanelNode(icon, nextIcon);
+assert.equal(iconHolder.querySelector('img'), icon, 'Background copywriting updates retain the decoded 3D barcode icon');
+assert.equal(icon.getAttribute('src'), 'blob:ready');
+assert.equal(icon.hasAttribute('data-local-image'), false);
+const changedIcon = document.createElement('img');
+changedIcon.className = 'pfh-copywriting-barcode-image';
+changedIcon.setAttribute('data-local-image', 'https://example.test/new-barcode.png');
+ctx.reconcileAssistantPanelNode(icon, changedIcon);
+assert.equal(iconHolder.querySelector('img'), changedIcon, 'A changed 3D icon URL creates a fresh loader');
+
 vm.runInContext(extract(read('core-magic-upload'), '  function renderSizeImage(', '  function loadMagicUploadQueue('), ctx);
 ctx.sizeImageViewHtml = () => '<section><img src="size.jpg"><canvas width="400" height="300"></canvas></section>';
 ctx.parameterImageFeature = { viewHtml: () => '<section><img src="parameter.jpg"><input value="draft"></section>' };

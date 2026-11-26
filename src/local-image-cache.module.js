@@ -72,7 +72,7 @@
   }
 
   async function setLocalImageSource(image, url, fallbackUrl) {
-    if (!image.pfhImageFallbackBound && image.closest && image.closest('.pfh-sku-waterfall-thumb, .pfh-product-thumb')) {
+    if (!image.pfhImageFallbackBound && image.closest && image.closest('.pfh-sku-waterfall-thumb, .pfh-product-thumb, .pfh-copywriting-barcode-action')) {
       image.pfhImageFallbackBound = true;
       image.addEventListener('error', () => image.setAttribute('data-pfh-image-error', ''));
       image.addEventListener('load', () => image.removeAttribute('data-pfh-image-error'));
