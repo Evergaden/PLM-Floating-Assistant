@@ -283,6 +283,83 @@
     return panel;
   }
 
+  function launcherEyePath(points) {
+    return points.map((point, index) => (index ? 'L' : 'M') + point[0].toFixed(3) + ' ' + point[1].toFixed(3)).join(' ') + ' Z';
+  }
+
+  function prepareLauncherEyes(launcher, expanded) {
+    const paths = Array.from(launcher.querySelectorAll('.pfh-launcher-eyes path'));
+    if (paths.length !== 2) return null;
+    const eyes = paths.map((path, index) => {
+      const values = String(path.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g) || [];
+      const open = [];
+      for (let i = 0; i + 1 < values.length; i += 2) open.push([Number(values[i]), Number(values[i + 1])]);
+      if (open.length < 3) return null;
+      const xs = open.map(point => point[0]);
+      const ys = open.map(point => point[1]);
+      const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const radiusX = (Math.max(...xs) - Math.min(...xs)) / 2 || 1;
+      const radiusY = (Math.max(...ys) - Math.min(...ys)) / 2 || 1;
+      const sleepX = index ? 17.75 : 12.55;
+      const sleep = open.map(([x, y]) => {
+        const angle = Math.atan2((y - centerY) / radiusY, (x - centerX) / radiusX);
+        const c = Math.cos(angle);
+        const dx = .48 * c + (c < 0 ? -.95 : .95);
+        return [sleepX + dx, 7.55 + .48 * Math.sin(angle) + dx * (index ? -.08 : .08)];
+      });
+      // Override a cached copy of the old scaleY rule while new styles refresh.
+      path.style.transform = 'none';
+      return { path, open, sleep };
+    });
+    if (eyes.some(eye => !eye)) return null;
+    return { eyes, progress: expanded ? 1 : 0, target: expanded ? 1 : 0, frame: 0 };
+  }
+
+  function paintLauncherEyes(eyes, progress) {
+    eyes.forEach(({ path, open, sleep }) => {
+      path.setAttribute('d', launcherEyePath(open.map((point, index) => [
+        sleep[index][0] + (point[0] - sleep[index][0]) * progress,
+        sleep[index][1] + (point[1] - sleep[index][1]) * progress,
+      ])));
+    });
+  }
+
+  function syncLauncherEyes(launcher, expanded) {
+    let eyes = launcher.pfhLauncherEyes;
+    if (!eyes) {
+      eyes = prepareLauncherEyes(launcher, expanded);
+      if (!eyes) return;
+      launcher.pfhLauncherEyes = eyes;
+      paintLauncherEyes(eyes.eyes, eyes.progress);
+      return;
+    }
+    const target = expanded ? 1 : 0;
+    if (eyes.target === target) return;
+    eyes.target = target;
+    if (eyes.frame) window.cancelAnimationFrame(eyes.frame);
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof window.requestAnimationFrame !== 'function') {
+      eyes.frame = 0;
+      eyes.progress = target;
+      paintLauncherEyes(eyes.eyes, target);
+      return;
+    }
+    const from = eyes.progress;
+    let startedAt = null;
+    const tick = (now) => {
+      if (!launcher.isConnected) { eyes.frame = 0; return; }
+      if (startedAt === null) startedAt = now;
+      const elapsed = Math.max(0, (now - startedAt) / 1000);
+      const eased = 1 - (1 + 14 * elapsed) * Math.exp(-14 * elapsed);
+      eyes.progress = elapsed >= .45 ? target : from + (target - from) * eased;
+      paintLauncherEyes(eyes.eyes, eyes.progress);
+      if (elapsed >= .45) eyes.frame = 0;
+      else eyes.frame = window.requestAnimationFrame(tick);
+    };
+    eyes.frame = window.requestAnimationFrame(tick);
+  }
+
   function ensureLauncher() {
     let launcher = document.getElementById(LAUNCHER_ID);
     if (!launcher) {
@@ -296,6 +373,7 @@
       makeLauncherDraggable(launcher);
     }
     launcher.setAttribute('aria-expanded', String(Boolean(state.expanded)));
+    syncLauncherEyes(launcher, Boolean(state.expanded));
     positionLauncher(launcher);
     applyThemeToView();
     return launcher;

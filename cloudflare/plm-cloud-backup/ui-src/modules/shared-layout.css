@@ -4,17 +4,6 @@
         margin-right: 5px;
         pointer-events: none;
       }
-      #plm-floating-helper-launcher .pfh-launcher-eyes path {
-        transform-box: fill-box;
-        transform-origin: center;
-        transition: transform 260ms cubic-bezier(.2,.8,.2,1);
-      }
-      #plm-floating-helper-launcher[aria-expanded="false"] .pfh-launcher-eyes path {
-        transform: scaleY(.14);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #plm-floating-helper-launcher .pfh-launcher-eyes > path { transition: none; }
-      }
       #plm-floating-helper .pfh-section-title {
         display: flex;
         align-items: center;
