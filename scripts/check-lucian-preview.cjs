@@ -130,5 +130,6 @@ for (const name of ['u092-lens', 'u083-seg.a', 'u060-hd']) {
 assert(css.includes('animation:u092-scan 3.6s ease-in-out infinite'));
 assert(css.includes('animation:u083-a 1.6s cubic-bezier(.65,.05,.35,1) infinite'));
 assert(css.includes('transition:transform .5s var(--ux-ease)'));
-assert(script.includes(JSON.stringify(css)), 'installable build embeds exact component CSS');
+const fallback = require('node:zlib').gunzipSync(Buffer.from(JSON.parse(script.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/)[1]), 'base64')).toString();
+assert(fallback.includes(css.trim()), 'offline snapshot contains the component CSS');
 console.log('Lucian checks passed: real filter counts/actions, 330ms chip collapse, live progress with stable nodes, pointer/keyboard/spring motion, reduced motion, cleanup and CSS animation wiring.');

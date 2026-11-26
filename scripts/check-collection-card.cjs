@@ -66,7 +66,8 @@ paused = false; hidden = true; context.animateHomeCollectionProgress(card);
 assert.equal(animations.length, 3, 'offscreen carousel does not start animations');
 for (const file of ['plm-material-summary.user.js', 'plm-material-summary.workspace-preview.user.js']) {
   const built = fs.readFileSync(path.join(root, 'outputs', file), 'utf8');
-  assert.equal(JSON.parse(built.match(/const HOME_COLLECTION_CSS = (.*);/)[1]), fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/home-collection.css'), 'utf8'));
+  const fallback = require('node:zlib').gunzipSync(Buffer.from(JSON.parse(built.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/)[1]), 'base64')).toString();
+  assert(fallback.includes(fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/home-collection.css'), 'utf8').replace(/\r\n/g, '\n').trim()), 'offline snapshot contains collection CSS');
 }
 (async () => {
   let requests = 0, fallbacks = 0, waits = 0, auth;

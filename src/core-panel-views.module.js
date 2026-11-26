@@ -175,25 +175,13 @@
   }
 
   function ensurePanel() {
-    if (!document.getElementById(PANEL_ID + '-home-collection-style')) {
-      const style = document.createElement('style');
-      style.id = PANEL_ID + '-home-collection-style';
-      style.textContent = HOME_COLLECTION_CSS;
-      document.documentElement.appendChild(style);
-    }
-    if (!document.getElementById(PANEL_ID + '-detail-history-style')) {
-      const style = document.createElement('style');
-      style.id = PANEL_ID + '-detail-history-style';
-      style.textContent = DETAIL_HISTORY_CSS;
-      document.documentElement.appendChild(style);
-    }
+    ensureCloudUiModuleStyle(PANEL_ID + '-home-collection-style', ['modules/home-collection.css']);
+    ensureCloudUiModuleStyle(PANEL_ID + '-detail-history-style', ['modules/data-log-trigger.css']);
     ensureLucianPreviewStyles();
-    if (!document.getElementById(PANEL_ID + '-sku-detail-layout-style')) {
-      const style = document.createElement('style');
-      style.id = PANEL_ID + '-sku-detail-layout-style';
-      style.textContent = SKU_DETAIL_LAYOUT_CSS;
-      document.documentElement.appendChild(style);
-    }
+    ensureCloudUiModuleStyle(PANEL_ID + '-sku-detail-layout-style', [
+      'modules/detail-view-tabs.css', 'modules/sku-detail-layout.css', 'modules/material-cards.css',
+      'modules/parameter-focus.css', 'modules/development-detail-jump.css'
+    ]);
     ensureWorkflowPatchStyles();
     if (!document.getElementById(PANEL_ID + '-copywriting-layout-style')) {
       const style = document.createElement('style');
@@ -930,13 +918,7 @@
       return;
     }
     panel.dataset.workspacePreview = 'true';
-    let style = document.getElementById(PANEL_ID + '-workspace-preview-style');
-    if (!style) {
-      style = document.createElement('style');
-      style.id = PANEL_ID + '-workspace-preview-style';
-      style.textContent = WORKSPACE_PREVIEW_CSS;
-      document.documentElement.appendChild(style);
-    }
+    ensureCloudUiModuleStyle(PANEL_ID + '-workspace-preview-style', ['modules/workspace-preview.css']);
     const main = panel.querySelector('.pfh-main');
     let workspace = main.querySelector('.pfh-workspace');
     if (!workspace) {
@@ -2435,13 +2417,7 @@
     if (trigger) trigger.setAttribute('aria-expanded', String(state.skuFilterOpen));
     let layer = panel.querySelector('.pfh-sku-filter-modal');
     if (!state.skuFilterOpen) { if (layer) layer.remove(); return; }
-    let style = document.getElementById(PANEL_ID + '-sku-filter-style');
-    if (!style) {
-      style = document.createElement('style');
-      style.id = PANEL_ID + '-sku-filter-style';
-      style.textContent = SKU_FILTER_MODAL_CSS;
-      document.documentElement.appendChild(style);
-    }
+    ensureCloudUiModuleStyle(PANEL_ID + '-sku-filter-style', ['modules/sku-search-filters.css']);
     if (!layer) {
       layer = document.createElement('div');
       layer.className = 'pfh-sku-filter-modal';

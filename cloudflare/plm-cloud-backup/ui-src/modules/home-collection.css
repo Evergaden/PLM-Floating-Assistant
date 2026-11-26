@@ -11,7 +11,6 @@
   color: var(--pfh-theme-text);
   box-shadow: none;
 }
-#plm-floating-helper[data-pfh-theme] .pfh-home-collection header,
 #plm-floating-helper[data-pfh-theme] .pfh-home-collection-summary,
 #plm-floating-helper[data-pfh-theme] .pfh-home-collection footer {
   display: flex;
@@ -21,7 +20,11 @@
   gap: 8px;
 }
 #plm-floating-helper[data-pfh-theme] .pfh-home-collection header {
+  display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 #plm-floating-helper[data-pfh-theme] .pfh-home-collection-heading {
   display: flex;

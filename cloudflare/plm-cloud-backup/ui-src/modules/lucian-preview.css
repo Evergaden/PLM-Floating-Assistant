@@ -1,5 +1,5 @@
 /* Lucian UX/UI Prompt #092 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#092 */
-#plm-floating-helper .pfh-lucian.u092{position:relative;width:340px;height:480px;display:flex;flex-direction:column;padding:16px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+#plm-floating-helper .pfh-lucian.u092{position:relative;width:340px;height:auto;min-height:340px;margin:8px auto;display:flex;flex-direction:column;padding:16px;border-radius:30px;background:var(--ux-surface);box-shadow:none;overflow:hidden}
 #plm-floating-helper .pfh-lucian .u092-q{display:flex;align-items:center;gap:8px;height:46px;flex:none;padding:0 6px 0 14px;border-radius:15px;background:var(--ux-surface-2);transition:box-shadow .2s}
 #plm-floating-helper .pfh-lucian .u092-q:focus-within{box-shadow:inset 0 0 0 2px var(--ux-accent)}
 #plm-floating-helper .pfh-lucian .u092-q>svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ux-ink-3);stroke-width:2.2;stroke-linecap:round}
@@ -63,7 +63,7 @@
 #plm-floating-helper .pfh-lucian .u092-sgs.pop .u092-sg{width:auto;height:36px;padding:0 14px;border-radius:999px}
 
 /* Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083 */
-#plm-floating-helper .pfh-lucian.u083{position:relative;width:350px;height:400px;display:flex;flex-direction:column;padding:20px 20px 18px;border-radius:28px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+#plm-floating-helper .pfh-lucian.u083{position:relative;width:100%;height:auto;margin:0;display:flex;flex-direction:column;padding:20px 20px 18px;border-radius:28px;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line);overflow:hidden}
 #plm-floating-helper .pfh-lucian .u083-h{display:flex;align-items:center;gap:10px}
 #plm-floating-helper .pfh-lucian .u083-back{display:grid;flex:none;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--ux-line);border-radius:11px;background:var(--ux-surface-2);color:var(--ux-accent);cursor:pointer}
 #plm-floating-helper .pfh-lucian .u083-back:hover{background:var(--ux-surface-3)}
@@ -151,10 +151,8 @@
 #plm-floating-helper .pfh-lucian button { cursor: pointer; font-family: inherit; }
 #plm-floating-helper .pfh-lucian :focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 3px; }
 /* Fit the existing sidebar and queue; preserve the original motion and controls. */
-#plm-floating-helper .pfh-lucian.u092 { height: auto; min-height: 340px; margin: 8px auto; box-shadow: none; }
 #plm-floating-helper .pfh-lucian.u092 .u092-fs { flex-wrap: wrap; height: auto; min-height: 34px; }
 #plm-floating-helper .pfh-lucian.u092 .u092-none { position: relative; padding-top: 16px; }
-#plm-floating-helper .pfh-lucian.u083 { width: 100%; height: auto; margin: 0; box-shadow: inset 0 0 0 1px var(--ux-line); }
 #plm-floating-helper .pfh-lucian.u083 .u083-log { max-height: 118px; flex: none; }
 #plm-floating-helper .pfh-lucian.u083 .u083-log .is-waiting .u083-st::before { animation: none; border-color: var(--ux-line-2); }
 #plm-floating-helper .pfh-lucian.u083 .u083-log .is-error .u083-st::before { content: '!'; animation: none; border: 0; color: var(--ux-danger); text-align: center; }

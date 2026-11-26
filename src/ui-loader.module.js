@@ -1,4 +1,5 @@
   const UI_STYLE_ID = 'pfh-ui-styles';
+  const cloudUiModuleStyles = new Map();
   // Normal installs load versioned cloud CSS. Layout previews carry a snapshot for use before publication.
   let uiFallbackNoticeTimer = 0;
   let uiAssetRetryTimer = 0;
@@ -219,6 +220,49 @@
     });
   }
 
+  function extractUiSourceModule(css, path) {
+    const marker = '/* source: ' + path + ' (module) */';
+    const start = String(css || '').indexOf(marker);
+    if (start < 0) return '';
+    const contentStart = start + marker.length;
+    const end = css.indexOf('\n/* source: ', contentStart);
+    return css.slice(contentStart, end < 0 ? undefined : end).trim();
+  }
+
+  function getMigratedUiFallbackText() {
+    if (getMigratedUiFallbackText.cache) return getMigratedUiFallbackText.cache;
+    const codec = (typeof fflate !== 'undefined' && fflate) || (typeof unsafeWindow !== 'undefined' && unsafeWindow.fflate);
+    try {
+      const bytes = Uint8Array.from(atob(MIGRATED_UI_MODULES_GZIP), (value) => value.charCodeAt(0));
+      return (getMigratedUiFallbackText.cache = codec.strFromU8(codec.gunzipSync(bytes)));
+    } catch {
+      return '';
+    }
+  }
+
+  function refreshCloudUiModuleStyle(style, paths, css) {
+    let fallback;
+    const text = paths.map((path) => {
+      const hosted = extractUiSourceModule(css, path);
+      if (hosted) return hosted;
+      if (fallback === undefined) fallback = getMigratedUiFallbackText();
+      return extractUiSourceModule(fallback, path);
+    }).join('\n');
+    if (style.textContent !== text) style.textContent = text;
+  }
+
+  function ensureCloudUiModuleStyle(id, paths) {
+    let style = document.getElementById(id);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = id;
+      document.documentElement.appendChild(style);
+    }
+    cloudUiModuleStyles.set(style, paths);
+    const hosted = document.getElementById(UI_STYLE_ID);
+    refreshCloudUiModuleStyle(style, paths, hosted ? hosted.textContent : '');
+  }
+
   function setUiStyleText(cssText, source) {
     const text = String(cssText || '');
     if (!text.trim()) return false;
@@ -231,6 +275,7 @@
     if (style.textContent !== text) style.textContent = text;
     style.dataset.source = source || 'fallback';
     style.dataset.version = SCRIPT_VERSION;
+    cloudUiModuleStyles.forEach((paths, moduleStyle) => refreshCloudUiModuleStyle(moduleStyle, paths, text));
     return true;
   }
 

@@ -2,11 +2,7 @@
 // Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083
 // Lucian UX/UI Prompt #060 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#060
   function ensureLucianPreviewStyles() {
-    if (document.getElementById(PANEL_ID + '-lucian-style')) return;
-    const style = document.createElement('style');
-    style.id = PANEL_ID + '-lucian-style';
-    style.textContent = LUCIAN_PREVIEW_CSS;
-    document.documentElement.appendChild(style);
+    ensureCloudUiModuleStyle(PANEL_ID + '-lucian-style', ['modules/lucian-preview.css']);
   }
 
   function lucianEmptySearchHtml(tokens) {

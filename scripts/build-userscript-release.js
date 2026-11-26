@@ -22,34 +22,21 @@ const lucianModule = fs.readFileSync(path.join(root, 'src', 'lucian-preview.modu
 const lucianModulePattern = /  \/\/ <lucian-preview-module>[\s\S]*?  \/\/ <\/lucian-preview-module>/;
 if (!lucianModulePattern.test(source)) throw new Error('Lucian module build marker is missing');
 source = source.replace(lucianModulePattern, () => '  // <lucian-preview-module>\n' + lucianModule + '\n  // </lucian-preview-module>');
-// All installable builds need the layout CSS because users can switch at runtime.
-// This generated literal is synced from the canonical ui-src module.
-const cssPath = path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'workspace-preview.css');
-const css = fs.readFileSync(cssPath, 'utf8');
-if (!/^  const WORKSPACE_PREVIEW_CSS = .*;$/m.test(source)) throw new Error('Workspace CSS build marker is missing');
-let syncedSource = source.replace(/^  const WORKSPACE_PREVIEW_CSS = .*;$/m, () => '  const WORKSPACE_PREVIEW_CSS = ' + JSON.stringify(css) + ';');
-const lucianCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'lucian-preview.css'), 'utf8');
-syncedSource = syncedSource.replace(/^  const LUCIAN_PREVIEW_CSS = .*;$/m, () => '  const LUCIAN_PREVIEW_CSS = ' + JSON.stringify(lucianCss) + ';');
-const filterCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'sku-search-filters.css'), 'utf8');
-if (!/^  const SKU_FILTER_MODAL_CSS = .*;$/m.test(syncedSource)) throw new Error('Filter CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const SKU_FILTER_MODAL_CSS = .*;$/m, () => '  const SKU_FILTER_MODAL_CSS = ' + JSON.stringify(filterCss) + ';');
-const ledgerCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'ledger-workspace.css'), 'utf8');
-if (!/^  const LEDGER_WORKSPACE_CSS = .*;$/m.test(syncedSource)) throw new Error('Ledger CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const LEDGER_WORKSPACE_CSS = .*;$/m, () => '  const LEDGER_WORKSPACE_CSS = ' + JSON.stringify(ledgerCss) + ';');
-const historyCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'data-log-trigger.css'), 'utf8');
+// The cloud stylesheet is authoritative. Keep a compressed snapshot for offline
+// starts and for older cached stylesheets that do not contain these modules.
+const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'sku-search-filters.css',
+  'ledger-workspace.css', 'data-log-trigger.css', 'home-collection.css', 'detail-view-tabs.css',
+  'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css'];
+const modulesDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules');
+const fallbackCss = migratedModules.map((name) => '/* source: modules/' + name + ' (module) */\n' +
+  fs.readFileSync(path.join(modulesDirectory, name), 'utf8').replace(/\r\n/g, '\n').trimEnd()).join('\n\n');
+const fallbackGzip = gzipSync(Buffer.from(fallbackCss), { level: 9 }).toString('base64');
+if (!/^  const MIGRATED_UI_MODULES_GZIP = .*;$/m.test(source)) throw new Error('Migrated UI fallback marker is missing');
+let syncedSource = source.replace(/^  const MIGRATED_UI_MODULES_GZIP = .*;$/m, () => '  const MIGRATED_UI_MODULES_GZIP = ' + JSON.stringify(fallbackGzip) + ';');
 const copywritingCss = ['product-development-copywriting.css', 'bom-material-form.css', 'product-development-file-review.css']
   .map((name) => fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', name), 'utf8')).join('\n');
 if (!/^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = .*;$/m.test(syncedSource)) throw new Error('Copywriting CSS build marker is missing');
 syncedSource = syncedSource.replace(/^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = .*;$/m, () => '  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = ' + JSON.stringify(copywritingCss) + ';');
-const detailLayoutCss = ['detail-view-tabs.css', 'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css']
-  .map((name) => fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', name), 'utf8')).join('\n');
-if (!/^  const SKU_DETAIL_LAYOUT_CSS = .*;$/m.test(syncedSource)) throw new Error('SKU detail layout CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const SKU_DETAIL_LAYOUT_CSS = .*;$/m, () => '  const SKU_DETAIL_LAYOUT_CSS = ' + JSON.stringify(detailLayoutCss) + ';');
-const collectionCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'home-collection.css'), 'utf8');
-if (!/^  const HOME_COLLECTION_CSS = .*;$/m.test(syncedSource)) throw new Error('Home collection CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const HOME_COLLECTION_CSS = .*;$/m, () => '  const HOME_COLLECTION_CSS = ' + JSON.stringify(collectionCss) + ';');
-if (!/^  const DETAIL_HISTORY_CSS = .*;$/m.test(syncedSource)) throw new Error('Detail history CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const DETAIL_HISTORY_CSS = .*;$/m, () => '  const DETAIL_HISTORY_CSS = ' + JSON.stringify(historyCss) + ';');
 if (syncedSource !== fs.readFileSync(sourcePath, 'utf8')) fs.writeFileSync(sourcePath, syncedSource, 'utf8');
 source = syncedSource;
 if (workspacePreview) {
@@ -62,7 +49,7 @@ if (workspacePreview) {
     .replace("const BUNDLED_UI_CSS_GZIP = '';", 'const BUNDLED_UI_CSS_GZIP = ' + JSON.stringify(bundledUiCss) + ';')
     // Preserve @name/@namespace so updating retains the manager's GM cache.
     .replace('// @description  ', '// @description  [布局验证版] ');
-  if (!source.includes('const WORKSPACE_PREVIEW = true;') || !source.includes(css.slice(0, 50)) || !source.includes(bundledUiCss)) {
+  if (!source.includes('const WORKSPACE_PREVIEW = true;') || !source.includes(fallbackGzip) || !source.includes(bundledUiCss)) {
     throw new Error('Workspace preview build markers are missing');
   }
   fs.writeFileSync(fullOutputPath, source, 'utf8');

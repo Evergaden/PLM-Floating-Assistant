@@ -728,12 +728,7 @@
   }
 
   function ledgerViewHtml(records) {
-    if (!document.getElementById(PANEL_ID + '-ledger-workspace-style')) {
-      const style = document.createElement('style');
-      style.id = PANEL_ID + '-ledger-workspace-style';
-      style.textContent = LEDGER_WORKSPACE_CSS;
-      document.documentElement.appendChild(style);
-    }
+    ensureCloudUiModuleStyle(PANEL_ID + '-ledger-workspace-style', ['modules/ledger-workspace.css']);
     const mode = state.ledgerView === 'trash' ? 'trash' : (state.ledgerView === 'finalized' ? 'finalized' : 'design');
     const month = getCurrentLedgerMonth();
     const ledgerScrollContext = ['ledger', mode, month].join('|');

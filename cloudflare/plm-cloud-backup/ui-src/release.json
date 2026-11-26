@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.349",
+  "version": "2.5.350",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -212,14 +212,25 @@
     {
       "path": "modules/sku-progressive-images.css",
       "mode": "module"
+    },
+    {
+      "path": "modules/home-collection.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/lucian-preview.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/workspace-preview.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/ledger-workspace.css",
+      "mode": "module"
     }
   ],
-  "experimentalSources": [
-    { "path": "modules/home-collection.css", "mode": "module" },
-    { "path": "modules/workspace-preview.css", "mode": "module" },
-    { "path": "modules/ledger-workspace.css", "mode": "module" },
-    { "path": "modules/lucian-preview.css", "mode": "module" }
-  ],
+  "experimentalSources": [],
   "budgets": {
     "important": 1663,
     "supersededImportantDeclarations": 0,
