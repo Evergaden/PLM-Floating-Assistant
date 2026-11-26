@@ -287,6 +287,45 @@
     return points.map((point, index) => (index ? 'L' : 'M') + point[0].toFixed(3) + ' ' + point[1].toFixed(3)).join(' ') + ' Z';
   }
 
+  // V-shaped expression sampled from the supplied Grok icon study geometry.
+  const LAUNCHER_EYE_EXPRESSION_V = [
+    [[12.231,5.711],[12.967,5.974],[13.5,6.579],[14.02,7.195],[14.534,7.816],[15.044,8.44],[15.413,9.142],[15.203,9.898],[14.505,10.25],[13.777,9.964],[13.262,9.345],[12.752,8.721],[12.234,8.103],[11.71,7.49],[11.303,6.81],[11.527,6.064]],
+    [[18.35,4.95],[18.989,5.297],[19.3,5.962],[19.198,6.696],[19.01,7.415],[18.793,8.129],[18.548,8.831],[18.244,9.509],[17.613,9.854],[16.961,9.549],[16.704,8.865],[16.896,8.151],[17.148,7.45],[17.374,6.74],[17.571,6.023],[17.752,5.301]],
+  ];
+
+  function matchLauncherEyeExpression(open, expression) {
+    const sample = Array.from({ length: open.length }, (_, index) => {
+      const position = index * expression.length / open.length;
+      const a = expression[Math.floor(position)];
+      const b = expression[(Math.floor(position) + 1) % expression.length];
+      const t = position - Math.floor(position);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    });
+    const normalize = (points) => {
+      const xs = points.map(point => point[0]);
+      const ys = points.map(point => point[1]);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const rx = (Math.max(...xs) - Math.min(...xs)) / 2 || 1;
+      const ry = (Math.max(...ys) - Math.min(...ys)) / 2 || 1;
+      return points.map(([x, y]) => [(x - cx) / rx, (y - cy) / ry]);
+    };
+    const a = normalize(open);
+    const b = normalize(sample);
+    let best = Infinity, bestShift = 0, bestDirection = 1;
+    for (const direction of [1, -1]) {
+      for (let shift = 0; shift < sample.length; shift++) {
+        let distance = 0;
+        for (let i = 0; i < open.length; i++) {
+          const point = b[(shift + direction * i + sample.length) % sample.length];
+          distance += (a[i][0] - point[0]) ** 2 + (a[i][1] - point[1]) ** 2;
+        }
+        if (distance < best) { best = distance; bestShift = shift; bestDirection = direction; }
+      }
+    }
+    return open.map((_, index) => sample[(bestShift + bestDirection * index + sample.length) % sample.length]);
+  }
+
   // Adapted from grok-icon-study-main/replica/src/{eyes,math,tables}.js.
   function queueLauncherBlink(q, now) {
     q.push(
@@ -338,28 +377,28 @@
       });
       // Override a cached copy of the old scaleY rule while new styles refresh.
       path.style.transform = 'none';
-      return { path, open, sleep };
+      return { path, open, sleep, expression: matchLauncherEyeExpression(open, LAUNCHER_EYE_EXPRESSION_V[index]) };
     });
     if (eyes.some(eye => !eye)) return null;
-    return { eyes, progress: expanded ? 1 : 0, target: expanded ? 1 : 0, frame: 0 };
+    return { eyes, progress: expanded ? 1 : 0, expression: 0, target: expanded ? 1 : 0, frame: 0 };
   }
 
-  function paintLauncherEyes(eyes, progress, now) {
-    eyes.forEach(({ path, open, sleep }, eyeIndex) => {
+  function paintLauncherEyes(eyes, progress, now, expression = 0) {
+    eyes.forEach(({ path, open, sleep, expression: alternate }, eyeIndex) => {
       // The reference's idle gaze is scaled down for a 16px icon.
       const motion = Number.isFinite(now) ? Math.max(0, Math.min(1, progress)) : 0;
       const gazeX = motion ? motion * .13 * (Math.sin(now * 42e-5 + eyeIndex) * 1.4 + Math.sin(now * .001 + eyeIndex * 2) * .5) : 0;
       const gazeY = motion ? motion * .15 * Math.sin(now * 58e-5 + eyeIndex) * .9 : 0;
       path.setAttribute('d', launcherEyePath(open.map((point, index) => [
-        sleep[index][0] + (point[0] - sleep[index][0]) * progress + gazeX,
-        sleep[index][1] + (point[1] - sleep[index][1]) * progress + gazeY,
+        sleep[index][0] + (point[0] + (alternate[index][0] - point[0]) * expression - sleep[index][0]) * progress + gazeX,
+        sleep[index][1] + (point[1] + (alternate[index][1] - point[1]) * expression - sleep[index][1]) * progress + gazeY,
       ])));
     });
   }
 
   function startLauncherIdle(launcher, eyes) {
     if (eyes.idle || eyes.target !== 1 || typeof window.requestAnimationFrame !== 'function') return;
-    const idle = { frame: 0, last: null, nextBlink: null, queue: [], lid: { x: 1, v: 0, t: 1 } };
+    const idle = { frame: 0, last: null, nextBlink: null, nextExpression: null, queue: [], lid: { x: 1, v: 0, t: 1 }, expression: { x: eyes.expression || 0, v: 0, t: eyes.expression || 0 } };
     eyes.idle = idle;
     const tick = (now) => {
       if (!launcher.isConnected || eyes.target !== 1 || eyes.idle !== idle) {
@@ -369,16 +408,25 @@
       const dt = idle.last === null ? 0 : Math.max(0, Math.min((now - idle.last) / 1000, .1));
       idle.last = now;
       if (idle.nextBlink === null) idle.nextBlink = now + 1500 + Math.random() * 5500;
+      if (idle.nextExpression === null) idle.nextExpression = now + 2500 + Math.random() * 1500;
       if (now >= idle.nextBlink) {
         queueLauncherBlink(idle.queue, now);
         idle.nextBlink = now + 6000 + Math.random() * 8000;
       }
       const key = consumeLauncherBlink(idle.queue, now);
       idle.lid.t = key === null ? (idle.queue.length ? idle.lid.t : 1) : key;
+      if (now >= idle.nextExpression) {
+        idle.expression.t = idle.expression.t ? 0 : 1;
+        idle.nextExpression = now + (idle.expression.t ? 2800 + Math.random() * 1800 : 4000 + Math.random() * 2500);
+      }
       const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
-      for (let i = 0; i < steps; i++) stepLauncherBlinkSpring(idle.lid, 26, 1, dt / steps);
+      for (let i = 0; i < steps; i++) {
+        stepLauncherBlinkSpring(idle.lid, 26, 1, dt / steps);
+        stepLauncherBlinkSpring(idle.expression, 6, 1, dt / steps);
+      }
       eyes.progress = idle.lid.x;
-      paintLauncherEyes(eyes.eyes, eyes.progress, now);
+      eyes.expression = idle.expression.x;
+      paintLauncherEyes(eyes.eyes, eyes.progress, now, eyes.expression);
       idle.frame = window.requestAnimationFrame(tick);
     };
     idle.frame = window.requestAnimationFrame(tick);
@@ -396,7 +444,7 @@
       eyes = prepareLauncherEyes(launcher, expanded);
       if (!eyes) return;
       launcher.pfhLauncherEyes = eyes;
-      paintLauncherEyes(eyes.eyes, eyes.progress);
+      paintLauncherEyes(eyes.eyes, eyes.progress, undefined, eyes.expression);
       if (expanded) startLauncherIdle(launcher, eyes);
       return;
     }
@@ -410,7 +458,8 @@
     if (typeof window.requestAnimationFrame !== 'function') {
       eyes.frame = 0;
       eyes.progress = target;
-      paintLauncherEyes(eyes.eyes, target);
+      paintLauncherEyes(eyes.eyes, target, undefined, eyes.expression);
+      if (!target) eyes.expression = 0;
       if (target) startLauncherIdle(launcher, eyes);
       return;
     }
@@ -422,9 +471,10 @@
       const elapsed = Math.max(0, (now - startedAt) / 1000);
       const eased = 1 - Math.exp(-9 * elapsed) * (Math.cos(9 * elapsed) + Math.sin(9 * elapsed));
       eyes.progress = elapsed >= .65 ? target : from + (target - from) * eased;
-      paintLauncherEyes(eyes.eyes, eyes.progress);
+      paintLauncherEyes(eyes.eyes, eyes.progress, undefined, eyes.expression);
       if (elapsed >= .65) {
         eyes.frame = 0;
+        if (!target) eyes.expression = 0;
         if (target) startLauncherIdle(launcher, eyes);
       }
       else eyes.frame = window.requestAnimationFrame(tick);
