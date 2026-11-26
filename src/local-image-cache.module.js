@@ -72,6 +72,11 @@
   }
 
   async function setLocalImageSource(image, url, fallbackUrl) {
+    if (!image.pfhImageFallbackBound && image.closest && image.closest('.pfh-sku-waterfall-thumb, .pfh-product-thumb')) {
+      image.pfhImageFallbackBound = true;
+      image.addEventListener('error', () => image.setAttribute('data-pfh-image-error', ''));
+      image.addEventListener('load', () => image.removeAttribute('data-pfh-image-error'));
+    }
     if (image.pfhLocalImageSource === url && image.getAttribute && image.getAttribute('src')) return;
     image.pfhLocalImageSource = url;
     if (!/^https?:\/\//i.test(url)) { image.src = url; return; }

@@ -23,8 +23,8 @@ assert.doesNotMatch(sandbox.skuProgressiveImageHtml('https://example.org/a.jpg')
 function fixture(imageUrl) {
   const classes = new Set(), motions = [];
   const placeholder = { getAttribute: () => 'tiny.jpg', removeAttribute() {}, remove() { this.removed = true; }, animate() { return {}; } };
-  const frame = { classList: { add: (value) => classes.add(value), contains: (value) => classes.has(value) }, querySelector: () => placeholder };
-  const image = { attrs: { 'data-sku-image': imageUrl || 'original.jpg', 'data-sku-reveal': 'pending' }, getAttribute(key) { return this.attrs[key]; }, removeAttribute(key) { delete this.attrs[key]; }, closest: () => frame, isConnected: true, naturalWidth: 100, complete: false, decode: async () => {}, animate(frames, options) { motions.push({ frames, options }); } };
+  const frame = { classList: { add: (value) => classes.add(value), remove: (value) => classes.delete(value), contains: (value) => classes.has(value) }, querySelector: () => placeholder };
+  const image = { attrs: { 'data-sku-image': imageUrl || 'original.jpg', 'data-sku-reveal': 'pending' }, getAttribute(key) { return this.attrs[key]; }, setAttribute(key, value) { this.attrs[key] = value; }, removeAttribute(key) { delete this.attrs[key]; }, addEventListener() {}, closest: () => frame, isConnected: true, naturalWidth: 100, complete: false, decode: async () => {}, animate(frames, options) { motions.push({ frames, options }); } };
   const root = {};
   const scope = { querySelectorAll: () => image.attrs['data-sku-reveal'] ? [image] : [], querySelector: () => root };
   return { classes, motions, placeholder, image, scope, root };
@@ -48,6 +48,7 @@ function fixture(imageUrl) {
   assert.equal(f.motions[0].options.duration, 500);
   assert.equal(f.motions[0].frames[0].transform, 'scale(1.04)');
   assert.match(sandbox.skuProgressiveImageHtml('original.jpg'), /data-local-image="original.jpg"/);
+  assert.match(sandbox.skuProgressiveImageHtml('original.jpg'), /pfh-sku-image-fallback/, 'Previously revealed images retain a failure fallback');
   assert.doesNotMatch(sandbox.skuProgressiveImageHtml('original.jpg'), /data-sku-reveal|placeholder/);
   assert.match(sandbox.skuProgressiveImageHtml('changed.jpg'), /data-sku-reveal/);
   assert.match(sandbox.skuProgressiveImageHtml('original.jpg', true), /data-sku-reveal/, 'Render signatures must remain stable after an image is revealed');
@@ -67,6 +68,14 @@ function fixture(imageUrl) {
   failed.image.onerror();
   assert.ok(failed.classes.has('is-image-error'));
   assert.ok(failed.placeholder.removed);
+  revealCallback([{ target: failed.image, isIntersecting: true }]);
+  await failed.image.onload();
+  assert.ok(!failed.classes.has('is-image-error'), 'Successful retry clears the failed-image state');
+  assert.ok(failed.classes.has('is-image-ready'));
+  const imageCss = fs.readFileSync(require('path').join(__dirname, '../cloudflare/plm-cloud-backup/ui-src/modules/sku-progressive-images.css'), 'utf8');
+  assert.match(imageCss, /\.pfh-sku-waterfall-thumb img:not\(\[src\]\)/);
+  assert.match(imageCss, /\.pfh-product-thumb img:not\(\[src\]\)/);
+  assert.match(imageCss, /\.pfh-thumb-frame:has\(img\[data-pfh-image-error\]\)/);
   const exportToggle = extract("    if (action === 'export-menu-toggle')", "    if (action === 'export-type')");
   assert.doesNotMatch(exportToggle, /renderShell\(/);
   assert.match(exportToggle, /updateExportMenuVisibility\(/);

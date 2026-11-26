@@ -286,10 +286,11 @@
     const data = state.data || (state.selectedSku ? loadData(state.selectedSku) : null);
     const openingDetail = state.openingProjectDetail || statusText === L.openingDetail;
     const hasVisibleCopywriting = Boolean(state.copywritingMode && data && normalizeCopywritingRecord(data.copywriting) && normalizeCopywritingRecord(data.copywriting).fullText);
-    const loading = openingDetail || state.copywritingLoading || (!hasVisibleCopywriting && (state.scanRunning || statusText === L.scanning || statusText === L.checkingMaterial));
+    const copywritingLoading = Boolean(state.copywritingMode && state.copywritingLoading);
+    const loading = openingDetail || copywritingLoading || (!hasVisibleCopywriting && (state.scanRunning || statusText === L.scanning || statusText === L.checkingMaterial));
     // Refreshing cached data is a background operation: the loading class dims
     // every section, making otherwise stable pictures visibly flash.
-    detail.classList.toggle('is-loading', loading && (!data || openingDetail || state.copywritingLoading && !hasVisibleCopywriting));
+    detail.classList.toggle('is-loading', loading && (!data || openingDetail || copywritingLoading && !hasVisibleCopywriting));
     if (openingDetail) {
       const main = panel.querySelector('.pfh-main');
       if (main) main.classList.remove('is-home');

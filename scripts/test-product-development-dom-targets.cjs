@@ -168,6 +168,7 @@ context.productDevelopmentDomNativeSetter = () => { throw new Error('Numbers mus
   assert.deepEqual(selected, [['top-process','来料加工'],['row-process','来料加工']], 'Both independent processing selectors receive the same choice');
   assert.equal(document.getElementById('row-quantity').value, '1000');
   assert.equal(document.getElementById('form_item_0_minimum_order_quantity').value, '1', 'Leave procurement row minimum order untouched');
+  context.iconHtml = () => '<span class="pfh-icon"></span>';
   for (const [file, name] of [['product-development/pd-task-sync', 'productDevelopmentTaskImageUrl'], ['core-ledger-workbench', 'getLedgerThumbnailUrl'], ['core-ledger-workbench', 'productThumbHtml']]) vm.runInContext(extract(read(file), name), context);
   const source = 'https://oss-pro.plm.westmonth.cn/working.png';
   const image = context.productDevelopmentTaskImageUrl({ benchmarkImageUrl: source }, { skuImageUrl: 'https://test/stale.png' });

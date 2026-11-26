@@ -87,6 +87,14 @@ assert(!detail.querySelector('.pfh-product-thumb'), 'Opening a different drawer 
 state.openingProjectDetail = false;
 ctx.renderDetail(panel);
 assert(detail.querySelector('.pfh-product-thumb'), 'Returning from loading cannot reuse a stale markup signature');
+state.copywritingMode = true;
+state.copywritingLoading = true;
+ctx.renderDetail(panel);
+assert.equal(detail.classList.contains('is-loading'), true, 'Uncached copywriting may show its own loading state');
+state.copywritingMode = false;
+ctx.renderDetail(panel);
+assert.equal(detail.classList.contains('is-loading'), false, 'Returning to detail must not inherit an in-flight copywriting overlay');
+state.copywritingLoading = false;
 
 ctx.updateAssistantDetailMarkup(detail, '<div class="pfh-detail-scroll"><section><div class="pfh-copywriting-content"><article>Copy</article></div></section></div>', 'B|copywriting');
 const copyContent = detail.querySelector('.pfh-copywriting-content');

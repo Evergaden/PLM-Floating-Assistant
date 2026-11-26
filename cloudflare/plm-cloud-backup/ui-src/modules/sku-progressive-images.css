@@ -38,3 +38,32 @@
   display: grid;
   place-items: center;
 }
+#plm-floating-helper .pfh-sku-waterfall-thumb img:not([src]),
+#plm-floating-helper .pfh-sku-waterfall-thumb img[data-pfh-image-error],
+#plm-floating-helper .pfh-product-thumb img:not([src]),
+#plm-floating-helper .pfh-product-thumb img[data-pfh-image-error] {
+  visibility: hidden;
+}
+#plm-floating-helper .pfh-sku-waterfall-thumb:has(.pfh-sku-image-original[data-pfh-image-error]) .pfh-sku-image-fallback {
+  display: grid;
+  place-items: center;
+}
+#plm-floating-helper .pfh-product-image-fallback {
+  display: none;
+  grid-area: 1 / 1;
+  color: var(--pfh-theme-primary,#7c3aed);
+}
+#plm-floating-helper .pfh-product-image-fallback .pfh-icon {
+  width: 24px;
+  height: 24px;
+}
+#plm-floating-helper .pfh-product-thumb:has(.pfh-thumb-frame img[data-pfh-image-error]) .pfh-thumb-preview {
+  visibility: hidden;
+}
+#plm-floating-helper .pfh-thumb-frame > img {
+  grid-area: 1 / 1;
+}
+#plm-floating-helper .pfh-thumb-frame:has(img[data-pfh-image-error]) .pfh-product-image-fallback {
+  display: grid;
+  place-items: center;
+}

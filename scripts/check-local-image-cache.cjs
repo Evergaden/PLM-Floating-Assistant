@@ -37,6 +37,20 @@ function session() {
   assert.equal(evicted, undefined, 'old files are evicted before exceeding disk budget');
   const third = session(); third.localImageTransaction = async () => { throw new Error('quota'); };
   assert.equal((await third.getLocalImageBlob('https://test/private')).size, 5, 'storage denial still displays downloaded bytes');
+  const listeners = {}, attributes = {};
+  const visibleThumb = {
+    isConnected: true, closest: () => ({}),
+    addEventListener(type, callback) { (listeners[type] || (listeners[type] = [])).push(callback); },
+    setAttribute(name, value) { attributes[name] = value; },
+    removeAttribute(name) { delete attributes[name]; },
+  };
+  await third.setLocalImageSource(visibleThumb, 'https://test/fail');
+  listeners.error[0]();
+  assert.ok(Object.hasOwn(attributes, 'data-pfh-image-error'), 'A failed product image exposes its fallback');
+  listeners.load[0]();
+  assert.ok(!Object.hasOwn(attributes, 'data-pfh-image-error'), 'A successful retry removes the error state');
+  await third.setLocalImageSource(visibleThumb, 'https://test/another-fail');
+  assert.equal(listeners.load.length, 1, 'Retrying does not add duplicate fallback listeners');
   const image = { isConnected: true, addEventListener() {} };
   await third.setLocalImageSource(image, 'https://test/fail');
   assert.equal(image.src, 'https://test/fail', 'network failure falls back to normal image loading');

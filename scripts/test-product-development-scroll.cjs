@@ -103,6 +103,7 @@ for (const value of [true, false, true]) {
 let photoUrl = 'https://images.test/product.png';
 context.getSkuListImageUrl = () => photoUrl;
 context.getLedgerThumbnailUrl = (url) => url + '?thumbnail=1';
+context.iconHtml = () => '<span class="pfh-icon"></span>';
 vm.runInContext(extract(read('src/core-ledger-workbench.module.js'), '  function productThumbHtml(', '  function formatSkuDetailPriority('), context);
 context.productDevelopmentTaskHeroHtml = (task) => '<header class="pfh-product-development-task-hero">' + context.productThumbHtml({ sku: task.sku }) + '</header>';
 context.state.productDevelopmentTaskView = 'detail';

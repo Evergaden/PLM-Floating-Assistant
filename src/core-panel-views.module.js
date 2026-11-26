@@ -2377,7 +2377,8 @@
 
   function skuProgressiveImageHtml(url, imageSignature) {
     if (!imageSignature && skuProgressiveImageHtml.revealedUrls && skuProgressiveImageHtml.revealedUrls.has(url)) {
-      return '<img class="pfh-sku-image-original" data-local-image="' + escapeHtml(url) + '" style="opacity:1" alt="" decoding="async">';
+      return '<img class="pfh-sku-image-original" data-local-image="' + escapeHtml(url) + '" style="opacity:1" alt="" decoding="async">' +
+        '<span class="pfh-sku-image-fallback" aria-hidden="true">' + iconHtml('image') + '</span>';
     }
     const placeholder = getSkuPlaceholderUrl(url);
     return (placeholder ? '<img class="pfh-sku-image-placeholder" data-sku-placeholder="' + escapeHtml(placeholder) + '" alt="" decoding="async" aria-hidden="true">' : '')
@@ -2410,6 +2411,7 @@
       const reveal = () => {
         if (!image.isConnected || !image.naturalWidth || frame.classList.contains('is-image-ready')) return;
         image.removeAttribute('data-sku-reveal');
+        frame.classList.remove('is-image-error');
         frame.classList.add('is-image-ready');
         const revealed = skuProgressiveImageHtml.revealedUrls || (skuProgressiveImageHtml.revealedUrls = new Set());
         const wasRevealed = revealed.has(url);
