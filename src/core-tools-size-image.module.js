@@ -1220,6 +1220,7 @@
     session.includeRoundArc = Boolean(panel.querySelector('[data-size-image-custom-key="includeRoundArc"]')?.checked);
     session.includeBatchNumber = Boolean(panel.querySelector('[data-size-image-custom-key="includeBatchNumber"]')?.checked);
     session.cartonRemarkText = customData.sizeImageCustomCartonRemark || '';
+    session.cartonRemarkEdited = true;
     if (labelSpecs[0]) session.labelRemarkTexts[labelSpecs[0].key] = customData.sizeImageCustomFlatRemark || '';
     state.view = 'sizeImage';
     state.copywritingMode = false;
@@ -1344,7 +1345,7 @@
     const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
     const disabled = (cartonSpec || labelSpec) && !busy ? '' : ' disabled';
     const remarks = getSizeImageRemarks(data);
-    if (typeof session.cartonRemarkText !== 'string') session.cartonRemarkText = remarks.carton || '';
+    syncSizeImageCartonRemark(session, remarks.carton);
     labelSpecs.forEach((spec) => {
       const combinedLegacyRemark = labelSpecs.length > 1 && session.labelRemarkTexts[spec.key] === remarks.label;
       if (typeof session.labelRemarkTexts[spec.key] !== 'string' || combinedLegacyRemark) session.labelRemarkTexts[spec.key] = getSizeImageSpecRemark(data, spec);
@@ -1377,6 +1378,10 @@
         pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
       '</div>' + preview + '</div>' +
     '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + '</div>';
+  }
+
+  function syncSizeImageCartonRemark(session, remark) {
+    if (!session.cartonRemarkEdited) session.cartonRemarkText = remark || '';
   }
 
   function ensureSizeImageSession(sku) {
@@ -2628,6 +2633,9 @@ self.onmessage = async function(event) {
     let customBase = type === 'carton'
       ? String(data && data.sizeImageCustomPackageTitle || '').trim()
       : String(data && data.sizeImageCustomFlatTitle || '').trim();
+    if (type === 'carton' && customBase && customBase === String(data && data.packageSizeLabel || '').trim()) {
+      customBase = customBase.replace(/[（(].*$/, '').trim();
+    }
     if (type !== 'carton' && spec && customBase) {
       // Custom-size forms previously copied the combined PLM material labels
       // into the title. Pick this material and keep its remarks out of the base.
@@ -2698,7 +2706,7 @@ self.onmessage = async function(event) {
     }).filter(Boolean) : [];
     const cartonCode = namingCodes(currentData.packageCode)[0] || compactText(currentData.packageCode || '') || (currentData.sizeImageNoSku ? '尺寸图' : (currentData.sizeImageFreeSku || sku));
     const files = session ? [
-      session.cartonResultDataUrl ? { name: sanitizeDownloadFileName('\u7eb8\u76d2' + cartonCode + '.jpg'), dataUrl: session.cartonResultDataUrl } : null,
+      session.cartonResultDataUrl ? { name: sanitizeDownloadFileName(getSizeImageTitle('carton', currentData, session.includeRemark, session.includeRoundArc, session.cartonRemarkText) + cartonCode + '.jpg'), dataUrl: session.cartonResultDataUrl } : null,
       ...flatFiles,
     ].filter(Boolean) : [];
     if (!files.length) {

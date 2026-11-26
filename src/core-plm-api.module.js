@@ -1133,8 +1133,8 @@
   function getApiPackageDisplayName(item) {
     const name = item && (item.name || item.material_name || item.materialName);
     const category = item && (item.category_name || item.categoryName);
-    return getPackageMaterialKind(name)
-      || getPackageMaterialKind(category)
+    return (getPackageMaterialKind(name) && cleanPackageDisplayLabel(name))
+      || (getPackageMaterialKind(category) && cleanPackageDisplayLabel(category))
       || compactText(name)
       || compactText(category);
   }
@@ -1419,7 +1419,9 @@
     const merged = { ...(base || {}) };
     const source = packaging || {};
     const preserveProductDetailPackage = hasProductDetailPackage(merged);
-    const packageKeys = new Set(['packageSizeText', 'packageSizeLabel', 'packageNums']);
+    // Product-detail dimensions may take priority; the material name and its
+    // remarks still come from the selected BOM packaging item.
+    const packageKeys = new Set(['packageSizeText', 'packageNums']);
     const keepKnownFields = new Set(['packageCode', 'printCode', 'netContent']);
     [
       'accessories', 'packageSizeText', 'packageSizeLabel', 'packageCode', 'packageNums', 'hasInnerCard',
@@ -1428,6 +1430,7 @@
       'netContent', 'grossWeight', 'apiMaterialSource', 'infringementImageUrls', 'infringementImageUrl', 'infringementImageSource', 'infringementCopywriting',
     ].forEach((key) => {
       if (preserveProductDetailPackage && packageKeys.has(key)) return;
+      if (preserveProductDetailPackage && key === 'packageSizeLabel' && !isUsefulValue(source[key])) return;
       if (isUsefulValue(source[key])) merged[key] = source[key];
       else if (!keepKnownFields.has(key) && source.apiFieldStates && source.apiFieldStates[key === 'infringementImageUrls' || key === 'infringementImageUrl' ? 'infringementImage' : key] === 'empty') {
         merged[key] = Array.isArray(source[key]) ? [] : '';

@@ -17,7 +17,10 @@
     const packageDim = packageUnitIssue ? '' : extractDimensionString(packageRow);
     const packageRawDim = packageUnitIssue ? packageUnitIssue.raw : '';
     const packageNums = packageUnitIssue ? null : parseDimension(packageDim, 3);
-    let packageName = getPackageMaterialKind(extractMaterialName(packageRow)) || getMaterialDisplayName(packageRow, /(\u7eb8\u76d2|\u5370\u5237\u81ea\u7acb\u888b|\u5370\u5237\u888b|\u5305\u88c5\u888b|\u94dd\u7b94\u888b|\u81ea\u5c01\u888b|\u888b\u5b50)/);
+    const materialName = extractMaterialName(packageRow);
+    let packageName = getPackageMaterialKind(materialName)
+      ? cleanPackageDisplayLabel(materialName)
+      : getMaterialDisplayName(packageRow, /(\u7eb8\u76d2|\u5370\u5237\u81ea\u7acb\u888b|\u5370\u5237\u888b|\u5305\u88c5\u888b|\u94dd\u7b94\u888b|\u81ea\u5c01\u888b|\u888b\u5b50)/);
     if (packageNums && packageNums.length >= 5 && !/\u591a\u9875/.test(packageName + packageRow)) {
       packageName = appendChineseRemark(packageName, '\u591a\u9875');
     }
@@ -134,7 +137,6 @@
   }
 
   // Material names often append the product name after the packaging type.
-  // Keep only the recognized packaging kind so unrelated text is not shown as a box remark.
   function getPackageMaterialKind(value) {
     const text = compactText(value);
     const match = text.match(/(纸盒|彩盒|纸箱|包装盒|外盒|印刷自立袋|自立印刷袋|自立袋|印刷袋|包装袋|铝箔袋|自封袋|袋子)/);
@@ -154,7 +156,12 @@
     if (!text) return '';
     const kind = getPackageMaterialKind(text);
     if (!kind) return text;
-    return kind + (/多页/.test(text) ? '（多页）' : '');
+    const afterKind = text.slice(text.indexOf(kind) + kind.length);
+    // Only consecutive parenthesized remarks belong to this material name;
+    // do not turn a following product name into a carton remark.
+    const suffix = (afterKind.match(/^(?:\s*[（(][^（）()]*[）)])+/) || [''])[0].trim();
+    const label = kind + suffix;
+    return label + (/多页/.test(text) && !/多页/.test(label) ? '（多页）' : '');
   }
 
   function extractMaterialCode(row) {

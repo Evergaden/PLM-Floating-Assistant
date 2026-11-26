@@ -19,7 +19,7 @@ const context = {
   formatExcelDim: (nums) => nums ? nums.join('*') + 'CM' : '',
   normalizeExcelUnit: (text) => String(text || '').toUpperCase(),
   isUsefulValue: (value) => Array.isArray(value) ? value.length > 0 : Boolean(value),
-  hasProductDetailPackage: () => false,
+  hasProductDetailPackage: (item) => item && item.packageSource === 'plm-product-detail',
   mergeApiFieldStates: (...states) => Object.assign({}, ...states),
   mergeMaterialDimensionUnitIssues: () => ({}),
   trimNumber: (value) => String(Number(value.toFixed(4))),
@@ -29,7 +29,6 @@ const context = {
   isPaperBoxMaterialText: (text) => /纸盒/.test(text),
   isPrintedBagMaterialText: (text) => /印刷袋|袋\/膜类/.test(text),
   isPrintMaterialRow: (text) => /标签/.test(text) && !/印刷袋/.test(text),
-  getApiPackageDisplayName: (item) => /印刷袋|袋\/膜类/.test(String(item && (item.name || item.category_name) || '')) ? '印刷袋' : '纸盒',
   getApiPrintDisplayName: () => '标签',
   getApiTubeMaterialSource: () => '',
   extractApiTubeFields: () => ({}),
@@ -38,7 +37,7 @@ const context = {
   escapeHtml: (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'),
 };
 vm.createContext(context);
-for (const name of ['normalizeAccessories', 'getApiMaterialCode', 'getApiMaterialSourceText', 'getApiMaterialUnitIssue', 'getApiMaterialDimensions', 'detectMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssues', 'extractDimensionString', 'normalizeDimensionText', 'normalizeDimensionParts', 'parseDimension', 'firstNumber', 'formatApiMaterialDimensions', 'extractBomAccessory', 'extractDomAccessories', 'mergeApiPackagingData', 'formatExcelAccessorySize', 'formatExcelQuantityText', 'buildExcelProductSizeWithAccessories', 'buildExcelSpecificationWithAccessories', 'materialSummaryCardHtml', 'accessoryCardsHtml', 'setCell']) vm.runInContext(extract(name), context);
+for (const name of ['getPackageMaterialKind', 'cleanPackageDisplayLabel', 'getApiPackageDisplayName', 'normalizeAccessories', 'getApiMaterialCode', 'getApiMaterialSourceText', 'getApiMaterialUnitIssue', 'getApiMaterialDimensions', 'detectMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssues', 'extractDimensionString', 'normalizeDimensionText', 'normalizeDimensionParts', 'parseDimension', 'firstNumber', 'formatApiMaterialDimensions', 'extractBomAccessory', 'extractDomAccessories', 'mergeApiPackagingData', 'formatExcelAccessorySize', 'formatExcelQuantityText', 'buildExcelProductSizeWithAccessories', 'buildExcelSpecificationWithAccessories', 'materialSummaryCardHtml', 'accessoryCardsHtml', 'setCell']) vm.runInContext(extract(name), context);
 for (const name of ['getApiMaterialItems', 'hasApiMaterialItemsPayload', 'getApiFieldState', 'isApiBoxMaterial', 'extractNetContentFromMaterial', 'extractApiMaterialPackaging', 'retainKnownMaterialFields']) vm.runInContext(extract(name), context);
 const sponge = context.extractBomAccessory({ name: '黄色圆形海绵', code: 'JU-C01-0002-01', category_name: '成品 - 家居百货 - 厨房清洁', specification: '黄色圆形海绵,1个,直径7cmx高2cm' });
 const api = context.extractApiMaterialPackaging({ data: { pms: [
@@ -49,6 +48,15 @@ const api = context.extractApiMaterialPackaging({ data: { pms: [
 assert.equal(api.accessories.length, 1);
 assert.equal(api.packageCode, 'MTL00083040');
 assert.equal(api.printCode, 'MTL00083042');
+const remarkedCarton = context.extractApiMaterialPackaging({ data: { pms: [
+  { name: '肌肤紧致护理凝胶纸盒(材质400G)(光膜)', code: 'MTL00095969', category_name: '包材 - 纸盒 - 白卡', specification: '200g/盒,9.4x9.4x7.5cm' },
+  { name: '肌肤紧致护理凝胶标签（圆弧 光膜）', code: 'MTL00095971', category_name: '包材 - 标签', specification: '200g/盒,16x4.6cm' },
+] } });
+assert.equal(remarkedCarton.packageSizeLabel, '纸盒(材质400G)(光膜)');
+assert.equal(remarkedCarton.packageCode, 'MTL00095969');
+const productDetailPackage = context.mergeApiPackagingData({ packageSource: 'plm-product-detail', packageSizeText: '10x10x8cm', packageNums: [10, 10, 8], packageSizeLabel: '纸盒' }, remarkedCarton);
+assert.equal(productDetailPackage.packageSizeText, '10x10x8cm', 'product-detail dimensions retain priority');
+assert.equal(productDetailPackage.packageSizeLabel, '纸盒(材质400G)(光膜)', 'BOM remarks still flow into the material label');
 const printedBag = context.extractApiMaterialPackaging({ data: { pms: [
   { name: '草本舒缓贴', code: 'MTL00094705', category_name: '包材 - 耗材 - 袋/膜类 - 印刷袋', specification: '12pcs/袋,12x17cm' },
 ] } });

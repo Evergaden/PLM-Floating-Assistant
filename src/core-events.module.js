@@ -1815,7 +1815,11 @@
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-remark-text')) {
       const sku = getActiveSizeImageSku();
       const type = event.target.getAttribute('data-size-image-type');
-      if (sku && type === 'carton') ensureSizeImageSession(sku).cartonRemarkText = event.target.value;
+      if (sku && type === 'carton') {
+        const session = ensureSizeImageSession(sku);
+        session.cartonRemarkText = event.target.value;
+        session.cartonRemarkEdited = true;
+      }
       if (sku && type === 'label') {
         const key = event.target.getAttribute('data-size-image-key') || '';
         if (key) ensureSizeImageSession(sku).labelRemarkTexts[key] = event.target.value;
