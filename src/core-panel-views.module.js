@@ -287,6 +287,34 @@
     return points.map((point, index) => (index ? 'L' : 'M') + point[0].toFixed(3) + ' ' + point[1].toFixed(3)).join(' ') + ' Z';
   }
 
+  // Adapted from grok-icon-study-main/replica/src/{eyes,math,tables}.js.
+  function queueLauncherBlink(q, now) {
+    q.push(
+      { at: now, v: 0.05 },
+      { at: now + 70, v: 0.05 },
+      { at: now + 150, v: 1.08 },
+      { at: now + 300, v: 1 }
+    );
+    if (Math.random() < 0.14) {
+      q.push({ at: now + 370, v: 0.05 }, { at: now + 480, v: 1 });
+    }
+  }
+
+  function consumeLauncherBlink(q, now) {
+    let key = null;
+    while (q.length && now >= q[0].at) key = q.shift().v;
+    return key;
+  }
+
+  function stepLauncherBlinkSpring(s, freq, damp, dt) {
+    s.v += (-2 * damp * freq * s.v - freq * freq * (s.x - s.t)) * dt;
+    s.x += s.v * dt;
+    if (!Number.isFinite(s.x) || !Number.isFinite(s.v)) {
+      s.x = s.t;
+      s.v = 0;
+    }
+  }
+
   function prepareLauncherEyes(launcher, expanded) {
     const paths = Array.from(launcher.querySelectorAll('.pfh-launcher-eyes path'));
     if (paths.length !== 2) return null;
@@ -316,13 +344,50 @@
     return { eyes, progress: expanded ? 1 : 0, target: expanded ? 1 : 0, frame: 0 };
   }
 
-  function paintLauncherEyes(eyes, progress) {
-    eyes.forEach(({ path, open, sleep }) => {
+  function paintLauncherEyes(eyes, progress, now) {
+    eyes.forEach(({ path, open, sleep }, eyeIndex) => {
+      // The reference's idle gaze is scaled down for a 16px icon.
+      const motion = Number.isFinite(now) ? Math.max(0, Math.min(1, progress)) : 0;
+      const gazeX = motion ? motion * .13 * (Math.sin(now * 42e-5 + eyeIndex) * 1.4 + Math.sin(now * .001 + eyeIndex * 2) * .5) : 0;
+      const gazeY = motion ? motion * .15 * Math.sin(now * 58e-5 + eyeIndex) * .9 : 0;
       path.setAttribute('d', launcherEyePath(open.map((point, index) => [
-        sleep[index][0] + (point[0] - sleep[index][0]) * progress,
-        sleep[index][1] + (point[1] - sleep[index][1]) * progress,
+        sleep[index][0] + (point[0] - sleep[index][0]) * progress + gazeX,
+        sleep[index][1] + (point[1] - sleep[index][1]) * progress + gazeY,
       ])));
     });
+  }
+
+  function startLauncherIdle(launcher, eyes) {
+    if (eyes.idle || eyes.target !== 1 || typeof window.requestAnimationFrame !== 'function') return;
+    const idle = { frame: 0, last: null, nextBlink: null, queue: [], lid: { x: 1, v: 0, t: 1 } };
+    eyes.idle = idle;
+    const tick = (now) => {
+      if (!launcher.isConnected || eyes.target !== 1 || eyes.idle !== idle) {
+        if (eyes.idle === idle) eyes.idle = null;
+        return;
+      }
+      const dt = idle.last === null ? 0 : Math.max(0, Math.min((now - idle.last) / 1000, .1));
+      idle.last = now;
+      if (idle.nextBlink === null) idle.nextBlink = now + 1500 + Math.random() * 5500;
+      if (now >= idle.nextBlink) {
+        queueLauncherBlink(idle.queue, now);
+        idle.nextBlink = now + 6000 + Math.random() * 8000;
+      }
+      const key = consumeLauncherBlink(idle.queue, now);
+      idle.lid.t = key === null ? (idle.queue.length ? idle.lid.t : 1) : key;
+      const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+      for (let i = 0; i < steps; i++) stepLauncherBlinkSpring(idle.lid, 26, 1, dt / steps);
+      eyes.progress = idle.lid.x;
+      paintLauncherEyes(eyes.eyes, eyes.progress, now);
+      idle.frame = window.requestAnimationFrame(tick);
+    };
+    idle.frame = window.requestAnimationFrame(tick);
+  }
+
+  function stopLauncherIdle(eyes) {
+    if (!eyes.idle) return;
+    if (eyes.idle.frame && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(eyes.idle.frame);
+    eyes.idle = null;
   }
 
   function syncLauncherEyes(launcher, expanded) {
@@ -332,11 +397,13 @@
       if (!eyes) return;
       launcher.pfhLauncherEyes = eyes;
       paintLauncherEyes(eyes.eyes, eyes.progress);
+      if (expanded) startLauncherIdle(launcher, eyes);
       return;
     }
     const target = expanded ? 1 : 0;
     if (eyes.target === target) return;
     eyes.target = target;
+    stopLauncherIdle(eyes);
     if (eyes.frame) window.cancelAnimationFrame(eyes.frame);
     // The eye animation is explicitly requested by the user even when the OS
     // disables general UI animation. Leave the system setting untouched.
@@ -344,6 +411,7 @@
       eyes.frame = 0;
       eyes.progress = target;
       paintLauncherEyes(eyes.eyes, target);
+      if (target) startLauncherIdle(launcher, eyes);
       return;
     }
     const from = eyes.progress;
@@ -355,7 +423,10 @@
       const eased = 1 - Math.exp(-9 * elapsed) * (Math.cos(9 * elapsed) + Math.sin(9 * elapsed));
       eyes.progress = elapsed >= .65 ? target : from + (target - from) * eased;
       paintLauncherEyes(eyes.eyes, eyes.progress);
-      if (elapsed >= .65) eyes.frame = 0;
+      if (elapsed >= .65) {
+        eyes.frame = 0;
+        if (target) startLauncherIdle(launcher, eyes);
+      }
       else eyes.frame = window.requestAnimationFrame(tick);
     };
     eyes.frame = window.requestAnimationFrame(tick);

@@ -14,8 +14,10 @@ const state = { expanded: false, launcherClickAt: 0, launcherSuppressClickUntil:
 let draggableCount = 0;
 let nextFrame = 0, reduced = false;
 const frames = new Map();
+const deterministicMath = Object.create(Math);
+deterministicMath.random = () => .5;
 const context = vm.createContext({
-  document, state, PANEL_ID: 'panel', LAUNCHER_ID: 'launcher', L: { mini: '浮绒', noDrawer: '' },
+  document, state, Math: deterministicMath, PANEL_ID: 'panel', LAUNCHER_ID: 'launcher', L: { mini: '浮绒', noDrawer: '' },
   window: {
     clearTimeout() {}, setTimeout: () => 1,
     requestAnimationFrame(fn) { frames.set(++nextFrame, fn); return nextFrame; },
@@ -56,21 +58,42 @@ runFrame(1350);
 assert(launcher.pfhLauncherEyes.progress > 1, 'opening has a visible spring overshoot');
 runFrame(1700);
 assert.notEqual(firstEye.getAttribute('d'), inProgress, 'eye geometry finishes opening');
-assert.equal(frames.size, 0, 'the animation stops after settling');
+assert.equal(frames.size, 1, 'idle motion starts once opening settles');
+const idle = launcher.pfhLauncherEyes.idle;
+idle.nextBlink = 1730;
+runFrame(1716);
+const idleShape = firstEye.getAttribute('d');
+runFrame(1725);
+assert.notEqual(firstEye.getAttribute('d'), idleShape, 'idle gaze moves independently of blinking');
+runFrame(1730);
+runFrame(1770);
+assert(launcher.pfhLauncherEyes.progress < .9, 'the reference blink queue closes the eye');
+assert.notEqual(firstEye.getAttribute('d'), idleShape, 'blink visibly changes the eye geometry');
+runFrame(1880);
+runFrame(2030);
+runFrame(2160);
+assert(launcher.pfhLauncherEyes.progress > .95, 'eyes reopen after the queued blink');
 context.collapsePanel(true);
 assert.equal(launcher.getAttribute('aria-expanded'), 'false');
-runFrame(1800);
-runFrame(2500);
+assert.equal(launcher.pfhLauncherEyes.idle, null, 'collapsing stops the idle loop');
+assert.equal(frames.size, 1, 'only the closing transition is scheduled');
+runFrame(2200);
+runFrame(2900);
 assert.equal(firstEye.getAttribute('d'), closedShape, 'closing returns to the rounded sleeping shape');
+assert.equal(frames.size, 0, 'no idle frames run while collapsed');
 reduced = true;
 context.expandPanel({ render: false });
 assert.equal(frames.size, 1, 'explicit launcher animation still runs when the system reduces motion');
-runFrame(2600);
-runFrame(2750);
+runFrame(3000);
+runFrame(3150);
 assert.notEqual(firstEye.getAttribute('d'), closedShape);
-runFrame(3300);
-assert.equal(frames.size, 0, 'the explicitly requested animation settles');
+runFrame(3700);
+assert.equal(frames.size, 1, 'idle animation continues after opening');
+context.collapsePanel(true);
+runFrame(3800);
+runFrame(4500);
+assert.equal(frames.size, 0, 'idle animation stops after closing');
 assert.equal(context.ensureLauncher().querySelector('svg'), eyes, 'state changes retain the animated paths');
 assert.equal(draggableCount, 1, 'state changes do not rebind dragging');
 assert.doesNotMatch(css, /scaleY\(\.14\)/, 'the old flattened-eye rule is removed');
-console.log('PASS: launcher eyes animate with spring motion even when the system reduces motion');
+console.log('PASS: launcher spring, idle gaze and blink run while expanded and stop on collapse');
