@@ -1853,6 +1853,16 @@
       const next = detail.cloneNode(false);
       next.innerHTML = html;
       reconcileAssistantPanelNode(detail, next);
+    } else if (String(detail.pfhDetailRenderContext || '').endsWith('|copywriting') && String(context || '').endsWith('|copywriting')) {
+      // The barcode illustration is shared by all SKUs. Move its existing node
+      // into the new product's markup before replacing the rest of the detail.
+      const next = detail.cloneNode(false);
+      next.innerHTML = html;
+      const currentImage = detail.querySelector('img.pfh-copywriting-barcode-image');
+      const nextImage = next.querySelector('img.pfh-copywriting-barcode-image');
+      const currentSource = currentImage && (currentImage.getAttribute('data-local-image') || currentImage.pfhLocalImageSource);
+      if (currentSource && nextImage && currentSource === nextImage.getAttribute('data-local-image')) nextImage.replaceWith(currentImage);
+      detail.replaceChildren(...Array.from(next.childNodes));
     } else detail.innerHTML = html;
     detail.pfhDetailRenderContext = context;
     detail.pfhDetailRenderRoot = detail.firstChild;

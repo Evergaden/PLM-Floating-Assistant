@@ -290,7 +290,9 @@
     const loading = openingDetail || copywritingLoading || (!hasVisibleCopywriting && (state.scanRunning || statusText === L.scanning || statusText === L.checkingMaterial));
     // Refreshing cached data is a background operation: the loading class dims
     // every section, making otherwise stable pictures visibly flash.
-    detail.classList.toggle('is-loading', loading && (!data || openingDetail || copywritingLoading && !hasVisibleCopywriting));
+    // The copywriting view has its own loading message; dimming the whole
+    // detail would also make the fixed barcode illustration flash on SKU changes.
+    detail.classList.toggle('is-loading', loading && (!data || openingDetail));
     if (openingDetail) {
       const main = panel.querySelector('.pfh-main');
       if (main) main.classList.remove('is-home');

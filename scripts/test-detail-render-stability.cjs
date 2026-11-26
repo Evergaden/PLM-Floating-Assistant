@@ -90,7 +90,7 @@ assert(detail.querySelector('.pfh-product-thumb'), 'Returning from loading canno
 state.copywritingMode = true;
 state.copywritingLoading = true;
 ctx.renderDetail(panel);
-assert.equal(detail.classList.contains('is-loading'), true, 'Uncached copywriting may show its own loading state');
+assert.equal(detail.classList.contains('is-loading'), false, 'Uncached copywriting keeps the product hero visible while its own loading message is shown');
 state.copywritingMode = false;
 ctx.renderDetail(panel);
 assert.equal(detail.classList.contains('is-loading'), false, 'Returning to detail must not inherit an in-flight copywriting overlay');
@@ -105,6 +105,21 @@ assert.equal(copyContent.scrollTop, 320);
 ctx.updateAssistantDetailMarkup(detail, '<div class="pfh-detail-scroll"><section><div class="pfh-copywriting-content"><article>Copy changed</article></div></section></div>', 'B|copywriting');
 assert.equal(detail.querySelector('.pfh-copywriting-content'), copyContent, 'Removing a status and updating copy preserves the scroll container');
 assert.equal(copyContent.scrollTop, 320);
+
+const barcodeView = (sku, asset) => '<div class="pfh-detail-scroll"><button data-action="sku-context-barcode" data-sku="' + sku + '"><img class="pfh-copywriting-barcode-image" data-local-image="' + asset + '"></button><div class="pfh-copywriting-content">' + sku + '</div></div>';
+ctx.updateAssistantDetailMarkup(detail, barcodeView('B', 'https://example.test/barcode.png'), 'B|copywriting');
+const sharedIcon = detail.querySelector('.pfh-copywriting-barcode-image');
+sharedIcon.pfhLocalImageSource = sharedIcon.getAttribute('data-local-image');
+sharedIcon.removeAttribute('data-local-image');
+sharedIcon.setAttribute('src', 'blob:decoded-barcode');
+const oldProductContent = detail.querySelector('.pfh-copywriting-content');
+ctx.updateAssistantDetailMarkup(detail, barcodeView('C', 'https://example.test/barcode.png'), 'C|copywriting');
+assert.equal(detail.querySelector('.pfh-copywriting-barcode-image'), sharedIcon, 'SKU switches keep the loaded barcode illustration');
+assert.equal(sharedIcon.getAttribute('src'), 'blob:decoded-barcode');
+assert.equal(detail.querySelector('[data-action="sku-context-barcode"]').getAttribute('data-sku'), 'C', 'The barcode button uses the newly selected SKU');
+assert.notEqual(detail.querySelector('.pfh-copywriting-content'), oldProductContent, 'New SKU content still gets its own lifecycle');
+ctx.updateAssistantDetailMarkup(detail, barcodeView('D', 'https://example.test/new.png'), 'D|copywriting');
+assert.notEqual(detail.querySelector('.pfh-copywriting-barcode-image'), sharedIcon, 'A different illustration URL is loaded normally');
 
 const iconHolder = document.createElement('div');
 iconHolder.innerHTML = '<img class="pfh-copywriting-barcode-image" src="blob:ready">';
