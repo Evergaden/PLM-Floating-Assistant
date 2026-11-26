@@ -8,106 +8,58 @@
   const LOCAL_UI_FALLBACK_CSS = `
     #${PANEL_ID} {
       position:fixed;right:18px;bottom:78px;z-index:2147483647;width:${DEFAULT_PANEL_WIDTH}px;height:min(${DEFAULT_PANEL_HEIGHT}px,96vh);min-width:520px;min-height:520px;
-      overflow:visible;border:1px solid var(--pfh-theme-border,#D8DEEA);border-radius:16px;background:var(--pfh-theme-surface,#fff);box-shadow:0 22px 70px rgba(31,25,55,.20);
-      color:var(--pfh-theme-text,#1F2937);font:13px/1.5 Arial,"Microsoft YaHei",sans-serif;
+      overflow:hidden;border:1px solid var(--pfh-theme-border,#d8deea);border-radius:16px;background:var(--pfh-theme-page,#f8f9fd);
+      box-shadow:0 22px 70px rgba(31,25,55,.20);color:var(--pfh-theme-text,#1f2937);font:13px/1.5 "Microsoft YaHei",sans-serif;
     }
     #${PANEL_ID},#${PANEL_ID} *{box-sizing:border-box}
     #${PANEL_ID}.is-collapsed{display:none!important}
-    #${PANEL_ID} .pfh-full{position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit;background:#FAFAFC}
-    html.pfh-ui-fallback #${PANEL_ID} .pfh-full>*{visibility:hidden!important;pointer-events:none!important}
-    html.pfh-ui-waiting #${PANEL_ID} .pfh-full>*,
-    html.pfh-ui-error #${PANEL_ID} .pfh-full>*,
-    html.pfh-ui-offline #${PANEL_ID} .pfh-full>*{visibility:visible!important;pointer-events:auto!important}
-    html.pfh-ui-waiting #${PANEL_ID} .pfh-full::before,
-    html.pfh-ui-waiting #${PANEL_ID} .pfh-full::after,
-    html.pfh-ui-error #${PANEL_ID} .pfh-full::before,
-    html.pfh-ui-error #${PANEL_ID} .pfh-full::after,
-    html.pfh-ui-offline #${PANEL_ID} .pfh-full::before,
-    html.pfh-ui-offline #${PANEL_ID} .pfh-full::after{display:none!important}
-    html.pfh-ui-fallback #${PANEL_ID} .pfh-full::before{
-      content:"";position:absolute;inset:0;z-index:1;visibility:visible;border-radius:inherit;pointer-events:none;
-      background:
-        linear-gradient(#B9BDC6,#B9BDC6) 18px 17px/38px 38px no-repeat,
-        linear-gradient(#E2E4EA,#E2E4EA) 68px 22px/118px 14px no-repeat,
-        linear-gradient(#ECEEF3,#ECEEF3) 68px 42px/82px 9px no-repeat,
-        linear-gradient(#F0EDF9,#F0EDF9) 212px 16px/calc(100% - 386px) 40px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 148px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 108px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 68px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 28px) 20px/20px 32px no-repeat,
-        linear-gradient(#E5E8EF,#E5E8EF) 0 67px/100% 1px no-repeat,
-        linear-gradient(#E9EBF1,#E9EBF1) 14px 86px/158px 38px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 14px 134px/158px 66px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 14px 210px/158px 66px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 14px 286px/158px 66px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 14px 362px/158px 66px no-repeat,
-        linear-gradient(#E5E8EF,#E5E8EF) 185px 68px/1px calc(100% - 68px) no-repeat,
-        linear-gradient(#E9EBF1,#E9EBF1) 204px 88px/calc(100% - 224px) 88px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 204px 190px/calc(50% - 117px) 118px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(50% + 97px) 190px/calc(50% - 117px) 118px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 204px 320px/calc(50% - 117px) 118px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(50% + 97px) 320px/calc(50% - 117px) 118px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 204px 450px/calc(100% - 224px) 94px no-repeat,
-        #FAFAFC;
+    html.pfh-ui-fallback #${PANEL_ID}>:not(.pfh-ui-skeleton){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+    #${PANEL_ID} .pfh-ui-skeleton{
+      position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;overflow:hidden;border-radius:inherit;
+      background:var(--pfh-theme-page,#f8f9fd);container-type:inline-size;
     }
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="home"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="about"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="ledger"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="upload"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="tools"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="batchExcel"] .pfh-full::before,
-    html.pfh-ui-fallback #${PANEL_ID}[data-view="feedback"] .pfh-full::before{
-      background:
-        linear-gradient(#B9BDC6,#B9BDC6) 18px 17px/38px 38px no-repeat,
-        linear-gradient(#E2E4EA,#E2E4EA) 68px 22px/118px 14px no-repeat,
-        linear-gradient(#ECEEF3,#ECEEF3) 68px 42px/82px 9px no-repeat,
-        linear-gradient(#F0EDF9,#F0EDF9) 212px 16px/calc(100% - 386px) 40px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 148px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 108px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 68px) 20px/32px 32px no-repeat,
-        linear-gradient(#E9E5F5,#E9E5F5) calc(100% - 28px) 20px/20px 32px no-repeat,
-        linear-gradient(#E5E8EF,#E5E8EF) 0 67px/100% 1px no-repeat,
-        linear-gradient(#E9EBF1,#E9EBF1) 20px 88px/calc(100% - 40px) 88px no-repeat,
-        linear-gradient(#ECEEF3,#ECEEF3) 20px 190px/170px 58px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 20px 264px/calc(33.333% - 27px) 126px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(33.333% + 3px) 264px/calc(33.333% - 27px) 126px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(66.666% - 14px) 264px/calc(33.333% - 27px) 126px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) 20px 402px/calc(33.333% - 27px) 126px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(33.333% + 3px) 402px/calc(33.333% - 27px) 126px no-repeat,
-        linear-gradient(#F0F1F5,#F0F1F5) calc(66.666% - 14px) 402px/calc(33.333% - 27px) 126px no-repeat,
-        #FAFAFC;
+    #${PANEL_ID} .pfh-sk-header{height:68px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;background:var(--pfh-theme-surface,#fff);border-bottom:1px solid var(--pfh-theme-border,#e1e5f1)}
+    #${PANEL_ID} .pfh-sk-avatar{width:38px;height:38px;flex:none;border-radius:50%}
+    #${PANEL_ID} .pfh-sk-brand{width:68px;display:grid;gap:7px;flex:none}
+    #${PANEL_ID} .pfh-sk-search{height:40px;flex:1;min-width:40px;border-radius:12px}
+    #${PANEL_ID} .pfh-sk-actions{display:flex;gap:12px;flex:none}
+    #${PANEL_ID} .pfh-sk-actions i{width:26px;height:26px;border-radius:8px}
+    #${PANEL_ID} .pfh-sk-content{position:relative;flex:1;overflow:hidden;padding:16px 20px 72px}
+    #${PANEL_ID} .pfh-sk-home{width:min(100%,1050px);margin:0 auto}
+    #${PANEL_ID} .pfh-sk-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;margin-bottom:12px}
+    #${PANEL_ID} .pfh-sk-welcome-copy{display:grid;gap:9px;width:min(42%,270px)}
+    #${PANEL_ID} .pfh-sk-switch{width:155px;height:37px;flex:none;border-radius:12px}
+    #${PANEL_ID} .pfh-sk-analytics{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px}
+    #${PANEL_ID} .pfh-sk-card{min-width:0;min-height:202px;padding:18px;border:1px solid var(--pfh-theme-border,#e0e5f2);border-radius:17px;background:var(--pfh-theme-surface,#fff)}
+    #${PANEL_ID} .pfh-sk-metric{display:flex;flex-direction:column;gap:15px}
+    #${PANEL_ID} .pfh-sk-chart{display:flex;flex-direction:column;gap:14px}
+    #${PANEL_ID} .pfh-sk-chart-body{height:108px;margin-top:auto}
+    #${PANEL_ID} .pfh-sk-chart-body svg{display:block;width:100%;height:100%;fill:none;stroke:#e9e7f1;stroke-width:2;vector-effect:non-scaling-stroke}
+    #${PANEL_ID} .pfh-sk-chart-body path{stroke:#dcd6ee;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    #${PANEL_ID} .pfh-sk-section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+    #${PANEL_ID} .pfh-sk-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #${PANEL_ID} .pfh-sk-feature{min-height:150px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--pfh-theme-border,#e0e5f2);border-radius:15px;background:var(--pfh-theme-surface,#fff)}
+    #${PANEL_ID} .pfh-sk-feature:first-child{background:var(--pfh-theme-primary-soft,#f1ecff)}
+    #${PANEL_ID} .pfh-sk-feature-icon{width:36px;height:36px;border-radius:11px;margin-bottom:6px}
+    #${PANEL_ID} .pfh-sk-line,#${PANEL_ID} .pfh-sk-block{
+      display:block;flex:none;background:linear-gradient(105deg,#e9e9f2 25%,#f5f3fb 43%,#e9e9f2 61%);background-size:230% 100%;animation:pfh-ui-skeleton-sweep 2.1s ease-in-out infinite;
     }
-    html.pfh-ui-fallback #${PANEL_ID} .pfh-full::after{
-      content:"";position:absolute;inset:0;z-index:2;visibility:visible;pointer-events:none;
-      background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.82) 46%,transparent 60%) 130% 0/240% 100% no-repeat;
-      animation:pfh-ui-skeleton-sweep 1.45s ease-in-out infinite;
+    #${PANEL_ID} .pfh-sk-line{border-radius:6px}
+    #${PANEL_ID} .pfh-sk-search{flex:1}
+    #${PANEL_ID} .pfh-sk-status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border:1px solid #ded8f1;border-radius:999px;background:#fff;box-shadow:0 5px 18px rgba(43,35,79,.08);color:#66578f;font-size:12px;line-height:1.4;text-align:center;white-space:nowrap}
+    #${PANEL_ID} .pfh-sk-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#9b7ee7;vertical-align:1px}
+    #${LAUNCHER_ID}{position:fixed;z-index:2147483647;display:inline-flex;width:86px;height:34px;align-items:center;justify-content:center;gap:5px;border:1px solid #d8deea;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(35,25,70,.14);color:#5b2bc4;cursor:pointer;font:600 13px/1 "Microsoft YaHei",sans-serif}
+    #${LAUNCHER_ID} svg{width:16px;height:16px;flex:none;fill:currentColor}
+    @keyframes pfh-ui-skeleton-sweep{from{background-position:100% 0}to{background-position:-100% 0}}
+    @container (max-width:620px){
+      #${PANEL_ID} .pfh-sk-header{padding:0 14px;gap:8px}
+      #${PANEL_ID} .pfh-sk-actions{gap:5px}
+      #${PANEL_ID} .pfh-sk-actions i{width:22px;height:22px}
+      #${PANEL_ID} .pfh-sk-content{padding:12px 14px 64px}
+      #${PANEL_ID} .pfh-sk-analytics{grid-template-columns:1fr}
+      #${PANEL_ID} .pfh-sk-features{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
-    html.pfh-ui-offline #${PANEL_ID} .pfh-full::after{animation-duration:2.4s;opacity:.48}
-    html.pfh-ui-fallback #${PANEL_ID}::after{
-      content:"正在加载界面资源…";position:absolute;left:50%;bottom:18px;z-index:5;display:block;min-width:210px;padding:8px 13px;
-      border:1px solid #DDD5F4;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(52,38,95,.10);
-      color:#6D35E8;font-size:11px;font-weight:700;text-align:center;transform:translateX(-50%);visibility:visible;
-    }
-    html.pfh-ui-waiting #${PANEL_ID}::after{content:"网络较慢，正在继续加载完整界面…"}
-    html.pfh-ui-error #${PANEL_ID}::after{content:"界面资源暂时不可用，正在等待恢复";border-color:var(--pfh-theme-border-strong,#D8DEEA);background:var(--pfh-theme-surface-alt,#F7F8FC);color:var(--pfh-theme-primary,#6D35E8)}
-    html.pfh-ui-offline #${PANEL_ID}::after{content:"当前无网络，联网后会自动恢复完整界面";border-color:var(--pfh-theme-border-strong,#F2D4A6);background:var(--pfh-theme-surface-alt,#FFFAEB);color:var(--pfh-theme-primary,#B54708)}
-    #${LAUNCHER_ID}{position:fixed;z-index:2147483647;display:inline-flex;width:86px;height:34px;align-items:center;justify-content:center;border:1px solid #D8DEEA;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(35,25,70,.14);color:#403657;cursor:pointer;font:600 13px/1 "Microsoft YaHei",sans-serif}
-    @keyframes pfh-ui-skeleton-sweep{from{background-position:130% 0}to{background-position:-130% 0}}
-    @media(max-width:620px){
-      html.pfh-ui-fallback #${PANEL_ID} .pfh-full::before{
-        background:
-          linear-gradient(#B9BDC6,#B9BDC6) 16px 16px/36px 36px no-repeat,
-          linear-gradient(#E2E4EA,#E2E4EA) 64px 22px/104px 14px no-repeat,
-          linear-gradient(#F0EDF9,#F0EDF9) 184px 16px/calc(100% - 264px) 38px no-repeat,
-          linear-gradient(#E5E8EF,#E5E8EF) 0 66px/100% 1px no-repeat,
-          linear-gradient(#E9EBF1,#E9EBF1) 14px 84px/calc(100% - 28px) 82px no-repeat,
-          linear-gradient(#F0F1F5,#F0F1F5) 14px 180px/calc(100% - 28px) 112px no-repeat,
-          linear-gradient(#F0F1F5,#F0F1F5) 14px 304px/calc(100% - 28px) 112px no-repeat,
-          linear-gradient(#F0F1F5,#F0F1F5) 14px 428px/calc(100% - 28px) 112px no-repeat,
-          #FAFAFC;
-      }
-    }
-    @media(prefers-reduced-motion:reduce){html.pfh-ui-fallback #${PANEL_ID} .pfh-full::after{animation:none;opacity:.38}}
+    @media(prefers-reduced-motion:reduce){#${PANEL_ID} .pfh-sk-line,#${PANEL_ID} .pfh-sk-block{animation:none}}
   `;
 
 
@@ -166,12 +118,49 @@
     return typeof css === 'string' && css.length > 10000 && css.includes('#' + PANEL_ID) ? css : '';
   }
 
+  function uiFallbackMessage(state) {
+    if (state === 'waiting') return '网络较慢，正在加载界面…';
+    if (state === 'error') return '界面暂未加载成功，正在重试…';
+    if (state === 'offline') return '当前网络不可用，联网后自动恢复';
+    return '正在加载界面…';
+  }
+
+  function ensureUiFallbackSkeleton(panel) {
+    if (!panel) return;
+    let skeleton = panel.querySelector('.pfh-ui-skeleton');
+    const showing = document.documentElement.classList.contains('pfh-ui-fallback');
+    if (!skeleton && !showing) return;
+    if (!skeleton) {
+      skeleton = document.createElement('div');
+      skeleton.className = 'pfh-ui-skeleton';
+      skeleton.innerHTML = '<div class="pfh-sk-header" aria-hidden="true">' +
+        '<i class="pfh-sk-block pfh-sk-avatar"></i><div class="pfh-sk-brand"><i class="pfh-sk-line" style="width:54px;height:13px"></i><i class="pfh-sk-line" style="width:40px;height:8px"></i></div>' +
+        '<i class="pfh-sk-block pfh-sk-search"></i><div class="pfh-sk-actions"><i class="pfh-sk-block"></i><i class="pfh-sk-block"></i><i class="pfh-sk-block"></i><i class="pfh-sk-block"></i></div></div>' +
+        '<div class="pfh-sk-content"><div class="pfh-sk-home" aria-hidden="true">' +
+        '<div class="pfh-sk-welcome"><div class="pfh-sk-welcome-copy"><i class="pfh-sk-line" style="width:68%;height:18px"></i><i class="pfh-sk-line" style="width:92%;height:9px"></i><i class="pfh-sk-line" style="width:55%;height:20px"></i></div><i class="pfh-sk-block pfh-sk-switch"></i></div>' +
+        '<div class="pfh-sk-analytics"><div class="pfh-sk-card pfh-sk-metric"><i class="pfh-sk-line" style="width:40%;height:10px"></i><i class="pfh-sk-line" style="width:32%;height:32px"></i><i class="pfh-sk-line" style="width:62%;height:10px"></i><i class="pfh-sk-line" style="width:90%;height:28px;margin-top:auto"></i></div>' +
+        '<div class="pfh-sk-card pfh-sk-chart"><i class="pfh-sk-line" style="width:24%;height:12px"></i><i class="pfh-sk-line" style="width:42%;height:9px"></i><div class="pfh-sk-chart-body"><svg viewBox="0 0 620 130" preserveAspectRatio="none"><line x1="0" y1="26" x2="620" y2="26"></line><line x1="0" y1="68" x2="620" y2="68"></line><line x1="0" y1="110" x2="620" y2="110"></line><path d="M0 94 L100 78 L205 84 L310 48 L415 62 L520 36 L620 45"></path></svg></div></div></div>' +
+        '<div class="pfh-sk-section-head"><i class="pfh-sk-line" style="width:88px;height:14px"></i><i class="pfh-sk-line" style="width:48px;height:24px"></i></div>' +
+        '<div class="pfh-sk-features">' + Array.from({ length: 3 }, () => '<div class="pfh-sk-feature"><i class="pfh-sk-block pfh-sk-feature-icon"></i><i class="pfh-sk-line" style="width:48%;height:12px"></i><i class="pfh-sk-line" style="width:75%;height:9px"></i><i class="pfh-sk-line" style="width:55%;height:9px"></i></div>').join('') + '</div>' +
+        '<div class="pfh-sk-section-head"><i class="pfh-sk-line" style="width:65px;height:10px"></i></div><div class="pfh-sk-features">' + Array.from({ length: 3 }, () => '<i class="pfh-sk-block" style="height:48px;border-radius:12px"></i>').join('') + '</div></div></div>' +
+        '<div class="pfh-sk-status" role="status" aria-live="polite"></div>';
+      panel.appendChild(skeleton);
+    }
+    skeleton.hidden = !showing;
+    skeleton.style.display = showing ? '' : 'none';
+    const fallbackState = document.documentElement.classList.contains('pfh-ui-offline') ? 'offline'
+      : document.documentElement.classList.contains('pfh-ui-error') ? 'error'
+      : document.documentElement.classList.contains('pfh-ui-waiting') ? 'waiting' : 'loading';
+    skeleton.querySelector('.pfh-sk-status').textContent = uiFallbackMessage(fallbackState);
+  }
+
   function updateUiFallbackState(state) {
     const root = document.documentElement;
     root.classList.toggle('pfh-ui-fallback', state !== 'ready');
     root.classList.toggle('pfh-ui-waiting', state === 'waiting');
     root.classList.toggle('pfh-ui-error', state === 'error');
     root.classList.toggle('pfh-ui-offline', state === 'offline');
+    ensureUiFallbackSkeleton(document.getElementById(PANEL_ID));
   }
 
   function scheduleUiFallbackNotice() {
@@ -354,8 +343,9 @@
     window.clearTimeout(uiFallbackNoticeTimer);
     window.clearTimeout(uiAssetRetryTimer);
     uiAssetRetryCount = 0;
+    if (!setUiStyleText(text, source)) return false;
     updateUiFallbackState('ready');
-    return setUiStyleText(text, source);
+    return true;
   }
 
   function injectStyle() {

@@ -617,6 +617,7 @@
       document.addEventListener('keydown', handleShortcutKeydown, true);
       ensureLauncher();
       renderShell('缓存模式：显示本机已保存的数据');
+      scheduleCloudAssetRefresh(50);
       window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
       return;
     }
