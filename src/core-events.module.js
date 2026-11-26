@@ -403,6 +403,7 @@
     }
     if (action === 'developer-mode-toggle' && state.developerInsightsUnlocked) {
       state.developerToolsOpen = !state.developerToolsOpen;
+      state.settingsPage = 'runtime';
       renderShell(); return;
     }
     if (action === 'developer-insights-toggle' && state.developerInsightsUnlocked) {
@@ -2151,6 +2152,11 @@
       return;
     }
     if (event.target?.classList?.contains('pfh-pixel-room-time')) {
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) {
+        event.target.value = normalizePixelRoomTime(state.settings.pixelRoomEndTime);
+        showToast('请输入 24 小时制时间，例如 18:00');
+        return;
+      }
       state.settings.pixelRoomEndTime = normalizePixelRoomTime(event.target.value);
       event.target.value = state.settings.pixelRoomEndTime;
       saveSettings(state.settings);

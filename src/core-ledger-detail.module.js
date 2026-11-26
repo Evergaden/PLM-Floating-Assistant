@@ -1385,7 +1385,7 @@
       '<div class="pfh-about-note">开启后，主页的新任务趋势卡片变为像素小房间。随下班时间从白天渐变到黄昏；加班夜景由你主动开启。时间按北京时间计算。</div>' +
       '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" class="pfh-pixel-room-enabled"' + (state.settings.pixelRoomEnabled === true ? ' checked' : '') + '><span>开启像素小房间</span></label></div>' +
       '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" class="pfh-pixel-room-animation"' + (state.settings.pixelRoomAnimation !== false ? ' checked' : '') + '><span>播放小人动作与飘云</span></label></div><div class="pfh-about-note">关闭动画后，仍保留倒计时和昼夜变化。</div>' +
-      '<label class="pfh-pixel-room-field"><span>下班时间</span><input type="time" class="pfh-pixel-room-time" value="' + normalizePixelRoomTime(state.settings.pixelRoomEndTime) + '"></label>' +
+      '<label class="pfh-pixel-room-field"><span>下班时间</span><input type="text" maxlength="5" placeholder="例如 18:00" aria-label="下班时间，24 小时制，例如 18:00" class="pfh-pixel-room-time" value="' + normalizePixelRoomTime(state.settings.pixelRoomEndTime) + '"></label>' +
       '<div class="pfh-about-note">午休 12:00–13:30：小人去吃饭，猫占领椅子。点猫回头、点地板召唤，双击桌面跳上桌；台灯、窗帘和杯子也可以切换。</div>' +
       '<div class="pfh-pixel-room-picture-actions pfh-about-actions"><button type="button" data-action="pixel-room-picture">更换墙上的画</button><button type="button" data-action="pixel-room-picture-reset">恢复默认画</button></div>' +
       '<div class="pfh-about-note">点墙上画框也可换自己的图片，图片只保存在本机。</div>' +

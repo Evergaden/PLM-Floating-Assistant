@@ -1131,6 +1131,16 @@
 
   function renderSettingsPageStyle() { return ''; }
 
+  const SETTINGS_PAGES = Object.freeze([
+    { id: 'general', label: '外观与布局', icon: 'appearance' },
+    { id: 'export', label: '导出偏好', icon: 'export' },
+    { id: 'data', label: '数据与备份', icon: 'data' },
+    { id: 'connect', label: '连接', icon: 'connect' },
+    { id: 'shortcuts', label: '快捷键', icon: 'export' },
+    { id: 'updates', label: '更新与云端资源', icon: 'cloud' },
+    { id: 'runtime', label: '运行与诊断', icon: 'runtime' },
+  ]);
+
   function normalizeShortcutBindings(saved) {
     const bindings = {};
     const used = new Set();
@@ -1233,10 +1243,12 @@
       return true;
     }
     if (action === 'settings-page') {
-      state.settingsPage = target.getAttribute('data-settings-page') === 'shortcuts' ? 'shortcuts' : 'general';
+      const page = target.getAttribute('data-settings-page');
+      state.settingsPage = SETTINGS_PAGES.some((item) => item.id === page) ? page : 'general';
       state.shortcutRecording = '';
       state.shortcutHint = '';
       renderShell();
+      ensurePanel().querySelector('[data-action="settings-page"][data-settings-page="' + state.settingsPage + '"]')?.focus();
       return true;
     }
     if (action !== 'shortcut-record' && action !== 'shortcut-delete') return false;
@@ -1387,22 +1399,25 @@
     const cloudBackupCard = settingsCardHtml(L.cloudBackupTitle, '\u4f18\u5148', cloudBody, 'pfh-cloud-backup');
     const cacheCard = settingsCardHtml('\u672c\u5730\u7f13\u5b58', '\u5907\u4efd\u8fc1\u79fb', cacheBody);
     const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody);
-    const runtimeBody = (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
+    const runtimeBody = (state.developerToolsOpen ? renderDeveloperTools() : '') + (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
+    const page = SETTINGS_PAGES.some((item) => item.id === state.settingsPage) ? state.settingsPage : 'general';
+    const pageContent = {
+      general: () => settingsGroupHtml('appearance', '外观与布局', workspaceLayoutSettingsHtml() + themeBody),
+      export: () => settingsGroupHtml('export', '导出偏好', exportCard),
+      data: () => settingsGroupHtml('data', '数据与备份', cloudBackupCard + cacheCard),
+      connect: () => settingsGroupHtml('connect', '连接', desktopBridgeSettingsHtml()),
+      shortcuts: () => renderShortcutSettings(),
+      updates: () => settingsGroupHtml('cloud', '更新与云端资源', renderScriptUpdateCard() + renderCloudRuleVersions()),
+      runtime: () => settingsGroupHtml('runtime', '运行与诊断', runtimeBody),
+    };
+    const navigation = SETTINGS_PAGES.map((item) => '<button type="button" data-action="settings-page" data-settings-page="' + item.id + '" aria-pressed="' + (page === item.id) + '"><span class="pfh-settings-nav-icon" aria-hidden="true">' + (SETTINGS_GROUP_ICONS[item.icon] || '') + '</span><span>' + escapeHtml(item.label) + '</span>' + (item.id === 'updates' && isScriptUpdateAvailable() ? '<span class="pfh-settings-nav-dot" aria-label="有新版本"></span>' : '') + '</button>').join('');
     detail.innerHTML = [
       '<div class="pfh-detail-scroll"><section class="pfh-section pfh-about-section pfh-settings-page">',
       renderSettingsPageStyle(),
       heroHtml,
-      state.developerToolsOpen ? renderDeveloperTools() : '',
-      '<nav class="pfh-about-actions pfh-settings-tabs" aria-label="设置页面"><button type="button" data-action="settings-page" data-settings-page="general" aria-pressed="' + (state.settingsPage !== 'shortcuts') + '">常规设置</button><button type="button" data-action="settings-page" data-settings-page="shortcuts" aria-pressed="' + (state.settingsPage === 'shortcuts') + '">快捷键</button></nav>',
-      ...(state.settingsPage === 'shortcuts' ? [renderShortcutSettings()] : [
-      settingsGroupHtml('cloud', '版本更新', renderScriptUpdateCard()),
-      settingsGroupHtml('appearance', '\u5916\u89c2', workspaceLayoutSettingsHtml() + themeBody),
-      settingsGroupHtml('export', '\u5bfc\u51fa\u504f\u597d', exportCard),
-      settingsGroupHtml('data', '\u6570\u636e\u4e0e\u5907\u4efd', cloudBackupCard + cacheCard),
-      settingsGroupHtml('connect', '\u8fde\u63a5', desktopBridgeSettingsHtml()),
-      settingsGroupHtml('cloud', '\u4e91\u7aef\u8d44\u6e90', renderCloudRuleVersions()),
-      settingsGroupHtml('runtime', '\u8fd0\u884c\u4e0e\u8bca\u65ad', runtimeBody),
-      ]),
+      '<div class="pfh-settings-layout"><nav class="pfh-settings-tabs" aria-label="设置分类">' + navigation + '</nav><main class="pfh-settings-content" aria-label="' + escapeHtml(SETTINGS_PAGES.find((item) => item.id === page).label) + '">',
+      pageContent[page](),
+      '</main></div>',
       '</section></div>',
     ].join('');
   }

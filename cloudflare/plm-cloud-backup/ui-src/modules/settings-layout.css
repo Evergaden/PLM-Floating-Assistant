@@ -58,7 +58,7 @@
 #plm-floating-helper .pfh-setting-row label:has(input:checked)::before {
         background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 1024 1024' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M512 512m-512 0a512 512 0 1 0 1024 0 512 512 0 1 0-1024 0Z' fill='%231afa29'/%3E%3C/svg%3E")
 }
-#plm-floating-helper .pfh-settings-page {display:flex;gap:18px;align-content:stretch;padding:16px 14px 24px;flex-direction:column;min-width: 0;max-width: 100%;box-sizing: border-box;overflow-wrap: anywhere
+#plm-floating-helper .pfh-settings-page {display:flex;gap:18px;align-content:stretch;padding:16px 14px 24px;flex-direction:column;min-width: 0;max-width: 100%;box-sizing: border-box;overflow-wrap: anywhere;container-type:inline-size
 }
 #plm-floating-helper .pfh-settings-page > h3 {
         display: none
@@ -286,17 +286,23 @@
 }
 #plm-floating-helper .pfh-settings-page .pfh-set-hero-meta button { min-height:32px; height:auto; max-width:100%; padding:6px 12px; white-space:normal; overflow-wrap:anywhere
 }
-#plm-floating-helper .pfh-settings-page .pfh-settings-tabs { flex-wrap:wrap
-}
 #plm-floating-helper .pfh-settings-page .pfh-developer-description { color:var(--pfh-theme-muted,#766c80); font-size:12px; line-height:1.6; white-space:normal; overflow-wrap:anywhere
 }
 #plm-floating-helper .pfh-pixel-room-toggle { padding:12px; margin-top:10px; border:1px solid var(--pfh-theme-border,#e6dfef); border-radius:12px; background:var(--pfh-theme-surface,#fff)
 }
-#plm-floating-helper .pfh-pixel-room-toggle label { display:flex; align-items:flex-start; gap:10px; min-width:0; white-space:normal; line-height:1.5
+#plm-floating-helper .pfh-pixel-room-toggle label { display:flex; align-items:center; gap:10px; min-width:0; white-space:normal; line-height:1.5; cursor:pointer
 }
 #plm-floating-helper .pfh-pixel-room-toggle label::before { content:none
 }
-#plm-floating-helper .pfh-pixel-room-toggle input { flex:0 0 auto; width:16px; height:16px; margin:2px 0 0; accent-color:var(--pfh-theme-primary,#6d35e8)
+#plm-floating-helper .pfh-pixel-room-toggle input { appearance:none; position:relative; flex:0 0 36px; width:36px; height:21px; margin:0; border:0; border-radius:99px; background:var(--pfh-theme-border-strong,#b9c2d4); cursor:pointer; transition:background .18s ease
+}
+#plm-floating-helper .pfh-pixel-room-toggle input::before { content:""; position:absolute; top:3px; left:3px; width:15px; height:15px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(20,20,40,.22); transition:transform .18s ease
+}
+#plm-floating-helper .pfh-pixel-room-toggle input:checked { background:var(--pfh-theme-primary,#6d35e8)
+}
+#plm-floating-helper .pfh-pixel-room-toggle input:checked::before { transform:translateX(15px)
+}
+#plm-floating-helper .pfh-pixel-room-toggle input:focus-visible { outline:2px solid var(--pfh-theme-primary,#6d35e8); outline-offset:3px
 }
 #plm-floating-helper .pfh-pixel-room-toggle span { min-width:0; overflow-wrap:anywhere
 }
@@ -305,4 +311,21 @@
 #plm-floating-helper .pfh-pixel-room-field input { min-width:0; max-width:100%; min-height:34px; box-sizing:border-box
 }
 #plm-floating-helper .pfh-pixel-room-picture-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px
+}
+
+/* Settings navigation stays separate from each category's content. */
+#plm-floating-helper .pfh-settings-layout { display:grid; grid-template-columns:minmax(120px, 156px) minmax(0, 1fr); gap:16px; align-items:start; min-width:0 }
+#plm-floating-helper .pfh-settings-tabs { position:sticky; top:0; display:flex; flex-direction:column; gap:4px; min-width:0; padding:6px; border:1px solid var(--pfh-theme-border,#e2e0f0); border-radius:16px; background:var(--pfh-theme-surface,rgba(255,255,255,.8)) }
+#plm-floating-helper .pfh-settings-tabs button { display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:8px 10px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--pfh-theme-muted,#59647d); box-shadow:none; text-align:left; font-size:12px; line-height:1.35; cursor:pointer }
+#plm-floating-helper .pfh-settings-tabs button:hover { background:var(--pfh-theme-primary-soft,#f3efff); color:var(--pfh-theme-primary-hover,#5422c9) }
+#plm-floating-helper .pfh-settings-tabs button[aria-pressed="true"] { border-color:var(--pfh-theme-border,#ded8f2); background:var(--pfh-theme-primary-soft,#f3efff); color:var(--pfh-theme-primary-hover,#5422c9); font-weight:700 }
+#plm-floating-helper .pfh-settings-tabs button:focus-visible, #plm-floating-helper .pfh-setting-row label:has(input:focus-visible) { outline:2px solid var(--pfh-theme-primary,#6d35e8); outline-offset:2px }
+#plm-floating-helper .pfh-settings-nav-icon { display:grid; flex:0 0 18px; place-items:center; width:18px; height:18px }
+#plm-floating-helper .pfh-settings-nav-icon svg { width:17px; height:17px }
+#plm-floating-helper .pfh-settings-nav-dot { flex:0 0 7px; width:7px; height:7px; margin-left:auto; border-radius:50%; background:#e35468 }
+#plm-floating-helper .pfh-settings-content { min-width:0 }
+@container (max-width: 470px) {
+  #plm-floating-helper .pfh-settings-page > .pfh-settings-layout { grid-template-columns:minmax(0,1fr); gap:12px }
+  #plm-floating-helper .pfh-settings-layout > nav { position:static; flex-direction:row; flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-inline:contain }
+  #plm-floating-helper .pfh-settings-layout > nav button { flex:0 0 auto; width:auto; white-space:nowrap }
 }

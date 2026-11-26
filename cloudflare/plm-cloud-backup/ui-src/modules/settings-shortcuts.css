@@ -1,4 +1,3 @@
-#plm-floating-helper .pfh-settings-tabs button[aria-pressed="true"],
 #plm-floating-helper .pfh-shortcut-row button[aria-pressed="true"] {
   --pfh-theme-surface: var(--pfh-theme-primary);
   --pfh-theme-primary-soft: var(--pfh-theme-primary);
