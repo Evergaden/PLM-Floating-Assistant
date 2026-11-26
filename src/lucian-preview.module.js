@@ -52,7 +52,7 @@
       root = document.createElement('section');
       root.className = 'ux pfh-lucian u083';
       root.setAttribute('aria-label', 'Excel 队列进度');
-      root.innerHTML = '<div class="u083-h"><i aria-hidden="true"></i><span><b>Excel 队列</b><small>按实际处理结果更新</small></span><span class="u083-pill" role="status" aria-live="polite"></span></div><div class="u083-trk" role="progressbar" aria-label="队列处理进度" aria-valuemin="0" aria-valuemax="100"><span class="u083-seg a"></span><span class="u083-seg b"></span><span class="u083-fill"></span></div><div class="u083-meta"><span class="u083-l"></span><span class="u083-r"></span></div><ol class="u083-log" aria-label="当前队列"></ol>';
+      root.innerHTML = '<div class="u083-h"><button type="button" class="u083-back" data-action="home-back" aria-label="返回主页" title="返回主页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span><b>Excel 队列</b><small>按实际处理结果更新</small></span><span class="u083-pill" role="status" aria-live="polite"></span></div><div class="u083-trk" role="progressbar" aria-label="队列处理进度" aria-valuemin="0" aria-valuemax="100"><span class="u083-seg a"></span><span class="u083-seg b"></span><span class="u083-fill"></span></div><div class="u083-meta"><span class="u083-l"></span><span class="u083-r"></span></div><ol class="u083-log" aria-label="当前队列"></ol>';
       panel.pfhLucianExcelProgress = root;
     }
     if (root.parentNode !== slot) slot.appendChild(root);

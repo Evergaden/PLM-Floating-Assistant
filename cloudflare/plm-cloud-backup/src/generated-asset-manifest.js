@@ -31,8 +31,8 @@ export const STATIC_ASSET_MANIFEST = {
     },
     "uiStyles": {
       "path": "v15/ui-2.5.349.css",
-      "bytes": 822550,
-      "sha256": "25dabad0de4e89d9bcf83eadf16e189a35ccefa9f87a6e8fcd4d55ada9ada406"
+      "bytes": 821339,
+      "sha256": "ccaa46ef1f2afb3896ea5293057cabbbc7a7658e2159415f5d19c60aa2bcf465"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -952,8 +952,8 @@ export const STATIC_ASSET_MANIFEST = {
       },
       "2.5.349": {
         "path": "v15/ui-2.5.349.css",
-        "bytes": 822550,
-        "sha256": "25dabad0de4e89d9bcf83eadf16e189a35ccefa9f87a6e8fcd4d55ada9ada406"
+        "bytes": 821339,
+        "sha256": "ccaa46ef1f2afb3896ea5293057cabbbc7a7658e2159415f5d19c60aa2bcf465"
       }
     }
   }

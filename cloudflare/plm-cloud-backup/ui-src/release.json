@@ -223,7 +223,7 @@
   "budgets": {
     "important": 1663,
     "supersededImportantDeclarations": 0,
-    "duplicateSelectors": 450,
-    "conflictingSelectors": 417
+    "duplicateSelectors": 448,
+    "conflictingSelectors": 416
   }
 }

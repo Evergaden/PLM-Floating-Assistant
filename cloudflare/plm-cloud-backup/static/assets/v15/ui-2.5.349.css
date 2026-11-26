@@ -16389,13 +16389,12 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 /* source: modules/batch-excel-layout.css (module) */
 /*  Batch Excel layout and interaction rules migrated from the legacy cascade.  */
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-page{display:flex;flex-direction:column;gap:12px;padding:14px 16px 22px;}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-head{flex:0 0 auto;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-card{display:flex;flex-direction:column;gap:10px;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-form{display:flex;flex-direction:column;gap:8px;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-form label{font-size:11px;letter-spacing:.02em;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-input{width:100%;min-height:104px;max-height:190px;resize:vertical;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-hint{margin:0;color:var(--pfh-theme-muted,#64748b);font-size:10px;line-height:1.55;}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode button{min-height:36px;border:1px solid var(--pfh-theme-border,#d8deea);border-radius:10px;background:var(--pfh-theme-surface-alt,#f7f8fc);color:var(--pfh-theme-muted,#64748b);cursor:pointer;}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode button.is-active{border-color:var(--pfh-theme-primary,#7c3aed);background:var(--pfh-theme-primary-soft,#f3efff);color:var(--pfh-theme-primary-hover,#5b21b6);box-shadow:0 0 0 2px var(--pfh-theme-shadow-soft,rgba(124,58,237,.12));}
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--pfh-theme-muted,#64748b);font-size:10px;}
@@ -16423,6 +16422,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   overscroll-behavior:contain;
 }
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-page{
+  --pfh-font-weight-heading:400;
   width:min(100%,880px);
   height:100%;
   min-height:0;
@@ -16432,23 +16432,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   gap:10px;
   overflow:hidden;
   padding:12px 14px 14px;
-}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-head{
-  min-height:42px;
-  margin:0;
-  flex:0 0 auto;
-  gap:9px;
-}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-head h2{
-  margin:1px 0 3px;
-  color:var(--pfh-theme-text,#1f2937);
-  font-size:19px;
-  line-height:1.15;
-}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-head p{
-  color:var(--pfh-theme-muted,#64748b);
-  font-size:10px;
-  line-height:1.35;
 }
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-top{
   display:grid;
@@ -16521,13 +16504,13 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 }
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:minmax(0,1fr);
   gap:6px;
 }
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-option{
   display:flex;
   min-width:0;
-  min-height:57px;
+  min-height:44px;
   align-items:center;
   justify-content:flex-start;
   gap:7px;
@@ -16599,12 +16582,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-option.is-merge.is-active>.pfh-icon{
   background:var(--pfh-theme-surface,#fff);
   color:var(--pfh-theme-primary,#7c3aed);
-}
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-hint{
-  margin:0;
-  color:var(--pfh-theme-muted,#64748b);
-  font-size:9px;
-  line-height:1.3;
 }
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-queue-card{
   display:flex;
@@ -16775,10 +16752,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 }
 @media(max-width:480px){
   #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-top{grid-template-columns:1fr;}
-  #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;}
-  #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-head{display:block;}
-  #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-head span,
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-hint{display:none;}
+  #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-head span{display:none;}
   #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode{min-width:0;}
   #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-footer{align-items:stretch;flex-direction:column;}
   #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-progress{width:100%;max-height:22px;}
@@ -16911,15 +16885,10 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 #plm-floating-helper[data-view="batchExcel"] {
   --pfh-batch-excel-weight-body: var(--pfh-font-weight-regular, 400);
   --pfh-batch-excel-weight-title: var(--pfh-font-weight-control, 400);
-  --pfh-batch-excel-weight-heading: var(--pfh-font-weight-heading, 700);
 }
 
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-page * {
   font-weight: var(--pfh-batch-excel-weight-body);
-}
-
-#plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-head h2 {
-  font-weight: var(--pfh-batch-excel-weight-heading);
 }
 
 #plm-floating-helper[data-view="batchExcel"] .pfh-batch-excel-mode-head strong,
