@@ -487,6 +487,7 @@
     launcher.setAttribute('aria-expanded', String(Boolean(state.expanded)));
     syncLauncherEyes(launcher, Boolean(state.expanded));
     positionLauncher(launcher);
+    ensureLauncherMoveGuide(launcher);
     applyThemeToView();
     return launcher;
   }

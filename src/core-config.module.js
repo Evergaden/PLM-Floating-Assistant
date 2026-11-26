@@ -2,6 +2,7 @@
   const STORAGE_INDEX_KEY = 'plm-floating-helper:index';
   const POSITION_KEY = 'plm-floating-helper:position';
   const LAUNCHER_POSITION_KEY = 'plm-floating-helper:launcher-position';
+  const LAUNCHER_MOVE_GUIDE_KEY = 'plm-floating-helper:launcher-move-guide-dismissed';
   const SPLIT_KEY = 'plm-floating-helper:split-width';
   const SIZE_KEY = 'plm-floating-helper:size';
   const WORKSPACE_SIZE_KEY = 'plm-floating-helper:size:workspace';

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.352",
+  "version": "2.5.353",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
       "path": "legacy.css",
       "mode": "legacy",
-      "maxBytes": 245056,
-      "maxImportant": 1663,
+      "maxBytes": 237781,
+      "maxImportant": 1633,
       "forbidSelectorFragments": [
         ".pfh-toast",
         ".pfh-note-toast",
@@ -228,11 +228,15 @@
     {
       "path": "modules/ledger-workspace.css",
       "mode": "module"
+    },
+    {
+      "path": "modules/parameter-image-layout.css",
+      "mode": "module"
     }
   ],
   "experimentalSources": [],
   "budgets": {
-    "important": 1663,
+    "important": 1633,
     "supersededImportantDeclarations": 0,
     "duplicateSelectors": 448,
     "conflictingSelectors": 416

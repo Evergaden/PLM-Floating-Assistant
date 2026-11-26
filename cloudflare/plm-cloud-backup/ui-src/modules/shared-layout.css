@@ -712,3 +712,53 @@
 #plm-floating-helper button:hover .pfh-icon svg * {
   transform: none;
 }
+
+#plm-floating-helper-launcher-move-guide {
+  position: fixed;
+  z-index: 2147483647;
+  display: grid;
+  gap: 4px;
+  width: 248px;
+  padding: 11px 13px;
+  box-sizing: border-box;
+  border: 1px solid rgba(124, 58, 237, .24);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: 0 8px 24px rgba(35, 25, 70, .16);
+  color: #302760;
+  font: 12px/1.45 "Microsoft YaHei", sans-serif;
+  pointer-events: none;
+}
+
+#plm-floating-helper-launcher-move-guide strong {
+  color: #5b2bc4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#plm-floating-helper-launcher-move-guide span {
+  color: #59647f;
+}
+
+#plm-floating-helper-launcher-move-guide::after {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(124, 58, 237, .2);
+  background: #fff;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+#plm-floating-helper-launcher-move-guide.is-left::after {
+  right: -5px;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+#plm-floating-helper-launcher-move-guide:not(.is-left)::after {
+  left: -5px;
+  border-top: 0;
+  border-right: 0;
+}

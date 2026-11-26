@@ -4384,26 +4384,7 @@
         font-size: 12px;
       }
 
-/* Parameter-image page and full-screen editor. */
-#plm-floating-helper[data-view="parameterImage"] .pfh-detail{overflow:hidden;container-type:inline-size;background:linear-gradient(145deg,#fbfaff,#f4f9ff)}
-        #plm-floating-helper[data-view="parameterImage"] .pfh-main{min-width:0}
-        #plm-floating-helper .pfh-parameter-page{display:grid;gap:12px;min-width:0}
-        #plm-floating-helper .pfh-parameter-hero{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:15px 17px;border:1px solid rgba(124,58,237,.14);border-radius:17px;background:rgba(255,255,255,.8)}
-        #plm-floating-helper .pfh-parameter-hero-thumb{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(199,190,255,.46);border-radius:14px;background:#fff;color:#7c3aed;font-size:10px;text-align:center}
-        #plm-floating-helper .pfh-parameter-hero-thumb.is-empty{background:linear-gradient(145deg,#faf8ff,#f2edff)}
-        #plm-floating-helper .pfh-parameter-hero-thumb img{display:block;width:100%;height:100%;object-fit:contain}
-        #plm-floating-helper .pfh-parameter-hero-copy{min-width:0}
-        #plm-floating-helper .pfh-parameter-hero small{color:#8b5cf6}.pfh-parameter-hero h3{margin:4px 0;color:#2f2760;font-size:18px}.pfh-parameter-hero p{margin:0;color:#7b84a1;font-size:12px}
-        #plm-floating-helper .pfh-parameter-workspace{display:grid;grid-template-columns:minmax(250px,330px) minmax(300px,1fr);gap:12px;min-width:0}
-        #plm-floating-helper .pfh-parameter-controls,
-#plm-floating-helper .pfh-parameter-preview-card{border:1px solid rgba(124,58,237,.13);border-radius:17px;background:rgba(255,255,255,.82)}
-        #plm-floating-helper .pfh-parameter-controls{display:grid;align-content:start;gap:10px;padding:12px}
-        #plm-floating-helper .pfh-parameter-drop{min-height:108px;display:grid;place-content:center;gap:6px;text-align:center;border:1px dashed rgba(124,58,237,.45);border-radius:14px;background:#faf8ff;color:#6d35e8;cursor:pointer}.pfh-parameter-drop span{color:#8991ab;font-size:11px}.pfh-parameter-drop.is-busy{cursor:wait;opacity:.72}
-        #plm-floating-helper .pfh-parameter-fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pfh-parameter-fields label{display:grid;gap:3px;min-width:0}.pfh-parameter-fields label.wide{grid-column:1/-1}.pfh-parameter-fields span{color:#777f9a;font-size:10px}.pfh-parameter-fields input{width:100%;min-width:0;height:32px;padding:5px 8px;border:1px solid #e2dcf7;border-radius:9px;background:#fff;color:#302760;box-sizing:border-box}
-        #plm-floating-helper .pfh-parameter-options{display:flex;flex-wrap:wrap;gap:10px;padding:8px;border-radius:10px;background:#f8f6ff;font-size:11px}.pfh-parameter-options label{display:inline-flex;align-items:center;gap:5px}.pfh-parameter-options input{accent-color:#7c3aed}
-        #plm-floating-helper .pfh-parameter-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pfh-parameter-actions button{min-height:37px;border:1px solid #dcd4f5;border-radius:10px;background:#fff;color:#6d35e8}.pfh-parameter-actions button:last-child{border-color:#7c3aed;background:linear-gradient(135deg,#8b5cf6,#6d35e8);color:#fff}.pfh-parameter-actions button:disabled{opacity:.45}
-        #plm-floating-helper .pfh-parameter-status{padding:8px 10px;border-radius:9px;background:#eefbf6;color:#27735d;font-size:11px}.pfh-parameter-status.is-error{background:#fff0f3;color:#a33a48}
-        #plm-floating-helper .pfh-parameter-previews{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}.pfh-parameter-preview-card{position:relative;display:grid;place-items:center;min-height:360px;padding:10px;overflow:hidden}.pfh-parameter-preview-card b{position:absolute;top:8px;left:8px;z-index:1;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.9);color:#6d35e8;font-size:10px}.pfh-parameter-preview-card img{display:block;max-width:100%;max-height:100%;object-fit:contain}.pfh-parameter-preview-card span{color:#9299b0;font-size:12px}
+/* Parameter-image full-screen editor. */
         html.pfh-parameter-editor-open #plm-floating-helper,
 html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!important;pointer-events:none!important}
         #plm-floating-helper-parameter-editor-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:clamp(8px,1.5vw,22px);box-sizing:border-box;background:rgba(25,20,48,.64);backdrop-filter:blur(9px);font-family:Arial,"Microsoft YaHei",sans-serif}
@@ -4421,8 +4402,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
         #plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-foot{justify-content:space-between;flex-wrap:wrap;color:#69738f;font-size:12px}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-foot b{color:#5d39c7}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-status{color:#59647f}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-status.is-error{color:#b4233d}
         #plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-diagnostics{min-width:0;border:1px solid #e4def4;border-radius:10px;background:#f8f6ff;color:#5d6680;font-size:11px}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-diagnostics summary{padding:7px 10px;cursor:pointer;color:#6747c5}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-diagnostics pre{max-height:112px;margin:0;padding:8px 10px;overflow:auto;border-top:1px solid #e4def4;white-space:pre-wrap;word-break:break-all;font:11px/1.45 Consolas,monospace}
         @media (max-width:680px){#plm-floating-helper-parameter-editor-overlay{padding:5px}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor{width:calc(100vw - 10px);height:calc(100vh - 10px);padding:8px;gap:7px;border-radius:12px}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-head span{display:none}#plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-tools .pfh-parameter-editor-apply{margin-left:0}}
-        @container (max-width:760px){#plm-floating-helper .pfh-parameter-workspace{grid-template-columns:minmax(220px,280px) minmax(280px,1fr)}#plm-floating-helper .pfh-parameter-previews{grid-template-columns:1fr}.pfh-parameter-preview-card{min-height:300px}}
-        @container (max-width:520px){#plm-floating-helper .pfh-parameter-scroll{padding:8px}#plm-floating-helper .pfh-parameter-workspace{grid-template-columns:1fr}.pfh-parameter-controls{position:static}.pfh-parameter-preview-card{min-height:280px}}
 
 /* Copywriting card view, copy progress, and full-text mode. */
 
@@ -4553,40 +4532,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   #plm-floating-helper[data-pfh-theme] .pfh-home-entry-secondary{justify-content:flex-start!important;}
   #plm-floating-helper .pfh-home-feature-actions>span{display:none;}
   #plm-floating-helper .pfh-home-feature-edit-list{grid-template-columns:1fr;}
-}
-
-/* Keep compact parameter-image columns contained instead of letting intrinsic form widths overlap previews. */
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-workspace,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-controls,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-previews,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-fields,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-fields label,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-actions,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-preview-card{
-  min-width:0!important;
-  max-width:100%!important;
-  box-sizing:border-box!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-controls{
-  width:100%!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-fields input,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-actions button{
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  box-sizing:border-box!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop{
-  padding:10px 8px!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop span,
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop strong{
-  min-width:0!important;
-  overflow-wrap:anywhere!important;
-  white-space:normal!important;
-  line-height:1.45!important;
 }
 
 /* Header actions follow the active theme in every state. */
@@ -5614,33 +5559,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   font-size:44px!important;
 }
 
-
-/* UI 2.5.183: final interaction and containment fixes. */
-
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-controls{overflow:visible!important;}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop{
-  position:relative!important;
-  overflow:visible!important;
-  transition:border-color .24s ease,box-shadow .24s ease,background .24s ease!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop:hover:not(.is-busy),
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop:focus-visible:not(.is-busy){
-  border-color:var(--pfh-theme-primary,#7c3aed)!important;
-  background:var(--pfh-theme-primary-soft,#f3efff)!important;
-  box-shadow:0 0 0 4px var(--pfh-theme-shadow-soft,rgba(124,58,237,.10)),0 12px 24px var(--pfh-theme-shadow-soft,rgba(124,58,237,.10))!important;
-  outline:0!important;
-}
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-actions button{
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  height:40px!important;
-  min-height:40px!important;
-  padding:0 10px!important;
-  line-height:1!important;
-  text-align:center!important;
-  white-space:nowrap!important;
-}
 
 /* Stable flex stack; the workspace owns the only two-column region. */
 

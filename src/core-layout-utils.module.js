@@ -282,6 +282,73 @@
     }
   }
 
+  function isLauncherMoveGuideDismissed() {
+    try {
+      const value = typeof GM_getValue === 'function'
+        ? GM_getValue(LAUNCHER_MOVE_GUIDE_KEY, false)
+        : localStorage.getItem(LAUNCHER_MOVE_GUIDE_KEY);
+      return value === true || value === 'true' || value === 1;
+    } catch (_) { return false; }
+  }
+
+  function saveLauncherMoveGuideDismissed() {
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(LAUNCHER_MOVE_GUIDE_KEY, true);
+      else localStorage.setItem(LAUNCHER_MOVE_GUIDE_KEY, 'true');
+    } catch (_) {}
+  }
+
+  function positionLauncherMoveGuide(launcher, guide) {
+    if (!launcher || !guide || !guide.isConnected) return;
+    const rect = launcher.getBoundingClientRect();
+    const width = guide.offsetWidth || 248;
+    const height = guide.offsetHeight || 76;
+    const gap = 12;
+    const leftCandidate = rect.left - width - gap;
+    const placeLeft = leftCandidate >= 8 || rect.right + width + gap > window.innerWidth - 8;
+    const left = clamp(placeLeft ? leftCandidate : rect.right + gap, 8, Math.max(8, window.innerWidth - width - 8));
+    const top = clamp(rect.top + (rect.height - height) / 2, 8, Math.max(8, window.innerHeight - height - 8));
+    guide.classList.toggle('is-left', placeLeft);
+    guide.style.left = left + 'px';
+    guide.style.top = top + 'px';
+  }
+
+  function ensureLauncherMoveGuide(launcher) {
+    const guideId = LAUNCHER_ID + '-move-guide';
+    let guide = document.getElementById(guideId);
+    if (isLauncherMoveGuideDismissed()) {
+      if (guide) {
+        if (guide.pfhPositionHandler) window.removeEventListener('resize', guide.pfhPositionHandler);
+        guide.remove();
+      }
+      return;
+    }
+    if (loadLauncherPosition()) {
+      saveLauncherMoveGuideDismissed();
+      return;
+    }
+    if (!guide) {
+      guide = document.createElement('div');
+      guide.id = guideId;
+      guide.className = 'pfh-launcher-move-guide';
+      guide.setAttribute('role', 'status');
+      guide.setAttribute('aria-live', 'polite');
+      guide.innerHTML = '<strong>浮绒按钮可以移动</strong><span>按住按钮拖到顺手的位置，移动一次后提示就会消失。</span>';
+      document.documentElement.appendChild(guide);
+      guide.pfhPositionHandler = () => positionLauncherMoveGuide(launcher, guide);
+      window.addEventListener('resize', guide.pfhPositionHandler);
+    }
+    positionLauncherMoveGuide(launcher, guide);
+  }
+
+  function dismissLauncherMoveGuide() {
+    saveLauncherMoveGuideDismissed();
+    const guide = document.getElementById(LAUNCHER_ID + '-move-guide');
+    if (!guide) return;
+    if (guide.pfhPositionHandler) window.removeEventListener('resize', guide.pfhPositionHandler);
+    guide.remove();
+  }
+
   function applyPanelSize(panel) {
     if (!state.panelSize) return;
     const height = clamp(state.panelSize.height, 520, getPanelMaxHeight());
@@ -490,6 +557,7 @@
         state.launcherSuppressClickUntil = Date.now() + 250;
         const rect = launcher.getBoundingClientRect();
         saveLauncherPosition({ left: rect.left, top: rect.top });
+        dismissLauncherMoveGuide();
       }
     });
   }
