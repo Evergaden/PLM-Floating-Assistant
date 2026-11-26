@@ -389,11 +389,6 @@
     }) || null;
   }
 
-  function findLedgerAiImageRecommendationItem(preparation) {
-    const items = preparation && Array.isArray(preparation.copywrite) ? preparation.copywrite : [];
-    return items.find(isLedgerAiImageRecommendationItem) || null;
-  }
-
   function ensureLedgerAiPreparationCopyItem(preparation, rule) {
     let item = findLedgerAiPreparationCopyItem(preparation, rule);
     if (item) return item;
@@ -414,8 +409,6 @@
     if (!isValidLedgerAiImageText(ingredients.product_ingredients_summary_en)) missing.push('成分（英文）');
     if (!isValidLedgerAiImageText(ingredients.product_ingredients_efficacy_ch)) missing.push('成分功能（中文）');
     if (!isValidLedgerAiImageText(ingredients.product_ingredients_efficacy_en)) missing.push('成分功能（英文）');
-    const recommendation = getLedgerAiImageCopywriteValues(findLedgerAiImageRecommendationItem(preparation));
-    if (!isValidLedgerAiImageText(recommendation.value)) missing.push('新品推荐类目');
     if (preparation && preparation.plmDetailLoaded === false) missing.push('PLM 详情资料');
     if (!preparation || !preparation.skuImage || preparation.skuImage.status !== 'available') missing.push('SKU 效果图');
     return missing;
