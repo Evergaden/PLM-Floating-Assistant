@@ -1642,8 +1642,9 @@
   function renderDeveloperTools() {
     return '<section class="pfh-settings-card pfh-developer-mode-card" aria-label="开发者模式">'
       + '<div class="pfh-settings-card-head"><strong>开发者模式</strong><span>测试与调试</span></div>'
-      + '<p class="pfh-developer-description">动画演示只模拟网络波动和检测过程，不改变权限，也不发送诊断请求。</p>'
-      + '<div class="pfh-about-actions"><button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
+      + '<p class="pfh-developer-description">无权限预览只强制本地界面显示未授权，不改账号权限或服务端权限；关闭开发者模式后自动恢复。</p>'
+      + '<div class="pfh-about-actions"><button type="button" data-action="developer-permission-preview" aria-pressed="' + String(Boolean(state.productDevelopmentPermissionPreview)) + '">' + (state.productDevelopmentPermissionPreview ? '退出无权限预览' : '预览无权限用户页面') + '</button>'
+      + '<button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
       + '<button type="button" data-action="developer-network-check">真实通信检测</button>'
       + '<button type="button" data-action="developer-insights-toggle">' + (state.developerInsightsOpen ? '收起数据洞察' : '查看数据洞察') + '</button>'
       + '<button type="button" data-action="developer-layout-copy">复制当前布局</button>'

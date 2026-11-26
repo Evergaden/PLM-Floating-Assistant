@@ -290,6 +290,7 @@
     developerInsightsUnlocked: false,
     developerInsightsOpen: false,
     developerToolsOpen: false,
+    productDevelopmentPermissionPreview: false,
     tutorialModalOpen: firstTutorial,
     tutorialEmptyKeyClickCount: 0,
     settingsReturnView: '',
