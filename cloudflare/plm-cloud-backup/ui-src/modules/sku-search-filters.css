@@ -86,14 +86,31 @@
   color: var(--pfh-theme-muted, #7a82a0);
 }
 
-#plm-floating-helper .pfh-sku-filter-dialog > header button {
+#plm-floating-helper .pfh-sku-filter-modal .pfh-sku-filter-dialog > header button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
   width: 32px;
   height: 32px;
-  border: 0;
-  border-radius: 50%;
-  font-size: 22px;
-  background: var(--pfh-theme-surface-alt, #fbfaff);
+  padding: 0;
+  border: 1px solid var(--pfh-theme-border, #d8deea);
+  border-radius: 9px;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--pfh-theme-surface, #fff);
   color: var(--pfh-theme-muted, #7a82a0);
+  cursor: pointer;
+}
+
+#plm-floating-helper .pfh-sku-filter-modal .pfh-sku-filter-dialog > header button:hover {
+  border-color: var(--pfh-theme-primary, #7c3aed);
+  background: var(--pfh-theme-primary-soft, #f3efff);
+  color: var(--pfh-theme-primary-hover, #5b21b6);
+}
+
+#plm-floating-helper .pfh-sku-filter-modal .pfh-sku-filter-dialog > header button:focus-visible {
+  outline: 2px solid var(--pfh-theme-primary, #7c3aed);
+  outline-offset: 2px;
 }
 
 #plm-floating-helper .pfh-sku-filter-body {
