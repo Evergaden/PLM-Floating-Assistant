@@ -11,8 +11,7 @@
 
 #plm-floating-helper[data-view="detail"] .pfh-detail-sku-badge,
 #plm-floating-helper[data-view="detail"] .pfh-detail-sku-badge *,
-#plm-floating-helper[data-view="detail"] .pfh-detail-product-title,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-section > .pfh-infringement-title h3 {
+#plm-floating-helper[data-view="detail"] .pfh-detail-product-title {
   font-weight: var(--pfh-detail-weight-heading);
 }
 
@@ -23,7 +22,9 @@
 #plm-floating-helper[data-view="detail"] .pfh-info-grid .pfh-row.is-inline-editing [data-action="confirm-tail-seal"],
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-trigger,
 #plm-floating-helper[data-view="detail"] .pfh-data-change-actions button,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-history-button {
+#plm-floating-helper[data-view="detail"] .pfh-infringement-history-button,
+#plm-floating-helper[data-view="detail"] .pfh-graphic-section > .pfh-section-title h3,
+#plm-floating-helper[data-view="detail"] .pfh-infringement-section > .pfh-infringement-title h3 {
   font-weight: var(--pfh-detail-weight-title);
 }
 
@@ -39,7 +40,6 @@
 /* Copywriting is long-form content; only its block identity is emphasized. */
 
 /* Infringement and history views use one heading weight and quiet metadata. */
-#plm-floating-helper[data-view="detail"] .pfh-infringement-title-copy h3,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-head h3,
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-head h3 {
   font-weight: var(--pfh-detail-weight-heading);

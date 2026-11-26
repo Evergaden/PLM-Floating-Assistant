@@ -697,8 +697,7 @@
   font-weight: var(--pfh-detail-weight-body);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-sku-info-section > .pfh-section-title h3,
-#plm-floating-helper[data-view="detail"] .pfh-graphic-section > .pfh-section-title h3 {
+#plm-floating-helper[data-view="detail"] .pfh-sku-info-section > .pfh-section-title h3 {
   font-weight: var(--pfh-detail-weight-heading);
 }
 
