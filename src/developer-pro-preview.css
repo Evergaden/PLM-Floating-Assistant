@@ -1,0 +1,125 @@
+#plm-floating-helper .pfh-pro-preview {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 28px);
+  overflow: auto;
+  border: 1px solid #dedee3;
+  border-radius: 20px;
+  background: #fff;
+  color: #19191c;
+  font: 400 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+}
+
+#plm-floating-helper .pfh-pro-preview::backdrop {
+  background: rgb(20 18 28 / .36);
+}
+
+#plm-floating-helper .pfh-pro-preview :is(h2, h3, p, form, ul) {
+  margin: 0;
+}
+
+#plm-floating-helper .pfh-pro-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+#plm-floating-helper .pfh-pro-preview-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid #dedee3;
+  border-radius: 999px;
+  background: #fff;
+  color: #36363b;
+  font: inherit;
+  font-size: 13px;
+}
+
+#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close:hover {
+  background: #f3f3f5;
+}
+
+#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close:focus-visible {
+  outline: 2px solid #5a5668;
+  outline-offset: 2px;
+}
+
+#plm-floating-helper .pfh-pro-preview-plan {
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid #e8e8ec;
+  border-radius: 16px;
+  background: #f8f8fa;
+}
+
+#plm-floating-helper .pfh-pro-preview-plan h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#plm-floating-helper .pfh-pro-preview-plan .pfh-pro-preview-price {
+  margin-top: 4px;
+  color: #565660;
+}
+
+#plm-floating-helper .pfh-pro-preview-price strong {
+  color: #19191c;
+  font-size: clamp(34px, 9vw, 44px);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.2;
+}
+
+#plm-floating-helper .pfh-pro-preview-plan .pfh-pro-preview-benefits {
+  margin-top: 20px;
+  padding: 16px 0 0;
+  border-top: 1px solid #e0e0e6;
+  list-style: none;
+}
+
+#plm-floating-helper .pfh-pro-preview-benefits li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+#plm-floating-helper .pfh-pro-preview-benefits li::before {
+  content: "";
+  flex: 0 0 5px;
+  width: 5px;
+  height: 9px;
+  border: solid #484850;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-cta {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 24px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #424248;
+  color: #fff;
+  font: inherit;
+  cursor: not-allowed;
+}
+
+#plm-floating-helper .pfh-pro-preview-plan .pfh-pro-preview-note {
+  margin-top: 10px;
+  color: #565660;
+  font-size: 12px;
+  text-align: center;
+}
