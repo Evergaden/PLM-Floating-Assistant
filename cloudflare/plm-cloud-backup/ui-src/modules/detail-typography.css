@@ -45,7 +45,6 @@
   font-weight: var(--pfh-detail-weight-heading);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-infringement-title-copy small,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-head small,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header > span,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-copy > pre,
@@ -56,7 +55,6 @@
   font-weight: var(--pfh-detail-weight-body);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-infringement-subhead strong,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header strong,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-copy > strong,
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-entry > header strong,

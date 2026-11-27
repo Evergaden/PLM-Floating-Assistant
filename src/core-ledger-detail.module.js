@@ -475,10 +475,9 @@
       ? '<div class="pfh-infringement-stage">' + firstImage + copywritingHtml + '</div>' + remainingImages.join('')
       : (firstImage || '<div class="pfh-infringement-empty">暂无参考图</div>') + remainingImages.join('') + copywritingHtml;
     return '<section class="pfh-infringement-section">'
-      + '<div class="pfh-section-title pfh-infringement-title"><div class="pfh-infringement-title-copy"><h3>侵权图</h3></div>'
+      + '<div class="pfh-infringement-title"><h3>侵权图</h3>'
       + '<div class="pfh-infringement-title-actions">' + historyButton + '</div></div>'
-      + '<div class="pfh-infringement-images"><div class="pfh-infringement-subhead"><strong>效果图制作参考</strong><span>'
-      + imageUrls.length + ' 张</span></div>' + content + '</div></section>';
+      + '<div class="pfh-infringement-images">' + content + '</div></section>';
   }
 
   function closeInfringementImageViewer() {
