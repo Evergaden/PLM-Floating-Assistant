@@ -461,19 +461,21 @@
     const historyButton = history.length
       ? '<button type="button" class="pfh-infringement-history-button pfh-history-text-action" data-action="infringement-history-open"><span>历史版本</span><em>' + history.length + '</em></button>'
       : '<span class="pfh-infringement-history-empty-label">暂未形成历史版本</span>';
-    const [firstImage, ...remainingImages] = imageUrls.map((url, index) => {
-      const label = '参考图 ' + (index + 1);
-      const imageUrl = escapeHtml(url);
-      return '<button type="button" class="pfh-infringement-image-card" data-action="infringement-image-open" data-image-url="' + imageUrl + '" data-image-label="' + label + '" aria-label="点击放大查看' + label + '">'
-        + '<span class="pfh-infringement-image-media"><img src="' + imageUrl + '" alt="" loading="lazy"></span>'
-        + '<span class="pfh-infringement-image-caption">点击放大查看</span></button>';
-    });
     const copywritingHtml = copywriting
       ? '<div class="pfh-infringement-copy"><pre tabindex="0" aria-label="产品文案">' + escapeHtml(copywriting) + '</pre></div>'
       : '<div class="pfh-infringement-empty">暂无文案</div>';
-    const content = firstImage && copywriting
-      ? '<div class="pfh-infringement-stage">' + infringementGlassFilterHtml() + firstImage + copywritingHtml + '</div>' + remainingImages.join('')
-      : (firstImage || '<div class="pfh-infringement-empty">暂无参考图</div>') + remainingImages.join('') + copywritingHtml;
+    const imagesHtml = imageUrls.map((url, index) => {
+      const label = '参考图 ' + (index + 1);
+      const imageUrl = escapeHtml(url);
+      const hasOverlay = index === 0 && Boolean(copywriting);
+      return '<div class="pfh-infringement-stage">'
+        + (hasOverlay ? infringementGlassFilterHtml() : '')
+        + '<button type="button" class="pfh-infringement-image-card" data-action="infringement-image-open" data-image-url="' + imageUrl + '" data-image-label="' + label + '" aria-label="放大' + label + '">'
+        + '<span class="pfh-infringement-image-media"><img src="' + imageUrl + '" alt="" loading="lazy"></span></button>'
+        + (hasOverlay ? copywritingHtml : '') + '</div>';
+    }).join('');
+    const content = (imagesHtml || '<div class="pfh-infringement-empty">暂无参考图</div>')
+      + (imagesHtml && copywriting ? '' : copywritingHtml);
     return '<section class="pfh-infringement-section">'
       + '<div class="pfh-infringement-title"><h3>侵权图</h3>'
       + '<div class="pfh-infringement-title-actions">' + historyButton + '</div></div>'
