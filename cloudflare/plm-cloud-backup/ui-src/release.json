@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.368",
+  "version": "2.5.370",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -238,7 +238,7 @@
   "budgets": {
     "important": 1633,
     "supersededImportantDeclarations": 0,
-    "duplicateSelectors": 446,
-    "conflictingSelectors": 414
+    "duplicateSelectors": 445,
+    "conflictingSelectors": 413
   }
 }

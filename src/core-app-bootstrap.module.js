@@ -602,6 +602,7 @@
     applyTraceWatermark: (canvas) => drawImageTraceWatermark(canvas.getContext('2d'), canvas.width, canvas.height, buildImageTraceWatermark()),
     prepareTraceName: ensureCurrentTraceNameInitials,
     showToast,
+    addLog,
     applyTheme: applyThemeToView,
     render: (sku) => { if (state.view === 'parameterImage' && (!sku || state.selectedSku === sku)) renderShell(); },
     focusSaveButton: () => focusGeneratedAssetSaveButton('parameter-image-save', 'parameterImage'),
