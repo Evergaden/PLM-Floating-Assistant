@@ -3403,9 +3403,6 @@
         from { opacity: 0; transform: translateY(10px) scale(.94); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
-      @keyframes pfh-copywriting-spin {
-        to { transform: rotate(360deg); }
-      }
       @keyframes pfh-upload-drop-glow {
         0%, 100% { opacity: .48; transform: scale(.985); }
         50% { opacity: .95; transform: scale(1); }

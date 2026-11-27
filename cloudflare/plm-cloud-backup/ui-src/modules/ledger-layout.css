@@ -1251,7 +1251,7 @@
       .pfh-copywriting-block-head,.pfh-notification-foot,.pfh-notification-item-head
     ){border-color:var(--pfh-theme-border);color:var(--pfh-theme-text);}
       #plm-floating-helper[data-pfh-theme] :where(a,.pfh-sku b,.pfh-home-card strong,.pfh-title-actions .is-primary,.pfh-ledger-link){color:var(--pfh-theme-primary);}
-      #plm-floating-helper[data-pfh-theme] :where(.pfh-copywriting-copy-icon,.pfh-copywriting-copied-icon,.pfh-sparkle-entrance-icon,.pfh-ledger-finalize-check){color:var(--pfh-theme-primary);fill:currentColor;stroke:currentColor;}
+      #plm-floating-helper[data-pfh-theme] :where(.pfh-copywriting-copy-icon,.pfh-sparkle-entrance-icon,.pfh-ledger-finalize-check){color:var(--pfh-theme-primary);fill:currentColor;stroke:currentColor;}
       #plm-floating-helper .pfh-ledger-hero > button.pfh-ledger-back{display:grid;place-items:center;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;margin:0;padding:0;flex:0 0 30px;border:0;border-radius:0;background:transparent;color:var(--pfh-theme-primary,#6d35e8);box-shadow:none;cursor:pointer;transition:color .18s ease;}
       #plm-floating-helper .pfh-ledger-hero > button.pfh-ledger-back:hover:not(:disabled){border-color:transparent;background:transparent;color:var(--pfh-theme-primary-hover,#5422c9);box-shadow:none;}
       #plm-floating-helper .pfh-ledger-hero > button.pfh-ledger-back:focus-visible{outline:2px solid var(--pfh-theme-primary-soft,rgba(109,53,232,.22));outline-offset:3px;}
