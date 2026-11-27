@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026-11-14.1",
+  "dataVersion": "2026-11-14.2",
   "minimumClientVersion": "2.5.105",
   "assets": {
     "runtimeData": {
@@ -23,15 +23,20 @@
       "bytes": 1116943,
       "sha256": "59ad7001828faf42e88a21bb97e8c202d7da8ea5272795054476111a4d253d34"
     },
+    "copywritingEmptyIllustration": {
+      "path": "export-icons/copywriting-empty-glass-v1.png",
+      "bytes": 825611,
+      "sha256": "f49e9ab57e79b42b0e843b06d585bee19fd5e161271473e2d091f505852c42c5"
+    },
     "ingredientTemplates": {
       "path": "v1/product-development-ingredient-templates.json",
       "bytes": 191049,
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.354.css",
-      "bytes": 860528,
-      "sha256": "c30e3bc86d55acc82ce5974cfaf1235fb8f9ca72c5139874835fce9a9d4d4a08"
+      "path": "v15/ui-2.5.355.css",
+      "bytes": 860320,
+      "sha256": "eb89539e9738497d2141792128b8876f87edb39c2e9d95e9985d11c5195a9a42"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -978,6 +983,11 @@
         "path": "v15/ui-2.5.354.css",
         "bytes": 860528,
         "sha256": "c30e3bc86d55acc82ce5974cfaf1235fb8f9ca72c5139874835fce9a9d4d4a08"
+      },
+      "2.5.355": {
+        "path": "v15/ui-2.5.355.css",
+        "bytes": 860320,
+        "sha256": "eb89539e9738497d2141792128b8876f87edb39c2e9d95e9985d11c5195a9a42"
       }
     }
   }
