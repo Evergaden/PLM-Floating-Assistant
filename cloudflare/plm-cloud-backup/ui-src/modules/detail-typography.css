@@ -57,8 +57,6 @@
 }
 
 #plm-floating-helper[data-view="detail"] .pfh-infringement-subhead strong,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-image-caption strong,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-copy-head strong,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header strong,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-copy > strong,
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-entry > header strong,
@@ -67,9 +65,7 @@
   font-weight: var(--pfh-detail-weight-title);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-infringement-copy-head small,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header small,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-copy-head > span,
 #plm-floating-helper[data-view="detail"] .pfh-edition-badge small {
   font-weight: var(--pfh-detail-weight-body);
 }

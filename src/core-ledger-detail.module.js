@@ -461,13 +461,24 @@
     const historyButton = history.length
       ? '<button type="button" class="pfh-infringement-history-button pfh-history-text-action" data-action="infringement-history-open"><span>历史版本</span><em>' + history.length + '</em></button>'
       : '<span class="pfh-infringement-history-empty-label">暂未形成历史版本</span>';
-    const imageHtml = imageUrls.length
-      ? imageUrls.map((url, index) => '<button type="button" class="pfh-infringement-image-card" data-action="infringement-image-open" data-image-url="' + escapeHtml(url) + '" data-image-label="侵权图 ' + (index + 1) + '" aria-label="点击放大查看侵权图 ' + (index + 1) + '"><span class="pfh-infringement-image-media"><img src="' + escapeHtml(url) + '" alt="侵权图 ' + (index + 1) + '" loading="lazy"></span><span class="pfh-infringement-image-caption"><strong>侵权图 ' + String(index + 1).padStart(2, '0') + '</strong><small>点击放大查看</small></span></button>').join('')
-      : '<div class="pfh-infringement-empty">当前版本未返回侵权图片</div>';
+    const [firstImage, ...remainingImages] = imageUrls.map((url, index) => {
+      const label = '参考图 ' + (index + 1);
+      const imageUrl = escapeHtml(url);
+      return '<button type="button" class="pfh-infringement-image-card" data-action="infringement-image-open" data-image-url="' + imageUrl + '" data-image-label="' + label + '" aria-label="点击放大查看' + label + '">'
+        + '<span class="pfh-infringement-image-media"><img src="' + imageUrl + '" alt="" loading="lazy"></span>'
+        + '<span class="pfh-infringement-image-caption">点击放大查看</span></button>';
+    });
     const copywritingHtml = copywriting
-      ? '<pre>' + escapeHtml(copywriting) + '</pre>'
-      : '<div class="pfh-infringement-empty">当前版本未返回产品文案修改</div>';
-    return '<section class="pfh-infringement-section"><div class="pfh-section-title pfh-infringement-title"><div class="pfh-infringement-title-copy"><h3>侵权图</h3></div><div class="pfh-infringement-title-actions">' + historyButton + '</div></div><div class="pfh-infringement-content"><div class="pfh-infringement-images"><div class="pfh-infringement-subhead"><strong>效果图制作参考</strong><span>' + imageUrls.length + ' 张</span></div>' + imageHtml + '</div><div class="pfh-infringement-copy"><div class="pfh-infringement-copy-head"><div><strong>产品文案修改</strong></div><span>当前版本</span></div>' + copywritingHtml + '</div></div></section>';
+      ? '<div class="pfh-infringement-copy"><pre tabindex="0" aria-label="产品文案">' + escapeHtml(copywriting) + '</pre></div>'
+      : '<div class="pfh-infringement-empty">暂无文案</div>';
+    const content = firstImage && copywriting
+      ? '<div class="pfh-infringement-stage">' + firstImage + copywritingHtml + '</div>' + remainingImages.join('')
+      : (firstImage || '<div class="pfh-infringement-empty">暂无参考图</div>') + remainingImages.join('') + copywritingHtml;
+    return '<section class="pfh-infringement-section">'
+      + '<div class="pfh-section-title pfh-infringement-title"><div class="pfh-infringement-title-copy"><h3>侵权图</h3></div>'
+      + '<div class="pfh-infringement-title-actions">' + historyButton + '</div></div>'
+      + '<div class="pfh-infringement-images"><div class="pfh-infringement-subhead"><strong>效果图制作参考</strong><span>'
+      + imageUrls.length + ' 张</span></div>' + content + '</div></section>';
   }
 
   function closeInfringementImageViewer() {
