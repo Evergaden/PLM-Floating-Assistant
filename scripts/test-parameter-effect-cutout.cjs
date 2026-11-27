@@ -1,0 +1,96 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../src/core-download-utils.module.js'), 'utf8');
+const start = source.indexOf('  async function loadParameterEffectImage(');
+const end = source.indexOf('  function getImageSize(', start);
+assert(start >= 0 && end > start);
+
+const api = 'https://api.westmonth.com/ai/chat/api/v1/admin/image/';
+const effect = 'https://oss-pro.plm.westmonth.cn/design.png';
+const uploaded = 'https://ai-obj.westmonth.com/images/upload.png';
+const result = 'https://ai-obj.westmonth.com/images/result.png';
+const data = { sku: 'SKU00000001', skuImageSource: 'productListImage', skuImageUrl: 'https://plm.westmonth.com/thumbnail.png' };
+const blob = new Blob(['image'], { type: 'image/png' });
+const downloads = [];
+let time = 0;
+const context = vm.createContext({
+  URL, File, FormData,
+  Date: { now: () => time },
+  wait: async (ms) => { time += ms; },
+  loadData: () => data,
+  fetchManualSkuProjectImage: async () => ({ imageUrl: effect + '?x-oss-process=image/resize,w_400' }),
+  fetchLedgerAiImageSkuPreflight: async () => ({ source: 'plm-picture', url: data.skuImageUrl }),
+  stripOssResizeParams: (url) => url.split('?')[0],
+  fetchLedgerAiImageBlob: async (url) => { downloads.push(url); return blob; },
+  waitForPlmBearerToken: async () => 'mock-token',
+});
+vm.runInContext(source.slice(start, end), context);
+
+function reply(status, data) {
+  return new Response(JSON.stringify({ code: 0, data }), { status });
+}
+
+async function run() {
+  const file = await context.loadParameterEffectImage(data);
+  assert.equal(file.name, `${data.sku}.png`);
+  assert.deepEqual(downloads, [effect]);
+  context.fetchManualSkuProjectImage = async () => ({ imageUrl: '' });
+  await assert.rejects(context.loadParameterEffectImage(data), /未找到当前 SKU 的效果图/);
+  context.fetchLedgerAiImageSkuPreflight = async () => ({ source: 'plm-sku-pic', url: effect });
+  assert.equal((await context.loadParameterEffectImage(data)).name, file.name);
+  assert.deepEqual(downloads, [effect, effect]);
+
+  const requestPaths = [];
+  context.fetchWithTimeout = async (url, timeout, options) => {
+    assert(url.startsWith(api));
+    assert.equal(options.headers.Authorization, 'Bearer mock-token');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'error');
+    const route = url.slice(api.length);
+    requestPaths.push(route);
+    if (route === 'upload') {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.body.get('type'), '1');
+      assert.equal(options.body.get('file').name, file.name);
+      assert.equal(options.headers['Content-Type'], undefined);
+      return reply(200, { url: uploaded });
+    }
+    if (route === 'cutout') {
+      assert.equal(options.method, 'POST');
+      assert.deepEqual(JSON.parse(options.body), { color: '', image_urls: [uploaded], strategy: 'product' });
+      return reply(200, { job_id: 'mock/job' });
+    }
+    assert.equal(route, 'get-job?job_id=mock%2Fjob');
+    assert(timeout <= 15000);
+    return reply(200, time < 6000 ? { status: 2, result: [] } : { status: 3, result: [[result]] });
+  };
+  const cutout = await context.cutoutParameterEffectImage(file);
+  assert.equal(cutout.name, `${data.sku}-透明.png`);
+  assert.equal(cutout.type, 'image/png');
+  assert.deepEqual(requestPaths, ['upload', 'cutout', 'get-job?job_id=mock%2Fjob', 'get-job?job_id=mock%2Fjob']);
+  assert.deepEqual(downloads, [effect, effect, result]);
+
+  context.fetchWithTimeout = async (url) => {
+    assert.equal(url, api + 'upload');
+    return reply(401, {});
+  };
+  await assert.rejects(context.cutoutParameterEffectImage(file), /未接受当前 PLM 登录授权/);
+  for (const status of [2, 4]) {
+    context.fetchWithTimeout = async (url) => {
+      if (url === api + 'upload') return reply(200, { url: uploaded });
+      if (url === api + 'cutout') return reply(200, { job_id: 'mock' });
+      return reply(200, { status });
+    };
+    await assert.rejects(context.cutoutParameterEffectImage(file), status === 4 ? /任务失败/ : /超时/);
+  }
+  assert.throws(() => context.getParameterCutoutImageUrl('https://ai-obj.westmonth.com.example.org/result.png'), /图片地址/);
+  console.log('Parameter effect lookup, authenticated cutout, polling and failure handling passed');
+}
+
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

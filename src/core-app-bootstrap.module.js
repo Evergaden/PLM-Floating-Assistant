@@ -594,13 +594,16 @@
     cloudRequest,
     cloudAssetRequest,
     collectExtra: collectExcelExtraData,
+    loadEffectImage: loadParameterEffectImage,
+    cutoutEffectImage: cutoutParameterEffectImage,
+    latestData: (data) => (state.data && state.data.sku === data.sku ? state.data : loadData(data.sku)) || data,
     getSaveFilePicker,
     saveImageFiles,
     applyTraceWatermark: (canvas) => drawImageTraceWatermark(canvas.getContext('2d'), canvas.width, canvas.height, buildImageTraceWatermark()),
     prepareTraceName: ensureCurrentTraceNameInitials,
     showToast,
     applyTheme: applyThemeToView,
-    render: () => { if (state.view === 'parameterImage') renderShell(); },
+    render: (sku) => { if (state.view === 'parameterImage' && (!sku || state.selectedSku === sku)) renderShell(); },
     focusSaveButton: () => focusGeneratedAssetSaveButton('parameter-image-save', 'parameterImage'),
   });
   state.expanded = firstTutorial;

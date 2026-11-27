@@ -146,10 +146,30 @@
       return /食品|保健品?|保健食品|营养补充|营养品|膳食补充|胶囊|软糖|片剂|咀嚼片|口服液|饮品|固体饮料|维生素|益生菌|鱼油|钙片|蛋白粉|supplement|capsule|gumm(?:y|ies)?|vitamin|mineral|probiotic|fish\s*oil|protein\s*powder/i.test(text);
     }
 
+    function parameterFields(data) {
+      const englishName = extractEnglishName(data);
+      return {
+        englishName,
+        netContent: String(data && data.netContent || ''),
+        shelfLife: extractShelfLife(data),
+        grossWeight: String(data && data.grossWeight || ''),
+        features: matchFeature(data, englishName),
+        store: 'Store in a cool and dry place',
+        packageLength: fieldValue(data, 'packageLength', 'cartonLength'),
+        packageWidth: fieldValue(data, 'packageWidth', 'cartonWidth'),
+        packageHeight: fieldValue(data, 'packageHeight', 'cartonHeight'),
+        productLength: data && data.omitEstimatedProductSize
+          ? 0
+          : (data && data.isTubePrint
+            ? (fieldValue(data, 'tailSealLengthValue', 'tailSealLength') || fieldValue(data, 'tubeTailSealLengthValue', 'tubeTailSealLength') || fieldValue(data, 'productLength', 'productLength'))
+            : fieldValue(data, 'productLength', 'productLength')),
+        productHeight: data && data.omitEstimatedProductSize ? 0 : fieldValue(data, 'productHeight', 'productHeight'),
+      };
+    }
+
     function ensureSession(data) {
       const sku = String(data && data.sku || '');
       if (!sessions[sku]) {
-        const englishName = extractEnglishName(data);
         sessions[sku] = {
           file: null,
           fileName: '',
@@ -157,6 +177,7 @@
           productResult: '',
           englishResult: '',
           busy: false,
+          busyLabel: '',
           error: '',
           singleBottle: Boolean(data && data.singleBottle),
           productHeightSide: isFoodParameterProduct(data) ? 'left' : 'right',
@@ -168,6 +189,7 @@
           topologyRuleVersion: '',
           topologyMessage: '',
           featuresDirty: false,
+          editedFields: new Set(),
           editorOpen: false,
           manualTarget: Boolean(data && data.singleBottle) ? 'product' : 'box',
           manualTargetMode: 'auto',
@@ -185,23 +207,7 @@
           editorLogs: [],
           editorLastDrawKey: '',
           editorResizeObserver: null,
-          fields: {
-            englishName,
-            netContent: String(data && data.netContent || ''),
-            shelfLife: extractShelfLife(data),
-            grossWeight: String(data && data.grossWeight || ''),
-            features: matchFeature(data, englishName),
-            store: 'Store in a cool and dry place',
-            packageLength: fieldValue(data, 'packageLength', 'cartonLength'),
-            packageWidth: fieldValue(data, 'packageWidth', 'cartonWidth'),
-            packageHeight: fieldValue(data, 'packageHeight', 'cartonHeight'),
-            productLength: data && data.omitEstimatedProductSize
-              ? 0
-              : (data && data.isTubePrint
-                ? (fieldValue(data, 'tailSealLengthValue', 'tailSealLength') || fieldValue(data, 'tubeTailSealLengthValue', 'tubeTailSealLength') || fieldValue(data, 'productLength', 'productLength'))
-                : fieldValue(data, 'productLength', 'productLength')),
-            productHeight: data && data.omitEstimatedProductSize ? 0 : fieldValue(data, 'productHeight', 'productHeight'),
-          },
+          fields: parameterFields(data),
         };
       }
       const session = sessions[sku];
@@ -1194,11 +1200,12 @@
       if (!data || !data.sku) return '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><div class="pfh-parameter-status is-error">请先从左侧选择 SKU。</div></div></div>';
       const session = ensureSession(data);
       const topologyHint = session.topologyMessage ? ' · ' + session.topologyMessage + (session.topologyRuleVersion ? '（' + session.topologyRuleVersion + '）' : '') : '';
-      const status = session.error ? '<div class="pfh-parameter-status is-error">' + context.escapeHtml(session.error) + '</div>' : (session.productResult ? '<div class="pfh-parameter-status">已生成产品尺寸图和英文参数图' + context.escapeHtml(topologyHint) + '。</div>' : '');
-      const preview = (label, url) => '<div class="pfh-parameter-preview-card"><b>' + label + '</b>' + (url ? '<img src="' + url + '">' : '<span>导入白底图或透明 PNG 后显示预览</span>') + '</div>';
+      const status = session.error ? '<div class="pfh-parameter-status is-error">' + context.escapeHtml(session.error) + '</div>' : (!session.busy && session.productResult ? '<div class="pfh-parameter-status">已生成产品尺寸图和英文参数图' + context.escapeHtml(topologyHint) + '。</div>' : '');
+      const preview = (label, url) => '<div class="pfh-parameter-preview-card"><b>' + label + '</b>' + (url ? '<img src="' + url + '">' : '<span>生成后显示预览</span>') + '</div>';
       const html = '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><section class="pfh-parameter-page">' +
         '<div class="pfh-parameter-workspace"><div class="pfh-parameter-controls">' +
-          '<button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick"' + (session.busy ? ' disabled' : '') + '>' + (session.busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : '') + '<strong>' + (session.busy ? '正在分析并生成…' : '点击、拖入或悬浮粘贴白底图 / 透明图') + '</strong><span>支持 JPG、PNG、WebP；白底图在本地自动去除背景</span><span>一张图可同时包含纸盒与产品；低对比边缘可手动校准</span></button>' +
+          '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-image-use-effect"' + (session.busy ? ' disabled' : '') + '>用 SKU 效果图生成</button></div>' +
+          '<button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick"' + (session.busy ? ' disabled' : '') + '>' + (session.busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : '') + '<strong>' + (session.busy ? context.escapeHtml(session.busyLabel || '正在分析并生成…') : '点击、拖入或悬浮粘贴白底图 / 透明图') + '</strong><span>支持 JPG、PNG、WebP；白底图在本地自动去除背景</span><span>一张图可同时包含纸盒与产品；低对比边缘可手动校准</span></button>' +
           (session.fileName ? '<small>已读取：' + context.escapeHtml(session.fileName) + '</small>' : '') +
           '<div class="pfh-parameter-fields">' +
             fieldHtml(session, 'englishName', '英文产品名', true) + fieldHtml(session, 'netContent', '净含量') + fieldHtml(session, 'grossWeight', '毛重') + fieldHtml(session, 'shelfLife', '保质期') + fieldHtml(session, 'features', 'FEATURES', true) +
@@ -2173,7 +2180,7 @@
         boxPoints: session.manualPoints.box.length,
         productPoints: session.manualPoints.product.length,
       });
-      session.busy = true; session.error = ''; context.render();
+      session.busy = true; session.error = ''; context.render(data.sku);
       const url = URL.createObjectURL(session.file);
       try {
         const image = await loadImage(url);
@@ -2208,7 +2215,7 @@
         session.error = String(error && error.message || error || '生成失败');
         if (hasManualPath) editorLog(session, '参数图生成失败', { message: session.error }, 'error');
       } finally {
-        URL.revokeObjectURL(url); session.busy = false; context.render();
+        URL.revokeObjectURL(url); session.busy = false; context.render(data.sku);
         if (generated && options && options.focusSave) context.focusSaveButton();
       }
     }
@@ -2266,7 +2273,7 @@
       return removed;
     }
 
-    async function prepareParameterImageFile(file) {
+    async function prepareParameterImageFile(file, mode) {
       const url = URL.createObjectURL(file);
       try {
         const image = await loadImage(url);
@@ -2279,6 +2286,8 @@
         let transparent = 0;
         for (let i = 3; i < pixels.length; i += 4) if (pixels[i] <= 12) transparent += 1;
         if (transparent > canvas.width * canvas.height * .01) return file;
+        if (mode === 'effect-source') return null;
+        if (mode === 'cutout-result') throw new Error('AI 抠图结果没有可用的透明背景，请重试或手动导入。');
         const removed = removeConnectedWhiteBackground(pixels, canvas.width, canvas.height);
         if (removed < canvas.width * canvas.height * .01) throw new Error('未识别到白色背景，请上传白底图或透明 PNG。');
         ctx.putImageData(imageData, 0, 0);
@@ -2297,15 +2306,43 @@
 
     async function processFile(file, data, options) {
       const session = ensureSession(data);
-      if (!isParameterPngFile(file)) { rejectParameterImage(data); return; }
+      const fromEffect = Boolean(options && options.fromEffect);
       if (session.busy) return;
-      session.busy = true; session.error = ''; context.render();
+      if (!fromEffect && !isParameterPngFile(file)) { rejectParameterImage(data); return; }
+      session.busy = true;
+      session.busyLabel = fromEffect ? '正在读取 PLM 效果图…' : '';
+      session.error = '';
+      context.render(data.sku);
       let prepared;
-      try { prepared = await prepareParameterImageFile(file); }
-      catch (error) {
-        session.error = String(error && error.message || error); session.busy = false; context.render(); return;
+      try {
+        if (fromEffect) file = await context.loadEffectImage(data);
+        prepared = await prepareParameterImageFile(file, fromEffect ? 'effect-source' : 'manual');
+        if (!prepared) {
+          session.busyLabel = '正在 AI 抠图…';
+          context.render(data.sku);
+          const cutout = await context.cutoutEffectImage(file);
+          prepared = await prepareParameterImageFile(cutout, 'cutout-result');
+        }
+      } catch (error) {
+        session.error = String(error && error.message || error);
+        session.busy = false;
+        session.busyLabel = '';
+        context.render(data.sku);
+        return;
       }
+      session.busyLabel = '';
+      if (fromEffect) {
+        data = context.latestData(data);
+        session.singleBottle = Boolean(data.singleBottle);
+        for (const [key, value] of Object.entries(parameterFields(data))) {
+          if (!session.fields[key] && !session.editedFields.has(key)) session.fields[key] = value;
+        }
+      }
+      const editorWasOpen = session.editorOpen;
       session.file = prepared; session.fileName = file.name; session.showSide = null; session.showSideOverride = false; session.frontAxisOverride = false;
+      session.analysis = null;
+      session.productResult = '';
+      session.englishResult = '';
       session.topologyApplied = false; session.topologyRuleVersion = ''; session.topologyMessage = '';
       session.editorImage = null;
       session.editorSourceUrl = '';
@@ -2325,16 +2362,15 @@
       session.manualLineLayouts = { box: [], product: [] };
       session.manualPointHistory = [];
       session.manualAutoInitialized = false;
-      const oldEditor = document.getElementById(editorOverlayId);
+      const oldEditor = editorWasOpen && document.getElementById(editorOverlayId);
       if (oldEditor) {
         oldEditor.remove();
         document.documentElement.style.overflow = editorPreviousRootOverflow;
+        document.documentElement.classList.remove('pfh-parameter-editor-open');
       }
-      document.documentElement.classList.remove('pfh-parameter-editor-open');
-      if (!session.fields.englishName) {
-        session.busy = true; session.error = ''; context.render();
+      if (!session.fields.englishName && !session.editedFields.has('englishName')) {
+        context.render(data.sku);
         try { await applyExtraData(data, session); } catch (_) {}
-        finally { session.busy = false; }
       }
       await regenerate(data, options);
     }
@@ -2357,6 +2393,7 @@
 
     async function refreshData(data) {
       const session = ensureSession(data);
+      if (session.busy) return;
       session.busy = true; session.error = ''; context.render();
       try {
         await applyExtraData(data, session);
@@ -2481,6 +2518,7 @@
 
     function handleAction(action, target, data) {
       if (action === 'parameter-image-pick') { const input = document.querySelector('#' + context.panelId + ' .pfh-parameter-file'); if (input) input.click(); return true; }
+      if (action === 'parameter-image-use-effect') { if (data && data.sku) processFile(null, data, { fromEffect: true }); return true; }
       if (action === 'parameter-image-refresh-data') { refreshData(data); return true; }
       if (action === 'parameter-image-save') { save(data); return true; }
       if (action === 'parameter-editor-open') { openManualEditor(data); return true; }
@@ -2493,6 +2531,7 @@
       const key = event.target.getAttribute('data-field');
       const session = ensureSession(data);
       session.fields[key] = event.target.value;
+      session.editedFields.add(key);
       if (key === 'features') session.featuresDirty = true;
       return true;
     }
@@ -2500,9 +2539,9 @@
     function handleChange(event, data) {
       const session = ensureSession(data);
       if (event.target.classList.contains('pfh-parameter-file')) { const file = event.target.files && event.target.files[0]; if (file) processFile(file, data); event.target.value = ''; return true; }
-      if (event.target.classList.contains('pfh-parameter-side')) { session.showSide = Boolean(event.target.checked); session.showSideOverride = true; if (session.file) regenerate(data); return true; }
-      if (event.target.name === 'pfh-parameter-front') { session.frontIsLength = event.target.value === 'length'; session.frontAxisOverride = true; session.showSide = null; if (session.file) regenerate(data); return true; }
-      if (event.target.classList.contains('pfh-parameter-field')) { if (session.file) regenerate(data); return true; }
+      if (event.target.classList.contains('pfh-parameter-side')) { session.showSide = Boolean(event.target.checked); session.showSideOverride = true; if (session.file && !session.busy) regenerate(data); return true; }
+      if (event.target.name === 'pfh-parameter-front') { session.frontIsLength = event.target.value === 'length'; session.frontAxisOverride = true; session.showSide = null; if (session.file && !session.busy) regenerate(data); return true; }
+      if (event.target.classList.contains('pfh-parameter-field')) { if (session.file && !session.busy) regenerate(data); return true; }
       return false;
     }
 
@@ -2526,6 +2565,7 @@
       const response = await fetch(imageDataUrl);
       const blob = await response.blob();
       if (!blob.size) throw new Error('本地透明.png 为空');
+      if (sessions[sku]?.busy) throw new Error('当前 SKU 正在生成参数图，请稍后重试。');
       delete sessions[sku];
       const file = new File([blob], '透明.png', { type: 'image/png' });
       await processFile(file, data);

@@ -346,6 +346,85 @@
     return fetch(url, { ...(options || {}), signal: controller.signal }).finally(() => clearTimeout(timer));
   }
 
+  async function loadParameterEffectImage(data) {
+    const sku = data.sku;
+    const cached = loadData(sku) || data;
+    let imageUrl = cached.skuImageSource === 'effectImage'
+      ? cached.skuImageUrl || cached.skuImageFallbackUrl : '';
+    if (!imageUrl) {
+      const projectImage = await fetchManualSkuProjectImage(sku, cached).catch(() => null);
+      imageUrl = projectImage && projectImage.imageUrl;
+    }
+    if (!imageUrl) {
+      const skuImage = await fetchLedgerAiImageSkuPreflight(sku, cached);
+      if (skuImage.source === 'plm-sku-pic') imageUrl = skuImage.url;
+    }
+    if (!imageUrl) throw new Error('PLM 未找到当前 SKU 的效果图，请手动导入。');
+
+    const url = stripOssResizeParams(imageUrl);
+    const blob = await fetchLedgerAiImageBlob(url);
+    const types = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    const contentType = types[blob.type] ? blob.type : getLedgerAiImageContentType('', url);
+    if (!blob.size || !types[contentType]) throw new Error('PLM 效果图无法读取，请手动导入 JPG、PNG 或 WebP。');
+    return new File([blob], sku + '.' + types[contentType], { type: contentType });
+  }
+
+  async function requestParameterCutout(path, token, options = {}, timeout = 15000) {
+    const response = await fetchWithTimeout('https://api.westmonth.com/ai/chat/api/v1/admin/image/' + path, timeout, {
+      ...options,
+      credentials: 'omit',
+      redirect: 'error',
+      headers: { Authorization: 'Bearer ' + token, ...options.headers },
+    }).catch(() => { throw new Error('连接 AI 抠图服务失败，请检查网络后重试。'); });
+    if (response.status === 401 || response.status === 403) throw new Error('AI 平台未接受当前 PLM 登录授权，请确认账号有抠图权限。');
+    if (!response.ok) throw new Error('AI 抠图服务请求失败（HTTP ' + response.status + '）。');
+
+    const body = await response.json().catch(() => null);
+    if (body && Number(body.code) === 10004) throw new Error('AI 平台登录已失效，请重新登录后重试。');
+    if (!body || body.code !== 0 || !body.data) throw new Error('AI 抠图服务未返回有效结果，请稍后重试。');
+    return body.data;
+  }
+
+  function getParameterCutoutImageUrl(value) {
+    try {
+      const url = new URL(value);
+      if (url.origin === 'https://ai-obj.westmonth.com' && !url.username && !url.password) return url.href;
+    } catch (_) {}
+    throw new Error('AI 抠图服务未返回可用的图片地址。');
+  }
+
+  async function cutoutParameterEffectImage(file) {
+    const token = await waitForPlmBearerToken();
+    if (!token) throw new Error('请先登录 PLM，再使用 AI 抠图。');
+
+    const form = new FormData();
+    form.append('type', '1');
+    form.append('file', file);
+    const uploaded = await requestParameterCutout('upload', token, { method: 'POST', body: form }, 30000);
+    const { job_id: jobId } = await requestParameterCutout('cutout', token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ color: '', image_urls: [getParameterCutoutImageUrl(uploaded.url)], strategy: 'product' }),
+    });
+    if (typeof jobId !== 'string' || !jobId) throw new Error('AI 抠图服务未返回任务编号。');
+
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      await wait(3000);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      const result = await requestParameterCutout('get-job?job_id=' + encodeURIComponent(jobId), token, {}, Math.min(15000, remaining));
+      if (result.status === 4) throw new Error('AI 抠图任务失败，请重试或手动导入。');
+      if (result.status === 3) {
+        const url = getParameterCutoutImageUrl(result.result?.[0]?.[0]);
+        const blob = await fetchLedgerAiImageBlob(url);
+        if (!blob.size) throw new Error('AI 抠图结果为空，请重试。');
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-透明.png', { type: 'image/png' });
+      }
+    }
+    throw new Error('等待 AI 抠图超时，请稍后重试或手动导入。');
+  }
+
   function getImageSize(dataUrl) {
     return new Promise((resolve, reject) => {
       const image = new Image();
