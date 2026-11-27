@@ -467,7 +467,7 @@
     const copywritingHtml = copywriting
       ? '<pre>' + escapeHtml(copywriting) + '</pre>'
       : '<div class="pfh-infringement-empty">当前版本未返回产品文案修改</div>';
-    return '<section class="pfh-infringement-section"><div class="pfh-section-title pfh-infringement-title"><div class="pfh-infringement-title-copy"><h3>侵权图</h3></div><div class="pfh-infringement-title-actions">' + historyButton + '</div></div><div class="pfh-infringement-content"><div class="pfh-infringement-images"><div class="pfh-infringement-subhead"><strong>效果图制作参考</strong><span>' + imageUrls.length + ' 张</span></div>' + imageHtml + '</div><div class="pfh-infringement-copy"><div class="pfh-infringement-copy-head"><div><strong>产品文案修改</strong><small>保留 PLM 原始换行</small></div><span>当前版本</span></div>' + copywritingHtml + '</div></div></section>';
+    return '<section class="pfh-infringement-section"><div class="pfh-section-title pfh-infringement-title"><div class="pfh-infringement-title-copy"><h3>侵权图</h3></div><div class="pfh-infringement-title-actions">' + historyButton + '</div></div><div class="pfh-infringement-content"><div class="pfh-infringement-images"><div class="pfh-infringement-subhead"><strong>效果图制作参考</strong><span>' + imageUrls.length + ' 张</span></div>' + imageHtml + '</div><div class="pfh-infringement-copy"><div class="pfh-infringement-copy-head"><div><strong>产品文案修改</strong></div><span>当前版本</span></div>' + copywritingHtml + '</div></div></section>';
   }
 
   function closeInfringementImageViewer() {
