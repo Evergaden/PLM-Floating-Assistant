@@ -12,12 +12,13 @@
   border-radius: 12px;
   background: transparent;
   color: var(--pfh-theme-text, #253047);
-  box-shadow: none;
+  box-shadow: 0 0 0 rgba(91, 62, 180, 0);
 }
 #plm-floating-helper .pfh-graphic-title button.pfh-source-readiness:hover:not(:disabled),
 #plm-floating-helper .pfh-graphic-title button.pfh-source-readiness:focus-visible {
   border-color: var(--pfh-theme-border-strong, #c9c1e2);
   background: var(--pfh-theme-surface, #fff);
+  box-shadow: 0 4px 12px rgba(91, 62, 180, .13);
 }
 #plm-floating-helper .pfh-source-readiness > span { display: inline-flex; align-items: center; min-width: 0; gap: 7px; white-space: nowrap; }
 #plm-floating-helper .pfh-source-readiness > span > span { overflow: hidden; text-overflow: ellipsis; }
