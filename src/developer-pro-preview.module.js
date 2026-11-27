@@ -1,15 +1,27 @@
 (() => {
   'use strict';
 
-  const SCRIPT_VERSION = '0.1.0';
+  const SCRIPT_VERSION = '0.2.0';
   const CSS = __DEVELOPER_PRO_PREVIEW_CSS__;
   const PANEL_ID = 'plm-floating-helper';
 
   let panel = null;
+  let proBadgePreview = false;
 
   function getDeveloperActions() {
     if (panel?.dataset.view !== 'about') return null;
     return panel.querySelector('.pfh-developer-mode-card .pfh-about-actions');
+  }
+
+  function syncBadge() {
+    const badge = panel.querySelector('.pfh-edition-badge');
+    const label = badge?.querySelector('b');
+    if (!label) return;
+
+    const plan = proBadgePreview ? 'pro' : 'free';
+    const name = proBadgePreview ? 'Pro' : 'Free';
+    if (badge.dataset.pfhPreviewPlan !== plan) badge.dataset.pfhPreviewPlan = plan;
+    if (label.textContent !== name) label.textContent = name;
   }
 
   function openPreview(trigger) {
@@ -31,9 +43,6 @@
       '<p id="pfh-pro-preview-note" class="pfh-pro-preview-note">开发者预览 · 暂不开放订阅</p>',
       '</section>',
     ].join('');
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    dialog.prepend(style);
     dialog.addEventListener('close', () => {
       dialog.remove();
       if (trigger.isConnected) trigger.focus({ preventScroll: true });
@@ -42,11 +51,21 @@
     dialog.showModal();
   }
 
-  function syncEntry() {
+  function syncPreview() {
+    if (!panel) return;
+    if (!panel.querySelector('style[data-pfh-pro-preview-style]')) {
+      const style = document.createElement('style');
+      style.setAttribute('data-pfh-pro-preview-style', '');
+      style.textContent = CSS;
+      panel.prepend(style);
+    }
+    syncBadge();
+
     const actions = getDeveloperActions();
     if (!actions) {
-      panel?.querySelector('[data-pfh-pro-preview]')?.remove();
-      const dialog = panel?.querySelector('.pfh-pro-preview[open]');
+      panel.querySelector('[data-pfh-pro-preview]')?.remove();
+      panel.querySelector('[data-pfh-pro-badge-toggle]')?.remove();
+      const dialog = panel.querySelector('.pfh-pro-preview[open]');
       if (dialog) dialog.close();
       return;
     }
@@ -60,10 +79,23 @@
       event.stopPropagation();
       openPreview(entry);
     });
-    actions.prepend(entry);
+
+    const badgeToggle = document.createElement('button');
+    badgeToggle.type = 'button';
+    badgeToggle.setAttribute('data-pfh-pro-badge-toggle', '');
+    badgeToggle.setAttribute('aria-pressed', String(proBadgePreview));
+    badgeToggle.textContent = '预览 Pro 徽章';
+    badgeToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (!getDeveloperActions()?.contains(badgeToggle)) return;
+      proBadgePreview = !proBadgePreview;
+      badgeToggle.setAttribute('aria-pressed', String(proBadgePreview));
+      syncBadge();
+    });
+    actions.prepend(entry, badgeToggle);
   }
 
-  const panelObserver = new MutationObserver(syncEntry);
+  const panelObserver = new MutationObserver(syncPreview);
   function bindPanel() {
     const next = document.getElementById(PANEL_ID);
     if (panel === next) return;
@@ -71,7 +103,7 @@
     panel = next;
     if (!panel) return;
     panelObserver.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-view'] });
-    syncEntry();
+    syncPreview();
   }
 
   // The floating panel is mounted directly under the document element.
