@@ -37,6 +37,7 @@
   border-radius: 12px;
   background: transparent;
   color: var(--pfh-theme-primary, #7c3aed);
+  font-weight: var(--pfh-font-weight-regular, 400);
 }
 #plm-floating-helper .pfh-graphic-title button.pfh-readiness-trigger:hover:not(:disabled),
 #plm-floating-helper .pfh-graphic-title button.pfh-readiness-trigger:focus-visible {
