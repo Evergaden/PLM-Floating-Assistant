@@ -468,11 +468,11 @@
       const label = '参考图 ' + (index + 1);
       const imageUrl = escapeHtml(url);
       const hasOverlay = index === 0 && Boolean(copywriting);
-      return '<div class="pfh-infringement-stage">'
+      return '<div class="pfh-infringement-stage"><div class="pfh-infringement-surface">'
         + (hasOverlay ? infringementGlassFilterHtml() : '')
         + '<button type="button" class="pfh-infringement-image-card" data-action="infringement-image-open" data-image-url="' + imageUrl + '" data-image-label="' + label + '" aria-label="放大' + label + '">'
         + '<span class="pfh-infringement-image-media"><img src="' + imageUrl + '" alt="" loading="lazy"></span></button>'
-        + (hasOverlay ? copywritingHtml : '') + '</div>';
+        + (hasOverlay ? copywritingHtml : '') + '</div></div>';
     }).join('');
     const content = (imagesHtml || '<div class="pfh-infringement-empty">暂无参考图</div>')
       + (imagesHtml && copywriting ? '' : copywritingHtml);
