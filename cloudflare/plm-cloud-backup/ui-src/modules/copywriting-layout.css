@@ -1,41 +1,45 @@
 /*  Copywriting layout and interaction rules migrated from the legacy cascade.  */
-      #plm-floating-helper .pfh-copywriting-parameter-hero {
+      #plm-floating-helper .pfh-parameter-hero.pfh-copywriting-parameter-hero {
         display: grid;
-        grid-template-columns: 58px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
         box-sizing: border-box;
         width: 100%;
         min-width: 0;
+        container: pfh-copywriting-hero / inline-size;
       }
-      #plm-floating-helper .pfh-copywriting-parameter-hero .pfh-parameter-hero-copy {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-      }
-      #plm-floating-helper .pfh-copywriting-heading {
+      #plm-floating-helper .pfh-copywriting-identity-row {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 10px 16px;
+        gap: 10px;
         min-width: 0;
       }
-      #plm-floating-helper .pfh-copywriting-heading .pfh-parameter-hero-copy {
-        flex: 1 1 150px;
+      #plm-floating-helper .pfh-copywriting-identity-row .pfh-parameter-hero-copy {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+      #plm-floating-helper .pfh-copywriting-primary-actions {
+        display: flex;
+        align-items: center;
+        flex: 0 0 auto;
+        gap: 6px;
       }
       #plm-floating-helper[data-pfh-theme] .pfh-copywriting-barcode-action {
         display: inline-flex;
-        flex: 0 1 168px;
         align-items: center;
-        gap: 6px;
-        min-width: min(145px, 100%);
-        max-width: 100%;
-        min-height: 58px;
-        padding: 4px 10px 4px 5px;
+        justify-content: center;
+        gap: 4px;
+        min-height: 36px;
+        padding: 0 8px 0 5px;
         box-sizing: border-box;
         border: 1px solid #91cda7;
-        border-radius: 11px;
+        border-radius: 8px;
         background: #edf8f0;
         color: #294536;
-        text-align: left;
+        font: inherit;
+        font-size: 11px;
+        line-height: 1;
+        white-space: nowrap;
         cursor: pointer;
       }
       #plm-floating-helper[data-pfh-theme] .pfh-copywriting-barcode-action:hover:not(:disabled) {
@@ -49,32 +53,14 @@
       }
       #plm-floating-helper .pfh-copywriting-barcode-action > img {
         display: block;
-        flex: 0 0 48px;
-        width: 48px;
-        height: 44px;
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
         object-fit: contain;
       }
       #plm-floating-helper .pfh-copywriting-barcode-action > img:not([src]),
       #plm-floating-helper .pfh-copywriting-barcode-action > img[data-pfh-image-error] {
         visibility: hidden;
-      }
-      #plm-floating-helper .pfh-copywriting-barcode-action > span {
-        display: grid;
-        gap: 4px;
-        min-width: 0;
-      }
-      #plm-floating-helper .pfh-copywriting-barcode-action strong {
-        color: inherit;
-        font-size: 12px;
-        font-weight: 400;
-        line-height: 1.2;
-        white-space: nowrap;
-      }
-      #plm-floating-helper .pfh-copywriting-barcode-action small {
-        color: #5c8068;
-        font-size: 10px;
-        line-height: 1.2;
-        white-space: nowrap;
       }
       #plm-floating-helper .pfh-copywriting-parameter-hero .pfh-parameter-hero-copy h3,
       #plm-floating-helper .pfh-copywriting-parameter-hero .pfh-parameter-hero-copy p {
@@ -84,9 +70,9 @@
       }
       #plm-floating-helper .pfh-copywriting-hero-controls {
         display: flex;
-        grid-column: 1 / -1;
         flex-wrap: wrap;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
         width: 100%;
         min-width: 0;
@@ -96,16 +82,16 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        margin-right: auto;
         min-width: 0;
         color: var(--pfh-theme-text, #30285e);
         font-size: 11px;
         white-space: nowrap;
       }
       #plm-floating-helper .pfh-copywriting-hero-controls .pfh-copywriting-view-select {
-        width: 100px;
-        min-width: 100px;
-        max-width: 100px;
+        flex: none;
+        width: var(--pfh-copywriting-view-width, 100px);
+        min-width: var(--pfh-copywriting-view-width, 100px);
+        max-width: var(--pfh-copywriting-view-width, 100px);
         height: 32px;
         box-sizing: border-box;
         padding-left: 8px;
@@ -114,19 +100,18 @@
       #plm-floating-helper .pfh-copywriting-hero-action-row {
         display: flex;
         flex-wrap: wrap;
-        justify-content: flex-end;
         gap: 6px;
         min-width: 0;
       }
-      #plm-floating-helper .pfh-copywriting-hero-controls button {
+      #plm-floating-helper .pfh-copywriting-hero-controls button,
+      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 4px;
-        height: 32px;
-        min-height: 32px;
+        min-height: var(--pfh-copywriting-action-height, 32px);
         box-sizing: border-box;
-        padding: 0 8px;
+        padding: 0 var(--pfh-copywriting-action-padding, 8px);
         border: 1px solid var(--pfh-theme-border, #d8deea);
         border-radius: 8px;
         background: var(--pfh-theme-surface-alt, #faf8ff);
@@ -137,12 +122,20 @@
         white-space: nowrap;
         cursor: pointer;
       }
-      #plm-floating-helper .pfh-copywriting-hero-controls button:hover:not(:disabled) {
+      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action {
+        --pfh-copywriting-action-height: 36px;
+      }
+      #plm-floating-helper .pfh-copywriting-hero-controls button:hover:not(:disabled),
+      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action:hover:not(:disabled) {
         border-color: var(--pfh-theme-border-strong, #bca9ff);
         background: var(--pfh-theme-primary-soft, #f3efff);
       }
       #plm-floating-helper .pfh-copywriting-hero-controls button:disabled {
         cursor: wait;
+        opacity: .56;
+      }
+      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action:disabled {
+        cursor: not-allowed;
         opacity: .56;
       }
       #plm-floating-helper .pfh-copywriting-hero-controls button .pfh-icon,
@@ -163,6 +156,23 @@
         fill: none;
         stroke: currentColor;
         stroke-width: 1.8;
+      }
+      @container pfh-copywriting-hero (max-width: 400px) {
+        #plm-floating-helper .pfh-copywriting-identity-row > .pfh-parameter-hero-thumb {
+          flex-basis: 44px;
+          width: 44px;
+          height: 44px;
+        }
+        #plm-floating-helper .pfh-copywriting-identity-row h3 {
+          font-size: 15px;
+        }
+        #plm-floating-helper .pfh-copywriting-hero-controls {
+          --pfh-copywriting-view-width: 88px;
+          --pfh-copywriting-action-padding: 6px;
+        }
+        #plm-floating-helper .pfh-copywriting-hero-controls label > span {
+          display: none;
+        }
       }
       #plm-floating-helper .pfh-copywriting-scroll {
         display: grid;

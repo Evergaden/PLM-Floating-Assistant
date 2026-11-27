@@ -409,21 +409,29 @@
       : '<span class="pfh-parameter-hero-thumb is-empty">' + escapeHtml(sku) + '</span>';
     const title = sku + ' 文案';
     const subtitle = [data && data.brand, data && data.name].filter(Boolean).join(' ') || L.noDrawer;
+    const record = getCopywritingDisplayRecord(data);
+    const reviewUnavailable = plmCopywritingFileReviewUnavailable(record);
     const barcodeAction = data && data.sku
-      ? '<button type="button" class="pfh-copywriting-barcode-action" data-action="sku-context-barcode" data-sku="' + escapeHtml(sku) + '" aria-label="生成并下载 ' + escapeHtml(sku) + ' 条码">' +
+      ? '<button type="button" class="pfh-copywriting-barcode-action" data-action="sku-context-barcode" data-sku="' + escapeHtml(sku) + '" title="下载 SKU 条码（SVG）" aria-label="生成并下载 ' + escapeHtml(sku) + ' 条码">' +
         '<img class="pfh-copywriting-barcode-image" data-local-image="' + escapeHtml(CLOUD_BACKUP_API_BASE + '/assets/v1/barcode-glass-3d.png') + '" data-local-image-fallback="' + escapeHtml(CLOUD_ASSET_FALLBACK_API_BASE + '/assets/v1/barcode-glass-3d.png') + '" alt="" aria-hidden="true" decoding="async">' +
-        '<span><strong>生成条码</strong><small>SKU 条码 · SVG</small></span></button>'
+        '<span>生成条码</span></button>'
       : '';
-    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section"><header class="pfh-parameter-hero pfh-copywriting-parameter-hero">' + heroThumb + '<div class="pfh-copywriting-heading"><div class="pfh-parameter-hero-copy"><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(subtitle) + '</p></div>' + barcodeAction + '</div>' + copywritingHeroControlsHtml(data) + '</header></section>';
+    const reviewAction = '<button type="button" class="pfh-copywriting-review-action" data-action="copywriting-file-review"'
+      + (reviewUnavailable ? ' disabled title="' + escapeHtml(reviewUnavailable) + '"' : '') + '>文件审核</button>';
+    return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section">'
+      + '<header class="pfh-parameter-hero pfh-copywriting-parameter-hero">'
+      + '<div class="pfh-copywriting-identity-row">' + heroThumb
+      + '<div class="pfh-parameter-hero-copy"><h3 title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</h3>'
+      + '<p title="' + escapeHtml(subtitle) + '">' + escapeHtml(subtitle) + '</p></div>'
+      + '<div class="pfh-copywriting-primary-actions">' + barcodeAction + reviewAction + '</div></div>'
+      + copywritingHeroControlsHtml(record) + '</header></section>';
   }
 
   function copywritingCopyIconHtml() {
     return '<svg class="pfh-copywriting-copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>';
   }
 
-  function copywritingHeroControlsHtml(data) {
-    const record = getCopywritingDisplayRecord(data);
-    const reviewUnavailable = plmCopywritingFileReviewUnavailable(record);
+  function copywritingHeroControlsHtml(record) {
     const view = state.copywritingView === 'full' ? 'full' : 'file';
     const visibleSections = record && record.sections ? record.sections.filter(isCopywritingFileViewSection) : [];
     const collapsed = Boolean(state.settings && state.settings.copywritingCollapsed);
@@ -436,7 +444,6 @@
       '</select></label>' +
       '<div class="pfh-copywriting-hero-action-row">' + collapseButton + '<button type="button" data-action="copywriting-refresh"' + (state.copywritingLoading || state.copywritingChecking && !state.copywritingQuietCheck ? ' disabled' : '') + '>' + iconHtml('refresh') + '重新获取</button>' +
       (record && record.fullText ? '<button type="button" data-action="copywriting-copy">' + copywritingCopyIconHtml() + '复制全文</button>' : '') +
-      '<button type="button" data-action="copywriting-file-review"' + (reviewUnavailable ? ' disabled title="' + escapeHtml(reviewUnavailable) + '"' : '') + '>文件审核</button>' +
       '</div></div>';
   }
 
