@@ -47,6 +47,7 @@
 }
 
 #plm-floating-helper .pfh-size-image-custom-button,
+#plm-floating-helper .pfh-size-image-settings-button,
 #plm-floating-helper .pfh-size-image-custom-section-title,
 #plm-floating-helper .pfh-size-image-custom-foot button.is-primary {
   font-weight: var(--pfh-font-weight-control, 400);

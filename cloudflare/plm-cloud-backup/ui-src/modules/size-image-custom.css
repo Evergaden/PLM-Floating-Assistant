@@ -29,6 +29,70 @@
   animation: pfh-size-image-custom-modal-in .28s cubic-bezier(.2, .9, .3, 1.08) both;
 }
 
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-modal {
+  width: min(520px, 100%);
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 74px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--pfh-theme-border, rgba(211, 204, 255, .65));
+  border-radius: 10px;
+  background: var(--pfh-theme-control-surface, rgba(255, 255, 255, .86));
+  color: var(--pfh-theme-primary, #6d35e8);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-button:hover:not(:disabled) {
+  border-color: var(--pfh-theme-border-strong, rgba(124, 58, 237, .45));
+  background: var(--pfh-theme-primary-soft, rgba(243, 239, 255, .96));
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-button .pfh-icon {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: currentColor;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-empty-actions {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-custom {
+  display: inline-flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid var(--pfh-theme-border, rgba(211, 204, 255, .65));
+  border-radius: 10px;
+  background: var(--pfh-theme-control-surface, rgba(255, 255, 255, .86));
+  color: var(--pfh-theme-primary, #6d35e8);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#plm-floating-helper[data-view="sizeImage"] .pfh-size-image-settings-custom:hover:not(:disabled) {
+  border-color: var(--pfh-theme-border-strong, rgba(124, 58, 237, .45));
+  background: var(--pfh-theme-primary-soft, rgba(243, 239, 255, .96));
+}
+
 #plm-floating-helper[data-view="sizeImage"] .pfh-size-image-custom-head {
   display: flex;
   align-items: flex-start;

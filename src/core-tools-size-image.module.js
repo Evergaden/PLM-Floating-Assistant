@@ -24,6 +24,20 @@
       '<div class="pfh-mini-tool-actions"><button type="button" data-action="code-formatter-clear">清空</button><button type="button" data-action="code-formatter-copy"' + (result ? '' : ' disabled') + '>复制结果</button></div></section>';
   }
 
+  const SIZE_IMAGE_BASE_RESOLUTION = 3000;
+  const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);
+  const SIZE_IMAGE_EXPORT_DPI_OPTIONS = Object.freeze([96, 150, 300, 600]);
+
+  function getSizeImageExportSettings() {
+    const settings = state.settings || {};
+    const resolution = Number(settings.sizeImageOutputResolution);
+    const dpi = Number(settings.sizeImageOutputDpi);
+    return {
+      outputResolution: SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(resolution) ? resolution : SIZE_IMAGE_BASE_RESOLUTION,
+      outputDpi: SIZE_IMAGE_EXPORT_DPI_OPTIONS.includes(dpi) ? dpi : 96,
+    };
+  }
+
   const SUPPLEMENT_FACTS_PAGE_WIDTH = 595.25;
   const SUPPLEMENT_FACTS_PAGE_HEIGHT = 841.85;
   const SUPPLEMENT_FACTS_OUTER_LEFT = 53.88;
@@ -1097,6 +1111,85 @@
     return '<label class="pfh-size-image-custom-field' + (wide ? ' is-wide' : '') + '"><span>' + escapeHtml(label) + '</span><input type="text" data-size-image-custom-key="' + escapeHtml(key) + '" value="' + escapeHtml(value || '') + '" placeholder="' + escapeHtml(placeholder || '') + '"></label>';
   }
 
+  function sizeImageSettingsModalHtml() {
+    if (!state.sizeImageSettingsOpen) return '';
+    const current = getSizeImageExportSettings();
+    const resolutionOptions = SIZE_IMAGE_EXPORT_RESOLUTIONS.map((resolution) => '<option value="' + resolution + '"' + (resolution === current.outputResolution ? ' selected' : '') + '>' + resolution + ' × ' + resolution + ' px' + (resolution === SIZE_IMAGE_BASE_RESOLUTION ? '（默认）' : '') + '</option>').join('');
+    const dpiOptions = SIZE_IMAGE_EXPORT_DPI_OPTIONS.map((dpi) => '<option value="' + dpi + '"' + (dpi === current.outputDpi ? ' selected' : '') + '>' + dpi + ' DPI' + (dpi === 96 ? '（默认）' : '') + '</option>').join('');
+    const customSection = state.sizeImageFreeMode ? '' :
+      '<section class="pfh-size-image-custom-section"><strong class="pfh-size-image-custom-section-title">自定义尺寸</strong><p class="pfh-size-image-custom-hint">需要手动填写纸盒、标签或印刷规格时，可在这里打开自定义尺寸表单。</p><button type="button" class="pfh-size-image-settings-custom" data-action="size-image-custom-open">自定义尺寸图</button></section>';
+    const saveLabel = hasCurrentSizeImageSourceFiles() ? '保存并重新生成' : '保存设置';
+    return '<div class="pfh-size-image-custom-layer" data-action="size-image-settings-close">' +
+      '<div class="pfh-size-image-custom-modal pfh-size-image-settings-modal" role="dialog" aria-modal="true" aria-label="尺寸图设置">' +
+        '<div class="pfh-size-image-custom-head"><div><h3>尺寸图设置</h3><p>默认输出保持 3000 × 3000 px / 96 DPI。</p></div><button type="button" class="pfh-size-image-custom-close" data-action="size-image-settings-close" aria-label="关闭">×</button></div>' +
+        '<div class="pfh-size-image-custom-form">' +
+          '<section class="pfh-size-image-custom-section"><strong class="pfh-size-image-custom-section-title">导出清晰度</strong><div class="pfh-size-image-custom-grid">' +
+            '<label class="pfh-size-image-custom-field"><span>图片分辨率</span><select data-size-image-output-resolution>' + resolutionOptions + '</select></label>' +
+            '<label class="pfh-size-image-custom-field"><span>打印 DPI</span><select data-size-image-output-dpi>' + dpiOptions + '</select></label>' +
+          '</div><p class="pfh-size-image-custom-hint">提高像素分辨率可保留原图里的细小文字；DPI 记录打印密度，不会单独增加像素细节。设置会自动记住。</p></section>' +
+          customSection +
+        '</div>' +
+        '<div class="pfh-size-image-custom-foot"><button type="button" class="is-secondary" data-action="size-image-settings-close">取消</button><button type="button" class="is-primary" data-action="size-image-settings-save"' + (state.sizeImageBusySku ? ' disabled' : '') + '>' + saveLabel + '</button></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function hasCurrentSizeImageSourceFiles() {
+    const data = getActiveSizeImageData();
+    const sku = getActiveSizeImageSku();
+    const session = sku && state.sizeImageSessions[sku];
+    if (!data || !session) return false;
+    const hasCarton = Boolean(getSizeImageSpec(data) && session.cartonFile);
+    return hasCarton || getLabelSizeImageSpecs(data).some((spec) => Boolean(session.flatFiles[spec.key]));
+  }
+
+  function commitSizeImageSettings(panel) {
+    const resolutionField = panel && panel.querySelector('[data-size-image-output-resolution]');
+    const dpiField = panel && panel.querySelector('[data-size-image-output-dpi]');
+    const previous = getSizeImageExportSettings();
+    const resolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(resolutionField && resolutionField.value))
+      ? Number(resolutionField.value) : SIZE_IMAGE_BASE_RESOLUTION;
+    const dpi = SIZE_IMAGE_EXPORT_DPI_OPTIONS.includes(Number(dpiField && dpiField.value))
+      ? Number(dpiField.value) : 96;
+    if (!state.settings || typeof state.settings !== 'object') state.settings = {};
+    state.settings.sizeImageOutputResolution = resolution;
+    state.settings.sizeImageOutputDpi = dpi;
+    saveSettings(state.settings);
+    return { changed: previous.outputResolution !== resolution || previous.outputDpi !== dpi, outputResolution: resolution, outputDpi: dpi };
+  }
+
+  function openSizeImageSettings() {
+    if (state.sizeImageBusySku) return;
+    state.sizeImageSettingsOpen = true;
+    expandPanel();
+    renderShell();
+  }
+
+  function closeSizeImageSettings() {
+    state.sizeImageSettingsOpen = false;
+    renderShell();
+  }
+
+  function saveSizeImageSettings() {
+    if (state.sizeImageBusySku) return;
+    const result = commitSizeImageSettings(ensurePanel());
+    state.sizeImageSettingsOpen = false;
+    renderShell();
+    if (result.changed && hasCurrentSizeImageSourceFiles()) {
+      regenerateCurrentSizeImages();
+    } else if (result.changed) {
+      showToast('导出设置已记住，下次生成时生效');
+    } else {
+      showToast('导出设置已保存');
+    }
+  }
+
+  function applyPendingSizeImageSettingsRegeneration() {
+    if (!state.sizeImageSettingsPendingRegeneration) return;
+    state.sizeImageSettingsPendingRegeneration = false;
+    if (hasCurrentSizeImageSourceFiles()) regenerateCurrentSizeImages();
+  }
+
   function sizeImageCustomModalHtml() {
     if (!state.sizeImageCustomOpen) return '';
     const draft = state.sizeImageCustomDraft || getSizeImageCustomDraft(getActiveSizeImageData());
@@ -1133,6 +1226,11 @@
   }
 
   function openSizeImageCustomEditor() {
+    if (state.sizeImageSettingsOpen) {
+      const result = commitSizeImageSettings(ensurePanel());
+      state.sizeImageSettingsPendingRegeneration = result.changed && hasCurrentSizeImageSourceFiles();
+      state.sizeImageSettingsOpen = false;
+    }
     state.sizeImageCustomDraft = getSizeImageCustomDraft(getActiveSizeImageData());
     state.sizeImageCustomOpen = true;
     expandPanel();
@@ -1147,6 +1245,7 @@
     state.sizeImageCustomOpen = false;
     state.sizeImageCustomDraft = null;
     renderShell();
+    applyPendingSizeImageSettingsRegeneration();
   }
 
   function readSizeImageCustomField(panel, key) {
@@ -1204,6 +1303,8 @@
     state.sizeImageCustomData = customData;
     state.sizeImageCustomDraft = null;
     state.sizeImageCustomOpen = false;
+    const settingsNeedRegeneration = state.sizeImageSettingsPendingRegeneration;
+    state.sizeImageSettingsPendingRegeneration = false;
     delete state.sizeImageSessions[customData.sku];
     const session = ensureSizeImageSession(customData.sku);
     if (previousSession) {
@@ -1230,7 +1331,7 @@
       showToast('尺寸已更新，正在重新生成');
       regenerateCurrentSizeImages();
     } else {
-      showToast('自定义尺寸已保存，请上传纸盒或标签底图');
+      showToast(settingsNeedRegeneration ? '导出设置已记住；自定义尺寸已保存，请上传底图' : '自定义尺寸已保存，请上传纸盒或标签底图');
     }
   }
 
@@ -1307,7 +1408,7 @@
   function sizeImageViewHtml() {
     const data = getActiveSizeImageData();
     if (!data || !data.sku) {
-      return '<div class="pfh-detail-view-frame">' + (state.sizeImageFreeMode ? '<button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button>' : detailViewTabsHtml('sizeImage')) + '<div class="pfh-detail-scroll pfh-size-image-scroll"><section class="pfh-size-image-page"><div class="pfh-size-image-empty"><strong>自定义尺寸图</strong><p>填写纸盒或标签尺寸后，即可粘贴、拖入或选择底图。</p><button type="button" class="pfh-size-image-custom-button" data-action="size-image-custom-open">填写尺寸</button></div></section></div>' + sizeImageCustomModalHtml() + '</div>';
+      return '<div class="pfh-detail-view-frame">' + (state.sizeImageFreeMode ? '<button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button>' : detailViewTabsHtml('sizeImage')) + '<div class="pfh-detail-scroll pfh-size-image-scroll"><section class="pfh-size-image-page"><div class="pfh-size-image-empty"><div class="pfh-size-image-empty-actions"><button type="button" class="pfh-size-image-settings-button" data-action="size-image-settings-open">' + iconHtml('settings') + '<span>设置</span></button></div><strong>自定义尺寸图</strong><p>填写纸盒或标签尺寸后，即可粘贴、拖入或选择底图。</p><button type="button" class="pfh-size-image-custom-button" data-action="size-image-custom-open">填写尺寸</button></div></section></div>' + sizeImageCustomModalHtml() + sizeImageSettingsModalHtml() + '</div>';
     }
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
@@ -1330,7 +1431,7 @@
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
-      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a 3000 \u00d7 3000 JPG\u3002</div>' : '');
+      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a ' + getSizeImageExportSettings().outputResolution + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' JPG\u3002</div>' : '');
     const previewCard = (type, url, detail) => {
       const label = type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2');
       return url
@@ -1366,7 +1467,7 @@
       '<label class="pfh-size-image-custom-field"><span>标签 / 印刷 · 宽 × 高</span><input type="text" data-size-image-free-field="flatSizeText" value="' + escapeHtml(draft.flatSizeText || '') + '" placeholder="例如 8.45 × 10.9"' + (busy ? ' disabled' : '') + '></label>' +
       '<small data-size-free-status>' + escapeHtml(state.sizeImageFreeError || (state.sizeImageFreeDirty ? '尺寸修改后将更新预览' : (cartonSpec || labelSpec ? '可粘贴、拖入或选择图片' : '填写至少一组尺寸后导入图片'))) + '</small></div>' : '';
     return '<div class="pfh-detail-view-frame">' + (state.sizeImageFreeMode ? '<button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button>' : detailViewTabsHtml('sizeImage')) + '<div class="pfh-detail-scroll pfh-size-image-scroll"><section class="pfh-size-image-page">' +
-      '<header class="pfh-size-image-hero"><div class="pfh-size-image-hero-media">' + productThumbHtml(data) + '</div><div class="pfh-size-image-hero-copy"><small>SIZE IMAGE</small><h3>' + escapeHtml(data.sizeImageNoSku ? '自由尺寸图' : (data.sizeImageFreeSku || data.sku) + ' 尺寸图') + '</h3><p>' + escapeHtml(state.sizeImageFreeMode ? '纸盒、标签和印刷尺寸图' : ([data.brand, data.name].filter(Boolean).join(' ') || (data.isCustomSizeImage ? '自定义数据' : '\u9009\u4e2d\u4ea7\u54c1'))) + '</p></div>' + (state.sizeImageFreeMode ? '' : '<div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-custom-button" data-action="size-image-custom-open">' + (data.isCustomSizeImage ? '修改尺寸' : '自定义尺寸图') + '</button></div>') + '</header>' +
+      '<header class="pfh-size-image-hero"><div class="pfh-size-image-hero-media">' + productThumbHtml(data) + '</div><div class="pfh-size-image-hero-copy"><small>SIZE IMAGE</small><h3>' + escapeHtml(data.sizeImageNoSku ? '自由尺寸图' : (data.sizeImageFreeSku || data.sku) + ' 尺寸图') + '</h3><p>' + escapeHtml(state.sizeImageFreeMode ? '纸盒、标签和印刷尺寸图' : ([data.brand, data.name].filter(Boolean).join(' ') || (data.isCustomSizeImage ? '自定义数据' : '\u9009\u4e2d\u4ea7\u54c1'))) + '</p></div><div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-settings-button" data-action="size-image-settings-open" title="尺寸图设置">' + iconHtml('settings') + '<span>设置</span></button></div></header>' +
       (!(cartonSpec || labelSpec) && !state.sizeImageFreeMode ? '<div class="pfh-size-image-status is-error">' + escapeHtml(getSizeImageSpecError(data)) + '</div>' : '') +
       '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div class="pfh-size-image-controls">' +
         (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
@@ -1377,7 +1478,7 @@
         '<div class="pfh-size-image-actions"><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
         pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
       '</div>' + preview + '</div>' +
-    '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + '</div>';
+    '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + sizeImageSettingsModalHtml() + '</div>';
   }
 
   function syncSizeImageCartonRemark(session, remark) {
@@ -1660,7 +1761,8 @@
         if (workerResult.detectedType === 'label' && !workerMatchedLabelSpec) {
           throw new Error('\u9009\u62e9\u7684\u6807\u7b7e\u5c3a\u5bf8\u5df2\u5931\u6548\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u3002');
         }
-        await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u56de\u586b Worker \u751f\u6210\u7684 3000 \u00d7 3000 JPG...');
+        const outputSettings = getSizeImageExportSettings();
+        await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u56de\u586b Worker \u751f\u6210\u7684 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
         if (workerResult.transparent) {
           session.includeRoundArc = false;
           session.includeBatchNumber = false;
@@ -1737,18 +1839,21 @@
         }
         detectedType = 'label';
       }
-      await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u7ed8\u5236 3000 \u00d7 3000 JPG...');
+      const outputSettings = getSizeImageExportSettings();
+      await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u7ed8\u5236 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
       if (detectedType === 'label' && isTransparentSizeImageLabel(data, matchedLabelSpec)) {
         session.includeRoundArc = false;
         session.includeBatchNumber = false;
       }
       if (detectedType === 'carton') {
-        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText);
+        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
       } else {
         const customRemark = session.labelRemarkTexts[matchedLabelSpec.key];
         geometry.hasBarcode = !cartonSpec && matchedLabelSpec.kind === 'label' && detectSizeImageBarcode(image, geometry);
+        const renderOptions = { ...outputSettings };
+        if (productImageAsset && productImageAsset.image) renderOptions.productImage = productImageAsset.image;
         const dataUrl = generateLabelSizeImageJpeg(
           image,
           geometry,
@@ -1758,7 +1863,7 @@
           session.includeRoundArc,
           session.includeBatchNumber,
           customRemark,
-          productImageAsset && productImageAsset.image ? { productImage: productImageAsset.image } : undefined,
+          renderOptions,
         );
         session.flatResults[matchedLabelSpec.key] = { dataUrl, kind: matchedLabelSpec.kind, code: matchedLabelSpec.code };
         session.flatFiles[matchedLabelSpec.key] = file;
@@ -2067,8 +2172,11 @@
   }
 
   function generateSizeImageJpeg(image, geometry, spec, data, includeRemark, includeRoundArc, customRemark, renderOptions) {
-    const canvas = createSizeImageCanvas(3000, 3000);
+    const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
+    const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
+    const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
+    context.scale(renderScale, renderScale);
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.textBaseline = 'top';
@@ -2223,8 +2331,11 @@
   }
 
   function generateLabelSizeImageJpeg(image, geometry, spec, data, includeRemark, includeRoundArc, includeBatchNumber, customRemark, renderOptions) {
-    const canvas = createSizeImageCanvas(3000, 3000);
+    const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
+    const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
+    const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
+    context.scale(renderScale, renderScale);
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.textBaseline = 'top';
@@ -2336,7 +2447,64 @@
   function exportSizeImageCanvas(canvas, renderOptions) {
     const trace = renderOptions && renderOptions.traceWatermark || buildImageTraceWatermark();
     drawImageTraceWatermark(canvas.getContext('2d'), canvas.width, canvas.height, trace);
-    return renderOptions && renderOptions.returnCanvas ? canvas : canvas.toDataURL('image/jpeg', 0.96);
+    if (renderOptions && renderOptions.returnCanvas) return canvas;
+    return patchJpegDpiDataUrl(canvas.toDataURL('image/jpeg', 0.96), Number(renderOptions && renderOptions.outputDpi) || 96);
+  }
+
+  function patchJpegDpiBytes(input, dpi) {
+    const density = Math.max(1, Math.min(65535, Math.round(Number(dpi) || 96)));
+    const bytes = new Uint8Array(input || []);
+    if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+    for (let offset = 2; offset + 4 < bytes.length;) {
+      if (bytes[offset] !== 0xff) break;
+      let markerOffset = offset;
+      while (markerOffset + 1 < bytes.length && bytes[markerOffset + 1] === 0xff) markerOffset += 1;
+      const marker = bytes[markerOffset + 1];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x00 || marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
+        offset = markerOffset + 2;
+        continue;
+      }
+      const length = (bytes[markerOffset + 2] << 8) | bytes[markerOffset + 3];
+      if (length < 2 || markerOffset + 2 + length > bytes.length) break;
+      const isJfif = marker === 0xe0 && length >= 16 && bytes[markerOffset + 4] === 0x4a && bytes[markerOffset + 5] === 0x46 && bytes[markerOffset + 6] === 0x49 && bytes[markerOffset + 7] === 0x46 && bytes[markerOffset + 8] === 0x00;
+      if (isJfif) {
+        bytes[markerOffset + 11] = 1;
+        bytes[markerOffset + 12] = density >> 8;
+        bytes[markerOffset + 13] = density & 0xff;
+        bytes[markerOffset + 14] = density >> 8;
+        bytes[markerOffset + 15] = density & 0xff;
+        return bytes;
+      }
+      offset = markerOffset + 2 + length;
+    }
+    const segment = new Uint8Array([0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, density >> 8, density & 0xff, density >> 8, density & 0xff, 0x00, 0x00]);
+    const output = new Uint8Array(bytes.length + segment.length);
+    output.set(bytes.subarray(0, 2), 0);
+    output.set(segment, 2);
+    output.set(bytes.subarray(2), 2 + segment.length);
+    return output;
+  }
+
+  function patchJpegDpiDataUrl(dataUrl, dpi) {
+    const density = Math.round(Number(dpi) || 96);
+    if (density === 96) return dataUrl;
+    const match = /^data:image\/jpeg;base64,(.+)$/i.exec(String(dataUrl || ''));
+    if (!match || typeof atob !== 'function' || typeof btoa !== 'function') throw new Error('无法写入 JPG 的 DPI 信息，请使用默认 96 DPI 后重试');
+    const binary = atob(match[1]);
+    const input = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) input[index] = binary.charCodeAt(index);
+    const bytes = patchJpegDpiBytes(input, density);
+    let encoded = '';
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) encoded += String.fromCharCode(...bytes.subarray(offset, Math.min(bytes.length, offset + 0x8000)));
+    return 'data:image/jpeg;base64,' + btoa(encoded);
+  }
+
+  async function patchJpegDpiBlob(blob, dpi) {
+    const density = Math.round(Number(dpi) || 96);
+    if (density === 96 || !blob || typeof blob.arrayBuffer !== 'function') return blob;
+    const bytes = patchJpegDpiBytes(new Uint8Array(await blob.arrayBuffer()), density);
+    return new Blob([bytes], { type: 'image/jpeg' });
   }
 
   let sizeImageWorkerSource = '';
@@ -2344,12 +2512,18 @@
   function getSizeImageWorkerSource() {
     if (sizeImageWorkerSource) return sizeImageWorkerSource;
     const pureFunctions = [
+      'const SIZE_IMAGE_BASE_RESOLUTION = 3000;',
+      'const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);',
+      'const SIZE_IMAGE_EXPORT_DPI_OPTIONS = Object.freeze([96, 150, 300, 600]);',
       'const clamp = ' + clamp.toString() + ';',
       'const trimNumber = ' + trimNumber.toString() + ';',
       'const formatSizeImageNumber = ' + formatSizeImageNumber.toString() + ';',
       createSizeImageCanvas,
       drawImageTraceWatermark,
       exportSizeImageCanvas,
+      patchJpegDpiBytes,
+      patchJpegDpiDataUrl,
+      patchJpegDpiBlob,
       getSizeImageSourceDimensions,
       getCartonBodyWidths,
       drawSizeImageLine,
@@ -2371,9 +2545,9 @@
     sizeImageWorkerSource = `'use strict';
 ${pureFunctions}
 
-async function canvasToBlob(canvas) {
+async function canvasToBlob(canvas, dpi) {
   if (!canvas || typeof canvas.convertToBlob !== 'function') throw new Error('当前浏览器不支持 Worker 图片导出');
-  return canvas.convertToBlob({ type: 'image/jpeg', quality: .96 });
+  return patchJpegDpiBlob(await canvas.convertToBlob({ type: 'image/jpeg', quality: .96 }), dpi);
 }
 
 self.onmessage = async function(event) {
@@ -2434,6 +2608,8 @@ self.onmessage = async function(event) {
     const renderOptions = detectedType === 'carton'
       ? ((payload.renderMeta && payload.renderMeta.carton) || {})
       : ((payload.renderMeta && payload.renderMeta.labels && payload.renderMeta.labels[key]) || {});
+    renderOptions.outputResolution = Number(payload.outputResolution) || 3000;
+    renderOptions.outputDpi = Number(payload.outputDpi) || 96;
     if (detectedType === 'label' && !cartonSpec && matchedLabelSpec.kind === 'label') {
       geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
       if (geometry.hasBarcode) renderOptions.batchNoteText = getLabelBatchNoteText(true);
@@ -2447,7 +2623,7 @@ self.onmessage = async function(event) {
     const canvas = detectedType === 'carton'
       ? generateSizeImageJpeg(image, geometry, cartonSpec, {}, Boolean(payload.includeRemark), includeRoundArc, payload.cartonRemarkText || '', { ...renderOptions, returnCanvas: true })
       : generateLabelSizeImageJpeg(image, geometry, matchedLabelSpec, {}, Boolean(payload.includeRemark), includeRoundArc, includeBatchNumber, payload.labelRemarkText || '', { ...renderOptions, returnCanvas: true });
-    const blob = await canvasToBlob(canvas);
+    const blob = await canvasToBlob(canvas, renderOptions.outputDpi);
     self.postMessage({ ok: true, status: 'ready', detectedType, matchedLabelKey: matchedLabelSpec ? matchedLabelSpec.key : '', geometry, transparent, blob });
   } catch (error) {
     self.postMessage({ ok: false, error: String(error && error.message || error || '尺寸图生成失败') });
@@ -2477,6 +2653,7 @@ self.onmessage = async function(event) {
       && typeof URL !== 'undefined'
       && typeof URL.createObjectURL === 'function';
     if (!canUseWorker) return null;
+    const outputSettings = getSizeImageExportSettings();
     const transparentLabelKeys = labelSpecs.filter((spec) => isTransparentSizeImageLabel(data, spec)).map((spec) => spec.key);
     const renderMeta = { carton: null, labels: {} };
     if (cartonSpec) {
@@ -2522,6 +2699,8 @@ self.onmessage = async function(event) {
           cartonRemarkText: session.cartonRemarkText || '',
           labelRemarkText: '',
           transparentLabelKeys,
+          outputResolution: outputSettings.outputResolution,
+          outputDpi: outputSettings.outputDpi,
           productImageDataUrl: productImageDataUrl || '',
           renderMeta,
           traceWatermark: buildImageTraceWatermark(),

@@ -668,6 +668,8 @@
       state.sizeImageCustomData = null;
       state.sizeImageCustomDraft = null;
       state.sizeImageCustomOpen = false;
+      state.sizeImageSettingsOpen = false;
+      state.sizeImageSettingsPendingRegeneration = false;
       state.view = 'home';
       state.copywritingMode = false;
       state.uploadExpanded = false;
@@ -813,6 +815,8 @@
         state.sizeImageFreeDirty = false;
         state.sizeImageFreeError = '';
         state.sizeImageCustomOpen = false;
+        state.sizeImageSettingsOpen = false;
+        state.sizeImageSettingsPendingRegeneration = false;
         expandPanel();
         renderShell();
         return;
@@ -830,6 +834,19 @@
     if (action === 'size-image-custom-open') {
       if (state.sizeImageBusySku) return;
       openSizeImageCustomEditor();
+      return;
+    }
+    if (action === 'size-image-settings-open') {
+      openSizeImageSettings();
+      return;
+    }
+    if (action === 'size-image-settings-close') {
+      if (actionTarget.classList.contains('pfh-size-image-custom-layer') && event.target !== actionTarget) return;
+      closeSizeImageSettings();
+      return;
+    }
+    if (action === 'size-image-settings-save') {
+      saveSizeImageSettings();
       return;
     }
     if (action === 'size-image-custom-close') {
@@ -1283,6 +1300,8 @@
         state.sizeImageFreeMode = false;
         state.sizeImageCustomData = null;
         state.sizeImageCustomOpen = false;
+        state.sizeImageSettingsOpen = false;
+        state.sizeImageSettingsPendingRegeneration = false;
         state.sizeImageCustomDraft = null;
       }
       if (state.searchQuery.trim()) {
@@ -1584,6 +1603,8 @@
       state.sizeImageFreeMode = false;
       state.sizeImageCustomDraft = null;
       state.sizeImageCustomOpen = false;
+      state.sizeImageSettingsOpen = false;
+      state.sizeImageSettingsPendingRegeneration = false;
       state.selectedSku = sku;
       state.data = data ? normalizeData(data) : (currentTab === 'sizeImage' || currentTab === 'parameterImage' ? normalizeData({ sku }) : null);
       window.setTimeout(() => refreshMaterialFromApiWithoutDrawer(sku, data).catch((error) => {

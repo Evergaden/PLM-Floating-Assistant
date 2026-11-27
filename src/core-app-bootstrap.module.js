@@ -532,6 +532,8 @@
     sizeImageFreeError: '',
     sizeImageCustomDraft: null,
     sizeImageCustomOpen: false,
+    sizeImageSettingsOpen: false,
+    sizeImageSettingsPendingRegeneration: false,
     sizeImageAccessName: '',
     sizeImageAccessEnabled: false,
     sizeImageAccessLoading: true,
