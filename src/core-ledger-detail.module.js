@@ -472,12 +472,21 @@
       ? '<div class="pfh-infringement-copy"><pre tabindex="0" aria-label="产品文案">' + escapeHtml(copywriting) + '</pre></div>'
       : '<div class="pfh-infringement-empty">暂无文案</div>';
     const content = firstImage && copywriting
-      ? '<div class="pfh-infringement-stage">' + firstImage + copywritingHtml + '</div>' + remainingImages.join('')
+      ? '<div class="pfh-infringement-stage">' + infringementGlassFilterHtml() + firstImage + copywritingHtml + '</div>' + remainingImages.join('')
       : (firstImage || '<div class="pfh-infringement-empty">暂无参考图</div>') + remainingImages.join('') + copywritingHtml;
     return '<section class="pfh-infringement-section">'
       + '<div class="pfh-infringement-title"><h3>侵权图</h3>'
       + '<div class="pfh-infringement-title-actions">' + historyButton + '</div></div>'
       + '<div class="pfh-infringement-images">' + content + '</div></section>';
+  }
+
+  function infringementGlassFilterHtml() {
+    return '<svg class="pfh-infringement-glass-filter" width="0" height="0" aria-hidden="true" focusable="false">'
+      + '<defs><filter id="pfh-infringement-refraction" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'
+      + '<feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="8" result="ripple"/>'
+      + '<feDisplacementMap in="SourceGraphic" in2="ripple" scale="9" xChannelSelector="R" yChannelSelector="G" result="refracted"/>'
+      + '<feComposite in="refracted" in2="SourceGraphic" operator="over"/>'
+      + '</filter></defs></svg>';
   }
 
   function closeInfringementImageViewer() {

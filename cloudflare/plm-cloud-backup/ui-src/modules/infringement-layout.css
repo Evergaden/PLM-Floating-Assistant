@@ -16,6 +16,7 @@
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-history-empty-label{color:var(--pfh-theme-muted);font-size:9px;white-space:nowrap;}
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-images{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;min-width:0;}
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-stage{position:relative;min-width:0;}
+#plm-floating-helper[data-pfh-theme] .pfh-infringement-glass-filter{position:absolute;pointer-events:none;}
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-image-card{display:flex;width:100%;min-width:0;flex-direction:column;gap:0;padding:0;overflow:hidden;border:1px solid var(--pfh-theme-border);border-radius:10px;background:var(--pfh-theme-surface);color:var(--pfh-theme-text);font:inherit;text-align:left;cursor:zoom-in;appearance:none;box-shadow:none;}
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-image-card:hover .pfh-infringement-image-caption{color:var(--pfh-theme-primary-hover);}
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-image-card:focus-visible{outline:2px solid var(--pfh-theme-primary);outline-offset:3px;}
@@ -27,17 +28,20 @@
   z-index:1;
   inset:1px 1px 25px auto;
   box-sizing:border-box;
-  width:min(46%,360px);
-  padding:14px 14px 14px 18px;
+  width:min(50%,360px);
+  padding:14px 14px 14px clamp(16px,5%,34px);
 }
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-stage>.pfh-infringement-copy::before{
   content:"";
   position:absolute;
   inset:0;
-  border-radius:0 9px 0 0;
-  backdrop-filter:blur(14px);
-  mask-image:linear-gradient(to right,transparent,#000 18px),linear-gradient(to top,transparent,#000 20px);
-  mask-composite:intersect;
+  border:1px solid rgb(255 255 255 / .52);
+  border-left-color:rgb(117 133 159 / .22);
+  border-bottom-color:rgb(117 133 159 / .16);
+  border-radius:10px 9px 9px 10px;
+  background:linear-gradient(145deg,rgb(255 255 255 / .25),rgb(255 255 255 / .08) 42%,rgb(255 255 255 / .16));
+  backdrop-filter:blur(7px) saturate(1.08);
+  backdrop-filter:blur(7px) saturate(1.08) url(#pfh-infringement-refraction);
   pointer-events:none;
 }
 #plm-floating-helper[data-pfh-theme] .pfh-infringement-copy pre{
@@ -50,7 +54,7 @@
   color:#182235;
   background:transparent;
   font:400 11px/1.65 Arial,"Microsoft YaHei",sans-serif;
-  text-shadow:0 0 4px #fff,0 0 8px #fff;
+  text-shadow:0 1px 2px rgb(255 255 255 / .85);
   white-space:pre-wrap;
   overflow-wrap:anywhere;
 }
