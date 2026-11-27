@@ -26,15 +26,12 @@
 
   const SIZE_IMAGE_BASE_RESOLUTION = 3000;
   const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);
-  const SIZE_IMAGE_EXPORT_DPI_OPTIONS = Object.freeze([96, 150, 300, 600]);
 
   function getSizeImageExportSettings() {
     const settings = state.settings || {};
     const resolution = Number(settings.sizeImageOutputResolution);
-    const dpi = Number(settings.sizeImageOutputDpi);
     return {
       outputResolution: SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(resolution) ? resolution : SIZE_IMAGE_BASE_RESOLUTION,
-      outputDpi: SIZE_IMAGE_EXPORT_DPI_OPTIONS.includes(dpi) ? dpi : 96,
     };
   }
 
@@ -1115,18 +1112,16 @@
     if (!state.sizeImageSettingsOpen) return '';
     const current = getSizeImageExportSettings();
     const resolutionOptions = SIZE_IMAGE_EXPORT_RESOLUTIONS.map((resolution) => '<option value="' + resolution + '"' + (resolution === current.outputResolution ? ' selected' : '') + '>' + resolution + ' × ' + resolution + ' px' + (resolution === SIZE_IMAGE_BASE_RESOLUTION ? '（默认）' : '') + '</option>').join('');
-    const dpiOptions = SIZE_IMAGE_EXPORT_DPI_OPTIONS.map((dpi) => '<option value="' + dpi + '"' + (dpi === current.outputDpi ? ' selected' : '') + '>' + dpi + ' DPI' + (dpi === 96 ? '（默认）' : '') + '</option>').join('');
     const customSection = state.sizeImageFreeMode ? '' :
       '<section class="pfh-size-image-custom-section"><strong class="pfh-size-image-custom-section-title">自定义尺寸</strong><p class="pfh-size-image-custom-hint">需要手动填写纸盒、标签或印刷规格时，可在这里打开自定义尺寸表单。</p><button type="button" class="pfh-size-image-settings-custom" data-action="size-image-custom-open">自定义尺寸图</button></section>';
     const saveLabel = hasCurrentSizeImageSourceFiles() ? '保存并重新生成' : '保存设置';
     return '<div class="pfh-size-image-custom-layer" data-action="size-image-settings-close">' +
       '<div class="pfh-size-image-custom-modal pfh-size-image-settings-modal" role="dialog" aria-modal="true" aria-label="尺寸图设置">' +
-        '<div class="pfh-size-image-custom-head"><div><h3>尺寸图设置</h3><p>默认输出保持 3000 × 3000 px / 96 DPI。</p></div><button type="button" class="pfh-size-image-custom-close" data-action="size-image-settings-close" aria-label="关闭">×</button></div>' +
+        '<div class="pfh-size-image-custom-head"><div><h3>尺寸图设置</h3><p>默认输出保持 3000 × 3000 px。</p></div><button type="button" class="pfh-size-image-custom-close" data-action="size-image-settings-close" aria-label="关闭">×</button></div>' +
         '<div class="pfh-size-image-custom-form">' +
           '<section class="pfh-size-image-custom-section"><strong class="pfh-size-image-custom-section-title">导出清晰度</strong><div class="pfh-size-image-custom-grid">' +
-            '<label class="pfh-size-image-custom-field"><span>图片分辨率</span><select data-size-image-output-resolution>' + resolutionOptions + '</select></label>' +
-            '<label class="pfh-size-image-custom-field"><span>打印 DPI</span><select data-size-image-output-dpi>' + dpiOptions + '</select></label>' +
-          '</div><p class="pfh-size-image-custom-hint">提高像素分辨率可保留原图里的细小文字；DPI 记录打印密度，不会单独增加像素细节。设置会自动记住。</p></section>' +
+            '<label class="pfh-size-image-custom-field is-wide"><span>图片分辨率</span><select data-size-image-output-resolution>' + resolutionOptions + '</select></label>' +
+          '</div><p class="pfh-size-image-custom-hint">提高像素分辨率可保留原图里的细小文字。设置会自动记住。</p></section>' +
           customSection +
         '</div>' +
         '<div class="pfh-size-image-custom-foot"><button type="button" class="is-secondary" data-action="size-image-settings-close">取消</button><button type="button" class="is-primary" data-action="size-image-settings-save"' + (state.sizeImageBusySku ? ' disabled' : '') + '>' + saveLabel + '</button></div>' +
@@ -1145,17 +1140,14 @@
 
   function commitSizeImageSettings(panel) {
     const resolutionField = panel && panel.querySelector('[data-size-image-output-resolution]');
-    const dpiField = panel && panel.querySelector('[data-size-image-output-dpi]');
     const previous = getSizeImageExportSettings();
     const resolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(resolutionField && resolutionField.value))
       ? Number(resolutionField.value) : SIZE_IMAGE_BASE_RESOLUTION;
-    const dpi = SIZE_IMAGE_EXPORT_DPI_OPTIONS.includes(Number(dpiField && dpiField.value))
-      ? Number(dpiField.value) : 96;
     if (!state.settings || typeof state.settings !== 'object') state.settings = {};
     state.settings.sizeImageOutputResolution = resolution;
-    state.settings.sizeImageOutputDpi = dpi;
+    delete state.settings.sizeImageOutputDpi;
     saveSettings(state.settings);
-    return { changed: previous.outputResolution !== resolution || previous.outputDpi !== dpi, outputResolution: resolution, outputDpi: dpi };
+    return { changed: previous.outputResolution !== resolution, outputResolution: resolution };
   }
 
   function openSizeImageSettings() {
@@ -2448,63 +2440,7 @@
     const trace = renderOptions && renderOptions.traceWatermark || buildImageTraceWatermark();
     drawImageTraceWatermark(canvas.getContext('2d'), canvas.width, canvas.height, trace);
     if (renderOptions && renderOptions.returnCanvas) return canvas;
-    return patchJpegDpiDataUrl(canvas.toDataURL('image/jpeg', 0.96), Number(renderOptions && renderOptions.outputDpi) || 96);
-  }
-
-  function patchJpegDpiBytes(input, dpi) {
-    const density = Math.max(1, Math.min(65535, Math.round(Number(dpi) || 96)));
-    const bytes = new Uint8Array(input || []);
-    if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
-    for (let offset = 2; offset + 4 < bytes.length;) {
-      if (bytes[offset] !== 0xff) break;
-      let markerOffset = offset;
-      while (markerOffset + 1 < bytes.length && bytes[markerOffset + 1] === 0xff) markerOffset += 1;
-      const marker = bytes[markerOffset + 1];
-      if (marker === 0xda || marker === 0xd9) break;
-      if (marker === 0x00 || marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
-        offset = markerOffset + 2;
-        continue;
-      }
-      const length = (bytes[markerOffset + 2] << 8) | bytes[markerOffset + 3];
-      if (length < 2 || markerOffset + 2 + length > bytes.length) break;
-      const isJfif = marker === 0xe0 && length >= 16 && bytes[markerOffset + 4] === 0x4a && bytes[markerOffset + 5] === 0x46 && bytes[markerOffset + 6] === 0x49 && bytes[markerOffset + 7] === 0x46 && bytes[markerOffset + 8] === 0x00;
-      if (isJfif) {
-        bytes[markerOffset + 11] = 1;
-        bytes[markerOffset + 12] = density >> 8;
-        bytes[markerOffset + 13] = density & 0xff;
-        bytes[markerOffset + 14] = density >> 8;
-        bytes[markerOffset + 15] = density & 0xff;
-        return bytes;
-      }
-      offset = markerOffset + 2 + length;
-    }
-    const segment = new Uint8Array([0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, density >> 8, density & 0xff, density >> 8, density & 0xff, 0x00, 0x00]);
-    const output = new Uint8Array(bytes.length + segment.length);
-    output.set(bytes.subarray(0, 2), 0);
-    output.set(segment, 2);
-    output.set(bytes.subarray(2), 2 + segment.length);
-    return output;
-  }
-
-  function patchJpegDpiDataUrl(dataUrl, dpi) {
-    const density = Math.round(Number(dpi) || 96);
-    if (density === 96) return dataUrl;
-    const match = /^data:image\/jpeg;base64,(.+)$/i.exec(String(dataUrl || ''));
-    if (!match || typeof atob !== 'function' || typeof btoa !== 'function') throw new Error('无法写入 JPG 的 DPI 信息，请使用默认 96 DPI 后重试');
-    const binary = atob(match[1]);
-    const input = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) input[index] = binary.charCodeAt(index);
-    const bytes = patchJpegDpiBytes(input, density);
-    let encoded = '';
-    for (let offset = 0; offset < bytes.length; offset += 0x8000) encoded += String.fromCharCode(...bytes.subarray(offset, Math.min(bytes.length, offset + 0x8000)));
-    return 'data:image/jpeg;base64,' + btoa(encoded);
-  }
-
-  async function patchJpegDpiBlob(blob, dpi) {
-    const density = Math.round(Number(dpi) || 96);
-    if (density === 96 || !blob || typeof blob.arrayBuffer !== 'function') return blob;
-    const bytes = patchJpegDpiBytes(new Uint8Array(await blob.arrayBuffer()), density);
-    return new Blob([bytes], { type: 'image/jpeg' });
+    return canvas.toDataURL('image/jpeg', 0.96);
   }
 
   let sizeImageWorkerSource = '';
@@ -2514,16 +2450,12 @@
     const pureFunctions = [
       'const SIZE_IMAGE_BASE_RESOLUTION = 3000;',
       'const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);',
-      'const SIZE_IMAGE_EXPORT_DPI_OPTIONS = Object.freeze([96, 150, 300, 600]);',
       'const clamp = ' + clamp.toString() + ';',
       'const trimNumber = ' + trimNumber.toString() + ';',
       'const formatSizeImageNumber = ' + formatSizeImageNumber.toString() + ';',
       createSizeImageCanvas,
       drawImageTraceWatermark,
       exportSizeImageCanvas,
-      patchJpegDpiBytes,
-      patchJpegDpiDataUrl,
-      patchJpegDpiBlob,
       getSizeImageSourceDimensions,
       getCartonBodyWidths,
       drawSizeImageLine,
@@ -2545,9 +2477,9 @@
     sizeImageWorkerSource = `'use strict';
 ${pureFunctions}
 
-async function canvasToBlob(canvas, dpi) {
+async function canvasToBlob(canvas) {
   if (!canvas || typeof canvas.convertToBlob !== 'function') throw new Error('当前浏览器不支持 Worker 图片导出');
-  return patchJpegDpiBlob(await canvas.convertToBlob({ type: 'image/jpeg', quality: .96 }), dpi);
+  return canvas.convertToBlob({ type: 'image/jpeg', quality: .96 });
 }
 
 self.onmessage = async function(event) {
@@ -2609,7 +2541,6 @@ self.onmessage = async function(event) {
       ? ((payload.renderMeta && payload.renderMeta.carton) || {})
       : ((payload.renderMeta && payload.renderMeta.labels && payload.renderMeta.labels[key]) || {});
     renderOptions.outputResolution = Number(payload.outputResolution) || 3000;
-    renderOptions.outputDpi = Number(payload.outputDpi) || 96;
     if (detectedType === 'label' && !cartonSpec && matchedLabelSpec.kind === 'label') {
       geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
       if (geometry.hasBarcode) renderOptions.batchNoteText = getLabelBatchNoteText(true);
@@ -2623,7 +2554,7 @@ self.onmessage = async function(event) {
     const canvas = detectedType === 'carton'
       ? generateSizeImageJpeg(image, geometry, cartonSpec, {}, Boolean(payload.includeRemark), includeRoundArc, payload.cartonRemarkText || '', { ...renderOptions, returnCanvas: true })
       : generateLabelSizeImageJpeg(image, geometry, matchedLabelSpec, {}, Boolean(payload.includeRemark), includeRoundArc, includeBatchNumber, payload.labelRemarkText || '', { ...renderOptions, returnCanvas: true });
-    const blob = await canvasToBlob(canvas, renderOptions.outputDpi);
+    const blob = await canvasToBlob(canvas);
     self.postMessage({ ok: true, status: 'ready', detectedType, matchedLabelKey: matchedLabelSpec ? matchedLabelSpec.key : '', geometry, transparent, blob });
   } catch (error) {
     self.postMessage({ ok: false, error: String(error && error.message || error || '尺寸图生成失败') });
@@ -2700,7 +2631,6 @@ self.onmessage = async function(event) {
           labelRemarkText: '',
           transparentLabelKeys,
           outputResolution: outputSettings.outputResolution,
-          outputDpi: outputSettings.outputDpi,
           productImageDataUrl: productImageDataUrl || '',
           renderMeta,
           traceWatermark: buildImageTraceWatermark(),
