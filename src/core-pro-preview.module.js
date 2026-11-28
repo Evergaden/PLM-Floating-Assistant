@@ -1,9 +1,9 @@
   const PRO_PRIMARY_FEATURES = [
-    ['尺寸图工具', 'SKU 尺寸图与自由尺寸', '样例预览，试导出一次', '纸盒和标签快速标注，自定义尺寸，正式导出'],
-    ['文案 DOCX', '可编辑的双语文案', '样例预览，试生成一份', '按商品资料生成并下载 DOCX'],
-    ['参数图', '产品尺寸图与英文参数图', '手动试导出一套，自动生成可看样例', '手动生成，或读取 SKU 效果图自动去背并生成双图'],
+    ['参数图', '产品尺寸图与英文参数图', '手动试导出一套，自动生成可看样例', '手动生成，或读取 SKU 效果图自动去背并生成双图', '手动参数图试用', '效果图自动生成参数图'],
+    ['尺寸图工具', 'SKU 尺寸图与自由尺寸', '样例预览，试导出一次', '纸盒和标签快速标注，自定义尺寸，正式导出', '尺寸图导出试用', '自研尺寸图工具'],
   ];
   const PRO_ADDITIONAL_FEATURES = [
+    ['文案 DOCX', '可编辑的双语文案', '样例预览，试生成一份', '按商品资料生成并下载 DOCX'],
     ['魔法上传', '', '预览匹配清单，试处理 1 个 SKU', '自动匹配，批量上传并提审'],
     ['风险筛查、成分表', '', '查看样例与模板，各试用一次', '生成风险筛查对照稿和成分表 PDF'],
     ['噜噜乐园主题', '', '预览主题', '应用并保存主题'],
@@ -24,17 +24,21 @@
     ).join('');
   }
 
-  function proPlanCardHtml(plan, price, paid) {
-    const items = PRO_PRIMARY_FEATURES.map(([title, , free, pro], index) => {
-      const hintId = 'pfh-pro-' + plan.toLowerCase() + '-hint-' + index;
-      const label = paid ? (index === 0 ? '自研' + title : title) : title + '试用';
+  function proPlanCardHtml(plan, price, summary, icon) {
+    const planId = plan.toLowerCase();
+    const paid = planId === 'pro';
+    const items = PRO_PRIMARY_FEATURES.map(([, , free, pro, freeLabel, proLabel], index) => {
+      const hintId = 'pfh-pro-' + planId + '-hint-' + index;
+      const label = paid ? proLabel : freeLabel;
       return '<li>' + iconHtml('check') + '<span>' + label + '</span><span class="pfh-pro-tip">' +
         '<button type="button" data-pro-hint aria-label="' + label + '说明" aria-describedby="' + hintId + '">' +
         '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
         '<span id="' + hintId + '" role="tooltip">' + (paid ? pro : free) + '</span></span></li>';
     });
-    return '<section class="pfh-pro-plan" data-plan="' + plan.toLowerCase() + '" aria-label="' + plan + ' 方案">' +
-      '<h3>' + plan + '</h3><p class="pfh-pro-preview-price"><strong>' + price + '</strong><span>／月</span></p>' +
+    return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
+      '<div class="pfh-pro-plan-mark" aria-hidden="true">' + iconHtml(icon) + '</div>' +
+      '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
+      '<p class="pfh-pro-preview-price"><strong>' + price + '</strong><span>／月</span></p>' +
       '<button type="button" class="pfh-pro-plan-cta" disabled>' + (paid ? '开通 Pro · 暂未开放' : '当前方案') + '</button>' +
       '<ul>' + items.join('') + '</ul></section>';
   }
@@ -54,7 +58,8 @@
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
-      proPlanCardHtml('Free', '¥0', false) + proPlanCardHtml('Pro', '¥9.9', true),
+      proPlanCardHtml('Free', '¥0', '体验两项制图工具', 'image') +
+      proPlanCardHtml('Pro', '¥9.9', '自动出图，完整导出', 'wandSparkles'),
       '</div><footer class="pfh-pro-preview-footer"><button type="button" data-pro-details>查看完整权益</button></footer></div>',
       '<div data-pro-comparison hidden>',
       '<div class="pfh-pro-preview-comparison">',
