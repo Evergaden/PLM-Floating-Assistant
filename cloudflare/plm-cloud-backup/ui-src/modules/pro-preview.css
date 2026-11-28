@@ -91,16 +91,16 @@
   min-width: 0;
   min-block-size: var(--pfh-plan-card-height, clamp(416px, calc(100dvh - 154px), 448px));
   padding: clamp(17px, 3.5vw, 26px);
-  border: 1px solid #e2dcf5;
+  border: 1px solid #dfe4f8;
   border-radius: 20px;
-  background: linear-gradient(166deg, #ece8ff 0, #f7f5ff 132px, #fff 258px);
+  background: linear-gradient(166deg, #e8ecff 0, #f5f6ff 132px, #fff 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan[data-plan="pro"] {
   --pfh-plan-accent: #855717;
   --pfh-plan-mark: #fae5bf;
   border-color: #f0dfc4;
-  background: linear-gradient(166deg, #fff0d9 0, #fffaef 132px, #fff 258px);
+  background: linear-gradient(166deg, #fff3dc 0, #fffaf0 132px, #fff 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan-mark {
@@ -108,7 +108,7 @@
   width: 68px;
   height: 68px;
   margin-bottom: 15px;
-  filter: drop-shadow(0 4px 5px rgb(40 30 62 / .12));
+  filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--pfh-plan-accent) 13%, transparent));
 }
 
 #plm-floating-helper .pfh-pro-plan h3 {

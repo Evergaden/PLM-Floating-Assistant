@@ -42,21 +42,16 @@
 
   const PRO_PLAN_MARKS = {
     free: [
-      '<path d="M32 5 55 18 55 45 32 59 9 45 9 18Z" fill="#c6b9f4" stroke="#8e7fcc" stroke-width="1.2"/>',
-      '<path d="M32 5 55 18 32 32 9 18Z" fill="#e2d9ff"/>',
-      '<path d="M9 18 32 32 32 59 9 45Z" fill="#a997e7"/>',
-      '<path d="M32 32 55 18 55 45 32 59Z" fill="#c2aff4"/>',
-      '<path d="M10 18.5 32 32 54 18.5M32 32v26M20 12 44 26v9M19 24v16l7 4" fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="1.35"/>',
+      '<defs><linearGradient id="pfh-plan-starlight" x1="0" y1="0" x2=".72" y2="1"><stop offset="0" stop-color="#aeb6fb"/><stop offset=".52" stop-color="#cbd0fc"/><stop offset="1" stop-color="#dfdbff"/></linearGradient></defs>',
+      '<path d="M31 5.6Q32 3.4 33 5.6C38.4 17.8 46.5 25.2 58.4 31Q60.6 32 58.4 33C46.5 38.8 38.4 46.2 33 58.4Q32 60.6 31 58.4C25.6 46.2 17.5 38.8 5.6 33Q3.4 32 5.6 31C17.5 25.2 25.6 17.8 31 5.6Z" fill="url(#pfh-plan-starlight)" stroke="#a7afea" stroke-opacity=".52" stroke-width=".8"/>',
+      '<path d="M32 9C32.8 20 37 27.4 46 32C37.2 34.6 34.5 40.8 32 49C29.2 40.6 25.2 35 18 32C26.1 26.7 30.4 19.4 32 9Z" fill="#fff" fill-opacity=".23"/>',
     ].join(''),
     pro: [
-      '<path d="M22 6h20l16 16v20L42 58H22L6 42V22Z" fill="#f5c970" stroke="#c58a2d" stroke-width="1.2"/>',
-      '<path d="M22 6h20l-5 10H27L16 27 6 22Z" fill="#ffe6a5"/>',
-      '<path d="M42 6 58 22 48 27 37 16Z" fill="#f1bd59"/>',
-      '<path d="M58 22v20L42 58l-5-10 11-11V27Z" fill="#dba343"/>',
-      '<path d="M42 58H22L6 42V22l10 5v10l11 11h10Z" fill="#eeb852"/>',
-      '<path d="M27 16h10l11 11v10L37 48H27L16 37V27Z" fill="#ffdf8c" stroke="#fff4d8" stroke-width="1.25"/>',
-      '<path d="M32 22 42 32 32 42 22 32Z" fill="#fff1c4" stroke="#e4aa44" stroke-width="1.15"/>',
-      '<path d="M32 22v10h10M32 32v10H22" fill="none" stroke="#efc16d" stroke-width="1.15"/>',
+      '<defs><radialGradient id="pfh-plan-gold-dot" cx=".38" cy=".34" r=".72"><stop offset="0" stop-color="#fff4d3"/><stop offset=".58" stop-color="#f8dea6"/><stop offset="1" stop-color="#eac27b"/></radialGradient></defs>',
+      '<g fill="url(#pfh-plan-gold-dot)" stroke="#dfb66e" stroke-opacity=".4" stroke-width=".7">',
+      '<circle cx="30" cy="13" r="11"/><circle cx="51" cy="30" r="11"/>',
+      '<circle cx="34" cy="51" r="11"/><circle cx="13" cy="34" r="11"/>',
+      '</g>',
     ].join(''),
   };
 
