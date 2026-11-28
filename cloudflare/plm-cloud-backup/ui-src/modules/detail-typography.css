@@ -58,13 +58,11 @@
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header strong,
 #plm-floating-helper[data-view="detail"] .pfh-infringement-history-copy > strong,
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-entry > header strong,
-#plm-floating-helper[data-view="detail"] .pfh-infringement-image-viewer-head strong,
-#plm-floating-helper[data-view="detail"] .pfh-edition-badge b {
+#plm-floating-helper[data-view="detail"] .pfh-infringement-image-viewer-head strong {
   font-weight: var(--pfh-detail-weight-title);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header small,
-#plm-floating-helper[data-view="detail"] .pfh-edition-badge small {
+#plm-floating-helper[data-view="detail"] .pfh-infringement-history-version > header small {
   font-weight: var(--pfh-detail-weight-body);
 }
 

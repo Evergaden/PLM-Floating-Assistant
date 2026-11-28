@@ -26,7 +26,7 @@ source = source.replace(lucianModulePattern, () => '  // <lucian-preview-module>
 // starts and for older cached stylesheets that do not contain these modules.
 const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'sku-search-filters.css',
   'ledger-workspace.css', 'data-log-trigger.css', 'home-collection.css', 'detail-view-tabs.css',
-  'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css'];
+  'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css', 'pro-preview.css'];
 const modulesDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules');
 const fallbackCss = migratedModules.map((name) => '/* source: modules/' + name + ' (module) */\n' +
   fs.readFileSync(path.join(modulesDirectory, name), 'utf8').replace(/\r\n/g, '\n').trimEnd()).join('\n\n');

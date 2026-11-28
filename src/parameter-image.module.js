@@ -2319,7 +2319,7 @@
           : (access
           ? '<button type="button" class="pfh-effect-intro-primary" data-effect-intro-try>去试试</button>'
           : '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-effect-intro-upgrade>请升级 Pro</button>'));
-      const price = !loading && !permissionError && !access ? '<small class="pfh-effect-intro-pro-note">¥9.9 / 月 · 当前受限功能不限次使用</small>' : '';
+      const price = !loading && !permissionError && !access ? '<small class="pfh-effect-intro-pro-note">Pro 权益预览 · ¥9.9 / 月</small>' : '';
       return '<section class="pfh-effect-intro-card" role="document">' +
         '<header class="pfh-effect-intro-hero"><span class="pfh-effect-intro-kicker">SKU IMAGE · SMART PARAMETER</span><button type="button" class="pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">×</button>' +
         '<div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml('wandSparkles') + '</div><h2>从 SKU 效果图，快速生成参数图</h2><p>自动读取当前商品图、智能去背，一次生成产品尺寸图和英文参数图。</p><span class="pfh-effect-intro-hero-chip">AI 去背 · 参数图一键生成</span></header>' +
@@ -2352,8 +2352,7 @@
         }
         if (event.target.closest('[data-effect-intro-upgrade]')) {
           dialog.close();
-          const opened = Boolean(context.openProUpgrade && context.openProUpgrade());
-          if (!opened && context.showToast) context.showToast('Pro 介绍页目前仅在开发者模式预览，订阅尚未开放。');
+          if (!context.openProUpgrade?.(trigger) && context.showToast) context.showToast('暂时无法打开 Pro 权益预览。');
           return;
         }
         if (event.target.closest('[data-effect-intro-retry]')) {

@@ -202,7 +202,7 @@ function checkWorkspaceLayoutSwitch() {
   const close = { id: 'close' }, buttonIds = ['home-main', 'notifications', 'about'];
   const buttons = Object.fromEntries(buttonIds.map((id) => [id, { id, classList: { remove: () => {} }, removeAttribute: () => {} }]));
   const actions = { children: [close], querySelector: () => close, insertBefore: (node, target) => actions.children.splice(actions.children.indexOf(target), 0, node) };
-  const heading = { children: [], appendChild: (node) => heading.children.push(node) }, badge = {};
+  const heading = { children: [], appendChild: (node) => heading.children.push(node) };
   const main = { children: [], appendChild: (node) => main.children.push(node) };
   let removed = false;
   const workspace = {
@@ -212,9 +212,8 @@ function checkWorkspaceLayoutSwitch() {
   main.children.push(workspace);
   const panel = { dataset: { workspacePreview: 'true' }, pfhWorkspaceSearch: search, querySelector: (selector) => ({
     '.pfh-workspace': removed ? null : workspace, '.pfh-main': main, '.pfh-header .pfh-actions': actions,
-    '.pfh-heading': heading, '.pfh-edition-badge b': badge,
+    '.pfh-heading': heading,
   }[selector]) };
-  runtime.PRODUCT_EDITION = { label: 'TEST' };
   vm.runInContext(functionText('restoreWorkspaceClassicShell'), runtime);
   runtime.restoreWorkspaceClassicShell(panel);
   assert.deepEqual(main.children, [list, splitter, detail]);

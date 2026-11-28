@@ -175,6 +175,7 @@
   }
 
   function ensurePanel() {
+    ensureCloudUiModuleStyle(PANEL_ID + '-pro-preview-style', ['modules/pro-preview.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-home-collection-style', ['modules/home-collection.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-detail-history-style', ['modules/data-log-trigger.css']);
     ensureLucianPreviewStyles();
@@ -212,8 +213,8 @@
     const full = panel.querySelector('.pfh-full');
 
     panel.querySelector('.pfh-heading').insertAdjacentHTML('afterbegin', '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>');
-    panel.dataset.edition = PRODUCT_EDITION.id;
-    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<span class="pfh-edition-badge pfh-edition-' + escapeHtml(PRODUCT_EDITION.id) + '"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.2 10.8 10.7 3.3a1.55 1.55 0 0 1 2.2 0l.1.1a1.55 1.55 0 0 1 0 2.2l-7.5 7.5"></path><path d="m9.7 4.3 2 2"></path><path d="m2.4 13.7 3.4-.8-2.6-2.6-.8 3.4Z"></path></svg><b>' + escapeHtml(PRODUCT_EDITION.label) + '</b><small>' + escapeHtml(PRODUCT_EDITION.code) + '</small></span>');
+    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '">' + iconHtml('wandSparkles') + '<b></b></button>');
+    syncProPlanBadge(panel);
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
     panel.querySelector('.pfh-search-clear').textContent = '\u00d7';
@@ -907,7 +908,6 @@
     const search = panel.pfhWorkspaceSearch || panel.querySelector('.pfh-search');
     if (search) panel.querySelector('.pfh-heading').appendChild(search);
     panel.pfhWorkspaceSearch = null;
-    panel.querySelector('.pfh-edition-badge b').textContent = PRODUCT_EDITION.label;
     workspace.remove();
   }
 
@@ -950,7 +950,6 @@
         aux.appendChild(button);
       });
       panel.pfhWorkspaceSearch = panel.querySelector('.pfh-search');
-      panel.querySelector('.pfh-edition-badge b').textContent = '布局验证版';
     }
     workspace.classList.toggle('is-sku-view', isWorkspaceSkuView() || (state.workMode === 'product-development' && state.view === 'productDevelopmentTasks'));
     const features = workspace.querySelector('.pfh-workspace-nav-features');
@@ -1677,6 +1676,7 @@
       + '<div class="pfh-settings-card-head"><strong>开发者模式</strong><span>测试与调试</span></div>'
       + '<p class="pfh-developer-description">预览会把尺寸图、参数图、魔法上传、噜噜主题和开发工作区权限都显示为未开通；仅影响本地界面，不改账号或服务端权限。</p>'
       + '<div class="pfh-about-actions"><button type="button" data-action="developer-permission-preview" aria-pressed="' + String(Boolean(state.productDevelopmentPermissionPreview)) + '">' + (state.productDevelopmentPermissionPreview ? '退出无权限预览' : '预览无权限用户页面') + '</button>'
+      + '<button type="button" data-action="developer-pro-badge-preview" aria-pressed="' + String(state.proBadgePreview) + '">预览 Pro 徽章</button>'
       + '<button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
       + '<button type="button" data-action="developer-network-check">真实通信检测</button>'
       + '<button type="button" data-action="developer-insights-toggle">' + (state.developerInsightsOpen ? '收起数据洞察' : '查看数据洞察') + '</button>'

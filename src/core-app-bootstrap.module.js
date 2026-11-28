@@ -290,6 +290,7 @@
     developerInsightsUnlocked: false,
     developerInsightsOpen: false,
     developerToolsOpen: false,
+    proBadgePreview: false,
     productDevelopmentPermissionPreview: false,
     tutorialModalOpen: firstTutorial,
     tutorialEmptyKeyClickCount: 0,
@@ -603,15 +604,7 @@
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
     refreshEffectImageAccess: () => refreshParameterImageEffectAccess(),
-    openProUpgrade: () => {
-      const panel = document.getElementById(PANEL_ID);
-      if (!panel || document.documentElement.dataset.pfhProPreviewAvailable !== 'true') return false;
-      panel.dataset.pfhProPreviewRequest = 'pending';
-      document.dispatchEvent(new Event('pfh-open-pro-upgrade-preview'));
-      const opened = panel.dataset.pfhProPreviewRequest === 'opened';
-      delete panel.dataset.pfhProPreviewRequest;
-      return opened;
-    },
+    openProUpgrade: openProUpgradePreview,
     showPermissionDialog: showProductDevelopmentPermissionDialog,
     currentUserName: findCurrentPlmUserName,
     latestData: (data) => (state.data && state.data.sku === data.sku ? state.data : loadData(data.sku)) || data,

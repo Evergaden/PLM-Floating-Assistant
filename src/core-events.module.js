@@ -25,6 +25,7 @@
     if (!namingCard) closePackagingNamingCard(ensurePanel());
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
+    if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
     if (action === 'my-profile-close') {
       closeMyProfile();
@@ -413,6 +414,12 @@
       else return;
       renderShell();
       showToast(state.productDevelopmentPermissionPreview ? '无权限预览已开启：仅本地模拟，未更改账号权限' : '已退出无权限预览，恢复当前账号权限显示');
+      return;
+    }
+    if (action === 'developer-pro-badge-preview' && state.developerInsightsUnlocked && state.developerToolsOpen) {
+      state.proBadgePreview = !state.proBadgePreview;
+      actionTarget.setAttribute('aria-pressed', String(state.proBadgePreview));
+      syncProPlanBadge(ensurePanel());
       return;
     }
     if (action === 'developer-insights-toggle' && state.developerInsightsUnlocked) {
