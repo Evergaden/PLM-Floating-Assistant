@@ -105,10 +105,45 @@
 
 #plm-floating-helper .pfh-pro-plan-mark {
   display: block;
-  width: 68px;
-  height: 68px;
+  width: 53px;
+  height: 53px;
   margin-bottom: 15px;
-  filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--pfh-plan-accent) 13%, transparent));
+}
+
+#plm-floating-helper img.pfh-pro-plan-mark--free {
+  flex: 0 0 53px;
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro {
+  position: relative;
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro img {
+  position: absolute;
+  display: block;
+  width: 20.5px;
+  height: 20.5px;
+  filter: drop-shadow(0 0 3px rgb(255 210 140 / .42));
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro [data-position="top"] {
+  top: .15px;
+  left: 16.25px;
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro [data-position="left"] {
+  top: 16.25px;
+  left: .15px;
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro [data-position="right"] {
+  top: 16.25px;
+  left: 31.35px;
+}
+
+#plm-floating-helper .pfh-pro-plan-mark--pro [data-position="bottom"] {
+  top: 32.35px;
+  left: 16.25px;
 }
 
 #plm-floating-helper .pfh-pro-plan h3 {

@@ -24,6 +24,16 @@ export const STATIC_ASSET_MANIFEST = {
       "bytes": 1116943,
       "sha256": "59ad7001828faf42e88a21bb97e8c202d7da8ea5272795054476111a4d253d34"
     },
+    "proPlanFreeIcon": {
+      "path": "v15/plan-mark-free-v1.svg",
+      "bytes": 1016,
+      "sha256": "8be2d1caaf22a7d0381069115ff28917a4d96aa9e79f4a2b823da5ec3836534e"
+    },
+    "proPlanProDotIcon": {
+      "path": "v15/plan-mark-pro-dot-v1.svg",
+      "bytes": 494,
+      "sha256": "37c602b340a8eb06874a32048c56ffc96407ecdd091a12b9fc0558733e765050"
+    },
     "copywritingEmptyIllustration": {
       "path": "export-icons/copywriting-empty-glass-v1.png",
       "bytes": 825611,
@@ -35,9 +45,9 @@ export const STATIC_ASSET_MANIFEST = {
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.385.css",
-      "bytes": 874448,
-      "sha256": "112a313002ef1fcef91658c2d15fccfc40d826ef5aef5fd93cd2827bf96e4e06"
+      "path": "v15/ui-2.5.386.css",
+      "bytes": 875104,
+      "sha256": "df0d728f8e91b5a8a9ca54e13b85565e5ad3b014be9fd04c4b8e52b442cfc5fb"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -1134,6 +1144,11 @@ export const STATIC_ASSET_MANIFEST = {
         "path": "v15/ui-2.5.385.css",
         "bytes": 874448,
         "sha256": "112a313002ef1fcef91658c2d15fccfc40d826ef5aef5fd93cd2827bf96e4e06"
+      },
+      "2.5.386": {
+        "path": "v15/ui-2.5.386.css",
+        "bytes": 875104,
+        "sha256": "df0d728f8e91b5a8a9ca54e13b85565e5ad3b014be9fd04c4b8e52b442cfc5fb"
       }
     }
   }

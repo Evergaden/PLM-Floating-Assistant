@@ -25,6 +25,8 @@ const definitions = {
   excelTemplate: 'v1/excel-template.xlsx',
   icons: 'v1/icons.json',
   barcodeIcon: 'v1/barcode-glass-3d.png',
+  proPlanFreeIcon: 'v15/plan-mark-free-v1.svg',
+  proPlanProDotIcon: 'v15/plan-mark-pro-dot-v1.svg',
   copywritingEmptyIllustration: 'export-icons/copywriting-empty-glass-v1.png',
   ingredientTemplates: 'v1/product-development-ingredient-templates.json',
   uiStyles: `v15/ui-${uiRelease.version}.css`,

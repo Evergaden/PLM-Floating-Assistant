@@ -40,20 +40,19 @@
     ['厘米换算英寸', '支持一次输入多组尺寸，逐行复制结果。'],
   ];
 
-  const PRO_PLAN_MARKS = {
-    free: [
-      '<defs><linearGradient id="pfh-plan-starlight" x1="0" y1="0" x2=".72" y2="1"><stop offset="0" stop-color="#aeb6fb"/><stop offset=".52" stop-color="#cbd0fc"/><stop offset="1" stop-color="#dfdbff"/></linearGradient></defs>',
-      '<path d="M31 5.6Q32 3.4 33 5.6C38.4 17.8 46.5 25.2 58.4 31Q60.6 32 58.4 33C46.5 38.8 38.4 46.2 33 58.4Q32 60.6 31 58.4C25.6 46.2 17.5 38.8 5.6 33Q3.4 32 5.6 31C17.5 25.2 25.6 17.8 31 5.6Z" fill="url(#pfh-plan-starlight)" stroke="#a7afea" stroke-opacity=".52" stroke-width=".8"/>',
-      '<path d="M32 9C32.8 20 37 27.4 46 32C37.2 34.6 34.5 40.8 32 49C29.2 40.6 25.2 35 18 32C26.1 26.7 30.4 19.4 32 9Z" fill="#fff" fill-opacity=".23"/>',
-    ].join(''),
-    pro: [
-      '<defs><radialGradient id="pfh-plan-gold-dot" cx=".38" cy=".34" r=".72"><stop offset="0" stop-color="#fff4d3"/><stop offset=".58" stop-color="#f8dea6"/><stop offset="1" stop-color="#eac27b"/></radialGradient></defs>',
-      '<g fill="url(#pfh-plan-gold-dot)" stroke="#dfb66e" stroke-opacity=".4" stroke-width=".7">',
-      '<circle cx="30" cy="13" r="11"/><circle cx="51" cy="30" r="11"/>',
-      '<circle cx="34" cy="51" r="11"/><circle cx="13" cy="34" r="11"/>',
-      '</g>',
-    ].join(''),
-  };
+  const PRO_PLAN_MARK_ROOT = CLOUD_BACKUP_API_BASE + '/assets/v15/';
+
+  function proPlanMarkHtml(planId) {
+    if (planId === 'free') {
+      return '<img class="pfh-pro-plan-mark pfh-pro-plan-mark--free" src="' + PRO_PLAN_MARK_ROOT +
+        'plan-mark-free-v1.svg" alt="" aria-hidden="true" decoding="async">';
+    }
+    const dotUrl = PRO_PLAN_MARK_ROOT + 'plan-mark-pro-dot-v1.svg';
+    return '<span class="pfh-pro-plan-mark pfh-pro-plan-mark--pro" aria-hidden="true">' +
+      ['top', 'left', 'right', 'bottom'].map((position) =>
+        '<img data-position="' + position + '" src="' + dotUrl + '" alt="" decoding="async">'
+      ).join('') + '</span>';
+  }
 
   function syncProPlanBadge(panel) {
     const badge = panel.querySelector('.pfh-plan-badge');
@@ -84,7 +83,7 @@
     });
     const basicItems = paid ? ['包含 Free 的全部基础功能'] : PRO_FREE_FEATURES.map(([label]) => label);
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
-      '<svg class="pfh-pro-plan-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + PRO_PLAN_MARKS[planId] + '</svg>' +
+      proPlanMarkHtml(planId) +
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
       '<p class="pfh-pro-preview-price"><span class="pfh-pro-plan-currency">¥</span>' +
       '<span class="pfh-pro-plan-amount">' + price + '</span><span>／月</span></p>' +
