@@ -22,14 +22,17 @@
   color: var(--pfh-theme-muted);
 }
 
-#plm-floating-helper[data-pfh-theme] :where(button) {
+/* Primary actions keep their filled treatment; only secondary buttons inherit the light control surface. */
+#plm-floating-helper[data-pfh-theme] :where(
+  button:not(.is-primary):not([data-action="search"]):not([data-action="excel-generate"]):not([data-action="upload-start"]):not([data-action="toy-label-queue-add"]):not([data-action="parameter-image-save"]):not([data-action="parameter-editor-apply"]):not([data-action="first-run-tutorial-done"])
+) {
   border-color: var(--pfh-theme-border);
   background: var(--pfh-theme-control-surface, var(--pfh-theme-surface));
   color: var(--pfh-theme-primary);
 }
 
 #plm-floating-helper[data-pfh-theme] :where(
-  button:hover:not(:disabled),
+  button:not(.is-primary):not([data-action="search"]):not([data-action="excel-generate"]):not([data-action="upload-start"]):not([data-action="toy-label-queue-add"]):not([data-action="parameter-image-save"]):not([data-action="parameter-editor-apply"]):not([data-action="first-run-tutorial-done"]):hover:not(:disabled),
   input:focus,
   select:focus,
   textarea:focus

@@ -219,6 +219,7 @@
     panel.querySelector('.pfh-search-clear').textContent = '\u00d7';
     panel.querySelector('.pfh-search-clear').title = L.clearSearch;
     panel.querySelector('[data-action="search"]').innerHTML = '<span class="pfh-btn-text">' + escapeHtml(L.search) + '</span>';
+    panel.querySelector('[data-action="search"]').classList.add('is-primary');
     panel.querySelector('[data-action="search"]').title = TOOLTIP.search;
     panel.querySelector('[data-action="about"]').innerHTML = iconHtml('settings') + '<span>\u8bbe\u7f6e</span><i class="pfh-settings-notice-dot" aria-hidden="true"></i>';
     panel.querySelector('[data-action="about"]').removeAttribute('title');
