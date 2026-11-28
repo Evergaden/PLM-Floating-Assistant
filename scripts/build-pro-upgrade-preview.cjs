@@ -15,7 +15,7 @@ const metadata = [
   '// @name         浮绒 · Pro 页面预览',
   '// @namespace    https://plm.westmonth.com/local-preview',
   '// @version      ' + version,
-  '// @description  在浮绒开发者模式查看 Pro 套餐页面。',
+  '// @description  点击浮绒页头徽章，预览 Free 与 Pro 的功能对比。',
   '// @match        https://plm.westmonth.com/*',
   '// @grant        none',
   '// @run-at       document-idle',
