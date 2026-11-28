@@ -83,6 +83,8 @@
   padding: 12px;
 }
 
+#plm-floating-helper .pfh-parameter-upload { position: relative; min-width: 0; max-width: 100%; }
+
 #plm-floating-helper .pfh-parameter-drop {
   display: grid;
   min-height: 108px;
@@ -205,7 +207,31 @@
   max-width: 100%;
 }
 
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop { position: relative; overflow: visible; padding: 10px 8px; transition: border-color .24s ease, box-shadow .24s ease, background .24s ease; }
+#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop { position: relative; overflow: visible; padding: 10px 48px 42px 10px; transition: border-color .24s ease, box-shadow .24s ease, background .24s ease; }
+
+#plm-floating-helper .pfh-parameter-effect-trigger {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgba(124, 58, 237, .25);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .92);
+  color: #7138e8;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+#plm-floating-helper .pfh-parameter-effect-trigger svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+#plm-floating-helper .pfh-parameter-effect-trigger:hover:not(:disabled),
+#plm-floating-helper .pfh-parameter-effect-trigger:focus-visible:not(:disabled) { border-color: #7c3aed; background: #7c3aed; color: #fff; transform: translateY(-1px); outline: 0; }
+#plm-floating-helper .pfh-parameter-effect-trigger:disabled { opacity: .48; cursor: wait; }
 
 #plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop span,
 #plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop strong {
@@ -236,7 +262,7 @@
   .pfh-parameter-preview-card { min-height: 0; }
 }
 
-@container (max-width: 760px) {
+@container (max-width: 580px) {
   #plm-floating-helper[data-view="parameterImage"] .pfh-detail-view-frame .pfh-parameter-scroll { overflow-y: auto; padding: 8px; }
   #plm-floating-helper[data-view="parameterImage"] .pfh-detail-view-frame .pfh-parameter-page { flex: 0 0 auto; }
   #plm-floating-helper .pfh-parameter-workspace { flex: 0 0 auto; grid-template-columns: 1fr; grid-template-rows: auto auto; }
