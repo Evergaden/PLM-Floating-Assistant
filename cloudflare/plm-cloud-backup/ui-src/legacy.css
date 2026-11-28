@@ -171,7 +171,7 @@
         cursor: pointer;
         white-space: nowrap;
       }
-      #plm-floating-helper button:not(.is-primary):not([data-action="search"]):not([data-action="excel-generate"]):not([data-action="upload-start"]):not([data-action="toy-label-queue-add"]):not([data-action="parameter-image-save"]):not([data-action="parameter-editor-apply"]):not([data-action="first-run-tutorial-done"]):hover {
+      #plm-floating-helper :where(button:hover:not(:disabled)) {
         background: #eef4ff;
       }
       #plm-floating-helper .pfh-main {

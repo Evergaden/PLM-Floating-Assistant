@@ -235,14 +235,15 @@
   border-radius: 12px 0 13px 0;
   background: linear-gradient(135deg, #8b5cf6, #6d35e8);
   color: #fff;
+  appearance: none;
+  box-shadow: none;
   cursor: pointer;
-  transition: background .18s ease, border-color .18s ease, color .18s ease;
+  transition: transform .16s ease, opacity .16s ease;
 }
 
 #plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon { width: 18px; height: 18px; border: 0; border-radius: 0; background: transparent; color: #fff; }
 #plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon svg { width: 18px; height: 18px; color: #fff; stroke: #fff; }
-#plm-floating-helper .pfh-parameter-effect-trigger:hover:not(:disabled),
-#plm-floating-helper .pfh-parameter-effect-trigger:focus-visible:not(:disabled) { border-color: #5b21b6; background: #5b21b6; color: #fff; outline: 0; }
+#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-effect-trigger:is(:hover,:focus,:active):not(:disabled) { border-color: transparent; background: linear-gradient(135deg, #8b5cf6, #6d35e8); color: #fff; box-shadow: none; filter: none; outline: 0; }
 #plm-floating-helper .pfh-parameter-effect-trigger:disabled { opacity: .48; cursor: wait; }
 #plm-floating-helper .pfh-parameter-spinner { display: block; width: 17px; height: 17px; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, .38); border-top-color: #fff; border-radius: 50%; animation: pfh-parameter-spinner-turn .72s linear infinite; }
 @keyframes pfh-parameter-spinner-turn { to { transform: rotate(1turn); } }
