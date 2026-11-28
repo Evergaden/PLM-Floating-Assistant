@@ -421,7 +421,26 @@
     throw new Error('AI 抠图服务未返回可用的图片地址。');
   }
 
-  async function cutoutParameterEffectImage(file) {
+  async function downloadParameterCutoutResult(url, sourceFile) {
+    const imageUrl = getParameterCutoutImageUrl(url);
+    const blob = await fetchLedgerAiImageBlob(imageUrl);
+    const imageType = await detectParameterImageType(blob);
+    if (!imageType) {
+      throw new Error('AI 抠图结果下载后不是有效的 PNG、JPG 或 WebP 图片（响应类型 ' + String(blob && blob.type || '未知')
+        + '，' + Number(blob && blob.size || 0) + ' 字节），请重试。');
+    }
+    return {
+      file: new File([blob], String(sourceFile && sourceFile.name || 'parameter-source').replace(/\.[^.]+$/, '') + '-透明.' + imageType.extension, { type: imageType.mimeType }),
+      url: imageUrl,
+    };
+  }
+
+  async function cutoutParameterEffectImage(file, cachedUrl) {
+    let cacheMissReason = '';
+    if (cachedUrl) {
+      try { return { ...(await downloadParameterCutoutResult(cachedUrl, file)), cacheHit: true }; }
+      catch (error) { cacheMissReason = String(error && error.message || error); }
+    }
     const token = await waitForPlmBearerToken();
     if (!token) throw new Error('请先登录 PLM，再使用 AI 抠图。');
 
@@ -445,13 +464,7 @@
       if (result.status === 4) throw new Error('AI 抠图任务失败，请重试或手动导入。');
       if (result.status === 3) {
         const url = getParameterCutoutImageUrl(result.result?.[0]?.[0]);
-        const blob = await fetchLedgerAiImageBlob(url);
-        const imageType = await detectParameterImageType(blob);
-        if (!imageType) {
-          throw new Error('AI 抠图结果下载后不是有效的 PNG、JPG 或 WebP 图片（响应类型 ' + String(blob && blob.type || '未知')
-            + '，' + Number(blob && blob.size || 0) + ' 字节），请重试。');
-        }
-        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-透明.' + imageType.extension, { type: imageType.mimeType });
+        return { ...(await downloadParameterCutoutResult(url, file)), cacheHit: false, cacheMissReason };
       }
     }
     throw new Error('等待 AI 抠图超时，请稍后重试或手动导入。');

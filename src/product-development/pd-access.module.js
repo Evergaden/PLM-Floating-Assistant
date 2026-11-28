@@ -11,6 +11,7 @@
     const flag = ({
       'size-image': 'sizeImageAccessEnabled',
       'parameter-image': 'parameterImageAccessEnabled',
+      'parameter-image-effect': 'parameterImageEffectAccessEnabled',
       'magic-upload': 'magicUploadAccessEnabled',
       'lulu-theme': 'luluThemeAccessEnabled',
     })[String(feature || '')];

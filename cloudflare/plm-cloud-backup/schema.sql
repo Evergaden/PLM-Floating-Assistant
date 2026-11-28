@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS feature_access (
   size_image_enabled INTEGER NOT NULL DEFAULT 0,
   magic_upload_enabled INTEGER NOT NULL DEFAULT 0,
   parameter_image_enabled INTEGER NOT NULL DEFAULT 0,
+  parameter_image_effect_enabled INTEGER NOT NULL DEFAULT 0,
   lulu_theme_enabled INTEGER NOT NULL DEFAULT 0,
   development_review_enabled INTEGER NOT NULL DEFAULT 0,
   development_copywriting_enabled INTEGER NOT NULL DEFAULT 0,

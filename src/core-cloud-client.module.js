@@ -128,10 +128,10 @@
 
   function applyCachedFeatureAccess(name) {
     const cached = getCachedFeatureAccess(name);
-    const result = { sizeImage: false, magicUpload: false, parameterImage: false, luluTheme: false };
-    const accessNames = ['sizeImageAccessName', 'magicUploadAccessName', 'parameterImageAccessName', 'luluThemeAccessName'];
-    const accessFlags = ['sizeImageAccessEnabled', 'magicUploadAccessEnabled', 'parameterImageAccessEnabled', 'luluThemeAccessEnabled'];
-    const loadingFlags = ['sizeImageAccessLoading', 'magicUploadAccessLoading', 'parameterImageAccessLoading', 'luluThemeAccessLoading'];
+    const result = { sizeImage: false, magicUpload: false, parameterImage: false, parameterImageEffect: false, luluTheme: false };
+    const accessNames = ['sizeImageAccessName', 'magicUploadAccessName', 'parameterImageAccessName', 'parameterImageEffectAccessName', 'luluThemeAccessName'];
+    const accessFlags = ['sizeImageAccessEnabled', 'magicUploadAccessEnabled', 'parameterImageAccessEnabled', 'parameterImageEffectAccessEnabled', 'luluThemeAccessEnabled'];
+    const loadingFlags = ['sizeImageAccessLoading', 'magicUploadAccessLoading', 'parameterImageAccessLoading', 'parameterImageEffectAccessLoading', 'luluThemeAccessLoading'];
     accessNames.forEach((key, index) => {
       if (state[key] && state[key] !== name) state[accessFlags[index]] = false;
       state[key] = name;
@@ -152,6 +152,11 @@
       applyParameterImageAccessState(cached.parameterImageEnabled);
       state.parameterImageAccessLoading = false;
       result.parameterImage = true;
+    }
+    if (typeof cached.parameterImageEffectEnabled === 'boolean') {
+      state.parameterImageEffectAccessEnabled = cached.parameterImageEffectEnabled;
+      state.parameterImageEffectAccessLoading = false;
+      result.parameterImageEffect = true;
     }
     if (typeof cached.luluThemeEnabled === 'boolean') {
       applyLuluThemeAccessState(cached.luluThemeEnabled);
@@ -345,6 +350,44 @@
     } finally {
       state.parameterImageAccessLoading = !accessResolved;
       if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+    }
+  }
+
+  function scheduleParameterImageEffectAccessRefresh(delay) {
+    if (state.parameterImageEffectAccessTimer) window.clearTimeout(state.parameterImageEffectAccessTimer);
+    state.parameterImageEffectAccessTimer = window.setTimeout(() => {
+      state.parameterImageEffectAccessTimer = 0;
+      refreshParameterImageEffectAccess();
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  async function refreshParameterImageEffectAccess() {
+    const name = findCurrentPlmUserName();
+    if (!name) {
+      state.parameterImageEffectAccessName = '';
+      state.parameterImageEffectAccessEnabled = false;
+      state.parameterImageEffectAccessLoading = true;
+      scheduleParameterImageEffectAccessRefresh(1500);
+      return;
+    }
+    const hasCachedAccess = applyCachedFeatureAccess(name).parameterImageEffect;
+    let accessResolved = hasCachedAccess;
+    state.parameterImageEffectAccessName = name;
+    state.parameterImageEffectAccessLoading = !hasCachedAccess;
+    if (state.view === 'parameterImage') renderShell();
+    try {
+      const response = await cloudRequestWithRetry('/features/parameter-image-effect?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
+      if (state.parameterImageEffectAccessName !== name) return;
+      if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
+      state.parameterImageEffectAccessEnabled = response.enabled;
+      cacheFeatureAccess(name, { parameterImageEffectEnabled: response.enabled });
+      accessResolved = true;
+    } catch (error) {
+      addLog('warn', 'SKU 效果图生成权限检查失败', formatErrorMessage(error));
+      if (!accessResolved && state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
+    } finally {
+      state.parameterImageEffectAccessLoading = !accessResolved;
+      if (state.view === 'parameterImage') renderShell();
     }
   }
 

@@ -454,6 +454,10 @@
     parameterImageAccessEnabled: false,
     parameterImageAccessLoading: true,
     parameterImageAccessTimer: 0,
+    parameterImageEffectAccessName: '',
+    parameterImageEffectAccessEnabled: false,
+    parameterImageEffectAccessLoading: true,
+    parameterImageEffectAccessTimer: 0,
     luluThemeAccessName: '',
     luluThemeAccessEnabled: false,
     luluThemeAccessLoading: true,
@@ -596,6 +600,11 @@
     collectExtra: collectExcelExtraData,
     loadEffectImage: loadParameterEffectImage,
     cutoutEffectImage: cutoutParameterEffectImage,
+    hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
+    isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
+    refreshEffectImageAccess: () => scheduleParameterImageEffectAccessRefresh(0),
+    showPermissionDialog: showProductDevelopmentPermissionDialog,
+    currentUserName: findCurrentPlmUserName,
     latestData: (data) => (state.data && state.data.sku === data.sku ? state.data : loadData(data.sku)) || data,
     getSaveFilePicker,
     saveImageFiles,
@@ -650,6 +659,7 @@
     if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('检测网络 / 复制检测结果', () => requestNetworkDiagnostics(true));
     scheduleSizeImageAccessRefresh(300);
     scheduleParameterImageAccessRefresh(420);
+    scheduleParameterImageEffectAccessRefresh(500);
     scheduleLuluThemeAccessRefresh(540);
     scheduleUserHeartbeat(800);
     window.setTimeout(() => refreshProductDevelopmentAccess().catch(() => {}), 800);

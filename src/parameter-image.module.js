@@ -3,6 +3,8 @@
     const logoCache = Object.create(null);
     const editorOverlayId = context.panelId + '-parameter-editor-overlay';
     const editorLogPrefix = '[PLM参数图][手动标注]';
+    const EFFECT_CUTOUT_CACHE_KEY = 'plm-floating-helper:parameter-effect-cutout-cache:v1';
+    const EFFECT_CUTOUT_CACHE_LIMIT = 160;
     let editorPreviousRootOverflow = '';
     const defaultRules = [
       { category: '精华液', keywords: ['精华液', 'serum', 'essence'], phrase: 'Anti-wrinkle & glow', priority: 100 },
@@ -1199,14 +1201,17 @@
       if (!data || !data.sku) return '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><div class="pfh-parameter-status is-error">请先从左侧选择 SKU。</div></div></div>';
       const session = ensureSession(data);
       const uploadHint = (session.fileName ? '已读取：' + session.fileName + '。' : '') + '支持 JPG、PNG、WebP；白底图自动去背景。单张图可同时包含纸盒和产品，尺寸边缘可在手动修改中校准。';
-      const effectTitle = session.busy ? '正在生成参数图' : '用 SKU 效果图生成参数图';
+      const effectAccessGranted = Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
+      const effectAccessLoading = Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
+      const effectLocked = !effectAccessGranted;
+      const effectTitle = session.busy ? '正在生成参数图' : (effectLocked ? (effectAccessLoading ? '正在检查 SKU 效果图生成权限' : 'SKU 效果图生成功能暂未开放') : '用 SKU 效果图生成参数图');
       const effectIcon = session.busy
         ? '<span class="pfh-parameter-spinner" aria-hidden="true"></span>'
-        : iconHtml('wandSparkles');
+        : iconHtml(effectLocked ? 'lock' : 'wandSparkles');
       const preview = (label, url) => '<div class="pfh-parameter-preview-card"><b>' + label + '</b>' + (url ? '<img src="' + url + '">' : '<span>生成后显示预览</span>') + '</div>';
       const html = '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><section class="pfh-parameter-page">' +
         '<div class="pfh-parameter-workspace"><div class="pfh-parameter-controls">' +
-          '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick" title="' + context.escapeHtml(uploadHint) + '"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴图片</strong></button><button type="button" class="pfh-parameter-effect-trigger' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-use-effect" aria-label="' + context.escapeHtml(effectTitle) + '" title="' + context.escapeHtml(effectTitle) + '" aria-busy="' + (session.busy ? 'true' : 'false') + '"' + (session.busy ? ' disabled' : '') + '>' + effectIcon + '</button></div>' +
+          '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick" title="' + context.escapeHtml(uploadHint) + '"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴图片</strong></button><button type="button" class="pfh-parameter-effect-trigger' + (effectLocked ? ' is-locked' : '') + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-use-effect" aria-label="' + context.escapeHtml(effectTitle) + '" title="' + context.escapeHtml(effectTitle) + '" aria-disabled="' + (effectLocked ? 'true' : 'false') + '" aria-busy="' + (session.busy ? 'true' : 'false') + '"' + (session.busy ? ' disabled' : '') + '>' + effectIcon + '</button></div>' +
           '<div class="pfh-parameter-fields">' +
             fieldHtml(session, 'englishName', '英文产品名', true) + fieldHtml(session, 'netContent', '净含量') + fieldHtml(session, 'grossWeight', '毛重') + fieldHtml(session, 'shelfLife', '保质期') + fieldHtml(session, 'features', 'FEATURES', true) +
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
@@ -2227,6 +2232,60 @@
 
     const parameterImageFormatHint = '请使用白底或透明背景的 JPG、PNG、WebP 图片。';
 
+    function effectCutoutOwnerKey(data) {
+      const userName = String(context.currentUserName && context.currentUserName() || '').trim().toLowerCase();
+      const sku = String(data && data.sku || '').trim().toUpperCase();
+      return userName && sku ? userName + '|' + sku : '';
+    }
+
+    function loadEffectCutoutCache() {
+      try {
+        const value = typeof GM_getValue === 'function'
+          ? GM_getValue(EFFECT_CUTOUT_CACHE_KEY, null)
+          : JSON.parse(localStorage.getItem(EFFECT_CUTOUT_CACHE_KEY) || 'null');
+        return value && value.version === 1 && value.entries && typeof value.entries === 'object'
+          ? value : { version: 1, entries: {} };
+      } catch (_) { return { version: 1, entries: {} }; }
+    }
+
+    function saveEffectCutoutCache(cache) {
+      try {
+        if (typeof GM_setValue === 'function') GM_setValue(EFFECT_CUTOUT_CACHE_KEY, cache);
+        else localStorage.setItem(EFFECT_CUTOUT_CACHE_KEY, JSON.stringify(cache));
+      } catch (error) {
+        if (context.addLog) context.addLog('warn', 'SKU 效果图抠图缓存写入失败', String(error && error.message || error));
+      }
+    }
+
+    async function fingerprintEffectImage(file) {
+      const subtle = typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle;
+      if (!subtle || !file || typeof file.arrayBuffer !== 'function') return '';
+      const digest = await subtle.digest('SHA-256', await file.arrayBuffer());
+      return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getEffectCutoutCache(ownerKey, sourceHash) {
+      if (!ownerKey || !sourceHash) return '';
+      const entry = loadEffectCutoutCache().entries[ownerKey + '|' + sourceHash];
+      return String(entry && entry.url || '').trim();
+    }
+
+    function setEffectCutoutCache(ownerKey, sourceHash, imageUrl) {
+      if (!ownerKey || !sourceHash || !imageUrl) return;
+      const cache = loadEffectCutoutCache();
+      cache.entries[ownerKey + '|' + sourceHash] = { url: String(imageUrl), savedAt: Date.now() };
+      const keys = Object.keys(cache.entries).sort((left, right) => Number(cache.entries[left].savedAt || 0) - Number(cache.entries[right].savedAt || 0));
+      while (keys.length > EFFECT_CUTOUT_CACHE_LIMIT) delete cache.entries[keys.shift()];
+      saveEffectCutoutCache(cache);
+    }
+
+    function deleteEffectCutoutCache(ownerKey, sourceHash) {
+      if (!ownerKey || !sourceHash) return;
+      const cache = loadEffectCutoutCache();
+      delete cache.entries[ownerKey + '|' + sourceHash];
+      saveEffectCutoutCache(cache);
+    }
+
     function isParameterPngFile(file) {
       return Boolean(file && (/\.(?:png|jpe?g|webp)$/i.test(file.name || '') || /^image\/(?:png|jpeg|webp)$/i.test(file.type || '')));
     }
@@ -2334,9 +2393,38 @@
         if (!prepared) {
           stage = 'AI 抠图';
           context.render(data.sku);
-          const cutout = await context.cutoutEffectImage(file);
-          stage = '解码 AI 抠图结果';
-          prepared = await prepareParameterImageFile(cutout, 'cutout-result');
+          if (fromEffect) {
+            const ownerKey = effectCutoutOwnerKey(data);
+            let sourceHash = '';
+            try { if (ownerKey) sourceHash = await fingerprintEffectImage(file); } catch (error) {
+              if (context.addLog) context.addLog('warn', 'SKU 效果图缓存校验失败，将重新抠图', String(error && error.message || error));
+            }
+            const cachedUrl = getEffectCutoutCache(ownerKey, sourceHash);
+            let cutout;
+            try { cutout = await context.cutoutEffectImage(file, cachedUrl); } catch (error) {
+              if (cachedUrl) deleteEffectCutoutCache(ownerKey, sourceHash);
+              throw error;
+            }
+            stage = '解码 AI 抠图结果';
+            try {
+              prepared = await prepareParameterImageFile(cutout && cutout.file || cutout, 'cutout-result');
+            } catch (error) {
+              if (!cutout || !cutout.cacheHit) throw error;
+              deleteEffectCutoutCache(ownerKey, sourceHash);
+              if (context.addLog) context.addLog('warn', '已缓存的抠图结果不可用，正在重新抠图', String(error && error.message || error));
+              stage = 'AI 抠图';
+              cutout = await context.cutoutEffectImage(file, '');
+              stage = '解码 AI 抠图结果';
+              prepared = await prepareParameterImageFile(cutout && cutout.file || cutout, 'cutout-result');
+            }
+            if (cutout && cutout.cacheHit && context.addLog) context.addLog('info', '复用已缓存的 SKU 效果图抠图结果', String(data.sku || ''));
+            if (cutout && cutout.cacheMissReason && context.addLog) context.addLog('warn', '缓存的抠图链接已失效，已重新执行抠图', String(cutout.cacheMissReason));
+            if (cutout && cutout.url && sourceHash) setEffectCutoutCache(ownerKey, sourceHash, cutout.url);
+          } else {
+            const cutout = await context.cutoutEffectImage(file);
+            stage = '解码 AI 抠图结果';
+            prepared = await prepareParameterImageFile(cutout && cutout.file || cutout, 'cutout-result');
+          }
         }
       } catch (error) {
         session.error = String(error && error.message || error);
@@ -2539,7 +2627,17 @@
 
     function handleAction(action, target, data) {
       if (action === 'parameter-image-pick') { const input = document.querySelector('#' + context.panelId + ' .pfh-parameter-file'); if (input) input.click(); return true; }
-      if (action === 'parameter-image-use-effect') { if (data && data.sku) processFile(null, data, { fromEffect: true }); return true; }
+      if (action === 'parameter-image-use-effect') {
+        if (!context.hasEffectImageAccess || !context.hasEffectImageAccess()) {
+          if (context.isEffectImageAccessLoading && context.isEffectImageAccessLoading()) {
+            if (context.showToast) context.showToast('正在检查 SKU 效果图生成权限');
+          } else if (context.showPermissionDialog) context.showPermissionDialog();
+          if (context.refreshEffectImageAccess) context.refreshEffectImageAccess();
+          return true;
+        }
+        if (data && data.sku) processFile(null, data, { fromEffect: true });
+        return true;
+      }
       if (action === 'parameter-image-refresh-data') { refreshData(data); return true; }
       if (action === 'parameter-image-save') { save(data); return true; }
       if (action === 'parameter-editor-open') { openManualEditor(data); return true; }
