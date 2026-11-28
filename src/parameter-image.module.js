@@ -1225,11 +1225,11 @@
       return html;
     }
 
-    function loadImage(url) {
+    function loadImage(url, errorMessage) {
       return new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('无法读取图片，请重新导出透明 PNG。'));
+        image.onerror = () => reject(new Error(errorMessage || '无法读取图片，请重新导出 PNG、JPG 或 WebP。'));
         image.src = url;
       });
     }
@@ -2283,7 +2283,12 @@
     async function prepareParameterImageFile(file, mode) {
       const url = URL.createObjectURL(file);
       try {
-        const image = await loadImage(url);
+        const imageError = mode === 'effect-source'
+          ? 'PLM 商品图已下载，但无法解码为有效图片；可能源图数据损坏或格式与响应类型不一致。请重新获取 SKU 图片或手动导入。'
+          : mode === 'cutout-result'
+            ? 'AI 抠图结果已下载，但浏览器无法解码；服务返回的数据可能损坏，请重试。'
+            : '所选图片无法解码，请重新导出为 PNG、JPG 或 WebP。';
+        const image = await loadImage(url, imageError);
         const canvas = document.createElement('canvas');
         canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -2322,20 +2327,26 @@
       if (fromEffect && context.addLog) context.addLog('info', '开始用 SKU 效果图生成参数图', String(data.sku || ''));
       context.render(data.sku);
       let prepared;
+      let stage = fromEffect ? '读取 PLM 商品图' : '读取本地图片';
       try {
-        if (fromEffect) file = await context.loadEffectImage(data);
+        if (fromEffect) {
+          file = await context.loadEffectImage(data);
+          stage = '解码 PLM 商品图';
+        }
         prepared = await prepareParameterImageFile(file, fromEffect ? 'effect-source' : 'manual');
         if (!prepared) {
+          stage = 'AI 抠图';
           session.busyLabel = '正在 AI 抠图…';
           context.render(data.sku);
           const cutout = await context.cutoutEffectImage(file);
+          stage = '解码 AI 抠图结果';
           prepared = await prepareParameterImageFile(cutout, 'cutout-result');
         }
       } catch (error) {
         session.error = String(error && error.message || error);
         session.busy = false;
         session.busyLabel = '';
-        if (context.addLog) context.addLog('error', fromEffect ? 'SKU 效果图生成参数图失败' : '本地图片载入参数图失败', 'SKU ' + String(data && data.sku || '') + ' · ' + session.error);
+        if (context.addLog) context.addLog('error', fromEffect ? 'SKU 效果图生成参数图失败' : '本地图片载入参数图失败', 'SKU ' + String(data && data.sku || '') + ' · 阶段：' + stage + ' · ' + session.error);
         context.render(data.sku);
         return;
       }

@@ -346,6 +346,24 @@
     return fetch(url, { ...(options || {}), signal: controller.signal }).finally(() => clearTimeout(timer));
   }
 
+  async function detectParameterImageType(blob) {
+    if (!blob || !blob.size || typeof blob.slice !== 'function') return null;
+    let bytes;
+    try { bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer()); } catch (_) { return null; }
+    if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+      && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+      return { mimeType: 'image/png', extension: 'png' };
+    }
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return { mimeType: 'image/jpeg', extension: 'jpg' };
+    }
+    if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+      && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+      return { mimeType: 'image/webp', extension: 'webp' };
+    }
+    return null;
+  }
+
   async function loadParameterEffectImage(data) {
     const sku = data.sku;
     const cached = loadData(sku) || data;
@@ -371,10 +389,12 @@
 
     const url = stripOssResizeParams(imageUrl);
     const blob = await fetchLedgerAiImageBlob(url);
-    const types = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
-    const contentType = types[blob.type] ? blob.type : getLedgerAiImageContentType('', url);
-    if (!blob.size || !types[contentType]) throw new Error('PLM 效果图无法读取，请手动导入 JPG、PNG 或 WebP。');
-    return new File([blob], sku + '.' + types[contentType], { type: contentType });
+    const imageType = await detectParameterImageType(blob);
+    if (!imageType) {
+      throw new Error('PLM 商品图下载后不是有效的 PNG、JPG 或 WebP 图片（响应类型 ' + String(blob && blob.type || '未知')
+        + '，' + Number(blob && blob.size || 0) + ' 字节）。请刷新 SKU 图片或手动导入。');
+    }
+    return new File([blob], sku + '.' + imageType.extension, { type: imageType.mimeType });
   }
 
   async function requestParameterCutout(path, token, options = {}, timeout = 15000) {
@@ -426,8 +446,12 @@
       if (result.status === 3) {
         const url = getParameterCutoutImageUrl(result.result?.[0]?.[0]);
         const blob = await fetchLedgerAiImageBlob(url);
-        if (!blob.size) throw new Error('AI 抠图结果为空，请重试。');
-        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-透明.png', { type: 'image/png' });
+        const imageType = await detectParameterImageType(blob);
+        if (!imageType) {
+          throw new Error('AI 抠图结果下载后不是有效的 PNG、JPG 或 WebP 图片（响应类型 ' + String(blob && blob.type || '未知')
+            + '，' + Number(blob && blob.size || 0) + ' 字节），请重试。');
+        }
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-透明.' + imageType.extension, { type: imageType.mimeType });
       }
     }
     throw new Error('等待 AI 抠图超时，请稍后重试或手动导入。');

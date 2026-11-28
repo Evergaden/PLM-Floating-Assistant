@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/core-download-utils.module.js'), 'utf8');
-const start = source.indexOf('  async function loadParameterEffectImage(');
+const start = source.indexOf('  async function detectParameterImageType(');
 const end = source.indexOf('  function getImageSize(', start);
 assert(start >= 0 && end > start);
 
@@ -13,7 +13,8 @@ const effect = 'https://oss-pro.plm.westmonth.cn/design.png';
 const uploaded = 'https://ai-obj.westmonth.com/images/upload.png';
 const result = 'https://ai-obj.westmonth.com/images/result.png';
 const data = { sku: 'SKU00000001', skuImageSource: 'productListImage', skuImageUrl: 'https://plm.westmonth.com/thumbnail.png' };
-const blob = new Blob(['image'], { type: 'image/png' });
+const pngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const blob = new Blob([pngBytes], { type: 'image/png' });
 const downloads = [];
 let projectImageLookups = 0;
 let skuImageLookups = 0;
@@ -37,6 +38,10 @@ function reply(status, data) {
 }
 
 async function run() {
+  const detectedPng = await context.detectParameterImageType(new Blob([pngBytes], { type: 'image/jpeg' }));
+  assert.equal(detectedPng.mimeType, 'image/png');
+  assert.equal(detectedPng.extension, 'png');
+  assert.equal(await context.detectParameterImageType(new Blob(['<html>not an image</html>'], { type: 'image/png' })), null);
   const file = await context.loadParameterEffectImage(data);
   assert.equal(file.name, `${data.sku}.png`);
   assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png']);
@@ -56,6 +61,11 @@ async function run() {
   context.fetchLedgerAiImageSkuPreflight = async () => ({ source: 'plm-sku-pic', url: effect });
   assert.equal((await context.loadParameterEffectImage(uncached)).name, file.name);
   assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect, effect]);
+
+  const originalBlobLoader = context.fetchLedgerAiImageBlob;
+  context.fetchLedgerAiImageBlob = async () => new Blob(['<html>expired image URL</html>'], { type: 'image/png' });
+  await assert.rejects(context.loadParameterEffectImage(data), /不是有效的 PNG、JPG 或 WebP 图片/);
+  context.fetchLedgerAiImageBlob = originalBlobLoader;
 
   const requestPaths = [];
   context.fetchWithTimeout = async (url, timeout, options) => {
@@ -86,6 +96,9 @@ async function run() {
   assert.equal(cutout.type, 'image/png');
   assert.deepEqual(requestPaths, ['upload', 'cutout', 'get-job?job_id=mock%2Fjob', 'get-job?job_id=mock%2Fjob']);
   assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect, effect, result]);
+  context.fetchLedgerAiImageBlob = async () => new Blob(['<html>invalid cutout result</html>'], { type: 'image/png' });
+  await assert.rejects(context.cutoutParameterEffectImage(file), /AI 抠图结果下载后不是有效的 PNG、JPG 或 WebP 图片/);
+  context.fetchLedgerAiImageBlob = originalBlobLoader;
 
   context.fetchWithTimeout = async (url) => {
     assert.equal(url, api + 'upload');
