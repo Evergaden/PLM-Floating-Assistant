@@ -238,6 +238,25 @@
   margin-top: 6px;
 }
 
+#plm-floating-helper .pfh-pro-plan .pfh-pro-trial-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 17px;
+  padding-top: 12px;
+  border-top: 1px solid var(--preview-line);
+  color: var(--preview-muted);
+  font-size: 12px;
+}
+
+#plm-floating-helper .pfh-pro-trial-note > span:first-child {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f6f2ff;
+  color: #756687;
+}
+
 #plm-floating-helper .pfh-pro-plan li > .pfh-icon {
   display: grid;
   place-items: center;

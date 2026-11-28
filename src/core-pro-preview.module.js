@@ -72,7 +72,7 @@
   function proPlanCardHtml(plan, price, summary) {
     const planId = plan.toLowerCase();
     const paid = planId === 'pro';
-    const items = PRO_PRIMARY_FEATURES.map((feature, index) => {
+    const items = paid ? PRO_PRIMARY_FEATURES.map((feature, index) => {
       const hintId = 'pfh-pro-' + planId + '-hint-' + index;
       const { label, description, details } = feature[planId];
       return '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + label + '</span><span class="pfh-pro-tip">' +
@@ -80,25 +80,36 @@
         '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
         '<span id="' + hintId + '" role="tooltip">' + details + '</span></span></div>' +
         '<p class="pfh-pro-feature-description">' + description + '</p></div></li>';
-    });
-    const basicItems = paid ? ['包含 Free 的全部基础功能'] : PRO_FREE_FEATURES.map(([label]) => label);
+    }) : PRO_FREE_FEATURES.map(([label, description]) =>
+      '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + label + '</span></div>' +
+      '<p class="pfh-pro-feature-description">' + description + '</p></div></li>'
+    );
+    const benefitsHtml = paid
+      ? '<p class="pfh-pro-basics-heading">基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>包含 Free 的全部基础功能</span></li></ul>'
+      : '<p class="pfh-pro-trial-note"><span>附带试用</span><span>手动参数图与尺寸图各可试用一次</span></p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
       '<p class="pfh-pro-preview-price"><span class="pfh-pro-plan-currency">¥</span>' +
       '<span class="pfh-pro-plan-amount">' + price + '</span><span>／月</span></p>' +
       '<button type="button" class="pfh-pro-plan-cta" disabled>' + (paid ? '开通 Pro · 暂未开放' : '当前方案') + '</button>' +
-      '<ul>' + items.join('') + '</ul><p class="pfh-pro-basics-heading">基础功能</p>' +
-      '<ul class="pfh-pro-basics">' + basicItems.map((label) => '<li>' + iconHtml('check') + '<span>' + label + '</span></li>').join('') + '</ul></section>';
+      '<ul>' + items.join('') + '</ul>' + benefitsHtml + '</section>';
   }
 
   function openProUpgradePreview(trigger) {
     const panel = document.getElementById(PANEL_ID);
     if (!panel || !panel.isConnected) return false;
-    if (panel.querySelector('.pfh-pro-preview[open]')) return true;
+    const cachedDialog = panel.querySelector('.pfh-pro-preview');
+    if (cachedDialog) {
+      if (cachedDialog.open) return true;
+      cachedDialog._pfhFocusTarget = trigger;
+      cachedDialog.showModal();
+      return true;
+    }
 
     const dialog = document.createElement('dialog');
     dialog.className = 'pfh-pro-preview';
+    dialog._pfhFocusTarget = trigger;
     dialog.setAttribute('aria-labelledby', 'pfh-pro-preview-title');
     dialog.innerHTML = [
       '<header class="pfh-pro-preview-header">',
@@ -107,7 +118,7 @@
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
-      proPlanCardHtml('Free', '0', '体验两项制图工具') +
+      proPlanCardHtml('Free', '0', '表格、玩具标签等基础功能免费使用') +
       proPlanCardHtml('Pro', '9.9', '自动出图，完整导出'),
       '</div><footer class="pfh-pro-preview-footer"><button type="button" data-pro-details>查看完整权益</button></footer></div>',
       '<div data-pro-comparison hidden>',
@@ -115,9 +126,10 @@
       '<table aria-label="Free 与 Pro 功能对比">',
       '<thead><tr><th scope="col">功能</th><th scope="col"><span class="pfh-pro-plan-name">Free</span><small>免费</small></th>',
       '<th scope="col"><span class="pfh-pro-plan-name">Pro</span><small class="pfh-pro-preview-price"><span class="pfh-pro-plan-amount">¥9.9</span>／月</small></th></tr></thead>',
-      '<tbody class="pfh-pro-preview-main">' + proFeatureRowsHtml(PRO_PRIMARY_FEATURES.map(({ title, detail, free, pro }) => [title, detail, free.details, pro.details])) + '</tbody>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">基础功能</th></tr>',
       proFeatureRowsHtml(PRO_FREE_FEATURES.map(([title, detail]) => [title, detail, '免费使用', '包含'])) + '</tbody>',
+      '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">主要功能与试用</th></tr>',
+      proFeatureRowsHtml(PRO_PRIMARY_FEATURES.map(({ title, detail, free, pro }) => [title, detail, free.details, pro.details])) + '</tbody>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">附加功能</th></tr>',
       proFeatureRowsHtml(PRO_ADDITIONAL_FEATURES) + '</tbody>',
       '</table></div>',
@@ -152,10 +164,9 @@
       event.target.closest('[data-pro-hint]')?.focus({ preventScroll: true });
     });
     dialog.addEventListener('close', () => {
-      dialog.remove();
-      const focusTarget = trigger?.isConnected ? trigger : panel.querySelector('.pfh-plan-badge');
+      const focusTarget = dialog._pfhFocusTarget?.isConnected ? dialog._pfhFocusTarget : panel.querySelector('.pfh-plan-badge');
       focusTarget?.focus({ preventScroll: true });
-    }, { once: true });
+    });
     panel.appendChild(dialog);
     dialog.showModal();
     return true;
