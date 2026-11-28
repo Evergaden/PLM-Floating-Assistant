@@ -5,7 +5,7 @@
   --preview-line: #e8e1f0;
   --preview-tint: #f6f0ff;
   box-sizing: border-box;
-  width: min(650px, calc(100vw - 24px));
+  width: min(680px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100dvh - 24px);
   margin: auto;
@@ -32,15 +32,18 @@
   margin: 0;
 }
 
+#plm-floating-helper .pfh-pro-preview :is(h2, h3, p, button, span, th, td, small) {
+  font-weight: 400;
+}
+
 #plm-floating-helper .pfh-pro-preview-header {
   position: relative;
   padding: 0 40px 0 0;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 #plm-floating-helper .pfh-pro-preview-header h2 {
-  font-size: clamp(24px, 5vw, 30px);
-  font-weight: 700;
+  font-size: clamp(25px, 5vw, 32px);
   letter-spacing: -.025em;
   line-height: 1.16;
 }
@@ -78,80 +81,134 @@
 #plm-floating-helper .pfh-pro-plan-grid {
   display: grid;
   grid-template-columns: var(--pfh-pro-plan-columns, repeat(2, minmax(0, 1fr)));
-  gap: 14px;
+  gap: 16px;
 }
 
 #plm-floating-helper .pfh-pro-plan {
   --pfh-plan-accent: #594da1;
   --pfh-plan-mark: #e3ddfb;
+  box-sizing: border-box;
   min-width: 0;
-  padding: clamp(16px, 3vw, 22px);
+  min-block-size: var(--pfh-plan-card-height, clamp(416px, calc(100dvh - 154px), 448px));
+  padding: clamp(17px, 3.5vw, 26px);
   border: 1px solid #e2dcf5;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #eeeaff 0, #fff 185px);
+  border-radius: 20px;
+  background: linear-gradient(166deg, #ece8ff 0, #f7f5ff 132px, #fff 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan[data-plan="pro"] {
   --pfh-plan-accent: #855717;
   --pfh-plan-mark: #fae5bf;
   border-color: #f0dfc4;
-  background: linear-gradient(180deg, #fff0d9 0, #fff 185px);
+  background: linear-gradient(166deg, #fff0d9 0, #fffaef 132px, #fff 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan-mark {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 12px;
-  border-radius: 13px;
-  background: var(--pfh-plan-mark);
-  color: var(--pfh-plan-accent);
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 15px;
 }
 
-#plm-floating-helper .pfh-pro-plan-mark :is(.pfh-icon, svg) {
-  display: block;
-  width: 24px;
-  height: 24px;
+#plm-floating-helper .pfh-pro-plan-mark::before,
+#plm-floating-helper .pfh-pro-plan-mark::after {
+  content: "";
+  position: absolute;
+}
+
+#plm-floating-helper .pfh-pro-plan[data-plan="free"] .pfh-pro-plan-mark::before {
+  inset: 13px auto auto 9px;
+  width: 42px;
+  height: 46px;
+  border-radius: 15px 18px 14px 18px;
+  background: linear-gradient(145deg, #eeeaff, #b3a6ed 69%, #8e7ed0);
+  box-shadow: inset 2px 3px 7px rgb(255 255 255 / .7), 0 6px 11px rgb(111 94 168 / .2);
+  transform: rotate(35deg) skew(-8deg);
+}
+
+#plm-floating-helper .pfh-pro-plan[data-plan="free"] .pfh-pro-plan-mark::after {
+  inset: 5px auto auto 45px;
+  width: 18px;
+  height: 21px;
+  border-radius: 6px 8px 6px 8px;
+  background: linear-gradient(150deg, #fbf9ff, #c4b7f0 78%);
+  box-shadow: inset 1px 2px 4px rgb(255 255 255 / .78), 0 3px 8px rgb(103 86 165 / .15);
+  transform: rotate(37deg);
+}
+
+#plm-floating-helper .pfh-pro-plan[data-plan="pro"] .pfh-pro-plan-mark::before {
+  inset: 6px auto auto 9px;
+  width: 31px;
+  height: 49px;
+  border-radius: 55% 45% 48% 52% / 60% 54% 46% 40%;
+  background: radial-gradient(ellipse at 35% 24%, #fff6db, #f0c36c 72%, #d19b46 100%);
+  box-shadow: 0 6px 12px rgb(171 115 39 / .18);
+  transform: rotate(-32deg);
+}
+
+#plm-floating-helper .pfh-pro-plan[data-plan="pro"] .pfh-pro-plan-mark::after {
+  inset: 11px auto auto 30px;
+  width: 29px;
+  height: 43px;
+  border-radius: 51% 49% 43% 57% / 59% 55% 45% 41%;
+  background: radial-gradient(ellipse at 35% 25%, #fffbeb, #f6d58e 74%, #dfb063 100%);
+  box-shadow: 0 5px 10px rgb(169 111 39 / .16);
+  transform: rotate(38deg);
+}
+
+#plm-floating-helper .pfh-pro-plan-mark > span {
+  position: absolute;
+  z-index: 1;
+  inset: 36px auto auto 24px;
+  width: 23px;
+  height: 25px;
+  border-radius: 50% 48% 52% 50%;
+  background: radial-gradient(ellipse at 34% 22%, #fff9e5, #f4cd7d 70%, #dca951 100%);
+  box-shadow: 0 4px 8px rgb(169 112 37 / .17);
+  transform: rotate(15deg);
 }
 
 #plm-floating-helper .pfh-pro-plan h3 {
-  font-size: 20px;
+  font-size: 24px;
   line-height: 1.25;
 }
 
 #plm-floating-helper .pfh-pro-plan .pfh-pro-plan-summary {
-  margin-top: 4px;
+  margin-top: 5px;
   color: #5f5468;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 #plm-floating-helper .pfh-pro-plan .pfh-pro-preview-price {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  margin: 15px 0 12px;
+  margin: 18px 0 14px;
   color: var(--preview-muted);
   font-size: 13px;
 }
 
-#plm-floating-helper .pfh-pro-plan .pfh-pro-preview-price strong {
+#plm-floating-helper .pfh-pro-plan .pfh-pro-plan-amount {
   color: var(--preview-ink);
-  font-size: clamp(28px, 5vw, 36px);
+  font-size: clamp(34px, 7vw, 43px);
   letter-spacing: -.025em;
+}
+
+#plm-floating-helper .pfh-pro-plan-currency {
+  font-size: 17px;
 }
 
 #plm-floating-helper .pfh-pro-plan .pfh-pro-plan-cta {
   width: 100%;
-  min-height: 38px;
+  min-height: 42px;
   padding: 6px 8px;
   border: 1px solid var(--preview-line);
   border-radius: 8px;
   background: #fff;
   color: var(--preview-muted);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  opacity: 1;
 }
 
 #plm-floating-helper .pfh-pro-plan[data-plan="pro"] .pfh-pro-plan-cta {
@@ -162,8 +219,8 @@
 
 #plm-floating-helper .pfh-pro-plan ul {
   display: grid;
-  gap: 4px;
-  margin: 16px 0 0;
+  gap: 6px;
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -189,10 +246,6 @@
 #plm-floating-helper .pfh-pro-plan li > .pfh-icon svg {
   width: 11px;
   height: 11px;
-}
-
-#plm-floating-helper .pfh-pro-plan[data-plan="pro"] li > span:nth-child(2) {
-  font-weight: 700;
 }
 
 #plm-floating-helper .pfh-pro-preview [data-pro-hint] {
@@ -262,7 +315,7 @@
   width: 29%;
 }
 
-#plm-floating-helper .pfh-pro-preview-comparison thead b {
+#plm-floating-helper .pfh-pro-preview-comparison thead .pfh-pro-plan-name {
   font-size: 16px;
 }
 
@@ -288,7 +341,7 @@
   white-space: nowrap;
 }
 
-#plm-floating-helper .pfh-pro-preview-price strong {
+#plm-floating-helper .pfh-pro-preview-price .pfh-pro-plan-amount {
   font-size: 21px;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -314,7 +367,6 @@
   background: #fbf9fd;
   color: var(--preview-muted);
   font-size: 11px;
-  font-weight: 700;
 }
 
 #plm-floating-helper .pfh-pro-preview-comparison tbody:last-child tr:last-child > * {
@@ -457,6 +509,7 @@
 @media (max-width: 480px) {
   #plm-floating-helper .pfh-pro-preview [data-pro-plans] {
     --pfh-pro-plan-columns: minmax(0, 1fr);
+    --pfh-plan-card-height: 0px;
   }
 
   #plm-floating-helper .pfh-full:has(.pfh-plan-badge) {

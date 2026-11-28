@@ -34,9 +34,9 @@
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.382.css",
-      "bytes": 873751,
-      "sha256": "f6d132a6188436a0f9d9161ffcb2c9c42b2562a2887e2ace00f2db5d3ff04c38"
+      "path": "v15/ui-2.5.383.css",
+      "bytes": 875697,
+      "sha256": "e9d2e0c49cb5e14f598ee07e663bee21efab71f9f2c2077ebdb8aef6e3c45a97"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -1118,6 +1118,11 @@
         "path": "v15/ui-2.5.382.css",
         "bytes": 873751,
         "sha256": "f6d132a6188436a0f9d9161ffcb2c9c42b2562a2887e2ace00f2db5d3ff04c38"
+      },
+      "2.5.383": {
+        "path": "v15/ui-2.5.383.css",
+        "bytes": 875697,
+        "sha256": "e9d2e0c49cb5e14f598ee07e663bee21efab71f9f2c2077ebdb8aef6e3c45a97"
       }
     }
   }

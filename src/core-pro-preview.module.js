@@ -24,7 +24,7 @@
     ).join('');
   }
 
-  function proPlanCardHtml(plan, price, summary, icon) {
+  function proPlanCardHtml(plan, price, summary) {
     const planId = plan.toLowerCase();
     const paid = planId === 'pro';
     const items = PRO_PRIMARY_FEATURES.map(([, , free, pro, freeLabel, proLabel], index) => {
@@ -36,9 +36,10 @@
         '<span id="' + hintId + '" role="tooltip">' + (paid ? pro : free) + '</span></span></li>';
     });
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
-      '<div class="pfh-pro-plan-mark" aria-hidden="true">' + iconHtml(icon) + '</div>' +
+      '<div class="pfh-pro-plan-mark" aria-hidden="true">' + (paid ? '<span></span>' : '') + '</div>' +
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
-      '<p class="pfh-pro-preview-price"><strong>' + price + '</strong><span>／月</span></p>' +
+      '<p class="pfh-pro-preview-price"><span class="pfh-pro-plan-currency">¥</span>' +
+      '<span class="pfh-pro-plan-amount">' + price + '</span><span>／月</span></p>' +
       '<button type="button" class="pfh-pro-plan-cta" disabled>' + (paid ? '开通 Pro · 暂未开放' : '当前方案') + '</button>' +
       '<ul>' + items.join('') + '</ul></section>';
   }
@@ -58,14 +59,14 @@
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
-      proPlanCardHtml('Free', '¥0', '体验两项制图工具', 'image') +
-      proPlanCardHtml('Pro', '¥9.9', '自动出图，完整导出', 'wandSparkles'),
+      proPlanCardHtml('Free', '0', '体验两项制图工具') +
+      proPlanCardHtml('Pro', '9.9', '自动出图，完整导出'),
       '</div><footer class="pfh-pro-preview-footer"><button type="button" data-pro-details>查看完整权益</button></footer></div>',
       '<div data-pro-comparison hidden>',
       '<div class="pfh-pro-preview-comparison">',
       '<table aria-label="Free 与 Pro 功能对比">',
-      '<thead><tr><th scope="col">功能</th><th scope="col"><b>Free</b><small>免费</small></th>',
-      '<th scope="col"><b>Pro</b><small class="pfh-pro-preview-price"><strong>¥9.9</strong>／月</small></th></tr></thead>',
+      '<thead><tr><th scope="col">功能</th><th scope="col"><span class="pfh-pro-plan-name">Free</span><small>免费</small></th>',
+      '<th scope="col"><span class="pfh-pro-plan-name">Pro</span><small class="pfh-pro-preview-price"><span class="pfh-pro-plan-amount">¥9.9</span>／月</small></th></tr></thead>',
       '<tbody class="pfh-pro-preview-main">' + proFeatureRowsHtml(PRO_PRIMARY_FEATURES) + '</tbody>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">附加功能</th></tr>',
       proFeatureRowsHtml(PRO_ADDITIONAL_FEATURES) + '</tbody>',
