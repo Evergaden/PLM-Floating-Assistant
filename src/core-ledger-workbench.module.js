@@ -1626,14 +1626,16 @@
       '</svg>';
   }
 
-  function downloadSkuBarcode(sku, productName) {
+  async function downloadSkuBarcode(sku, productName) {
     const value = String(sku || '').trim();
     const name = cleanFileNamePart(productName);
     const filename = [value, name].filter(Boolean).join(' ') + '.svg';
     const svg = buildSkuBarcodeSvg(value);
-    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
-    addLog('success', '已生成 SKU 条码', value + ' / Code 128-B');
-    showToast(value + ' 条码已下载');
+    const result = await saveBarcodeBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+    addLog('success', '已生成 SKU 条码', value + ' / Code 128-B' + (result.mode === 'directory' ? ' · ' + result.directoryName : ''));
+    if (result.mode === 'directory') showToast(value + ' 条码已保存到「' + result.directoryName + '」');
+    else if (result.mode === 'download-fallback') showToast('条码保存目录不可用，已下载到浏览器默认位置');
+    else showToast(value + ' 条码已下载');
   }
 
   function closeSkuWaterfallContextMenu(panel) {

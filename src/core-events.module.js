@@ -306,6 +306,24 @@
       return;
     }
     if (state.view === 'parameterImage' && action && parameterImageFeature.handleAction(action, actionTarget, state.data || {})) return;
+    if (action === 'barcode-output-directory-select') {
+      chooseBarcodeOutputDirectory().then((result) => {
+        if (!result) return;
+        showToast(result.persisted
+          ? '条码保存位置已设为「' + String(result.handle.name || '所选文件夹') + '」'
+          : '当前页面可使用该文件夹，但浏览器未能记住授权');
+      }).catch((error) => {
+        if (error && error.name === 'AbortError') return;
+        showToast('设置条码保存位置失败：' + formatErrorMessage(error));
+      });
+      return;
+    }
+    if (action === 'barcode-output-directory-clear') {
+      clearBarcodeOutputDirectory().then((result) => {
+        showToast(result.persisted ? '已清除条码保存位置' : '本页已清除位置，但无法更新浏览器中的授权记录');
+      });
+      return;
+    }
     if (action === 'sku-context-barcode') {
       const sku = actionTarget.getAttribute('data-sku') || '';
       if (!sku) return;
@@ -315,7 +333,7 @@
         || { sku };
       const data = normalizeData(source);
       closeSkuWaterfallContextMenu(ensurePanel());
-      try { downloadSkuBarcode(sku, data.name); } catch (error) { addLog('error', '生成条码失败', error); showToast(formatErrorMessage(error)); }
+      downloadSkuBarcode(sku, data.name).catch((error) => { addLog('error', '生成条码失败', error); showToast(formatErrorMessage(error)); });
       return;
     }
     if (action === 'sku-context-delete') {

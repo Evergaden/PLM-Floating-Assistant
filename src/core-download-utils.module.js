@@ -109,6 +109,174 @@
     return null;
   }
 
+  const BARCODE_DIRECTORY_DB_NAME = 'plm-floating-helper-barcode-output-v1';
+  const BARCODE_DIRECTORY_DB_STORE = 'handles';
+  const BARCODE_DIRECTORY_DB_KEY = 'sku-barcode-output';
+  let barcodeOutputDirectoryHandle = null;
+  let barcodeOutputDirectoryLoadPromise = null;
+
+  function getBarcodeDirectoryIndexedDb() {
+    if (typeof unsafeWindow !== 'undefined' && unsafeWindow.indexedDB) return unsafeWindow.indexedDB;
+    if (typeof window !== 'undefined' && window.indexedDB) return window.indexedDB;
+    return typeof indexedDB !== 'undefined' ? indexedDB : null;
+  }
+
+  function openBarcodeDirectoryDb() {
+    const indexedDb = getBarcodeDirectoryIndexedDb();
+    if (!indexedDb) return Promise.reject(new Error('当前浏览器无法保存本机文件夹授权'));
+    return new Promise((resolve, reject) => {
+      const request = indexedDb.open(BARCODE_DIRECTORY_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(BARCODE_DIRECTORY_DB_STORE)) request.result.createObjectStore(BARCODE_DIRECTORY_DB_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('打开条码保存位置失败'));
+      request.onblocked = () => reject(new Error('条码保存位置存储正在升级，请关闭其他 PLM 标签页后重试'));
+    });
+  }
+
+  async function readBarcodeOutputDirectoryHandle() {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readonly');
+      const request = transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).get(BARCODE_DIRECTORY_DB_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('读取条码保存位置失败'));
+      transaction.oncomplete = () => db.close();
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('读取条码保存位置失败')); };
+    });
+  }
+
+  async function writeBarcodeOutputDirectoryHandle(handle) {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).put(handle, BARCODE_DIRECTORY_DB_KEY);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('记住条码保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('记住条码保存位置失败')); };
+    });
+  }
+
+  async function deleteBarcodeOutputDirectoryHandle() {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).delete(BARCODE_DIRECTORY_DB_KEY);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('清除条码保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('清除条码保存位置失败')); };
+    });
+  }
+
+  function barcodeOutputDirectoryStatusText() {
+    if (!state.barcodeOutputDirectoryLoaded) return '正在读取保存位置…';
+    return state.barcodeOutputDirectoryName
+      ? '已指定：' + state.barcodeOutputDirectoryName
+      : '未指定 · 使用浏览器默认下载位置';
+  }
+
+  function refreshBarcodeOutputDirectorySettings() {
+    const panel = typeof document !== 'undefined' && document.getElementById(PANEL_ID);
+    if (!panel) return;
+    const status = panel.querySelector('[data-barcode-directory-status]');
+    if (status) status.textContent = barcodeOutputDirectoryStatusText();
+    const clearButton = panel.querySelector('[data-action="barcode-output-directory-clear"]');
+    if (clearButton) clearButton.disabled = !state.barcodeOutputDirectoryName;
+  }
+
+  function hydrateBarcodeOutputDirectoryHandle() {
+    if (!barcodeOutputDirectoryLoadPromise) {
+      barcodeOutputDirectoryLoadPromise = readBarcodeOutputDirectoryHandle().then((handle) => {
+        barcodeOutputDirectoryHandle = handle && typeof handle.getFileHandle === 'function' ? handle : null;
+        state.barcodeOutputDirectoryName = barcodeOutputDirectoryHandle ? String(barcodeOutputDirectoryHandle.name || '') : '';
+        state.barcodeOutputDirectoryLoaded = true;
+        refreshBarcodeOutputDirectorySettings();
+        return barcodeOutputDirectoryHandle;
+      }).catch(() => {
+        barcodeOutputDirectoryHandle = null;
+        state.barcodeOutputDirectoryName = '';
+        state.barcodeOutputDirectoryLoaded = true;
+        refreshBarcodeOutputDirectorySettings();
+        return null;
+      });
+    }
+    return barcodeOutputDirectoryLoadPromise;
+  }
+
+  function chooseBarcodeOutputDirectory() {
+    const picker = getDirectoryPicker();
+    if (!picker) return Promise.reject(new Error('当前浏览器不支持选择保存文件夹，请使用 Chrome 或 Edge'));
+    let selection;
+    try {
+      selection = picker({ id: 'pfh-sku-barcode-output', mode: 'readwrite' });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    return Promise.resolve(selection).then(async (handle) => {
+      if (!handle) return null;
+      let persisted = true;
+      try {
+        await writeBarcodeOutputDirectoryHandle(handle);
+      } catch (error) {
+        persisted = false;
+        console.warn('VelvetFloat barcode directory could not be persisted:', error);
+      }
+      barcodeOutputDirectoryHandle = handle;
+      barcodeOutputDirectoryLoadPromise = Promise.resolve(handle);
+      state.barcodeOutputDirectoryName = String(handle.name || '所选文件夹');
+      state.barcodeOutputDirectoryLoaded = true;
+      refreshBarcodeOutputDirectorySettings();
+      return { handle, persisted };
+    });
+  }
+
+  async function clearBarcodeOutputDirectory() {
+    let persisted = true;
+    try {
+      await deleteBarcodeOutputDirectoryHandle();
+    } catch (error) {
+      persisted = false;
+      console.warn('VelvetFloat barcode directory could not be cleared:', error);
+    }
+    barcodeOutputDirectoryHandle = null;
+    barcodeOutputDirectoryLoadPromise = Promise.resolve(null);
+    state.barcodeOutputDirectoryName = '';
+    state.barcodeOutputDirectoryLoaded = true;
+    refreshBarcodeOutputDirectorySettings();
+    return { persisted };
+  }
+
+  function saveBarcodeBlob(blob, filename) {
+    const saveToDirectory = (handle) => {
+      if (!handle || typeof handle.getFileHandle !== 'function') {
+        downloadBlob(blob, filename);
+        return Promise.resolve({ mode: 'download' });
+      }
+      let permissionRequest;
+      try {
+        permissionRequest = typeof handle.requestPermission === 'function'
+          ? handle.requestPermission({ mode: 'readwrite' })
+          : typeof handle.queryPermission === 'function' ? handle.queryPermission({ mode: 'readwrite' }) : 'denied';
+      } catch (error) {
+        permissionRequest = Promise.reject(error);
+      }
+      return Promise.resolve(permissionRequest).then(async (permission) => {
+        if (permission !== 'granted') throw new Error('条码保存文件夹的写入授权已失效');
+        const fileHandle = await handle.getFileHandle(sanitizeDownloadFileName(filename), { create: true });
+        await writeImageBlobToFileHandle(fileHandle, blob);
+        return { mode: 'directory', directoryName: String(handle.name || '') };
+      }).catch((error) => {
+        downloadBlob(blob, filename);
+        return { mode: 'download-fallback', directoryName: String(handle.name || ''), error };
+      });
+    };
+    if (barcodeOutputDirectoryHandle) return saveToDirectory(barcodeOutputDirectoryHandle);
+    return hydrateBarcodeOutputDirectoryHandle().then(saveToDirectory);
+  }
+
+  hydrateBarcodeOutputDirectoryHandle();
+
   async function writeImageBlobToFileHandle(handle, blob) {
     const writable = await handle.createWritable();
     try {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.7
+// @version      3.1.8
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.7';
+  const SCRIPT_VERSION = '3.1.8';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = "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";
   // <local-image-cache-module>
@@ -20585,6 +20585,8 @@
     tutorialEmptyKeyClickCount: 0,
     settingsReturnView: '',
     settingsPage: 'general',
+    barcodeOutputDirectoryName: '',
+    barcodeOutputDirectoryLoaded: false,
     shortcutRecording: '',
     shortcutGuideOpen: false,
     shortcutHint: '',
@@ -27282,6 +27284,14 @@
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelKeywordSetting) + '</span><label><input type="radio" name="pfh-keyword-mode" value="brandName"' + (state.settings.excelKeywordMode === 'brandName' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordBrandName) + '</label><label><input type="radio" name="pfh-keyword-mode" value="english"' + (state.settings.excelKeywordMode === 'english' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordEnglish) + '</label></div>',
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelDownloadSetting) + '</span><label><input type="radio" name="pfh-download-mode" value="picker"' + (state.settings.excelDownloadMode === 'picker' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadPicker) + '</label><label><input type="radio" name="pfh-download-mode" value="direct"' + (state.settings.excelDownloadMode === 'direct' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadDirect) + '</label></div>',
     ].join('');
+    const barcodeDirectoryStatus = !state.barcodeOutputDirectoryLoaded
+      ? '正在读取保存位置…'
+      : state.barcodeOutputDirectoryName ? '已指定：' + state.barcodeOutputDirectoryName : '未指定 · 使用浏览器默认下载位置';
+    const barcodeDirectoryBody = '<p class="pfh-about-note" data-barcode-directory-status>' + escapeHtml(barcodeDirectoryStatus) + '</p>' +
+      '<div class="pfh-about-actions"><button type="button" data-action="barcode-output-directory-select">选择文件夹</button>' +
+      '<button type="button" data-action="barcode-output-directory-clear"' + (state.barcodeOutputDirectoryName ? '' : ' disabled') + '>清除位置</button></div>' +
+      '<p class="pfh-about-note">指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。</p>';
+    const barcodeDirectoryCard = settingsCardHtml('条码保存位置', '仅本机', barcodeDirectoryBody);
     const themeOptions = THEME_OPTIONS.map((theme) => {
       const selected = normalizeThemeId(state.settings.theme) === theme.id;
       const isLulu = theme.id === 'lulu';
@@ -27300,7 +27310,7 @@
     '</header>';
     const cloudBackupCard = settingsCardHtml(L.cloudBackupTitle, '\u4f18\u5148', cloudBody, 'pfh-cloud-backup');
     const cacheCard = settingsCardHtml('\u672c\u5730\u7f13\u5b58', '\u5907\u4efd\u8fc1\u79fb', cacheBody);
-    const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody);
+    const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody) + barcodeDirectoryCard;
     const runtimeBody = (state.developerToolsOpen ? renderDeveloperTools() : '') + (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
     const page = SETTINGS_PAGES.some((item) => item.id === state.settingsPage) ? state.settingsPage : 'general';
     const pageContent = {
@@ -38655,14 +38665,16 @@ self.onmessage = async function(event) {
       '</svg>';
   }
 
-  function downloadSkuBarcode(sku, productName) {
+  async function downloadSkuBarcode(sku, productName) {
     const value = String(sku || '').trim();
     const name = cleanFileNamePart(productName);
     const filename = [value, name].filter(Boolean).join(' ') + '.svg';
     const svg = buildSkuBarcodeSvg(value);
-    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
-    addLog('success', '已生成 SKU 条码', value + ' / Code 128-B');
-    showToast(value + ' 条码已下载');
+    const result = await saveBarcodeBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+    addLog('success', '已生成 SKU 条码', value + ' / Code 128-B' + (result.mode === 'directory' ? ' · ' + result.directoryName : ''));
+    if (result.mode === 'directory') showToast(value + ' 条码已保存到「' + result.directoryName + '」');
+    else if (result.mode === 'download-fallback') showToast('条码保存目录不可用，已下载到浏览器默认位置');
+    else showToast(value + ' 条码已下载');
   }
 
   function closeSkuWaterfallContextMenu(panel) {
@@ -41202,6 +41214,24 @@ self.onmessage = async function(event) {
       return;
     }
     if (state.view === 'parameterImage' && action && parameterImageFeature.handleAction(action, actionTarget, state.data || {})) return;
+    if (action === 'barcode-output-directory-select') {
+      chooseBarcodeOutputDirectory().then((result) => {
+        if (!result) return;
+        showToast(result.persisted
+          ? '条码保存位置已设为「' + String(result.handle.name || '所选文件夹') + '」'
+          : '当前页面可使用该文件夹，但浏览器未能记住授权');
+      }).catch((error) => {
+        if (error && error.name === 'AbortError') return;
+        showToast('设置条码保存位置失败：' + formatErrorMessage(error));
+      });
+      return;
+    }
+    if (action === 'barcode-output-directory-clear') {
+      clearBarcodeOutputDirectory().then((result) => {
+        showToast(result.persisted ? '已清除条码保存位置' : '本页已清除位置，但无法更新浏览器中的授权记录');
+      });
+      return;
+    }
     if (action === 'sku-context-barcode') {
       const sku = actionTarget.getAttribute('data-sku') || '';
       if (!sku) return;
@@ -41211,7 +41241,7 @@ self.onmessage = async function(event) {
         || { sku };
       const data = normalizeData(source);
       closeSkuWaterfallContextMenu(ensurePanel());
-      try { downloadSkuBarcode(sku, data.name); } catch (error) { addLog('error', '生成条码失败', error); showToast(formatErrorMessage(error)); }
+      downloadSkuBarcode(sku, data.name).catch((error) => { addLog('error', '生成条码失败', error); showToast(formatErrorMessage(error)); });
       return;
     }
     if (action === 'sku-context-delete') {
@@ -49102,6 +49132,174 @@ self.onmessage = async function(event) {
     if (typeof window.showDirectoryPicker === 'function') return (options) => window.showDirectoryPicker(options);
     return null;
   }
+
+  const BARCODE_DIRECTORY_DB_NAME = 'plm-floating-helper-barcode-output-v1';
+  const BARCODE_DIRECTORY_DB_STORE = 'handles';
+  const BARCODE_DIRECTORY_DB_KEY = 'sku-barcode-output';
+  let barcodeOutputDirectoryHandle = null;
+  let barcodeOutputDirectoryLoadPromise = null;
+
+  function getBarcodeDirectoryIndexedDb() {
+    if (typeof unsafeWindow !== 'undefined' && unsafeWindow.indexedDB) return unsafeWindow.indexedDB;
+    if (typeof window !== 'undefined' && window.indexedDB) return window.indexedDB;
+    return typeof indexedDB !== 'undefined' ? indexedDB : null;
+  }
+
+  function openBarcodeDirectoryDb() {
+    const indexedDb = getBarcodeDirectoryIndexedDb();
+    if (!indexedDb) return Promise.reject(new Error('当前浏览器无法保存本机文件夹授权'));
+    return new Promise((resolve, reject) => {
+      const request = indexedDb.open(BARCODE_DIRECTORY_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(BARCODE_DIRECTORY_DB_STORE)) request.result.createObjectStore(BARCODE_DIRECTORY_DB_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('打开条码保存位置失败'));
+      request.onblocked = () => reject(new Error('条码保存位置存储正在升级，请关闭其他 PLM 标签页后重试'));
+    });
+  }
+
+  async function readBarcodeOutputDirectoryHandle() {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readonly');
+      const request = transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).get(BARCODE_DIRECTORY_DB_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('读取条码保存位置失败'));
+      transaction.oncomplete = () => db.close();
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('读取条码保存位置失败')); };
+    });
+  }
+
+  async function writeBarcodeOutputDirectoryHandle(handle) {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).put(handle, BARCODE_DIRECTORY_DB_KEY);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('记住条码保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('记住条码保存位置失败')); };
+    });
+  }
+
+  async function deleteBarcodeOutputDirectoryHandle() {
+    const db = await openBarcodeDirectoryDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(BARCODE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(BARCODE_DIRECTORY_DB_STORE).delete(BARCODE_DIRECTORY_DB_KEY);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('清除条码保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('清除条码保存位置失败')); };
+    });
+  }
+
+  function barcodeOutputDirectoryStatusText() {
+    if (!state.barcodeOutputDirectoryLoaded) return '正在读取保存位置…';
+    return state.barcodeOutputDirectoryName
+      ? '已指定：' + state.barcodeOutputDirectoryName
+      : '未指定 · 使用浏览器默认下载位置';
+  }
+
+  function refreshBarcodeOutputDirectorySettings() {
+    const panel = typeof document !== 'undefined' && document.getElementById(PANEL_ID);
+    if (!panel) return;
+    const status = panel.querySelector('[data-barcode-directory-status]');
+    if (status) status.textContent = barcodeOutputDirectoryStatusText();
+    const clearButton = panel.querySelector('[data-action="barcode-output-directory-clear"]');
+    if (clearButton) clearButton.disabled = !state.barcodeOutputDirectoryName;
+  }
+
+  function hydrateBarcodeOutputDirectoryHandle() {
+    if (!barcodeOutputDirectoryLoadPromise) {
+      barcodeOutputDirectoryLoadPromise = readBarcodeOutputDirectoryHandle().then((handle) => {
+        barcodeOutputDirectoryHandle = handle && typeof handle.getFileHandle === 'function' ? handle : null;
+        state.barcodeOutputDirectoryName = barcodeOutputDirectoryHandle ? String(barcodeOutputDirectoryHandle.name || '') : '';
+        state.barcodeOutputDirectoryLoaded = true;
+        refreshBarcodeOutputDirectorySettings();
+        return barcodeOutputDirectoryHandle;
+      }).catch(() => {
+        barcodeOutputDirectoryHandle = null;
+        state.barcodeOutputDirectoryName = '';
+        state.barcodeOutputDirectoryLoaded = true;
+        refreshBarcodeOutputDirectorySettings();
+        return null;
+      });
+    }
+    return barcodeOutputDirectoryLoadPromise;
+  }
+
+  function chooseBarcodeOutputDirectory() {
+    const picker = getDirectoryPicker();
+    if (!picker) return Promise.reject(new Error('当前浏览器不支持选择保存文件夹，请使用 Chrome 或 Edge'));
+    let selection;
+    try {
+      selection = picker({ id: 'pfh-sku-barcode-output', mode: 'readwrite' });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    return Promise.resolve(selection).then(async (handle) => {
+      if (!handle) return null;
+      let persisted = true;
+      try {
+        await writeBarcodeOutputDirectoryHandle(handle);
+      } catch (error) {
+        persisted = false;
+        console.warn('VelvetFloat barcode directory could not be persisted:', error);
+      }
+      barcodeOutputDirectoryHandle = handle;
+      barcodeOutputDirectoryLoadPromise = Promise.resolve(handle);
+      state.barcodeOutputDirectoryName = String(handle.name || '所选文件夹');
+      state.barcodeOutputDirectoryLoaded = true;
+      refreshBarcodeOutputDirectorySettings();
+      return { handle, persisted };
+    });
+  }
+
+  async function clearBarcodeOutputDirectory() {
+    let persisted = true;
+    try {
+      await deleteBarcodeOutputDirectoryHandle();
+    } catch (error) {
+      persisted = false;
+      console.warn('VelvetFloat barcode directory could not be cleared:', error);
+    }
+    barcodeOutputDirectoryHandle = null;
+    barcodeOutputDirectoryLoadPromise = Promise.resolve(null);
+    state.barcodeOutputDirectoryName = '';
+    state.barcodeOutputDirectoryLoaded = true;
+    refreshBarcodeOutputDirectorySettings();
+    return { persisted };
+  }
+
+  function saveBarcodeBlob(blob, filename) {
+    const saveToDirectory = (handle) => {
+      if (!handle || typeof handle.getFileHandle !== 'function') {
+        downloadBlob(blob, filename);
+        return Promise.resolve({ mode: 'download' });
+      }
+      let permissionRequest;
+      try {
+        permissionRequest = typeof handle.requestPermission === 'function'
+          ? handle.requestPermission({ mode: 'readwrite' })
+          : typeof handle.queryPermission === 'function' ? handle.queryPermission({ mode: 'readwrite' }) : 'denied';
+      } catch (error) {
+        permissionRequest = Promise.reject(error);
+      }
+      return Promise.resolve(permissionRequest).then(async (permission) => {
+        if (permission !== 'granted') throw new Error('条码保存文件夹的写入授权已失效');
+        const fileHandle = await handle.getFileHandle(sanitizeDownloadFileName(filename), { create: true });
+        await writeImageBlobToFileHandle(fileHandle, blob);
+        return { mode: 'directory', directoryName: String(handle.name || '') };
+      }).catch((error) => {
+        downloadBlob(blob, filename);
+        return { mode: 'download-fallback', directoryName: String(handle.name || ''), error };
+      });
+    };
+    if (barcodeOutputDirectoryHandle) return saveToDirectory(barcodeOutputDirectoryHandle);
+    return hydrateBarcodeOutputDirectoryHandle().then(saveToDirectory);
+  }
+
+  hydrateBarcodeOutputDirectoryHandle();
 
   async function writeImageBlobToFileHandle(handle, blob) {
     const writable = await handle.createWritable();

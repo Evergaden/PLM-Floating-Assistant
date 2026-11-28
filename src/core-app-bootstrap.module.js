@@ -296,6 +296,8 @@
     tutorialEmptyKeyClickCount: 0,
     settingsReturnView: '',
     settingsPage: 'general',
+    barcodeOutputDirectoryName: '',
+    barcodeOutputDirectoryLoaded: false,
     shortcutRecording: '',
     shortcutGuideOpen: false,
     shortcutHint: '',

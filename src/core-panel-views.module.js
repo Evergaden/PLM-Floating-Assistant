@@ -1599,6 +1599,14 @@
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelKeywordSetting) + '</span><label><input type="radio" name="pfh-keyword-mode" value="brandName"' + (state.settings.excelKeywordMode === 'brandName' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordBrandName) + '</label><label><input type="radio" name="pfh-keyword-mode" value="english"' + (state.settings.excelKeywordMode === 'english' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordEnglish) + '</label></div>',
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelDownloadSetting) + '</span><label><input type="radio" name="pfh-download-mode" value="picker"' + (state.settings.excelDownloadMode === 'picker' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadPicker) + '</label><label><input type="radio" name="pfh-download-mode" value="direct"' + (state.settings.excelDownloadMode === 'direct' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadDirect) + '</label></div>',
     ].join('');
+    const barcodeDirectoryStatus = !state.barcodeOutputDirectoryLoaded
+      ? '正在读取保存位置…'
+      : state.barcodeOutputDirectoryName ? '已指定：' + state.barcodeOutputDirectoryName : '未指定 · 使用浏览器默认下载位置';
+    const barcodeDirectoryBody = '<p class="pfh-about-note" data-barcode-directory-status>' + escapeHtml(barcodeDirectoryStatus) + '</p>' +
+      '<div class="pfh-about-actions"><button type="button" data-action="barcode-output-directory-select">选择文件夹</button>' +
+      '<button type="button" data-action="barcode-output-directory-clear"' + (state.barcodeOutputDirectoryName ? '' : ' disabled') + '>清除位置</button></div>' +
+      '<p class="pfh-about-note">指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。</p>';
+    const barcodeDirectoryCard = settingsCardHtml('条码保存位置', '仅本机', barcodeDirectoryBody);
     const themeOptions = THEME_OPTIONS.map((theme) => {
       const selected = normalizeThemeId(state.settings.theme) === theme.id;
       const isLulu = theme.id === 'lulu';
@@ -1617,7 +1625,7 @@
     '</header>';
     const cloudBackupCard = settingsCardHtml(L.cloudBackupTitle, '\u4f18\u5148', cloudBody, 'pfh-cloud-backup');
     const cacheCard = settingsCardHtml('\u672c\u5730\u7f13\u5b58', '\u5907\u4efd\u8fc1\u79fb', cacheBody);
-    const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody);
+    const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody) + barcodeDirectoryCard;
     const runtimeBody = (state.developerToolsOpen ? renderDeveloperTools() : '') + (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
     const page = SETTINGS_PAGES.some((item) => item.id === state.settingsPage) ? state.settingsPage : 'general';
     const pageContent = {
