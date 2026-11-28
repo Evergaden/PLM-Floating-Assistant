@@ -368,7 +368,7 @@
       state.parameterImageEffectAccessEnabled = false;
       state.parameterImageEffectAccessLoading = true;
       scheduleParameterImageEffectAccessRefresh(1500);
-      return;
+      return false;
     }
     const hasCachedAccess = applyCachedFeatureAccess(name).parameterImageEffect;
     let accessResolved = hasCachedAccess;
@@ -382,9 +382,11 @@
       state.parameterImageEffectAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { parameterImageEffectEnabled: response.enabled });
       accessResolved = true;
+      return true;
     } catch (error) {
       addLog('warn', 'SKU 效果图生成权限检查失败', formatErrorMessage(error));
       if (!accessResolved && state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
+      return accessResolved;
     } finally {
       state.parameterImageEffectAccessLoading = !accessResolved;
       if (state.view === 'parameterImage') renderShell();

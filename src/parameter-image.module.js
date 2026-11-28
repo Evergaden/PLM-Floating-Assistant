@@ -5,6 +5,7 @@
     const editorLogPrefix = '[PLM参数图][手动标注]';
     const EFFECT_CUTOUT_CACHE_KEY = 'plm-floating-helper:parameter-effect-cutout-cache:v1';
     const EFFECT_CUTOUT_CACHE_LIMIT = 160;
+    const EFFECT_INTRO_SEEN_KEY = 'plm-floating-helper:parameter-effect-intro-seen:v1';
     let editorPreviousRootOverflow = '';
     const defaultRules = [
       { category: '精华液', keywords: ['精华液', 'serum', 'essence'], phrase: 'Anti-wrinkle & glow', priority: 100 },
@@ -1201,17 +1202,14 @@
       if (!data || !data.sku) return '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><div class="pfh-parameter-status is-error">请先从左侧选择 SKU。</div></div></div>';
       const session = ensureSession(data);
       const uploadHint = (session.fileName ? '已读取：' + session.fileName + '。' : '') + '支持 JPG、PNG、WebP；白底图自动去背景。单张图可同时包含纸盒和产品，尺寸边缘可在手动修改中校准。';
-      const effectAccessGranted = Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
-      const effectAccessLoading = Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
-      const effectLocked = !effectAccessGranted;
-      const effectTitle = session.busy ? '正在生成参数图' : (effectLocked ? (effectAccessLoading ? '正在检查 SKU 效果图生成权限' : 'SKU 效果图生成功能暂未开放') : '用 SKU 效果图生成参数图');
+      const effectTitle = session.busy ? '正在生成参数图' : 'SKU 效果图生成参数图';
       const effectIcon = session.busy
         ? '<span class="pfh-parameter-spinner" aria-hidden="true"></span>'
-        : iconHtml(effectLocked ? 'lock' : 'wandSparkles');
+        : iconHtml('wandSparkles');
       const preview = (label, url) => '<div class="pfh-parameter-preview-card"><b>' + label + '</b>' + (url ? '<img src="' + url + '">' : '<span>生成后显示预览</span>') + '</div>';
       const html = '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><section class="pfh-parameter-page">' +
         '<div class="pfh-parameter-workspace"><div class="pfh-parameter-controls">' +
-          '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick" title="' + context.escapeHtml(uploadHint) + '"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴图片</strong></button><button type="button" class="pfh-parameter-effect-trigger' + (effectLocked ? ' is-locked' : '') + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-use-effect" aria-label="' + context.escapeHtml(effectTitle) + '" title="' + context.escapeHtml(effectTitle) + '" aria-disabled="' + (effectLocked ? 'true' : 'false') + '" aria-busy="' + (session.busy ? 'true' : 'false') + '"' + (session.busy ? ' disabled' : '') + '>' + effectIcon + '</button></div>' +
+          '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick" title="' + context.escapeHtml(uploadHint) + '"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴图片</strong></button><button type="button" class="pfh-parameter-effect-trigger' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-use-effect" aria-label="' + context.escapeHtml(effectTitle) + '" title="' + context.escapeHtml(effectTitle) + '" aria-busy="' + (session.busy ? 'true' : 'false') + '"' + (session.busy ? ' disabled' : '') + '>' + effectIcon + '</button></div>' +
           '<div class="pfh-parameter-fields">' +
             fieldHtml(session, 'englishName', '英文产品名', true) + fieldHtml(session, 'netContent', '净含量') + fieldHtml(session, 'grossWeight', '毛重') + fieldHtml(session, 'shelfLife', '保质期') + fieldHtml(session, 'features', 'FEATURES', true) +
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
@@ -2286,6 +2284,110 @@
       saveEffectCutoutCache(cache);
     }
 
+    function effectIntroSeenStorageKey() {
+      const userName = String(context.currentUserName && context.currentUserName() || '').trim().toLowerCase();
+      return EFFECT_INTRO_SEEN_KEY + ':' + (userName || 'anonymous');
+    }
+
+    function hasSeenEffectIntro() {
+      try {
+        const key = effectIntroSeenStorageKey();
+        return typeof GM_getValue === 'function' ? GM_getValue(key, false) === true : localStorage.getItem(key) === '1';
+      } catch (_) { return false; }
+    }
+
+    function markEffectIntroSeen() {
+      try {
+        const key = effectIntroSeenStorageKey();
+        if (typeof GM_setValue === 'function') GM_setValue(key, true);
+        else localStorage.setItem(key, '1');
+      } catch (_) {}
+    }
+
+    function effectIntroHtml(access, loading, permissionError) {
+      const permission = permissionError
+        ? '<span class="pfh-effect-intro-status is-error"><i></i>暂时无法确认权限</span>'
+        : (loading
+          ? '<span class="pfh-effect-intro-status is-loading"><i></i>正在确认权限</span>'
+          : (access
+          ? '<span class="pfh-effect-intro-status is-ready"><i></i>已开通</span>'
+          : '<span class="pfh-effect-intro-status is-pro"><i></i>Pro 功能</span>'));
+      const action = permissionError
+        ? '<button type="button" class="pfh-effect-intro-primary" data-effect-intro-retry>重试检查</button>'
+        : (loading
+          ? '<button type="button" class="pfh-effect-intro-primary" disabled>正在确认…</button>'
+          : (access
+          ? '<button type="button" class="pfh-effect-intro-primary" data-effect-intro-try>去试试</button>'
+          : '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-effect-intro-upgrade>请升级 Pro</button>'));
+      const price = !loading && !permissionError && !access ? '<small class="pfh-effect-intro-pro-note">¥9.9 / 月 · 当前受限功能不限次使用</small>' : '';
+      return '<section class="pfh-effect-intro-card" role="document">' +
+        '<header class="pfh-effect-intro-hero"><span class="pfh-effect-intro-kicker">SKU IMAGE · SMART PARAMETER</span><button type="button" class="pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">×</button>' +
+        '<div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml('wandSparkles') + '</div><h2>从 SKU 效果图，快速生成参数图</h2><p>自动读取当前商品图、智能去背，一次生成产品尺寸图和英文参数图。</p><span class="pfh-effect-intro-hero-chip">AI 去背 · 参数图一键生成</span></header>' +
+        '<div class="pfh-effect-intro-body"><div class="pfh-effect-intro-steps"><article><b class="is-violet">01</b><strong>自动读取</strong><span>获取当前 SKU 效果图</span></article><article><b class="is-cyan">02</b><strong>智能去背</strong><span>识别并保留产品主体</span></article><article><b class="is-coral">03</b><strong>生成双图</strong><span>尺寸图 + 英文参数图</span></article></div>' +
+        '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon">↻</span><div><strong>相同图片，下次更快</strong><p>效果图未变化时会复用已缓存的抠图结果；图片更新后自动重新处理。</p></div></aside>' +
+        '<footer class="pfh-effect-intro-footer">' + permission + '<div class="pfh-effect-intro-actions"><button type="button" class="pfh-effect-intro-secondary" data-effect-intro-close>稍后</button>' + action + '</div></footer>' + price + '</div></section>';
+    }
+
+    function openEffectIntro(data, trigger) {
+      const existing = document.querySelector('.pfh-parameter-effect-intro[open]');
+      if (existing) { existing.focus(); return; }
+      const dialog = document.createElement('dialog');
+      dialog.className = 'pfh-parameter-effect-intro';
+      dialog.setAttribute('aria-labelledby', 'pfh-effect-intro-title');
+      const accessNow = () => Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
+      const loadingNow = () => Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
+      let permissionError = false;
+      const render = () => {
+        dialog.innerHTML = effectIntroHtml(accessNow(), loadingNow(), permissionError);
+        const heading = dialog.querySelector('h2');
+        if (heading) heading.id = 'pfh-effect-intro-title';
+      };
+      render();
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }
+        if (event.target.closest('[data-effect-intro-try]')) {
+          dialog.close();
+          processFile(null, data, { fromEffect: true });
+          return;
+        }
+        if (event.target.closest('[data-effect-intro-upgrade]')) {
+          dialog.close();
+          const opened = Boolean(context.openProUpgrade && context.openProUpgrade());
+          if (!opened && context.showToast) context.showToast('Pro 介绍页目前仅在开发者模式预览，订阅尚未开放。');
+          return;
+        }
+        if (event.target.closest('[data-effect-intro-retry]')) {
+          permissionError = false;
+          render();
+          Promise.resolve(context.refreshEffectImageAccess && context.refreshEffectImageAccess()).then((resolved) => {
+            if (!dialog.isConnected || !dialog.open) return;
+            permissionError = resolved === false && loadingNow();
+            if (accessNow() && !loadingNow()) markEffectIntroSeen();
+            render();
+          }).catch(() => {
+            if (dialog.isConnected && dialog.open) { permissionError = true; render(); }
+          });
+        }
+      });
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+      }, { once: true });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      if (accessNow() && !loadingNow()) markEffectIntroSeen();
+      if (context.refreshEffectImageAccess && (loadingNow() || !accessNow())) {
+        Promise.resolve(context.refreshEffectImageAccess()).then((resolved) => {
+          if (!dialog.isConnected || !dialog.open) return;
+          permissionError = resolved === false && loadingNow();
+          if (accessNow() && !loadingNow()) markEffectIntroSeen();
+          render();
+        }).catch(() => {
+          if (dialog.isConnected && dialog.open) { permissionError = true; render(); }
+        });
+      }
+    }
+
     function isParameterPngFile(file) {
       return Boolean(file && (/\.(?:png|jpe?g|webp)$/i.test(file.name || '') || /^image\/(?:png|jpeg|webp)$/i.test(file.type || '')));
     }
@@ -2628,13 +2730,9 @@
     function handleAction(action, target, data) {
       if (action === 'parameter-image-pick') { const input = document.querySelector('#' + context.panelId + ' .pfh-parameter-file'); if (input) input.click(); return true; }
       if (action === 'parameter-image-use-effect') {
-        if (!context.hasEffectImageAccess || !context.hasEffectImageAccess()) {
-          if (context.isEffectImageAccessLoading && context.isEffectImageAccessLoading()) {
-            if (context.showToast) context.showToast('正在检查 SKU 效果图生成权限');
-          } else if (context.showPermissionDialog) context.showPermissionDialog();
-          if (context.refreshEffectImageAccess) context.refreshEffectImageAccess();
-          return true;
-        }
+        const hasAccess = Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
+        const accessLoading = Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
+        if (!hasAccess || accessLoading || !hasSeenEffectIntro()) { openEffectIntro(data, target); return true; }
         if (data && data.sku) processFile(null, data, { fromEffect: true });
         return true;
       }

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SCRIPT_VERSION = '0.2.0';
+  const SCRIPT_VERSION = '0.2.1';
   const CSS = __DEVELOPER_PRO_PREVIEW_CSS__;
   const PANEL_ID = 'plm-floating-helper';
 
@@ -50,6 +50,27 @@
     panel.appendChild(dialog);
     dialog.showModal();
   }
+
+  function openPreviewFromFeature() {
+    if (!panel) return false;
+    if (panel.dataset.view !== 'about') panel.querySelector('[data-action="about"]')?.click();
+    let actions = getDeveloperActions();
+    if (!actions) {
+      const toggle = panel.querySelector('[data-action="developer-mode-toggle"]');
+      if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    }
+    syncPreview();
+    actions = getDeveloperActions();
+    const trigger = actions?.querySelector('[data-pfh-pro-preview]');
+    if (!trigger) return false;
+    openPreview(trigger);
+    return Boolean(panel.querySelector('.pfh-pro-preview[open]'));
+  }
+
+  document.addEventListener('pfh-open-pro-upgrade-preview', () => {
+    const opened = openPreviewFromFeature();
+    if (panel) panel.dataset.pfhProPreviewRequest = opened ? 'opened' : 'unavailable';
+  });
 
   function syncPreview() {
     if (!panel) return;
@@ -101,8 +122,12 @@
     if (panel === next) return;
     panelObserver.disconnect();
     panel = next;
-    if (!panel) return;
+    if (!panel) {
+      delete document.documentElement.dataset.pfhProPreviewAvailable;
+      return;
+    }
     panelObserver.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-view'] });
+    document.documentElement.dataset.pfhProPreviewAvailable = 'true';
     syncPreview();
   }
 

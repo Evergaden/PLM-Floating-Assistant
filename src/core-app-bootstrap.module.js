@@ -602,7 +602,16 @@
     cutoutEffectImage: cutoutParameterEffectImage,
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
-    refreshEffectImageAccess: () => scheduleParameterImageEffectAccessRefresh(0),
+    refreshEffectImageAccess: () => refreshParameterImageEffectAccess(),
+    openProUpgrade: () => {
+      const panel = document.getElementById(PANEL_ID);
+      if (!panel || document.documentElement.dataset.pfhProPreviewAvailable !== 'true') return false;
+      panel.dataset.pfhProPreviewRequest = 'pending';
+      document.dispatchEvent(new Event('pfh-open-pro-upgrade-preview'));
+      const opened = panel.dataset.pfhProPreviewRequest === 'opened';
+      delete panel.dataset.pfhProPreviewRequest;
+      return opened;
+    },
     showPermissionDialog: showProductDevelopmentPermissionDialog,
     currentUserName: findCurrentPlmUserName,
     latestData: (data) => (state.data && state.data.sku === data.sku ? state.data : loadData(data.sku)) || data,
