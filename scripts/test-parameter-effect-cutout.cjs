@@ -15,14 +15,17 @@ const result = 'https://ai-obj.westmonth.com/images/result.png';
 const data = { sku: 'SKU00000001', skuImageSource: 'productListImage', skuImageUrl: 'https://plm.westmonth.com/thumbnail.png' };
 const blob = new Blob(['image'], { type: 'image/png' });
 const downloads = [];
+let projectImageLookups = 0;
+let skuImageLookups = 0;
+let storedData = data;
 let time = 0;
 const context = vm.createContext({
   URL, File, FormData,
   Date: { now: () => time },
   wait: async (ms) => { time += ms; },
-  loadData: () => data,
-  fetchManualSkuProjectImage: async () => ({ imageUrl: effect + '?x-oss-process=image/resize,w_400' }),
-  fetchLedgerAiImageSkuPreflight: async () => ({ source: 'plm-picture', url: data.skuImageUrl }),
+  loadData: () => storedData,
+  fetchManualSkuProjectImage: async () => { projectImageLookups += 1; return { imageUrl: effect + '?x-oss-process=image/resize,w_400' }; },
+  fetchLedgerAiImageSkuPreflight: async () => { skuImageLookups += 1; return { source: 'plm-picture', url: data.skuImageUrl }; },
   stripOssResizeParams: (url) => url.split('?')[0],
   fetchLedgerAiImageBlob: async (url) => { downloads.push(url); return blob; },
   waitForPlmBearerToken: async () => 'mock-token',
@@ -36,12 +39,23 @@ function reply(status, data) {
 async function run() {
   const file = await context.loadParameterEffectImage(data);
   assert.equal(file.name, `${data.sku}.png`);
-  assert.deepEqual(downloads, [effect]);
-  context.fetchManualSkuProjectImage = async () => ({ imageUrl: '' });
-  await assert.rejects(context.loadParameterEffectImage(data), /未找到当前 SKU 的效果图/);
-  context.fetchLedgerAiImageSkuPreflight = async () => ({ source: 'plm-sku-pic', url: effect });
+  assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png']);
+  assert.equal(projectImageLookups, 0, 'a cached product-list thumbnail should be reused before querying PLM');
+  assert.equal(skuImageLookups, 0, 'a cached product-list thumbnail should skip SKU-image preflight');
+
+  data.skuImageSource = 'effectImage';
+  data.skuImageUrl = effect;
   assert.equal((await context.loadParameterEffectImage(data)).name, file.name);
-  assert.deepEqual(downloads, [effect, effect]);
+  assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect]);
+
+  const uncached = { sku: data.sku };
+  storedData = null;
+  context.fetchManualSkuProjectImage = async () => ({ imageUrl: '' });
+  context.fetchLedgerAiImageSkuPreflight = async () => ({ status: 'missing' });
+  await assert.rejects(context.loadParameterEffectImage(uncached), /未找到当前 SKU 的效果图/);
+  context.fetchLedgerAiImageSkuPreflight = async () => ({ source: 'plm-sku-pic', url: effect });
+  assert.equal((await context.loadParameterEffectImage(uncached)).name, file.name);
+  assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect, effect]);
 
   const requestPaths = [];
   context.fetchWithTimeout = async (url, timeout, options) => {
@@ -71,7 +85,7 @@ async function run() {
   assert.equal(cutout.name, `${data.sku}-透明.png`);
   assert.equal(cutout.type, 'image/png');
   assert.deepEqual(requestPaths, ['upload', 'cutout', 'get-job?job_id=mock%2Fjob', 'get-job?job_id=mock%2Fjob']);
-  assert.deepEqual(downloads, [effect, effect, result]);
+  assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect, effect, result]);
 
   context.fetchWithTimeout = async (url) => {
     assert.equal(url, api + 'upload');

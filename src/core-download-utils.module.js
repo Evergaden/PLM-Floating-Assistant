@@ -349,8 +349,16 @@
   async function loadParameterEffectImage(data) {
     const sku = data.sku;
     const cached = loadData(sku) || data;
-    let imageUrl = cached.skuImageSource === 'effectImage'
-      ? cached.skuImageUrl || cached.skuImageFallbackUrl : '';
+    const imageRecords = [data, cached].filter(Boolean);
+    let imageUrl = '';
+    for (const record of imageRecords) {
+      const reusableSkuImage = /^(?:effectImage|productListImage)$/.test(record.skuImageSource || '')
+        ? record.skuImageUrl || record.skuImageFallbackUrl : '';
+      imageUrl = [reusableSkuImage, record.productListImageUrl, record.productListImageFallbackUrl]
+        .map((value) => String(value || '').trim())
+        .find(Boolean) || '';
+      if (imageUrl) break;
+    }
     if (!imageUrl) {
       const projectImage = await fetchManualSkuProjectImage(sku, cached).catch(() => null);
       imageUrl = projectImage && projectImage.imageUrl;
