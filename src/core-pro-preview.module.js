@@ -24,6 +24,21 @@
     ).join('');
   }
 
+  function proPlanCardHtml(plan, price, paid) {
+    const items = PRO_PRIMARY_FEATURES.map(([title, , free, pro], index) => {
+      const hintId = 'pfh-pro-' + plan.toLowerCase() + '-hint-' + index;
+      const label = paid ? (index === 0 ? '自研' + title : title) : title + '试用';
+      return '<li>' + iconHtml('check') + '<span>' + label + '</span><span class="pfh-pro-tip">' +
+        '<button type="button" data-pro-hint aria-label="' + label + '说明" aria-describedby="' + hintId + '">' +
+        '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
+        '<span id="' + hintId + '" role="tooltip">' + (paid ? pro : free) + '</span></span></li>';
+    });
+    return '<section class="pfh-pro-plan" data-plan="' + plan.toLowerCase() + '" aria-label="' + plan + ' 方案">' +
+      '<h3>' + plan + '</h3><p class="pfh-pro-preview-price"><strong>' + price + '</strong><span>／月</span></p>' +
+      '<button type="button" class="pfh-pro-plan-cta" disabled>' + (paid ? '开通 Pro · 暂未开放' : '当前方案') + '</button>' +
+      '<ul>' + items.join('') + '</ul></section>';
+  }
+
   function openProUpgradePreview(trigger) {
     const panel = document.getElementById(PANEL_ID);
     if (!panel || !panel.isConnected) return false;
@@ -34,11 +49,14 @@
     dialog.setAttribute('aria-labelledby', 'pfh-pro-preview-title');
     dialog.innerHTML = [
       '<header class="pfh-pro-preview-header">',
-      '<form method="dialog"><button type="submit" class="pfh-pro-preview-close" aria-label="关闭套餐对比" autofocus>',
+      '<form method="dialog"><button type="submit" class="pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
       '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></form>',
-      '<h2 id="pfh-pro-preview-title">浮绒 Pro</h2>',
-      '<p>用浮绒自研尺寸图工具，快速标完纸盒和标签尺寸。</p>',
+      '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
+      '<div data-pro-plans><div class="pfh-pro-plan-grid">',
+      proPlanCardHtml('Free', '¥0', false) + proPlanCardHtml('Pro', '¥9.9', true),
+      '</div><footer class="pfh-pro-preview-footer"><button type="button" data-pro-details>查看完整权益</button></footer></div>',
+      '<div data-pro-comparison hidden>',
       '<div class="pfh-pro-preview-comparison">',
       '<table aria-label="Free 与 Pro 功能对比">',
       '<thead><tr><th scope="col">功能</th><th scope="col"><b>Free</b><small>免费</small></th>',
@@ -48,11 +66,35 @@
       proFeatureRowsHtml(PRO_ADDITIONAL_FEATURES) + '</tbody>',
       '</table></div>',
       '<p class="pfh-pro-preview-access-note">已获内测授权的账号可继续手动生成参数图。使用 SKU 效果图自动生成需要 Pro。</p>',
-      '<footer class="pfh-pro-preview-footer">',
-      '<p id="pfh-pro-preview-note">方案预览 · 暂未开放购买</p>',
-      '<button type="button" class="pfh-pro-preview-cta" disabled aria-describedby="pfh-pro-preview-note">开通 Pro</button>',
-      '</footer>',
+      '<footer class="pfh-pro-preview-footer"><button type="button" data-pro-back>返回方案</button></footer></div>',
     ].join('');
+    const title = dialog.querySelector('#pfh-pro-preview-title');
+    const plans = dialog.querySelector('[data-pro-plans]');
+    const comparison = dialog.querySelector('[data-pro-comparison]');
+    const detailsButton = plans.querySelector('[data-pro-details]');
+    const backButton = comparison.querySelector('[data-pro-back]');
+    const showComparison = (visible) => {
+      plans.hidden = visible;
+      comparison.hidden = !visible;
+      title.textContent = visible ? 'Free 与 Pro 权益对比' : '升级到 Pro';
+      if (visible) {
+        dialog.scrollTop = 0;
+        title.focus({ preventScroll: true });
+      } else {
+        detailsButton.focus();
+      }
+    };
+    detailsButton.addEventListener('click', () => showComparison(true));
+    backButton.addEventListener('click', () => showComparison(false));
+    dialog.addEventListener('cancel', (event) => {
+      if (comparison.hidden) return;
+      event.preventDefault();
+      showComparison(false);
+    });
+    dialog.addEventListener('click', (event) => {
+      event.stopPropagation();
+      event.target.closest('[data-pro-hint]')?.focus({ preventScroll: true });
+    });
     dialog.addEventListener('close', () => {
       dialog.remove();
       const focusTarget = trigger?.isConnected ? trigger : panel.querySelector('.pfh-plan-badge');

@@ -213,7 +213,7 @@
     const full = panel.querySelector('.pfh-full');
 
     panel.querySelector('.pfh-heading').insertAdjacentHTML('afterbegin', '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>');
-    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '">' + iconHtml('wandSparkles') + '<b></b></button>');
+    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.2 10.8 10.7 3.3a1.55 1.55 0 0 1 2.2 0l.1.1a1.55 1.55 0 0 1 0 2.2l-7.5 7.5"></path><path d="m9.7 4.3 2 2"></path><path d="m2.4 13.7 3.4-.8-2.6-2.6-.8 3.4Z"></path></svg><b></b></button>');
     syncProPlanBadge(panel);
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
