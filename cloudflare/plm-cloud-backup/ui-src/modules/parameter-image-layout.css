@@ -148,7 +148,6 @@
 #plm-floating-helper .pfh-parameter-actions button:last-child { border-color: #7c3aed; background: linear-gradient(135deg, #8b5cf6, #6d35e8); color: #fff; }
 #plm-floating-helper .pfh-parameter-actions button:disabled { opacity: .45; }
 #plm-floating-helper .pfh-parameter-status { max-width: 100%; padding: 8px 10px; overflow-wrap: anywhere; border-radius: 9px; background: #eefbf6; color: #27735d; font-size: 11px; line-height: 1.45; }
-#plm-floating-helper .pfh-parameter-status.is-progress { background: #f1efff; color: #5d43a0; }
 #plm-floating-helper .pfh-parameter-status.is-error { background: #fff0f3; color: #a33a48; }
 
 #plm-floating-helper .pfh-parameter-previews {
@@ -207,34 +206,35 @@
   max-width: 100%;
 }
 
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop { position: relative; overflow: visible; padding: 10px 48px 42px 10px; transition: border-color .24s ease, box-shadow .24s ease, background .24s ease; }
+#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop { position: relative; overflow: visible; padding: 10px; transition: border-color .24s ease, box-shadow .24s ease, background .24s ease; }
 
 #plm-floating-helper .pfh-parameter-effect-trigger {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 1px;
+  bottom: 1px;
   z-index: 2;
   display: grid;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
   padding: 0;
   place-items: center;
-  border: 1px solid #7138e8;
-  border-radius: 11px;
+  border: 0;
+  border-radius: 12px 0 13px 0;
   background: linear-gradient(135deg, #8b5cf6, #6d35e8);
   color: #fff;
   cursor: pointer;
-  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
 
-#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon { width: 17px; height: 17px; border: 0; border-radius: 0; background: transparent; color: inherit; }
-#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon svg { width: 17px; height: 17px; }
+#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon { width: 18px; height: 18px; border: 0; border-radius: 0; background: transparent; color: #fff; }
+#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon svg { width: 18px; height: 18px; color: #fff; stroke: #fff; }
 #plm-floating-helper .pfh-parameter-effect-trigger:hover:not(:disabled),
-#plm-floating-helper .pfh-parameter-effect-trigger:focus-visible:not(:disabled) { border-color: #5b21b6; background: #5b21b6; color: #fff; transform: translateY(-1px); outline: 0; }
+#plm-floating-helper .pfh-parameter-effect-trigger:focus-visible:not(:disabled) { border-color: #5b21b6; background: #5b21b6; color: #fff; outline: 0; }
 #plm-floating-helper .pfh-parameter-effect-trigger:disabled { opacity: .48; cursor: wait; }
+#plm-floating-helper .pfh-parameter-spinner { display: block; width: 17px; height: 17px; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, .38); border-top-color: #fff; border-radius: 50%; animation: pfh-parameter-spinner-turn .72s linear infinite; }
+@keyframes pfh-parameter-spinner-turn { to { transform: rotate(1turn); } }
 
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop span,
 #plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop strong {
   min-width: 0;
   overflow-wrap: anywhere;

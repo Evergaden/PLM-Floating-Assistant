@@ -177,7 +177,6 @@
           productResult: '',
           englishResult: '',
           busy: false,
-          busyLabel: '',
           error: '',
           singleBottle: Boolean(data && data.singleBottle),
           productHeightSide: isFoodParameterProduct(data) ? 'left' : 'right',
@@ -1199,19 +1198,15 @@
       });
       if (!data || !data.sku) return '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><div class="pfh-parameter-status is-error">请先从左侧选择 SKU。</div></div></div>';
       const session = ensureSession(data);
-      const topologyHint = session.topologyMessage ? ' · ' + session.topologyMessage + (session.topologyRuleVersion ? '（' + session.topologyRuleVersion + '）' : '') : '';
-      const status = session.error
-        ? '<div class="pfh-parameter-status is-error" role="alert">' + context.escapeHtml(session.error) + '</div>'
-        : session.busy
-          ? '<div class="pfh-parameter-status is-progress" role="status" aria-live="polite">' + context.escapeHtml(session.busyLabel || '正在分析并生成参数图…') + '</div>'
-          : session.productResult
-            ? '<div class="pfh-parameter-status" role="status">已生成产品尺寸图和英文参数图' + context.escapeHtml(topologyHint) + '。</div>'
-            : '';
+      const uploadHint = (session.fileName ? '已读取：' + session.fileName + '。' : '') + '支持 JPG、PNG、WebP；白底图自动去背景。单张图可同时包含纸盒和产品，尺寸边缘可在手动修改中校准。';
+      const effectTitle = session.busy ? '正在生成参数图' : '用 SKU 效果图生成参数图';
+      const effectIcon = session.busy
+        ? '<span class="pfh-parameter-spinner" aria-hidden="true"></span>'
+        : iconHtml('wandSparkles');
       const preview = (label, url) => '<div class="pfh-parameter-preview-card"><b>' + label + '</b>' + (url ? '<img src="' + url + '">' : '<span>生成后显示预览</span>') + '</div>';
       const html = '<div class="pfh-detail-view-frame">' + context.detailViewTabs('parameterImage') + '<div class="pfh-parameter-scroll"><section class="pfh-parameter-page">' +
         '<div class="pfh-parameter-workspace"><div class="pfh-parameter-controls">' +
-          status + '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴白底图 / 透明图</strong><span>支持 JPG、PNG、WebP；白底图在本地自动去除背景</span><span>一张图可同时包含纸盒与产品；低对比边缘可手动校准</span></button><button type="button" class="pfh-parameter-effect-trigger" data-action="parameter-image-use-effect" aria-label="用 SKU 效果图生成参数图" title="用 SKU 效果图生成参数图"' + (session.busy ? ' disabled' : '') + '>' + iconHtml('wandSparkles') + '</button></div>' +
-          (session.fileName ? '<small>已读取：' + context.escapeHtml(session.fileName) + '</small>' : '') +
+          '<div class="pfh-parameter-upload"><button type="button" class="pfh-parameter-drop' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-pick" title="' + context.escapeHtml(uploadHint) + '"' + (session.busy ? ' disabled' : '') + '><strong>点击、拖入或悬浮粘贴图片</strong></button><button type="button" class="pfh-parameter-effect-trigger' + (session.busy ? ' is-busy' : '') + '" data-action="parameter-image-use-effect" aria-label="' + context.escapeHtml(effectTitle) + '" title="' + context.escapeHtml(effectTitle) + '" aria-busy="' + (session.busy ? 'true' : 'false') + '"' + (session.busy ? ' disabled' : '') + '>' + effectIcon + '</button></div>' +
           '<div class="pfh-parameter-fields">' +
             fieldHtml(session, 'englishName', '英文产品名', true) + fieldHtml(session, 'netContent', '净含量') + fieldHtml(session, 'grossWeight', '毛重') + fieldHtml(session, 'shelfLife', '保质期') + fieldHtml(session, 'features', 'FEATURES', true) +
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
@@ -2215,10 +2210,14 @@
           productResultLength: session.productResult.length,
           englishResultLength: session.englishResult.length,
         });
-        if (!session.fields.englishName) session.error = '未读取到英文产品名，请手动填写英文产品名后重新生成。';
+        if (!session.fields.englishName) {
+          session.error = '未读取到英文产品名，请手动填写后再保存。';
+          if (context.showToast) context.showToast(session.error);
+        }
       } catch (error) {
         session.error = String(error && error.message || error || '生成失败');
         if (context.addLog) context.addLog('error', '参数图生成失败', 'SKU ' + String(data && data.sku || '') + ' · ' + session.error);
+        if (context.showToast) context.showToast(session.error);
         if (hasManualPath) editorLog(session, '参数图生成失败', { message: session.error }, 'error');
       } finally {
         URL.revokeObjectURL(url); session.busy = false; context.render(data.sku);
@@ -2321,7 +2320,6 @@
       if (session.busy) return;
       if (!fromEffect && !isParameterPngFile(file)) { rejectParameterImage(data); return; }
       session.busy = true;
-      session.busyLabel = fromEffect ? '正在读取 PLM 效果图…' : '';
       session.error = '';
       if (fromEffect && context.addLog) context.addLog('info', '开始用 SKU 效果图生成参数图', String(data.sku || ''));
       context.render(data.sku);
@@ -2335,7 +2333,6 @@
         prepared = await prepareParameterImageFile(file, fromEffect ? 'effect-source' : 'manual');
         if (!prepared) {
           stage = 'AI 抠图';
-          session.busyLabel = '正在 AI 抠图…';
           context.render(data.sku);
           const cutout = await context.cutoutEffectImage(file);
           stage = '解码 AI 抠图结果';
@@ -2344,12 +2341,11 @@
       } catch (error) {
         session.error = String(error && error.message || error);
         session.busy = false;
-        session.busyLabel = '';
         if (context.addLog) context.addLog('error', fromEffect ? 'SKU 效果图生成参数图失败' : '本地图片载入参数图失败', 'SKU ' + String(data && data.sku || '') + ' · 阶段：' + stage + ' · ' + session.error);
+        if (context.showToast) context.showToast(session.error);
         context.render(data.sku);
         return;
       }
-      session.busyLabel = '';
       if (fromEffect) {
         data = context.latestData(data);
         session.singleBottle = Boolean(data.singleBottle);
@@ -2392,6 +2388,9 @@
         try { await applyExtraData(data, session); } catch (_) {}
       }
       await regenerate(data, options);
+      if (session.productResult && session.englishResult && !session.error && context.showToast) {
+        context.showToast('已生成产品尺寸图和英文参数图。');
+      }
       if (fromEffect && session.productResult && session.englishResult && context.addLog) {
         context.addLog('info', 'SKU 效果图已生成参数图', 'SKU ' + String(data && data.sku || ''));
       }
