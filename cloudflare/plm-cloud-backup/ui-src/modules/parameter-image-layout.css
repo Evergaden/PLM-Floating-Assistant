@@ -99,6 +99,8 @@
 }
 
 #plm-floating-helper .pfh-parameter-drop span { color: #8991ab; font-size: 11px; }
+#plm-floating-helper .pfh-parameter-drop .pfh-parameter-drop-title { color: #4a4562; font-size: 13px; font-weight: 400; }
+#plm-floating-helper .pfh-parameter-drop .pfh-parameter-drop-meta { color: #99a3bd; font-size: 10px; letter-spacing: .02em; }
 #plm-floating-helper .pfh-parameter-drop.is-busy { cursor: wait; opacity: .72; }
 
 #plm-floating-helper .pfh-parameter-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
@@ -226,24 +228,26 @@
   bottom: 1px;
   z-index: 2;
   display: grid;
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
   padding: 0;
   place-items: center;
-  border: 0;
-  border-radius: 12px 0 13px 0;
-  background: linear-gradient(135deg, #8b5cf6, #6d35e8);
+  border: 1px solid rgba(191, 219, 254, .56);
+  border-radius: 11px 0 12px 0;
+  background: linear-gradient(135deg, #5157e8 0%, #8046ed 54%, #14a9c7 135%);
   color: #fff;
   appearance: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 0 12px rgba(34,211,238,.2);
   cursor: pointer;
-  transition: transform .16s ease, opacity .16s ease;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease, opacity .16s ease;
 }
 
-#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon { width: 18px; height: 18px; border: 0; border-radius: 0; background: transparent; color: #fff; }
-#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon svg { width: 18px; height: 18px; color: #fff; stroke: #fff; }
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-effect-trigger:is(:hover,:focus,:active):not(:disabled) { border-color: transparent; background: linear-gradient(135deg, #8b5cf6, #6d35e8); color: #fff; box-shadow: none; filter: none; outline: 0; }
+#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon { width: 15px; height: 15px; border: 0; border-radius: 0; background: transparent; color: #fff; }
+#plm-floating-helper .pfh-parameter-effect-trigger .pfh-icon svg { width: 15px; height: 15px; color: #fff; stroke: #fff; }
+#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-effect-trigger:is(:hover,:focus,:active):not(:disabled) { border-color: rgba(165,243,252,.86); background: linear-gradient(135deg, #5157e8 0%, #8046ed 54%, #14a9c7 135%); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 0 16px rgba(34,211,238,.32); outline: 0; }
 #plm-floating-helper .pfh-parameter-effect-trigger:disabled { opacity: .48; cursor: wait; }
 #plm-floating-helper .pfh-parameter-spinner { display: block; width: 17px; height: 17px; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, .38); border-top-color: #fff; border-radius: 50%; animation: pfh-parameter-spinner-turn .72s linear infinite; }
 @keyframes pfh-parameter-spinner-turn { to { transform: rotate(1turn); } }
@@ -332,7 +336,7 @@ dialog.pfh-parameter-effect-intro .pfh-effect-intro-primary.is-upgrade:focus-vis
   .pfh-parameter-effect-intro .pfh-effect-intro-pro-note { text-align: left; }
 }
 
-#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop strong {
+#plm-floating-helper[data-view="parameterImage"] .pfh-parameter-drop-title {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
