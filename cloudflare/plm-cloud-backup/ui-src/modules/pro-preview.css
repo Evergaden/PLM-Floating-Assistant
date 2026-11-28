@@ -43,7 +43,7 @@
 }
 
 #plm-floating-helper .pfh-pro-preview-header h2 {
-  font-size: clamp(25px, 5vw, 32px);
+  font-size: clamp(22px, 3.2vw, 28px);
   letter-spacing: -.025em;
   line-height: 1.16;
 }
@@ -123,6 +123,7 @@
   display: block;
   width: 20.5px;
   height: 20.5px;
+  border-radius: 50%;
   filter: drop-shadow(0 0 3px rgb(255 210 140 / .42));
 }
 
@@ -240,7 +241,14 @@
 #plm-floating-helper .pfh-pro-plan li > .pfh-icon {
   display: grid;
   place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
   height: 16px;
+  min-height: 16px;
+  aspect-ratio: 1;
+  flex: 0 0 16px;
   margin-top: 4px;
   border-radius: 50%;
   background: var(--pfh-plan-mark);
@@ -248,8 +256,10 @@
 }
 
 #plm-floating-helper .pfh-pro-plan li > .pfh-icon svg {
+  display: block;
   width: 11px;
   height: 11px;
+  flex: 0 0 11px;
 }
 
 #plm-floating-helper .pfh-pro-preview [data-pro-hint] {
