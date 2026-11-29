@@ -727,8 +727,15 @@
       layer = document.createElement('div');
       layer.className = 'pfh-my-layer';
       layer.innerHTML = '<section class="pfh-my-dialog" role="dialog" aria-label="我的"><header class="pfh-my-header"><strong>我的</strong><button type="button" data-action="my-profile-close" aria-label="关闭我的">×</button></header><div class="pfh-my-body"></div></section>';
-      panel.querySelector('.pfh-full').appendChild(layer);
+      const panelStyle = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(panel) : null;
+      ['--pfh-theme-border', '--pfh-theme-muted', '--pfh-theme-primary', '--pfh-theme-primary-soft', '--pfh-theme-surface', '--pfh-theme-text'].forEach((property) => {
+        const value = panelStyle && panelStyle.getPropertyValue(property).trim();
+        if (value) layer.style.setProperty(property, value);
+      });
+      if (panelStyle && panelStyle.fontFamily) layer.style.fontFamily = panelStyle.fontFamily;
+      document.body.appendChild(layer);
       myProfile.layer = layer;
+      layer.addEventListener('click', (event) => runDiagnosticAction(handlePanelClick, event));
       positionMyProfile();
       animateMyProfile(layer.querySelector('.pfh-my-dialog'), false);
       layer.querySelector('button').focus();

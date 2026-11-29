@@ -569,6 +569,10 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   color: inherit;
 }
 
+#plm-floating-helper .pfh-plan-badge > b {
+  font-weight: 700;
+}
+
 #plm-floating-helper .pfh-plan-badge > svg {
   width: 12px;
   height: 12px;

@@ -633,6 +633,7 @@
   function normalizeModalCloseButtons(root) {
     const selector = [
       '#plm-floating-helper [aria-label^="关闭"]',
+      '.pfh-my-layer [aria-label^="关闭"]',
       '#plm-floating-helper-parameter-editor-overlay [aria-label^="关闭"]',
       '.pfh-parameter-effect-intro [aria-label^="关闭"]',
       '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-toy-label-history-close"]',

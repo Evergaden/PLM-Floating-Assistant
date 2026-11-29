@@ -4799,12 +4799,13 @@ async function handleAdminAccessPlanSave(request, env) {
   let fallbackTier = tier;
   let expiresAt = '';
   let durationDays = 0;
+  const durationMode = body.proDurationMode === 'set' ? 'set' : 'extend';
   if (tier === 'pro') {
     const requestedDays = Number.parseInt(String(body.proDurationDays || ''), 10);
     durationDays = [7, 30, 90, 365].includes(requestedDays) ? requestedDays : 30;
     fallbackTier = currentPlan.effectiveTier === 'pro' ? currentPlan.fallbackTier : currentPlan.effectiveTier;
     const previousExpiry = parseAccessPlanExpiry(existing && existing.pro_expires_at);
-    const extendsExisting = currentPlan.assignedTier === 'pro' && previousExpiry !== null && previousExpiry > Date.now();
+    const extendsExisting = durationMode === 'extend' && currentPlan.assignedTier === 'pro' && previousExpiry !== null && previousExpiry > Date.now();
     const baseTime = extendsExisting ? previousExpiry : Date.now();
     expiresAt = new Date(baseTime + durationDays * 86400000).toISOString();
   }
@@ -4844,7 +4845,7 @@ async function handleAdminAccessPlanSave(request, env) {
   ).run();
   await env.DB.prepare('INSERT INTO feature_access_logs (user_name, feature_key, enabled) VALUES (?, ?, ?)').bind(
     name,
-    tier === 'pro' ? 'plan:pro:' + durationDays + 'd' : 'plan:' + tier,
+    tier === 'pro' ? 'plan:pro:' + durationMode + ':' + durationDays + 'd' : 'plan:' + tier,
     tier === 'free' ? 0 : 1,
   ).run();
   return adminRedirect('/admin?saved=plan#users');
@@ -6994,6 +6995,66 @@ function renderDiagnosticDetails(item) {
   return '<details><summary>' + htmlEscape(message.slice(0, 100)) + '</summary><pre>' + htmlEscape(message + '\n\n' + metadata + (item.stack ? '\n\n错误堆栈：\n' + item.stack : '')) + '</pre></details>';
 }
 
+function renderUserPlanAdminSection(users, saved) {
+  const rows = [];
+  const counts = { all: 0, free: 0, cbt: 0, pro: 0, expiring: 0, expired: 0 };
+  const tierOptions = (selectedTier) => ACCESS_PLAN_TIERS.map((tier) =>
+    '<option value="' + tier + '"' + (tier === selectedTier ? ' selected' : '') + '>' + ACCESS_PLAN_LABELS[tier] + '</option>'
+  ).join('');
+  const durationOptions = [7, 30, 90, 365].map((days) => '<option value="' + days + '"' + (days === 30 ? ' selected' : '') + '>' + days + ' 天</option>').join('');
+  (users || []).forEach((user) => {
+    const plan = effectiveAccessPlan(user);
+    const selectedTier = plan.expired ? plan.effectiveTier : plan.assignedTier;
+    const planLabel = ACCESS_PLAN_LABELS[plan.effectiveTier];
+    const expiryLabel = plan.expiresAt
+      ? (formatBeijingDateTime(plan.expiresAt) || plan.expiresAt)
+      : plan.assignedTier === 'pro' ? '历史授权 · 未设期限' : '';
+    const statusLabel = plan.expired
+      ? 'Pro 已到期 · 已回落至 ' + planLabel
+      : plan.effectiveTier === 'cbt' ? '手动参数图内测权限' : plan.effectiveTier === 'pro' ? 'Pro 功能已开通' : '免费基础功能';
+    const expiring = plan.effectiveTier === 'pro' && !plan.expired && Number(plan.daysRemaining) <= 7;
+    const skuCount = Number(user.sku_count || 0);
+    const version = String(user.script_version || '—');
+    const searchText = [user.user_name, version, skuCount, planLabel, statusLabel, expiryLabel,
+      formatBeijingDateTime(user.last_seen_at) || '尚未上报', formatBeijingDateTime(user.last_backup_at) || ''].join(' ').toLocaleLowerCase();
+    const rowMarkup = [
+      '<tr data-user-row data-user-tier="' + plan.effectiveTier + '" data-user-expired="' + String(Boolean(plan.expired)) + '" data-user-expiring="' + String(Boolean(expiring)) + '" data-user-search="' + htmlEscape(searchText) + '">',
+      '<td class="user-plan-account"><span>' + htmlEscape(user.user_name) + '</span><small>v' + htmlEscape(version) + ' · ' + htmlEscape(skuCount) + ' SKU</small></td>',
+      '<td>' + htmlEscape(formatBeijingDateTime(user.last_seen_at) || '尚未上报') + '</td>',
+      '<td>' + htmlEscape(formatBeijingDateTime(user.last_backup_at) || '—') + '</td>',
+      '<td class="user-plan-current"><div class="user-plan-status"><span class="user-plan-badge" data-tier="' + plan.effectiveTier + '">' + htmlEscape(planLabel) + '</span><span>' + htmlEscape(statusLabel) + '</span>' + (expiryLabel ? '<small>' + (plan.expiresAt ? '到期：' : '') + htmlEscape(expiryLabel) + '</small>' : '') + '</div></td>',
+      '<td class="user-plan-adjust"><form class="user-plan-form" method="post" action="/admin/access/plan"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><select name="planTier" aria-label="' + htmlEscape(user.user_name + '方案') + '">' + tierOptions(selectedTier) + '</select><select name="proDurationMode" aria-label="' + htmlEscape(user.user_name + ' Pro时长方式') + '" title="顺延从当前到期日接着计算；重设剩余天数从今天起算，可以缩短时长"><option value="extend" selected>顺延</option><option value="set">重设剩余</option></select><select name="proDurationDays" aria-label="' + htmlEscape(user.user_name + ' Pro剩余天数') + '">' + durationOptions + '</select><button type="submit">保存</button></form></td>',
+      '</tr>',
+    ].join('');
+    rows.push(rowMarkup);
+    counts.all += 1;
+    counts[plan.effectiveTier] += 1;
+    if (expiring) counts.expiring += 1;
+    if (plan.expired) counts.expired += 1;
+  });
+
+  const filterButton = (key, label, active) => '<button type="button" class="user-plan-filter' + (active ? ' is-active' : '') + '" data-user-filter="' + key + '" aria-pressed="' + String(active) + '">' + label + '<span data-filter-count="' + key + '">' + counts[key] + '</span></button>';
+  const addForm = '<form class="user-plan-add" method="post" action="/admin/access/plan"><input type="text" name="userName" maxlength="40" autocomplete="off" placeholder="输入 PLM 使用人姓名" aria-label="添加使用人姓名" required><select name="planTier" aria-label="新用户方案"><option value="free" selected>Free</option><option value="cbt">CBT 内测</option><option value="pro">Pro</option></select><select name="proDurationDays" aria-label="新用户 Pro 时长">' + durationOptions + '</select><button type="submit">添加方案</button></form>';
+  const rowsHtml = rows.length
+    ? rows.join('')
+    : '<tr class="user-plan-no-users"><td colspan="5">暂无使用人。新增后会按 PLM 登录姓名匹配权限。</td></tr>';
+  const noMatchRow = rows.length ? '<tr data-user-no-match hidden><td colspan="5">没有匹配的用户，试试更短的姓名或清除筛选条件。</td></tr>' : '';
+  return [
+    '<section class="card user-plan-admin" id="users" data-user-plan-admin>',
+    '<div class="cardhead"><div><h2>使用人方案与权限</h2><div class="sub">Free 提供基础功能；CBT 保留手动参数图；Pro 解锁主要功能。顺延接在当前到期日后，重设剩余天数从今天起算，可缩短时长；到期不自动续费。</div></div></div>',
+    saved === 'plan' ? '<p class="user-plan-saved" role="status">方案权限已更新</p>' : '',
+    '<div class="user-plan-add-wrap"><div class="user-plan-block-label">添加使用人</div>', addForm,
+    '<p class="user-plan-add-help">新 Pro 从今天起算；已有 Pro 可顺延或重设剩余天数。选择 Free 或 CBT 会立即回收 Pro 功能。</p></div>',
+    '<div class="user-plan-toolbar"><label class="user-plan-search"><span class="user-plan-search-label">搜索</span><input type="search" data-user-search autocomplete="off" placeholder="姓名、版本、SKU 或到期时间" aria-label="搜索用户权限"><button type="button" data-user-search-clear aria-label="清空搜索" title="清空搜索">×</button></label><span class="user-plan-result-count" data-user-result-count role="status">' + counts.all + ' 位使用人</span></div>',
+    '<div class="user-plan-filters" role="group" aria-label="按方案筛选">',
+    filterButton('all', '全部', true), filterButton('free', 'Free', false), filterButton('cbt', 'CBT', false), filterButton('pro', 'Pro', false), filterButton('expiring', '7 天内到期', false), filterButton('expired', '已到期', false),
+    '</div>',
+    '<div class="user-plan-table-wrap"><table class="user-plan-table"><thead><tr><th>使用人</th><th>最后活跃</th><th>最近备份</th><th>当前方案</th><th>调整方案</th></tr></thead><tbody data-user-table-body>' + rowsHtml + noMatchRow + '</tbody></table></div>',
+    '<script>(function(){var root=document.querySelector("[data-user-plan-admin]");if(!root)return;var search=root.querySelector("[data-user-search]");var clear=root.querySelector("[data-user-search-clear]");var result=root.querySelector("[data-user-result-count]");var rows=Array.prototype.slice.call(root.querySelectorAll("[data-user-row]"));var noMatch=root.querySelector("[data-user-no-match]");var filters=Array.prototype.slice.call(root.querySelectorAll("[data-user-filter]"));var activeFilter="all";function refresh(){var query=String(search&&search.value||"").trim().toLocaleLowerCase();var visible=0;rows.forEach(function(row){var matchesText=!query||String(row.dataset.userSearch||"").indexOf(query)>=0;var matchesFilter=activeFilter==="all"||(activeFilter==="expired"?row.dataset.userExpired==="true":activeFilter==="expiring"?row.dataset.userExpiring==="true":row.dataset.userTier===activeFilter);var matches=matchesText&&matchesFilter;row.hidden=!matches;if(matches)visible+=1;});if(result)result.textContent=visible+" / "+rows.length+" 位使用人";if(noMatch)noMatch.hidden=visible>0||rows.length===0;}if(search)search.addEventListener("input",refresh);if(clear)clear.addEventListener("click",function(){if(!search)return;search.value="";search.focus();refresh();});filters.forEach(function(button){button.addEventListener("click",function(){activeFilter=button.dataset.userFilter||"all";filters.forEach(function(item){var active=item===button;item.classList.toggle("is-active",active);item.setAttribute("aria-pressed",String(active));});refresh();});});root.querySelectorAll(".user-plan-form").forEach(function(form){var tier=form.querySelector("[name=planTier]");var mode=form.querySelector("[name=proDurationMode]");var days=form.querySelector("[name=proDurationDays]");function sync(){var enabled=Boolean(tier&&tier.value==="pro");if(mode)mode.disabled=!enabled;if(days)days.disabled=!enabled;}if(tier){tier.addEventListener("change",sync);sync();}});refresh();})();</script>',
+    '</section>',
+  ].join('');
+}
+
 function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnostics, saved) {
   const knownUserNames = Array.from(new Set(users.map((user) => String(user.user_name || '').trim()).filter(Boolean)));
   const readsByNotification = new Map();
@@ -7014,20 +7075,6 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
       '<form class="form notification-edit" method="post" action="/admin/notifications/save"><input type="hidden" name="notificationId" value="' + htmlEscape(notice.notification_id) + '"><label class="wide"><span>标题</span><input name="title" maxlength="120" required value="' + htmlEscape(notice.title) + '"></label><label class="wide"><span>通知内容</span><textarea name="content" maxlength="4000" required>' + htmlEscape(notice.content) + '</textarea></label><div class="row"><label class="checks"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1"' + (Number(notice.enabled) ? ' checked' : '') + '>启用</label><label class="checks"><input type="checkbox" name="resetRead" value="1">清空阅读记录</label><label class="checks"><input type="checkbox" name="republish" value="1">按当前时间重新发布</label></div><div class="sub">发布时间：' + htmlEscape(formatBeijingDateTime(notice.published_at) || notice.published_at) + '</div><div class="read-state"><b>已读：</b>' + htmlEscape(readDetail) + '</div><div class="read-state"><b>未读：</b>' + htmlEscape(unreadNames.join('、') || '暂无') + '</div><div class="actions"><button type="submit">保存修改</button></div></form>' +
       '<form method="post" action="/admin/notifications/delete" onsubmit="return confirm(\'确定删除这条通知吗？\')"><input type="hidden" name="notificationId" value="' + htmlEscape(notice.notification_id) + '"><button class="ghost danger" type="submit">删除通知</button></form></div></details>';
   }).join('');
-  const userRows = users.map((user) => {
-    const plan = effectiveAccessPlan(user);
-    const selectedTier = plan.expired ? plan.effectiveTier : plan.assignedTier;
-    const planLabel = ACCESS_PLAN_LABELS[plan.effectiveTier];
-    const expiryLabel = plan.expiresAt
-      ? '到期：' + (formatBeijingDateTime(plan.expiresAt) || plan.expiresAt)
-      : plan.assignedTier === 'pro' ? '历史授权 · 未设期限' : '';
-    const statusLabel = plan.expired
-      ? 'Pro 已到期，已回落至 ' + planLabel
-      : plan.effectiveTier === 'cbt' ? '手动参数图内测权限' : plan.effectiveTier === 'pro' ? 'Pro 功能已开通' : '免费基础功能';
-    const tierOptions = ACCESS_PLAN_TIERS.map((tier) => '<option value="' + tier + '"' + (tier === selectedTier ? ' selected' : '') + '>' + ACCESS_PLAN_LABELS[tier] + '</option>').join('');
-    const durationOptions = [7, 30, 90, 365].map((days) => '<option value="' + days + '"' + (days === 30 ? ' selected' : '') + '>+' + days + ' 天</option>').join('');
-    return '<tr><td><strong>' + htmlEscape(user.user_name) + '</strong></td><td>' + htmlEscape(user.script_version || '—') + '</td><td>' + htmlEscape(Number(user.sku_count || 0)) + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_seen_at) || '尚未上报') + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_backup_at) || '—') + '</td><td class="user-plan-cell"><div class="user-plan-status"><span class="user-plan-badge" data-tier="' + plan.effectiveTier + '">' + htmlEscape(planLabel) + '</span><span>' + htmlEscape(statusLabel) + '</span>' + (expiryLabel ? '<small>' + htmlEscape(expiryLabel) + '</small>' : '') + '</div><form class="user-plan-form" method="post" action="/admin/access/plan"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><label><span>方案</span><select name="planTier" aria-label="' + htmlEscape(user.user_name + '方案') + '">' + tierOptions + '</select></label><label><span>Pro 时长</span><select name="proDurationDays" aria-label="' + htmlEscape(user.user_name + 'Pro时长') + '">' + durationOptions + '</select></label><button type="submit">应用</button></form></td></tr>';
-  }).join('');
   const tipEditorRows = campaigns.map((tip, index) => {
     const prefix = 'tip_' + index + '_';
     const option = (value, label) => '<option value="' + value + '"' + (tip.access_mode === value ? ' selected' : '') + '>' + label + '</option>';
@@ -7047,12 +7094,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
   const brandAdminSection = '<section class="card" id="brand-compliance"><div class="cardhead"><h2>品牌地址维护（' + (brands || []).length + '）</h2><div class="sub">这里保存后，用户刷新 PLM 页面即可读取最新分销商、欧代、英代和美代信息；别名也可以匹配同一品牌。</div></div><div class="form"><div class="tiplist">' +
     renderBrandComplianceEditor({}, 0, true) + brandEditorRows +
     '</div></div></section>';
-  const userAdminSection = '<section class="card" id="users"><div class="cardhead"><h2>使用人方案与权限</h2><div class="sub">Free 使用基础功能；CBT 保留手动参数图内测权限；Pro 增加效果图自动生成和完整 Pro 功能。Pro 到期自动回落，不会自动续费。</div></div>' +
-    (saved === 'plan' ? '<p class="user-plan-saved" role="status">方案权限已更新</p>' : '') +
-    '<form class="form user-plan-add" method="post" action="/admin/access/plan"><input name="userName" maxlength="40" placeholder="添加使用人姓名" required><select name="planTier" aria-label="新用户方案"><option value="free">Free</option><option value="cbt">CBT 内测</option><option value="pro">Pro</option></select><select name="proDurationDays" aria-label="Pro时长"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option></select><button type="submit">添加并设置方案</button></form>' +
-    '<div class="tablebox"><table><thead><tr><th>姓名</th><th>版本</th><th>SKU 数</th><th>最后活跃</th><th>最近备份</th><th>方案与 Pro 期限</th></tr></thead><tbody>' +
-    (userRows || '<tr><td colspan="6">等待新版脚本上报使用人</td></tr>') +
-    '</tbody></table></div></section>';
+  const userAdminSection = renderUserPlanAdminSection(users, saved);
   const metrics = [
     ['使用人', dashboard.users || 0], ['今日活跃', dashboard.active_today || 0], ['近7日活跃', dashboard.active_week || 0],
     ['云端SKU汇总', dashboard.sku_total || 0], ['云备份用户', dashboard.backup_users || 0],

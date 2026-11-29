@@ -181,5 +181,36 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   assert(!page.includes('当前 SKU'));
   const art = read('src/product-development/pd-permission-art.module.js').match(/base64,([^']+)/)[1];
   assert.equal(Buffer.from(art, 'base64').subarray(0, 4).toString(), 'RIFF');
-  console.log('Development access: Free/CBT/Pro expiry calculation, signed identity, API denial, persistent no-permission preview, clickable gated entrances, workspace routing and Paimon prompt passed.');
+  const adminMarkup = worker.renderUserPlanAdminSection([{ user_name: 'Alice', script_version: '3.1.20', sku_count: 42 }], '');
+  assert(adminMarkup.includes('data-user-search'), 'Admin plan list exposes live user search');
+  assert(adminMarkup.includes('data-user-filter="expiring"'), 'Admin plan list exposes the expiring filter');
+  assert(adminMarkup.includes('value="set">重设剩余</option>'), 'Admin plan rows expose reset-remaining mode');
+  new vm.Script(adminMarkup.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  worker.isAdminSession = async () => true;
+  const existingProExpiry = new Date(Date.now() + 365 * 86400000).toISOString();
+  let savedPlanValues = null;
+  let savedPlanLog = null;
+  const planEnv = { DB: { prepare(sql) {
+    return { bind(...values) { this.values = values; return this; }, async first() { return { plan_tier: 'pro', pro_expires_at: existingProExpiry, pro_fallback_tier: 'free' }; }, async run() {
+      if (sql.startsWith('INSERT INTO feature_access (')) savedPlanValues = this.values;
+      if (sql.startsWith('INSERT INTO feature_access_logs')) savedPlanLog = this.values;
+      return {};
+    } };
+  } } };
+  async function saveProPlan(mode) {
+    const body = new URLSearchParams({ userName: 'Alice', planTier: 'pro', proDurationMode: mode, proDurationDays: '30' });
+    const req = new Request('https://test/admin/access/plan', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
+    return worker.handleAdminAccessPlanSave(req, planEnv);
+  }
+  let beforeSave = Date.now();
+  await saveProPlan('set');
+  let resetExpiry = Date.parse(savedPlanValues[10]);
+  assert(Math.abs(resetExpiry - (beforeSave + 30 * 86400000)) < 2000, 'Reset remaining time starts from now');
+  assert.equal(savedPlanLog[1], 'plan:pro:set:30d', 'Reset action is logged with its mode');
+  beforeSave = Date.now();
+  await saveProPlan('extend');
+  const extendedExpiry = Date.parse(savedPlanValues[10]);
+  assert(Math.abs(extendedExpiry - (Date.parse(existingProExpiry) + 30 * 86400000)) < 2000, 'Extend mode adds days after the existing expiry');
+  assert.equal(savedPlanLog[1], 'plan:pro:extend:30d', 'Extend action is logged with its mode');
+  console.log('Development access: Free/CBT/Pro expiry calculation, reset/extend duration modes, admin search/filter UI, signed identity, API denial, persistent no-permission preview, clickable gated entrances, workspace routing and Paimon prompt passed.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
