@@ -4,6 +4,10 @@
     "minimum": 0.68
   },
   "coordinateMode": "normalized-relative-to-paper-box",
+  "dimensionOutput": {
+    "pairedWidthPreference": "carton-below-product-above",
+    "englishDimensionScale": 0.72
+  },
   "evidence": {
     "axisMappingVerified": 368,
     "dimensionMismatches": 5,
@@ -14,7 +18,7 @@
     "ocrVerified": 398,
     "sideFaceDetected": 428
   },
-  "generatedAtMs": 1786432848366,
+  "generatedAtMs": 1795930879005,
   "minAppVersion": "0.1.19",
   "profiles": [
     {
@@ -2810,7 +2814,7 @@
       "sampleCount": 427
     }
   ],
-  "ruleVersion": "local-1786432848366",
+  "ruleVersion": "local-1795930879005",
   "schemaVersion": 1,
   "selection": {
     "analyzesTransparentGeometry": true,

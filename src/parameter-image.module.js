@@ -1604,8 +1604,9 @@
     }
 
     async function runParameterImageAnalysis(image, session, rule) {
+      const dimensionOutput = dimensionOutputConfig(rule);
       const canUseWorker = typeof Worker === 'function' && typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
-      if (!canUseWorker) return { analysis: analyzeImage(image, session, rule), worker: false };
+      if (!canUseWorker) return { analysis: analyzeImage(image, session, rule), dimensionOutput, worker: false };
       let pixelPayload;
       try {
         pixelPayload = getParameterAnalysisPixels(image);
@@ -1653,11 +1654,11 @@
             finish(reject, error);
           }
         });
-        return { analysis: result.analysis, sessionPatch: result.sessionPatch || {}, worker: true };
+        return { analysis: result.analysis, sessionPatch: result.sessionPatch || {}, dimensionOutput, worker: true };
       } catch (error) {
         // CSP or older userscript sandboxes may reject blob Workers. Preserve the
         // existing behavior as a safe fallback instead of breaking generation.
-        return { analysis: analyzeImage(image, session, rule), worker: false, fallback: true };
+        return { analysis: analyzeImage(image, session, rule), dimensionOutput, worker: false, fallback: true };
       }
     }
 
@@ -1685,6 +1686,17 @@
 
     function dimensionLabel(value) {
       return sizeText(value) + 'cm/' + inchText(value) + 'inch';
+    }
+
+    function dimensionOutputConfig(rule) {
+      const output = rule && rule.dimensionOutput || {};
+      const englishDimensionScale = Number(output.englishDimensionScale);
+      return {
+        pairedWidthPreference: output.pairedWidthPreference === 'product-below-carton-above'
+          ? 'product-below-carton-above' : 'carton-below-product-above',
+        englishDimensionScale: Number.isFinite(englishDimensionScale) && englishDimensionScale >= .5 && englishDimensionScale <= 1
+          ? englishDimensionScale : .72,
+      };
     }
 
     function dimensionLayoutBox(labelWidth, angle, center, lineStart, lineEnd, scale = 1) {
@@ -1873,7 +1885,7 @@
     }
 
     function drawPairedHorizontalDimensions(ctx, cartonEdges, cartonValue, product, productValue, options) {
-      const productEdges = rectWidthEdges(product);
+      const productEdges = rectWidthEdges(product), preference = options.pairedWidthPreference;
       const arrange = (cartonBelow) => {
         const first = horizontalDimensionPlacement(ctx, cartonEdges, cartonValue, cartonBelow, options, true);
         const { textBox, lineBox } = first.placement.box;
@@ -1881,9 +1893,10 @@
         const second = horizontalDimensionPlacement(ctx, productEdges, productValue, !cartonBelow, nextOptions, true);
         return { first, second, score: first.placement.score + second.placement.score };
       };
-      let chosen = arrange(true);
+      const preferredCartonBelow = preference !== 'product-below-carton-above';
+      let chosen = arrange(preferredCartonBelow);
       if (chosen.score > 0) {
-        const reversed = arrange(false);
+        const reversed = arrange(!preferredCartonBelow);
         if (reversed.score + .08 < chosen.score) chosen = reversed;
       }
       const { first, second } = chosen;
@@ -2018,6 +2031,7 @@
       const productHeightSide = analysis.productHeightSide || session.productHeightSide || 'right';
       const dimensionLayout = {
         dimensionScale: area.dimensionScale || 1,
+        pairedWidthPreference: session.dimensionOutput && session.dimensionOutput.pairedWidthPreference,
         // Text boxes already carry clearance. Extra inflation around the
         // product rectangle makes empty space above a sloped carton look solid.
         avoidBoxes: [box, product].filter(Boolean).map((rect) => ({ ...rect, strokePadding: 3 })),
@@ -2215,7 +2229,8 @@
         else { fitText(ctx, rowValue, 455, 34, 20, '400'); ctx.fillText(rowValue, 326, y + 34); }
         ctx.setLineDash([8, 5]); ctx.lineWidth = 2; line(ctx, 303, y + 67, 785, y + 67); ctx.setLineDash([]);
       });
-      const rightArea = { x: 960, y: 300, width: 470, height: 1040, clipLeft: 815, dimensionScale: .72 };
+      const configuredScale = Number(session.dimensionOutput && session.dimensionOutput.englishDimensionScale);
+      const rightArea = { x: 960, y: 300, width: 470, height: 1040, clipLeft: 815, dimensionScale: Number.isFinite(configuredScale) ? configuredScale : .72 };
       drawProductModule(ctx, image, analysis, session, rightArea);
       if (context.applyTraceWatermark) context.applyTraceWatermark(canvas);
       return canvas.toDataURL('image/jpeg', .96);
@@ -2249,6 +2264,7 @@
           const analysisResult = await runParameterImageAnalysis(image, session, rule);
           if (analysisResult.sessionPatch) Object.assign(session, analysisResult.sessionPatch);
           session.analysis = analysisResult.analysis;
+          session.dimensionOutput = analysisResult.dimensionOutput;
           if (hasManualPath) editorLog(session, '自动图像分析成功，手动路径将优先覆盖', {
             hasBox: Boolean(session.analysis && session.analysis.box),
             hasProduct: Boolean(session.analysis && session.analysis.product),
