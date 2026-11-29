@@ -551,7 +551,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   box-shadow: 0 4px 11px var(--pfh-theme-shadow, rgb(109 40 217 / .2)), inset 0 1px 0 rgb(255 255 255 / .35);
   font-family: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--pfh-font-weight-control, 400);
   line-height: 1;
   cursor: pointer;
 }
