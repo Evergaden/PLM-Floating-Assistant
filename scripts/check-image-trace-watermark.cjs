@@ -60,7 +60,8 @@ for (const size of [1600, 3000]) {
   assert.equal(context.exportSizeImageCanvas(canvas, { traceWatermark: trace, returnCanvas: true }), canvas);
   assert.equal(encoded, false, 'worker receives already watermarked canvas');
 }
-assert.equal((source.match(/return exportSizeImageCanvas\(canvas, renderOptions\);/g) || []).length, 2);
+// Carton, single-label, and paired front/back label output paths use the same watermark export.
+assert.equal((source.match(/return exportSizeImageCanvas\(canvas, renderOptions\);/g) || []).length, 3);
 const moduleSource = fs.readFileSync(path.join(__dirname, '../src/parameter-image.module.js'), 'utf8');
 assert.equal((moduleSource.match(/context.applyTraceWatermark\(canvas\)/g) || []).length, 2);
 assert.ok(source.includes('renderOptions.traceWatermark = payload.traceWatermark;'));

@@ -2187,6 +2187,21 @@
       applyFreeSizeImageDraft();
       return;
     }
+    if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-label-layout-input')) {
+      const sku = getActiveSizeImageSku();
+      if (!sku) return;
+      const session = ensureSizeImageSession(sku);
+      const nextLayout = event.target.value === 'front-back' ? 'front-back' : 'single';
+      if (session.labelLayout === nextLayout) return;
+      session.labelLayout = nextLayout;
+      session.flatResults = {};
+      session.labelResultDataUrl = '';
+      session.frontBackResultDataUrl = '';
+      const hasSources = Boolean(session.cartonFile || Object.keys(session.flatFiles || {}).length);
+      if (hasSources) regenerateCurrentSizeImages();
+      else renderShell();
+      return;
+    }
     if (event.target?.classList?.contains('pfh-design-development-enabled')) {
       if (state.productDevelopmentReview) saveProductDevelopmentReviewDraft(state.productDevelopmentReview);
       state.productDevelopmentReviewEditorOpen = false;
