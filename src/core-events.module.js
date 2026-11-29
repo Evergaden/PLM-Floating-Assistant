@@ -23,6 +23,11 @@
       return;
     }
     if (!namingCard) closePackagingNamingCard(ensurePanel());
+    const uploadSkuCard = event.target && event.target.closest && event.target.closest('[data-upload-drag-sku]');
+    if (uploadSkuCard && state.view === 'upload' && isUploadSkuPickerMode(state.uploadMode)) {
+      addUploadTaskFromSku(uploadSkuCard.getAttribute('data-upload-drag-sku') || uploadSkuCard.getAttribute('data-sku'), state.uploadMode);
+      return;
+    }
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
@@ -1768,6 +1773,11 @@
     if (state.view === 'ledger' && event.target && event.target.classList && event.target.classList.contains('pfh-ledger-item') && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       toggleLedgerSelection(event.target.getAttribute('data-ledger-sku'), event.target.getAttribute('data-ledger-date'));
+      return;
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.matches && event.target.matches('.pfh-upload-drop[role="button"]')) {
+      event.preventDefault();
+      event.target.click();
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-search-input') && event.key === 'Enter' && !event.shiftKey) {

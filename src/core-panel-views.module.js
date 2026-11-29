@@ -217,8 +217,10 @@
     syncProPlanBadge(panel);
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
+    panel.querySelector('.pfh-search-input').setAttribute('aria-label', L.searchPlaceholder);
     panel.querySelector('.pfh-search-clear').textContent = '\u00d7';
     panel.querySelector('.pfh-search-clear').title = L.clearSearch;
+    panel.querySelector('.pfh-search-clear').setAttribute('aria-label', L.clearSearch);
     panel.querySelector('[data-action="search"]').innerHTML = '<span class="pfh-btn-text">' + escapeHtml(L.search) + '</span>';
     panel.querySelector('[data-action="search"]').classList.add('is-primary');
     panel.querySelector('[data-action="search"]').title = TOOLTIP.search;
@@ -2547,7 +2549,6 @@
     picker.querySelectorAll('.pfh-upload-sku-card[data-sku]').forEach((card) => {
       const queued = queuedSkus.has(String(card.getAttribute('data-sku') || '').trim().toUpperCase());
       card.classList.toggle('is-queued', queued);
-      card.setAttribute('aria-pressed', String(queued));
     });
   }
 
@@ -2582,10 +2583,10 @@
       const image = getLedgerThumbnailUrl(getSkuListImageUrl(item));
       const imageHtml = image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async" fetchpriority="low">' : iconHtml('image');
       const queued = queuedSkus.has(String(item.sku || '').trim().toUpperCase());
-      return '<button type="button" class="pfh-upload-sku-card' + (queued ? ' is-queued' : '') + '" data-sku="' + escapeHtml(item.sku) + '" data-upload-drag-sku="' + escapeHtml(item.sku) + '" draggable="true" aria-pressed="' + String(queued) + '" title="拖动到下方添加任务：' + escapeHtml(title) + '">' +
+      return '<button type="button" class="pfh-upload-sku-card' + (queued ? ' is-queued' : '') + '" data-sku="' + escapeHtml(item.sku) + '" data-upload-drag-sku="' + escapeHtml(item.sku) + '" draggable="true" title="点击或拖动到下方添加任务：' + escapeHtml(title) + '">' +
         '<span class="pfh-upload-sku-thumb">' + imageHtml + '</span><span class="pfh-upload-sku-meta"><b>' + escapeHtml(item.sku) + '</b><small>' + escapeHtml(item.name || '未命名产品') + '</small></span></button>';
     }).join('');
-    const pager = '<div class="pfh-list-pager pfh-upload-sku-picker-pager"><div class="pfh-upload-sku-picker-pager-leading"><span>第 ' + state.skuPage + ' / ' + totalPages + ' 页</span></div><div class="pfh-upload-sku-picker-pager-controls"><button type="button" data-action="sku-page-prev"' + (state.skuPage <= 1 ? ' disabled' : '') + '>‹</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>›</button></div></div>';
+    const pager = '<div class="pfh-list-pager pfh-upload-sku-picker-pager"><div class="pfh-upload-sku-picker-pager-leading"><span>第 ' + state.skuPage + ' / ' + totalPages + ' 页</span></div><div class="pfh-upload-sku-picker-pager-controls"><button type="button" data-action="sku-page-prev" aria-label="上一页"' + (state.skuPage <= 1 ? ' disabled' : '') + '>‹</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next" aria-label="下一页"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>›</button></div></div>';
     const content = items.length ? (listMode === 'waterfall' ? '<div class="pfh-upload-sku-card-grid is-waterfall">' + cards + '</div>' : '<div class="pfh-upload-sku-card-list">' + cards + '</div>') : '<div class="pfh-empty">' + escapeHtml(searchTokens.length ? L.noSearchResult : L.emptyList) + '</div>';
     list.setAttribute('data-picker-context', getUploadSkuPickerContext());
     list.innerHTML = '<div class="pfh-upload-sku-picker-scroll">' + content + '</div>' + pager;
@@ -2624,7 +2625,7 @@
     const activeFilterCount = Object.values(state.skuFilters).filter(Boolean).length;
     const filterTools = '<div class="pfh-sku-filter-toolbar"><button type="button" data-action="sku-filter-toggle" aria-haspopup="dialog" aria-expanded="' + String(imageSignature ? false : state.skuFilterOpen) + '" class="' + (activeFilterCount ? 'is-active' : '') + '">筛选' + (activeFilterCount ? ' · ' + activeFilterCount : '') + '</button><span>' + (activeFilterCount ? '已按条件筛选' : '开发人员、品牌、状态、设计类型、效果图主色') + '</span><button type="button" data-action="sku-sync-all" title="读取 PLM 全部产品，不加入今日工作台"' + (state.catalogSyncRunning ? ' disabled' : '') + '>' + (state.catalogSyncRunning ? '同步中…' : '同步全部') + '</button><button type="button" data-action="catalog-collection-toggle" data-catalog-pause' + (state.catalogSyncRunning ? '' : ' hidden') + (state.catalogCollection && state.catalogCollection.phase === 'saving' ? ' disabled' : '') + '>' + (state.catalogSyncPaused ? '继续采集' : '暂停采集') + '</button></div>';
     const listHead = '<div class="pfh-list-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="\u8fd4\u56de\u4e3b\u9875">' + iconHtml('backArrow') + '</button><strong>' + listTitle + '</strong><span>\u5171 ' + allItems.length + ' \u6761</span><button type="button" class="pfh-sku-add-button" data-action="sku-manual-add-open" title="批量添加 SKU" aria-label="批量添加 SKU">+</button></div>' + (isWorkspaceSkuView() ? '<div class="pfh-workspace-search-host"></div>' : '') + listTools + filterTools;
-    const pager = '<div class="pfh-list-pager"><div><button type="button" data-action="sku-page-prev"' + (state.skuPage <= 1 ? ' disabled' : '') + '>\u2039</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>\u203a</button></div></div>';
+    const pager = '<div class="pfh-list-pager"><div><button type="button" data-action="sku-page-prev" aria-label="上一页"' + (state.skuPage <= 1 ? ' disabled' : '') + '>\u2039</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next" aria-label="下一页"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>\u203a</button></div></div>';
     if (!allItems.length) {
       return listHead + '<div class="pfh-sku-list-content"><div class="pfh-sku-scroll" data-scroll-context="' + escapeHtml(skuScrollContext) + '">' + (state.index.length && (searchTokens.length || activeFilterCount) ? lucianEmptySearchHtml(searchTokens) : '<div class="pfh-empty">' + escapeHtml(L.emptyList) + '</div>') + '</div>' + pager + '</div>';
     }
