@@ -4552,13 +4552,52 @@ const DEVELOPMENT_FEATURE_COLUMNS = Object.freeze({
 
 const ACCESS_PLAN_TIERS = Object.freeze(['free', 'cbt', 'pro']);
 const ACCESS_PLAN_LABELS = Object.freeze({ free: 'Free', cbt: 'CBT 内测', pro: 'Pro' });
-const ACCESS_PLAN_PRO_FEATURES = Object.freeze([
-  'size_image_enabled',
-  'magic_upload_enabled',
-  'parameter_image_effect_enabled',
-  'lulu_theme_enabled',
-  ...Object.values(DEVELOPMENT_FEATURE_COLUMNS),
+const ACCESS_PLAN_FEATURES = Object.freeze([
+  { key: 'size-image', column: 'size_image_enabled', permission: 'sizeImage', label: '尺寸图工具', description: 'SKU 尺寸或自定义纸盒、标签尺寸' },
+  { key: 'magic-upload', column: 'magic_upload_enabled', permission: 'magicUpload', label: '魔法上传', description: '自动匹配并批量上传' },
+  { key: 'parameter-image', column: 'parameter_image_enabled', permission: 'parameterImage', label: '手动参数图', description: '导入图片，手动生成参数图' },
+  { key: 'parameter-image-effect', column: 'parameter_image_effect_enabled', permission: 'parameterImageEffect', label: '效果图生成参数图', description: '使用 SKU 效果图自动去背并生成' },
+  { key: 'lulu-theme', column: 'lulu_theme_enabled', permission: 'luluTheme', label: '噜噜乐园主题', description: '应用并保存主题' },
+  { key: 'development-review', column: DEVELOPMENT_FEATURE_COLUMNS['development-review'], permission: 'development-review', label: '产品图风险筛查', description: '生成中英文修改对照稿' },
+  { key: 'development-copywriting', column: DEVELOPMENT_FEATURE_COLUMNS['development-copywriting'], permission: 'development-copywriting', label: '文案 DOCX', description: '生成可编辑的双语文案文件' },
+  { key: 'development-ingredient', column: DEVELOPMENT_FEATURE_COLUMNS['development-ingredient'], permission: 'development-ingredient', label: '成分表', description: '编辑模板并导出 PDF' },
 ]);
+const ACCESS_PLAN_FEATURE_KEYS = Object.freeze(ACCESS_PLAN_FEATURES.map((feature) => feature.key));
+const ACCESS_PLAN_PRO_FEATURES = Object.freeze(ACCESS_PLAN_FEATURES
+  .filter((feature) => feature.key !== 'parameter-image')
+  .map((feature) => feature.column));
+
+function normalizeCbtFeatureKeys(value) {
+  let source = value;
+  if (typeof source === 'string') {
+    try { source = JSON.parse(source); } catch (_) { return []; }
+  }
+  if (!Array.isArray(source)) return [];
+  const allowed = new Set(ACCESS_PLAN_FEATURE_KEYS);
+  return [...new Set(source.map((item) => String(item || '').trim()).filter((key) => allowed.has(key)))];
+}
+
+function cbtFeatureKeysForRow(row) {
+  if (row && row.cbt_features_json !== null && row.cbt_features_json !== undefined) {
+    return normalizeCbtFeatureKeys(row.cbt_features_json);
+  }
+  if (normalizeAccessPlanTier(row && row.plan_tier) === 'pro' && normalizeAccessPlanTier(row && row.pro_fallback_tier) === 'free') return [];
+  return Number(row && row.parameter_image_enabled) === 1 ? ['parameter-image'] : [];
+}
+
+function planPermissionsForFeatures(keys) {
+  const enabled = new Set(keys);
+  return Object.fromEntries(ACCESS_PLAN_FEATURES.map((feature) => [feature.permission, enabled.has(feature.key)]));
+}
+
+function cbtFeatureKeysFromInput(body, existing, tier) {
+  if (Object.prototype.hasOwnProperty.call(body || {}, 'cbtFeatures')) return normalizeCbtFeatureKeys(body.cbtFeatures);
+  if (existing && existing.cbt_features_json !== null && existing.cbt_features_json !== undefined) return cbtFeatureKeysForRow(existing);
+  if (tier === 'cbt') return ['parameter-image'];
+  if (existing && normalizeAccessPlanTier(existing.plan_tier) === 'pro' && normalizeAccessPlanTier(existing.pro_fallback_tier) === 'free') return [];
+  if (Number(existing && existing.parameter_image_enabled) === 1) return ['parameter-image'];
+  return [];
+}
 
 function normalizeAccessPlanTier(value) {
   const tier = String(value || '').trim().toLowerCase();
@@ -4568,7 +4607,7 @@ function normalizeAccessPlanTier(value) {
 function inferLegacyAccessPlanTier(row) {
   if (!row) return 'free';
   if (ACCESS_PLAN_PRO_FEATURES.some((column) => Number(row[column]) === 1)) return 'pro';
-  return Number(row.parameter_image_enabled) === 1 ? 'cbt' : 'free';
+  return cbtFeatureKeysForRow(row).length ? 'cbt' : 'free';
 }
 
 function parseAccessPlanExpiry(value) {
@@ -4582,14 +4621,15 @@ function parseAccessPlanExpiry(value) {
 function effectiveAccessPlan(row, now = Date.now()) {
   const assignedTier = normalizeAccessPlanTier(row && row.plan_tier) || inferLegacyAccessPlanTier(row);
   const fallbackTier = normalizeAccessPlanTier(row && row.pro_fallback_tier) ||
-    (Number(row && row.parameter_image_enabled) === 1 ? 'cbt' : 'free');
+    (cbtFeatureKeysForRow(row).length ? 'cbt' : 'free');
   const expiresAt = String(row && row.pro_expires_at || '').trim();
   const expiryMs = parseAccessPlanExpiry(expiresAt);
   const hasExpiry = Boolean(expiresAt);
   const expired = assignedTier === 'pro' && hasExpiry && (expiryMs === null || expiryMs <= now);
   const effectiveTier = expired ? fallbackTier : assignedTier;
   const isPro = effectiveTier === 'pro';
-  const isCbtOrPro = effectiveTier === 'cbt' || isPro;
+  const cbtFeatureKeys = cbtFeatureKeysForRow(row);
+  const enabledFeatureKeys = isPro ? ACCESS_PLAN_FEATURE_KEYS : effectiveTier === 'cbt' ? cbtFeatureKeys : [];
   const daysRemaining = assignedTier === 'pro' && expiryMs !== null
     ? Math.max(0, Math.ceil((expiryMs - now) / 86400000))
     : null;
@@ -4597,19 +4637,11 @@ function effectiveAccessPlan(row, now = Date.now()) {
     assignedTier,
     effectiveTier,
     fallbackTier,
+    cbtFeatureKeys,
     expiresAt: expiryMs === null ? '' : new Date(expiryMs).toISOString(),
     daysRemaining,
     expired,
-    permissions: {
-      sizeImage: isPro,
-      magicUpload: isPro,
-      parameterImage: isCbtOrPro,
-      parameterImageEffect: isPro,
-      luluTheme: isPro,
-      'development-review': isPro,
-      'development-copywriting': isPro,
-      'development-ingredient': isPro,
-    },
+    permissions: planPermissionsForFeatures(enabledFeatureKeys),
   };
 }
 
@@ -4647,7 +4679,7 @@ let featureAccessColumnsReady = false;
 async function ensureFeatureAccessColumns(env) {
   if (featureAccessColumnsReady) return;
   try {
-    await env.DB.prepare('SELECT magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, development_copywriting_enabled, development_ingredient_enabled, plan_tier, pro_expires_at, pro_fallback_tier FROM feature_access LIMIT 1').first();
+    await env.DB.prepare('SELECT magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, development_copywriting_enabled, development_ingredient_enabled, plan_tier, pro_expires_at, pro_fallback_tier, cbt_features_json FROM feature_access LIMIT 1').first();
   } catch (_) {
     for (const column of ['magic_upload_enabled', 'parameter_image_enabled', 'parameter_image_effect_enabled', 'lulu_theme_enabled', ...Object.values(DEVELOPMENT_FEATURE_COLUMNS)]) {
       try {
@@ -4656,7 +4688,7 @@ async function ensureFeatureAccessColumns(env) {
         // Another request may have applied the migration concurrently.
       }
     }
-    for (const column of ['plan_tier TEXT', 'pro_expires_at TEXT', 'pro_fallback_tier TEXT']) {
+    for (const column of ['plan_tier TEXT', 'pro_expires_at TEXT', 'pro_fallback_tier TEXT', 'cbt_features_json TEXT']) {
       try {
         await env.DB.prepare('ALTER TABLE feature_access ADD COLUMN ' + column).run();
       } catch (_) {
@@ -4690,6 +4722,7 @@ function userPlanStatusPayload(name, row, now = Date.now()) {
     assignedTierLabel: ACCESS_PLAN_LABELS[plan.assignedTier],
     fallbackTier: plan.fallbackTier,
     fallbackTierLabel: ACCESS_PLAN_LABELS[plan.fallbackTier],
+    cbtFeatureCount: plan.cbtFeatureKeys.length,
     expiresAt: plan.expiresAt,
     daysRemaining: plan.daysRemaining,
     expired: plan.expired,
@@ -4781,6 +4814,15 @@ async function handleFeatureAccessSave(request, env) {
     } else {
       await env.DB.prepare('INSERT INTO feature_access (user_name, size_image_enabled, magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(user_name) DO UPDATE SET ' + column + ' = excluded.' + column + ', updated_at = CURRENT_TIMESTAMP').bind(name, flags.size_image_enabled, flags.magic_upload_enabled, flags.parameter_image_enabled, flags.parameter_image_effect_enabled, flags.lulu_theme_enabled).run();
     }
+    const updatedAccess = await getFeatureAccessRow(env, name);
+    const plan = effectiveAccessPlan(updatedAccess);
+    if (plan.effectiveTier === 'cbt' || plan.fallbackTier === 'cbt') {
+      const keys = new Set(cbtFeatureKeysForRow(updatedAccess));
+      if (enabled) keys.add(feature);
+      else keys.delete(feature);
+      await env.DB.prepare('UPDATE feature_access SET cbt_features_json=?, updated_at=CURRENT_TIMESTAMP WHERE user_name=?')
+        .bind(JSON.stringify([...keys]), name).run();
+    }
     await env.DB.prepare('INSERT INTO feature_access_logs (user_name, feature_key, enabled) VALUES (?, ?, ?)').bind(name, feature, enabled).run();
   }
   return adminRedirect('/admin');
@@ -4795,6 +4837,11 @@ async function handleAdminAccessPlanSave(request, env) {
   if (!name || !tier) return adminRedirect('/admin?saved=plan#users');
 
   const existing = await env.DB.prepare('SELECT * FROM feature_access WHERE user_name = ?').bind(name).first();
+  const cbtFeatureKeys = cbtFeatureKeysFromInput(body, existing, tier);
+  const hasCbtFeatureConfig = Boolean(existing && existing.cbt_features_json !== null && existing.cbt_features_json !== undefined);
+  const cbtFeaturesJson = hasCbtFeatureConfig || tier === 'cbt' || cbtFeatureKeys.length
+    ? JSON.stringify(cbtFeatureKeys)
+    : null;
   const currentPlan = effectiveAccessPlan(existing);
   let fallbackTier = tier;
   let expiresAt = '';
@@ -4814,21 +4861,22 @@ async function handleAdminAccessPlanSave(request, env) {
     plan_tier: tier,
     pro_expires_at: expiresAt,
     pro_fallback_tier: fallbackTier,
-    parameter_image_enabled: tier === 'cbt' || tier === 'pro' ? 1 : 0,
+    parameter_image_enabled: cbtFeatureKeys.includes('parameter-image') ? 1 : 0,
+    cbt_features_json: cbtFeaturesJson,
   });
   const permissions = access.permissions;
   const sql = 'INSERT INTO feature_access (' +
     'user_name, size_image_enabled, magic_upload_enabled, parameter_image_enabled, ' +
     'parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, ' +
     'development_copywriting_enabled, development_ingredient_enabled, plan_tier, ' +
-    'pro_expires_at, pro_fallback_tier, updated_at' +
-    ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ' +
+    'pro_expires_at, pro_fallback_tier, cbt_features_json, updated_at' +
+    ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ' +
     'ON CONFLICT(user_name) DO UPDATE SET ' +
     'size_image_enabled=excluded.size_image_enabled, magic_upload_enabled=excluded.magic_upload_enabled, ' +
     'parameter_image_enabled=excluded.parameter_image_enabled, parameter_image_effect_enabled=excluded.parameter_image_effect_enabled, ' +
     'lulu_theme_enabled=excluded.lulu_theme_enabled, development_review_enabled=excluded.development_review_enabled, ' +
     'development_copywriting_enabled=excluded.development_copywriting_enabled, development_ingredient_enabled=excluded.development_ingredient_enabled, ' +
-    'plan_tier=excluded.plan_tier, pro_expires_at=excluded.pro_expires_at, pro_fallback_tier=excluded.pro_fallback_tier, updated_at=CURRENT_TIMESTAMP';
+    'plan_tier=excluded.plan_tier, pro_expires_at=excluded.pro_expires_at, pro_fallback_tier=excluded.pro_fallback_tier, cbt_features_json=excluded.cbt_features_json, updated_at=CURRENT_TIMESTAMP';
   await env.DB.prepare(sql).bind(
     name,
     Number(permissions.sizeImage),
@@ -4842,6 +4890,7 @@ async function handleAdminAccessPlanSave(request, env) {
     tier,
     expiresAt || null,
     fallbackTier,
+    cbtFeaturesJson,
   ).run();
   await env.DB.prepare('INSERT INTO feature_access_logs (user_name, feature_key, enabled) VALUES (?, ?, ?)').bind(
     name,
@@ -4849,6 +4898,36 @@ async function handleAdminAccessPlanSave(request, env) {
     tier === 'free' ? 0 : 1,
   ).run();
   return adminRedirect('/admin?saved=plan#users');
+}
+
+async function handleAdminCbtFeaturesSave(request, env) {
+  if (!await isAdminSession(request, env)) return adminRedirect('/admin/login');
+  await ensureFeatureAccessColumns(env);
+  const body = await parseBodyParams(request);
+  const name = normalizeAccessUserName(body.userName);
+  if (!name) return adminRedirect('/admin?saved=cbt#users');
+  const keys = normalizeCbtFeatureKeys(body.cbtFeatures);
+  const featuresJson = JSON.stringify(keys);
+  const existing = await env.DB.prepare('SELECT * FROM feature_access WHERE user_name = ?').bind(name).first();
+  const plan = effectiveAccessPlan(existing);
+  if (plan.effectiveTier === 'cbt') {
+    const permissions = planPermissionsForFeatures(keys);
+    const values = Object.fromEntries(ACCESS_PLAN_FEATURES.map((feature) => [feature.column, Number(permissions[feature.permission])]));
+    if (existing) {
+      await env.DB.prepare("UPDATE feature_access SET size_image_enabled=?, magic_upload_enabled=?, parameter_image_enabled=?, parameter_image_effect_enabled=?, lulu_theme_enabled=?, development_review_enabled=?, development_copywriting_enabled=?, development_ingredient_enabled=?, cbt_features_json=?, plan_tier=CASE WHEN ? = 1 THEN 'cbt' ELSE plan_tier END, updated_at=CURRENT_TIMESTAMP WHERE user_name=?")
+        .bind(values.size_image_enabled, values.magic_upload_enabled, values.parameter_image_enabled, values.parameter_image_effect_enabled, values.lulu_theme_enabled, values.development_review_enabled, values.development_copywriting_enabled, values.development_ingredient_enabled, featuresJson, plan.assignedTier === 'cbt' ? 1 : 0, name).run();
+    } else {
+      await env.DB.prepare('INSERT INTO feature_access (user_name, size_image_enabled, magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, development_copywriting_enabled, development_ingredient_enabled, plan_tier, pro_fallback_tier, cbt_features_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)')
+        .bind(name, values.size_image_enabled, values.magic_upload_enabled, values.parameter_image_enabled, values.parameter_image_effect_enabled, values.lulu_theme_enabled, values.development_review_enabled, values.development_copywriting_enabled, values.development_ingredient_enabled, 'cbt', 'cbt', featuresJson).run();
+    }
+  } else if (existing) {
+    await env.DB.prepare('UPDATE feature_access SET cbt_features_json=?, updated_at=CURRENT_TIMESTAMP WHERE user_name=?').bind(featuresJson, name).run();
+  } else {
+    await env.DB.prepare('INSERT INTO feature_access (user_name, plan_tier, pro_fallback_tier, cbt_features_json, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)')
+      .bind(name, 'free', 'free', featuresJson).run();
+  }
+  await env.DB.prepare('INSERT INTO feature_access_logs (user_name, feature_key, enabled) VALUES (?, ?, ?)').bind(name, 'cbt-config', keys.length ? 1 : 0).run();
+  return adminRedirect('/admin?saved=cbt#users');
 }
 
 async function ensureAdminTrendTables(env) {
@@ -6636,7 +6715,7 @@ async function handleAdminPage(request, env) {
   await ensureHomeGreetingsTable(env);
   await ensureDiagnosticTable(env);
   const [users, dashboard, usageTotals, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnosticSummary, diagnosticTop, diagnosticRecent] = await Promise.all([
-    env.DB.prepare('SELECT u.*, COALESCE(a.size_image_enabled,0) AS size_image_enabled, COALESCE(a.magic_upload_enabled,0) AS magic_upload_enabled, COALESCE(a.parameter_image_enabled,0) AS parameter_image_enabled, COALESCE(a.parameter_image_effect_enabled,0) AS parameter_image_effect_enabled, COALESCE(a.lulu_theme_enabled,0) AS lulu_theme_enabled, COALESCE(a.development_review_enabled,0) AS development_review_enabled, COALESCE(a.development_copywriting_enabled,0) AS development_copywriting_enabled, COALESCE(a.development_ingredient_enabled,0) AS development_ingredient_enabled, a.updated_at AS access_updated_at, a.plan_tier AS plan_tier, a.pro_expires_at AS pro_expires_at, a.pro_fallback_tier AS pro_fallback_tier FROM plm_users u LEFT JOIN feature_access a ON a.user_name=u.user_name UNION SELECT a.user_name, NULL, NULL, 0, 0, 0, 0, NULL, a.updated_at, a.updated_at, a.size_image_enabled, a.magic_upload_enabled, a.parameter_image_enabled, a.parameter_image_effect_enabled, a.lulu_theme_enabled, a.development_review_enabled, a.development_copywriting_enabled, a.development_ingredient_enabled, a.updated_at, a.plan_tier, a.pro_expires_at, a.pro_fallback_tier FROM feature_access a WHERE NOT EXISTS (SELECT 1 FROM plm_users u WHERE u.user_name=a.user_name) ORDER BY last_seen_at DESC LIMIT 500').all(),
+    env.DB.prepare('SELECT u.*, COALESCE(a.size_image_enabled,0) AS size_image_enabled, COALESCE(a.magic_upload_enabled,0) AS magic_upload_enabled, COALESCE(a.parameter_image_enabled,0) AS parameter_image_enabled, COALESCE(a.parameter_image_effect_enabled,0) AS parameter_image_effect_enabled, COALESCE(a.lulu_theme_enabled,0) AS lulu_theme_enabled, COALESCE(a.development_review_enabled,0) AS development_review_enabled, COALESCE(a.development_copywriting_enabled,0) AS development_copywriting_enabled, COALESCE(a.development_ingredient_enabled,0) AS development_ingredient_enabled, a.updated_at AS access_updated_at, a.plan_tier AS plan_tier, a.pro_expires_at AS pro_expires_at, a.pro_fallback_tier AS pro_fallback_tier, a.cbt_features_json AS cbt_features_json FROM plm_users u LEFT JOIN feature_access a ON a.user_name=u.user_name UNION SELECT a.user_name, NULL, NULL, 0, 0, 0, 0, NULL, a.updated_at, a.updated_at, a.size_image_enabled, a.magic_upload_enabled, a.parameter_image_enabled, a.parameter_image_effect_enabled, a.lulu_theme_enabled, a.development_review_enabled, a.development_copywriting_enabled, a.development_ingredient_enabled, a.updated_at, a.plan_tier, a.pro_expires_at, a.pro_fallback_tier, a.cbt_features_json FROM feature_access a WHERE NOT EXISTS (SELECT 1 FROM plm_users u WHERE u.user_name=a.user_name) ORDER BY last_seen_at DESC LIMIT 500').all(),
     env.DB.prepare(`SELECT
       COUNT(*) AS users,
       SUM(CASE WHEN last_seen_at>=datetime('now','-1 day') THEN 1 ELSE 0 END) AS active_today,
@@ -7010,8 +7089,9 @@ function renderUserPlanAdminSection(users, saved) {
       ? (formatBeijingDateTime(plan.expiresAt) || plan.expiresAt)
       : plan.assignedTier === 'pro' ? '历史授权 · 未设期限' : '';
     const statusLabel = plan.expired
-      ? 'Pro 已到期 · 已回落至 ' + planLabel
-      : plan.effectiveTier === 'cbt' ? '手动参数图内测权限' : plan.effectiveTier === 'pro' ? 'Pro 功能已开通' : '免费基础功能';
+      ? 'Pro 已到期 · 当前使用 ' + planLabel + ' 权限'
+      : plan.effectiveTier === 'cbt' ? '内测已开放 ' + plan.cbtFeatureKeys.length + ' 项功能' : plan.effectiveTier === 'pro' ? 'Pro 功能已开通 · 到期后恢复 ' + ACCESS_PLAN_LABELS[plan.fallbackTier] : '免费基础功能';
+    const cbtFeaturesJson = JSON.stringify(cbtFeatureKeysForRow(user));
     const expiring = plan.effectiveTier === 'pro' && !plan.expired && Number(plan.daysRemaining) <= 7;
     const skuCount = Number(user.sku_count || 0);
     const version = String(user.script_version || '—');
@@ -7023,7 +7103,7 @@ function renderUserPlanAdminSection(users, saved) {
       '<td>' + htmlEscape(formatBeijingDateTime(user.last_seen_at) || '尚未上报') + '</td>',
       '<td>' + htmlEscape(formatBeijingDateTime(user.last_backup_at) || '—') + '</td>',
       '<td class="user-plan-current"><div class="user-plan-status"><span class="user-plan-badge" data-tier="' + plan.effectiveTier + '">' + htmlEscape(planLabel) + '</span><span>' + htmlEscape(statusLabel) + '</span>' + (expiryLabel ? '<small>' + (plan.expiresAt ? '到期：' : '') + htmlEscape(expiryLabel) + '</small>' : '') + '</div></td>',
-      '<td class="user-plan-adjust"><form class="user-plan-form" method="post" action="/admin/access/plan"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><select name="planTier" aria-label="' + htmlEscape(user.user_name + '方案') + '">' + tierOptions(selectedTier) + '</select><select name="proDurationMode" aria-label="' + htmlEscape(user.user_name + ' Pro时长方式') + '" title="顺延从当前到期日接着计算；重设剩余天数从今天起算，可以缩短时长"><option value="extend" selected>顺延</option><option value="set">重设剩余</option></select><select name="proDurationDays" aria-label="' + htmlEscape(user.user_name + ' Pro剩余天数') + '">' + durationOptions + '</select><button type="submit">保存</button></form></td>',
+      '<td class="user-plan-adjust"><form class="user-plan-form" method="post" action="/admin/access/plan"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><select name="planTier" aria-label="' + htmlEscape(user.user_name + '方案') + '">' + tierOptions(selectedTier) + '</select><select name="proDurationMode" aria-label="' + htmlEscape(user.user_name + ' Pro时长方式') + '" title="顺延从当前到期日接着计算；重设剩余天数从今天起算，可以缩短时长"><option value="extend" selected>顺延</option><option value="set">重设剩余</option></select><select name="proDurationDays" aria-label="' + htmlEscape(user.user_name + ' Pro剩余天数') + '">' + durationOptions + '</select><button type="submit">保存</button></form><button type="button" class="user-plan-cbt-open" data-cbt-config-open data-user-name="' + htmlEscape(user.user_name) + '" data-cbt-features="' + htmlEscape(cbtFeaturesJson) + '">配置 CBT 功能 · ' + cbtFeatureKeysForRow(user).length + ' 项</button></td>',
       '</tr>',
     ].join('');
     rows.push(rowMarkup);
@@ -7039,18 +7119,20 @@ function renderUserPlanAdminSection(users, saved) {
     ? rows.join('')
     : '<tr class="user-plan-no-users"><td colspan="5">暂无使用人。新增后会按 PLM 登录姓名匹配权限。</td></tr>';
   const noMatchRow = rows.length ? '<tr data-user-no-match hidden><td colspan="5">没有匹配的用户，试试更短的姓名或清除筛选条件。</td></tr>' : '';
+  const cbtFeatureOptions = ACCESS_PLAN_FEATURES.map((feature) => '<label class="user-plan-cbt-option"><input type="checkbox" value="' + htmlEscape(feature.key) + '" data-cbt-feature-option><span><b>' + htmlEscape(feature.label) + '</b><small>' + htmlEscape(feature.description) + '</small></span></label>').join('');
   return [
     '<section class="card user-plan-admin" id="users" data-user-plan-admin>',
-    '<div class="cardhead"><div><h2>使用人方案与权限</h2><div class="sub">Free 提供基础功能；CBT 保留手动参数图；Pro 解锁主要功能。顺延接在当前到期日后，重设剩余天数从今天起算，可缩短时长；到期不自动续费。</div></div></div>',
-    saved === 'plan' ? '<p class="user-plan-saved" role="status">方案权限已更新</p>' : '',
+    '<div class="cardhead"><div><h2>使用人方案与权限</h2><div class="sub">Free 提供基础功能；CBT 可按账号勾选开放功能；Pro 包含全部付费功能。Pro 到期后恢复为所选方案的权限，不会自动续费。</div></div></div>',
+    saved === 'plan' || saved === 'cbt' ? '<p class="user-plan-saved" role="status">' + (saved === 'cbt' ? 'CBT 功能清单已更新' : '方案权限已更新') + '</p>' : '',
     '<div class="user-plan-add-wrap"><div class="user-plan-block-label">添加使用人</div>', addForm,
-    '<p class="user-plan-add-help">新 Pro 从今天起算；已有 Pro 可顺延或重设剩余天数。选择 Free 或 CBT 会立即回收 Pro 功能。</p></div>',
+    '<p class="user-plan-add-help">Free 和 CBT 会立即使用各自已开放的功能。Pro 到期后按账号当前显示的恢复方案继续使用。</p></div>',
     '<div class="user-plan-toolbar"><label class="user-plan-search"><span class="user-plan-search-label">搜索</span><input type="search" data-user-search autocomplete="off" placeholder="姓名、版本、SKU 或到期时间" aria-label="搜索用户权限"><button type="button" data-user-search-clear aria-label="清空搜索" title="清空搜索">×</button></label><span class="user-plan-result-count" data-user-result-count role="status">' + counts.all + ' 位使用人</span></div>',
     '<div class="user-plan-filters" role="group" aria-label="按方案筛选">',
     filterButton('all', '全部', true), filterButton('free', 'Free', false), filterButton('cbt', 'CBT', false), filterButton('pro', 'Pro', false), filterButton('expiring', '7 天内到期', false), filterButton('expired', '已到期', false),
     '</div>',
     '<div class="user-plan-table-wrap"><table class="user-plan-table"><thead><tr><th>使用人</th><th>最后活跃</th><th>最近备份</th><th>当前方案</th><th>调整方案</th></tr></thead><tbody data-user-table-body>' + rowsHtml + noMatchRow + '</tbody></table></div>',
-    '<script>(function(){var root=document.querySelector("[data-user-plan-admin]");if(!root)return;var search=root.querySelector("[data-user-search]");var clear=root.querySelector("[data-user-search-clear]");var result=root.querySelector("[data-user-result-count]");var rows=Array.prototype.slice.call(root.querySelectorAll("[data-user-row]"));var noMatch=root.querySelector("[data-user-no-match]");var filters=Array.prototype.slice.call(root.querySelectorAll("[data-user-filter]"));var activeFilter="all";function refresh(){var query=String(search&&search.value||"").trim().toLocaleLowerCase();var visible=0;rows.forEach(function(row){var matchesText=!query||String(row.dataset.userSearch||"").indexOf(query)>=0;var matchesFilter=activeFilter==="all"||(activeFilter==="expired"?row.dataset.userExpired==="true":activeFilter==="expiring"?row.dataset.userExpiring==="true":row.dataset.userTier===activeFilter);var matches=matchesText&&matchesFilter;row.hidden=!matches;if(matches)visible+=1;});if(result)result.textContent=visible+" / "+rows.length+" 位使用人";if(noMatch)noMatch.hidden=visible>0||rows.length===0;}if(search)search.addEventListener("input",refresh);if(clear)clear.addEventListener("click",function(){if(!search)return;search.value="";search.focus();refresh();});filters.forEach(function(button){button.addEventListener("click",function(){activeFilter=button.dataset.userFilter||"all";filters.forEach(function(item){var active=item===button;item.classList.toggle("is-active",active);item.setAttribute("aria-pressed",String(active));});refresh();});});root.querySelectorAll(".user-plan-form").forEach(function(form){var tier=form.querySelector("[name=planTier]");var mode=form.querySelector("[name=proDurationMode]");var days=form.querySelector("[name=proDurationDays]");function sync(){var enabled=Boolean(tier&&tier.value==="pro");if(mode)mode.disabled=!enabled;if(days)days.disabled=!enabled;}if(tier){tier.addEventListener("change",sync);sync();}});refresh();})();</script>',
+    '<dialog class="user-plan-cbt-dialog" data-cbt-config-dialog aria-labelledby="user-plan-cbt-title"><form method="post" action="/admin/access/cbt-features" data-cbt-config-form><input type="hidden" name="userName" data-cbt-user-name><input type="hidden" name="cbtFeatures" data-cbt-features-json><div class="user-plan-cbt-head"><div><h3 id="user-plan-cbt-title" data-cbt-dialog-title>配置 CBT 功能</h3><p>勾选此账号在 CBT 内测方案中可使用的功能。Pro 到期后恢复到哪种方案，以账号当前的到期方案设置为准。</p></div><button type="button" class="user-plan-cbt-close" data-cbt-dialog-close aria-label="关闭">×</button></div><div class="user-plan-cbt-list">' + cbtFeatureOptions + '</div><div class="user-plan-cbt-actions"><button type="button" class="user-plan-cbt-cancel" data-cbt-dialog-close>取消</button><button type="submit">保存功能</button></div></form></dialog>',
+    '<script>(function(){var root=document.querySelector("[data-user-plan-admin]");if(!root)return;var search=root.querySelector("[data-user-search]");var clear=root.querySelector("[data-user-search-clear]");var result=root.querySelector("[data-user-result-count]");var rows=Array.prototype.slice.call(root.querySelectorAll("[data-user-row]"));var noMatch=root.querySelector("[data-user-no-match]");var filters=Array.prototype.slice.call(root.querySelectorAll("[data-user-filter]"));var activeFilter="all";var dialog=root.querySelector("[data-cbt-config-dialog]");var cbtName=dialog&&dialog.querySelector("[data-cbt-user-name]");var cbtJson=dialog&&dialog.querySelector("[data-cbt-features-json]");var dialogTitle=dialog&&dialog.querySelector("[data-cbt-dialog-title]");var cbtOptions=dialog?Array.prototype.slice.call(dialog.querySelectorAll("[data-cbt-feature-option]")):[];function refresh(){var query=String(search&&search.value||"").trim().toLocaleLowerCase();var visible=0;rows.forEach(function(row){var matchesText=!query||String(row.dataset.userSearch||"").indexOf(query)>=0;var matchesFilter=activeFilter==="all"||(activeFilter==="expired"?row.dataset.userExpired==="true":activeFilter==="expiring"?row.dataset.userExpiring==="true":row.dataset.userTier===activeFilter);var matches=matchesText&&matchesFilter;row.hidden=!matches;if(matches)visible+=1;});if(result)result.textContent=visible+" / "+rows.length+" 位使用人";if(noMatch)noMatch.hidden=visible>0||rows.length===0;}if(search)search.addEventListener("input",refresh);if(clear)clear.addEventListener("click",function(){if(!search)return;search.value="";search.focus();refresh();});filters.forEach(function(button){button.addEventListener("click",function(){activeFilter=button.dataset.userFilter||"all";filters.forEach(function(item){var active=item===button;item.classList.toggle("is-active",active);item.setAttribute("aria-pressed",String(active));});refresh();});});root.querySelectorAll(".user-plan-form").forEach(function(form){var tier=form.querySelector("[name=planTier]");var mode=form.querySelector("[name=proDurationMode]");var days=form.querySelector("[name=proDurationDays]");function sync(){var enabled=Boolean(tier&&tier.value==="pro");if(mode)mode.disabled=!enabled;if(days)days.disabled=!enabled;}if(tier){tier.addEventListener("change",sync);sync();}});root.querySelectorAll("[data-cbt-config-open]").forEach(function(button){button.addEventListener("click",function(){if(!dialog)return;var selected=[];try{selected=JSON.parse(button.dataset.cbtFeatures||"[]");}catch(_){selected=[];}if(cbtName)cbtName.value=button.dataset.userName||"";if(dialogTitle)dialogTitle.textContent="配置 " +(button.dataset.userName||"此用户")+" 的 CBT 功能";cbtOptions.forEach(function(input){input.checked=selected.indexOf(input.value)>=0;});if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");});});if(dialog){dialog.querySelectorAll("[data-cbt-dialog-close]").forEach(function(button){button.addEventListener("click",function(){if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");});});dialog.addEventListener("click",function(event){if(event.target===dialog){if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");}});var form=dialog.querySelector("[data-cbt-config-form]");if(form)form.addEventListener("submit",function(){if(cbtJson)cbtJson.value=JSON.stringify(cbtOptions.filter(function(input){return input.checked;}).map(function(input){return input.value;}));});}refresh();})();</script>',
     '</section>',
   ].join('');
 }
@@ -7124,7 +7206,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
     renderAdminSidebar(sidebarCounts) +
     '<div class="admin-content"><header class="head"><div><h1>PLM 助手控制台</h1><div class="sub">运营工作台 · 用户、权限、云端数据与轮播小提示</div></div><div class="admin-head-actions"><span class="admin-last-updated">数据更新于 ' + htmlEscape(formatBeijingDateTime(trendData && trendData.lastUpdatedAt) || '刚刚') + '</span><button type="button" class="btn ghost" id="admin-refresh">刷新数据</button><a class="btn ghost" href="/admin/logout">退出登录</a></div></header>' +
     (saved === 'home-greetings' ? '<div class="notice">主页问候语已保存，用户刷新页面后生效</div>' : '') +
-    (saved && saved !== 'home-greetings' ? '<div class="notice">' + (saved === 'notifications' ? '通知已保存' : (saved === 'feedback' ? '反馈处理结果已保存' : (saved === 'brands' ? '品牌地址已保存，用户刷新页面后生效' : (saved === 'brands-deleted' ? '品牌地址已删除' : (saved === 'brands-duplicate' ? '品牌名与现有数据重复，未保存' : (saved === 'brands-error' ? '品牌名不能为空' : (saved === 'holidays' ? '节假日设置已保存' : (saved === 'features' ? '参数图 FEATURES 词典已保存' : (saved === 'added' ? '新提示已添加' : '轮播小提示与推送条件已保存'))))))))) + '</div>' : '') +
+    (saved && saved !== 'home-greetings' && saved !== 'plan' && saved !== 'cbt' ? '<div class="notice">' + (saved === 'notifications' ? '通知已保存' : (saved === 'feedback' ? '反馈处理结果已保存' : (saved === 'brands' ? '品牌地址已保存，用户刷新页面后生效' : (saved === 'brands-deleted' ? '品牌地址已删除' : (saved === 'brands-duplicate' ? '品牌名与现有数据重复，未保存' : (saved === 'brands-error' ? '品牌名不能为空' : (saved === 'holidays' ? '节假日设置已保存' : (saved === 'features' ? '参数图 FEATURES 词典已保存' : (saved === 'added' ? '新提示已添加' : '轮播小提示与推送条件已保存'))))))))) + '</div>' : '') +
     overviewSection + '<div class="grid" style="margin-top:18px">' +
     diagnosticAdminSection +
     notificationAdminSection +
@@ -8231,6 +8313,7 @@ async function handleRequest(request, env) {
     if (url.pathname === '/admin' && request.method === 'GET') return handleAdminPage(request, env);
     if (url.pathname === '/admin/access/save' && request.method === 'POST') return handleFeatureAccessSave(request, env);
     if (url.pathname === '/admin/access/plan' && request.method === 'POST') return handleAdminAccessPlanSave(request, env);
+    if (url.pathname === '/admin/access/cbt-features' && request.method === 'POST') return handleAdminCbtFeaturesSave(request, env);
     if (url.pathname === '/admin/access/delete' && request.method === 'POST') return handleFeatureAccessDelete(request, env);
     if (url.pathname === '/admin/tips/bulk-save' && request.method === 'POST') return handleLoadingTipsBulkSave(request, env);
     if (url.pathname === '/admin/tips/manage-save' && request.method === 'POST') return handleLoadingTipsManageSave(request, env);

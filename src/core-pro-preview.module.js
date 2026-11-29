@@ -78,6 +78,14 @@
     }).format(date);
   }
 
+  function proPlanRestoreDescription(status) {
+    if (status && status.fallbackTier === 'cbt') {
+      const count = Number(status.cbtFeatureCount);
+      return '内测方案当前开放的' + (Number.isFinite(count) ? count + ' 项' : '') + '功能';
+    }
+    return 'Free 基础功能';
+  }
+
   function proPlanStatusHtml() {
     const status = state.userPlanStatus;
     if (!status) return '<div class="pfh-pro-plan-status is-loading" data-pro-plan-status><span>正在读取当前方案与权限期限…</span></div>';
@@ -87,15 +95,15 @@
     let copy = 'Free 基础功能可继续使用；升级不会自动续费。';
     let tone = 'is-free';
     if (status.expired) {
-      const fallbackLabel = status.fallbackTier === 'cbt' ? 'CBT 内测' : 'Free';
-      copy = 'Pro 已于 ' + (expiry || '到期') + ' 结束，当前自动回落至 ' + fallbackLabel + '。未续费不会自动扣款。';
+      copy = 'Pro 已于 ' + (expiry || '到期') + ' 到期，现在继续使用' + proPlanRestoreDescription(status) + '。续费由你决定，不会自动扣款。';
       tone = 'is-expired';
     } else if (tier === 'cbt') {
-      copy = '可手动生成参数图；SKU 效果图自动生成需要有效 Pro。';
+      const count = Number(status.cbtFeatureCount);
+      copy = '当前内测方案为你开放' + (Number.isFinite(count) ? ' ' + count + ' 项' : '的') + '功能，具体内容按账号设置。';
       tone = 'is-cbt';
     } else if (tier === 'pro') {
       copy = expiry
-        ? 'Pro 有效至 ' + expiry + (Number.isFinite(Number(status.daysRemaining)) ? ' · 剩余 ' + status.daysRemaining + ' 天' : '') + '。到期后自动回落，不会自动续费。'
+        ? 'Pro 有效至 ' + expiry + (Number.isFinite(Number(status.daysRemaining)) ? ' · 剩余 ' + status.daysRemaining + ' 天' : '') + '。到期后继续使用' + proPlanRestoreDescription(status) + '；不会自动续费。'
         : 'Pro 历史授权，当前未设置到期时间。';
       tone = Number(status.daysRemaining) > 0 && Number(status.daysRemaining) <= 7 ? 'is-expiring' : 'is-pro';
     }

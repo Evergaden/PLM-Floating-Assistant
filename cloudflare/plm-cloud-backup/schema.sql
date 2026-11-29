@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS feature_access (
   plan_tier TEXT,
   pro_expires_at TEXT,
   pro_fallback_tier TEXT,
+  cbt_features_json TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

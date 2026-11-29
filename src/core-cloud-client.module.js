@@ -139,6 +139,14 @@
     }).format(date);
   }
 
+  function planRestoreDescription(status) {
+    if (status && status.fallbackTier === 'cbt') {
+      const count = Number(status.cbtFeatureCount);
+      return '内测方案当前开放的' + (Number.isFinite(count) ? count + ' 项' : '') + '功能';
+    }
+    return 'Free 基础功能';
+  }
+
   function applyUserPlanStatus(response) {
     if (!response || response.ok !== true) return null;
     state.userPlanStatus = response;
@@ -152,12 +160,11 @@
     const reminderKey = String(response.name || '') + '|' + String(response.expiresAt || '') + '|' + (response.expired ? 'expired' : 'active');
     if (response.expired && state.userPlanExpiryReminderKey !== reminderKey) {
       state.userPlanExpiryReminderKey = reminderKey;
-      const fallback = response.fallbackTier === 'cbt' ? 'CBT' : 'Free';
-      showToast('Pro 已到期，当前已自动回落到 ' + fallback + '；不会自动续费。');
+      showToast('Pro 已到期，现在继续使用' + planRestoreDescription(response) + '；不会自动扣款。');
     } else if (response.tier === 'pro' && Number(response.daysRemaining) > 0 && Number(response.daysRemaining) <= 7 && state.userPlanExpiryReminderKey !== reminderKey) {
       state.userPlanExpiryReminderKey = reminderKey;
       const date = planExpiryLabel(response.expiresAt);
-      showToast('Pro 将于 ' + date + ' 到期；续费自愿，到期后自动回落，不会自动扣费。');
+      showToast('Pro 将于 ' + date + ' 到期；之后继续使用' + planRestoreDescription(response) + '。是否续费由你决定。');
     }
     return response;
   }
