@@ -2155,21 +2155,24 @@
       const entry = { ...definition };
       if (entry.id === 'magicUpload') {
         entry.description = magicLocked
-          ? (state.magicUploadAccessLoading ? '正在准备功能' : '该功能暂未开放')
+          ? (state.magicUploadAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案')
           : definition.description;
         entry.disabled = magicLocked;
+        entry.accessLocked = magicLocked;
       }
       if (entry.id === 'parameterImage') {
         entry.description = parameterImageLocked
-          ? (state.parameterImageAccessLoading ? '正在准备功能' : '该功能暂未开放')
+          ? (state.parameterImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案')
           : definition.description;
         entry.disabled = parameterImageLocked;
+        entry.accessLocked = parameterImageLocked;
       }
       if (entry.id === 'freeSizeImage') {
         entry.description = !isFeatureAccessGranted('size-image')
-          ? (state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放')
+          ? (state.sizeImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案')
           : definition.description;
         entry.disabled = !isFeatureAccessGranted('size-image');
+        entry.accessLocked = entry.disabled;
       }
       return entry;
     });
@@ -2180,13 +2183,14 @@
     const settings = options || {};
     const editing = Boolean(settings.editing);
     const disabled = Boolean(entry.disabled);
+    const locked = Boolean(entry.accessLocked || entry.isPlaceholder);
     const group = String(settings.group || '');
     const tag = editing ? 'div' : 'button';
     const attrs = editing
       ? ' draggable="true" data-home-feature-card="true" data-home-feature-id="' + escapeHtml(entry.id) + '" data-home-feature-group="' + escapeHtml(group) + '" role="listitem" tabindex="0" aria-label="拖动调整' + escapeHtml(entry.title) + '的位置"'
       : ' type="button" data-action="' + escapeHtml(entry.action) + '"';
     const editHandle = editing ? '<span class="pfh-home-entry-drag-handle" aria-hidden="true">⋮⋮</span>' : '';
-    return '<' + tag + ' class="pfh-home-entry ' + (className || '') + (disabled || entry.accessLocked ? ' is-disabled' : '') + (editing ? ' is-editing-card' : '') + '"' + attrs + (disabled && !editing ? ' aria-disabled="true"' : '') + '>' +
+    return '<' + tag + ' class="pfh-home-entry ' + (className || '') + (disabled || locked ? ' is-disabled' : '') + (editing ? ' is-editing-card' : '') + '"' + attrs + ((disabled || locked) && !editing ? ' aria-disabled="true"' : '') + '>' +
       (entry.id === 'detail' ? '' : '<span class="pfh-home-entry-icon">' + iconHtml(entry.icon) + '</span>') +
       '<span class="pfh-home-entry-copy"><strong>' + escapeHtml(entry.title) + '</strong><small class="pfh-home-entry-description">' + escapeHtml(entry.description) + '</small></span>' +
       (!editing && entry.id === 'detail' ? '<span class="pfh-home-entry-detail-cta">进入详情</span>' : '') +
@@ -2235,6 +2239,7 @@
       title: feature.title,
       description: feature.subtitle,
       disabled: !feature.action,
+      isPlaceholder: !feature.action,
       accessLocked: Boolean(productDevelopmentFeatureForView(feature.id) && !productDevelopmentHasAccess(productDevelopmentFeatureForView(feature.id))),
     }));
   }

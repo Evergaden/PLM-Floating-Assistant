@@ -284,17 +284,17 @@
     }
   }
 
-  function switchDetailViewTab(nextView) {
+  function switchDetailViewTab(nextView, trigger) {
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
     if (target === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
-      if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProductDevelopmentPermissionDialog();
+      if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
       else showToast('正在准备功能');
       if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
       return;
     }
     if (target === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
-      if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProductDevelopmentPermissionDialog();
+      if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
       else showToast('正在准备功能');
       if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
       return;
@@ -303,7 +303,7 @@
     const developmentTab = DESIGN_DEVELOPMENT_TABS.find((tab) => tab.id === target);
     const developmentFeature = developmentTab && productDevelopmentFeatureForView(developmentTab.view);
     if (developmentFeature && !productDevelopmentHasAccess(developmentFeature)) {
-      showProductDevelopmentPermissionDialog();
+      showProUpgradePreviewForLockedFeature(document.activeElement);
       return;
     }
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));

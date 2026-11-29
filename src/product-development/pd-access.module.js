@@ -94,10 +94,14 @@
     return '';
   }
 
-  function showProductDevelopmentPermissionDialog() {
+  function showProUpgradePreviewForLockedFeature(trigger) {
+    return openProUpgradePreview(trigger || document.activeElement);
+  }
+
+  function showProductDevelopmentPlaceholderDialog(trigger) {
     const existing = document.querySelector('.pfh-development-permission-dialog');
     if (existing) { existing.focus(); return; }
-    const previousFocus = document.activeElement;
+    const previousFocus = trigger || document.activeElement;
     const dialog = document.createElement('dialog');
     dialog.className = 'pfh-development-permission-dialog';
     dialog.setAttribute('aria-labelledby', 'pfh-development-permission-title');

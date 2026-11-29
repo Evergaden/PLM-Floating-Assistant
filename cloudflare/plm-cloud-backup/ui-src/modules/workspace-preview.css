@@ -62,6 +62,10 @@
   background: var(--pfh-theme-soft, #f4efff);
   color: var(--pfh-theme-primary, #7c3aed);
 }
+#plm-floating-helper[data-workspace-preview] .pfh-workspace-nav-button.is-locked {
+  opacity: .45;
+  cursor: pointer;
+}
 #plm-floating-helper[data-workspace-preview] .pfh-workspace-nav-button:disabled {
   opacity: .35;
   cursor: default;

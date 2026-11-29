@@ -802,18 +802,18 @@
   function detailViewTabsHtml(activeView) {
     const active = normalizeDetailViewTab(activeView || getCurrentDetailViewTab());
     const sizeImageDisabled = !isFeatureAccessGranted('size-image');
-    const sizeImageTitle = state.sizeImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待';
+    const sizeImageTitle = state.sizeImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
     const parameterImageDisabled = !isFeatureAccessGranted('parameter-image');
-    const parameterImageTitle = state.parameterImageAccessLoading ? '正在准备功能' : '该功能暂未开放，敬请期待';
+    const parameterImageTitle = state.parameterImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
     const integrated = state.settings.designDevelopmentTabs === true;
     const buttons = designDetailTabs().map((tab) => {
       const selected = tab.id === active;
       const locked = tab.view && productDevelopmentFeatureForView(tab.view) && !productDevelopmentHasAccess(productDevelopmentFeatureForView(tab.view));
       const disabled = (tab.id === 'sizeImage' && sizeImageDisabled) || (tab.id === 'parameterImage' && parameterImageDisabled);
       const permissionLocked = Boolean(locked || disabled);
-      const title = tab.id === 'parameterImage' ? parameterImageTitle : sizeImageTitle;
+      const title = locked ? 'Pro 权益，点击查看升级方案' : tab.id === 'parameterImage' ? parameterImageTitle : sizeImageTitle;
       const icon = tab.icon || ({ detail: 'folder', copywriting: 'batchExcel', parameterImage: 'image', sizeImage: 'tools' })[tab.id];
-      return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (permissionLocked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(disabled ? title : tab.label) + '"' + (permissionLocked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
+      return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (permissionLocked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(permissionLocked ? title : tab.label) + '"' + (permissionLocked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
     }).join('');
     return '<nav class="pfh-detail-view-tabs' + (integrated ? ' pfh-design-development-tabs' : '') + '" data-active-view="' + escapeHtml(active) + '" role="tablist" aria-label="SKU详情视图"><span class="pfh-detail-view-indicator" aria-hidden="true"></span>' + buttons + '</nav>';
   }
@@ -924,7 +924,10 @@
   function workspaceNavigationButtonHtml(entry) {
     const viewId = state.view === 'productDevelopmentTasks' ? 'product-development-tasks' : state.view;
     const active = entry.id === 'detail' ? isWorkspaceSkuView() : entry.id === viewId && !isWorkspaceSkuView();
-    return '<button type="button" class="pfh-workspace-nav-button' + (active ? ' is-active' : '') + '" data-action="' + escapeHtml(entry.action) + '" title="' + escapeHtml(entry.title) + '" aria-label="' + escapeHtml(entry.title) + '"' + (active ? ' aria-current="page"' : '') + (entry.disabled ? ' disabled' : '') + '>' + iconHtml(entry.icon) + '</button>';
+    const locked = Boolean(entry.accessLocked || entry.isPlaceholder);
+    const disabled = Boolean(entry.disabled && !locked);
+    const label = String(entry.title || '功能') + (locked ? (entry.isPlaceholder ? '，功能暂未开放' : '，Pro 权益，点击查看升级方案') : '');
+    return '<button type="button" class="pfh-workspace-nav-button' + (active ? ' is-active' : '') + (locked ? ' is-locked' : '') + '" data-action="' + escapeHtml(entry.action) + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '"' + (active ? ' aria-current="page"' : '') + (locked ? ' aria-disabled="true"' : '') + (disabled ? ' disabled' : '') + '>' + iconHtml(entry.icon) + '</button>';
   }
 
   function renderWorkspacePreviewShell(panel) {

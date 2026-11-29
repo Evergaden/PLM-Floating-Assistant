@@ -1560,7 +1560,7 @@
   }
 
   function magicUploadViewHtml() {
-    if (!isFeatureAccessGranted('magic-upload')) return '<div class="pfh-detail-scroll"><section class="pfh-magic-page is-locked"><div class="pfh-magic-canvas"><div class="pfh-magic-lab-head"><div class="pfh-magic-head-left"><button type="button" class="pfh-upload-back pfh-magic-back" data-action="home-back" aria-label="返回主页">' + iconHtml('back') + '</button><h1 class="pfh-magic-lab-title">魔法上传 <em>BETA</em></h1></div><span class="pfh-magic-pipeline">后台流程</span></div><div class="pfh-magic-main-card"><div class="pfh-magic-hero"><div><small>MAGIC UPLOAD / AURORA GLASS</small><h2>极光投放</h2><p>' + escapeHtml(state.magicUploadAccessLoading ? '正在检查权限…' : '该功能暂未开放，请联系管理员开通。') + '</p></div></div></div></div></section></div>';
+    if (!isFeatureAccessGranted('magic-upload')) return '<div class="pfh-detail-scroll"><section class="pfh-magic-page is-locked"><div class="pfh-magic-canvas"><div class="pfh-magic-lab-head"><div class="pfh-magic-head-left"><button type="button" class="pfh-upload-back pfh-magic-back" data-action="home-back" aria-label="返回主页">' + iconHtml('back') + '</button><h1 class="pfh-magic-lab-title">魔法上传 <em>BETA</em></h1></div><span class="pfh-magic-pipeline">后台流程</span></div><div class="pfh-magic-main-card"><div class="pfh-magic-hero"><div><small>MAGIC UPLOAD / AURORA GLASS</small><h2>极光投放</h2><p>' + escapeHtml(state.magicUploadAccessLoading ? '正在检查权限…' : '魔法上传为 Pro 权益。') + '</p>' + (state.magicUploadAccessLoading ? '' : '<button type="button" class="is-primary" data-action="pro-upgrade-preview">查看 Pro 方案</button>') + '</div></div></div></div></section></div>';
     const magicMode = state.magicUploadMode === 'effect' ? 'effect' : (state.magicUploadMode === 'toy-label' ? 'toy-label' : 'package');
     const modeTabs = '<div class="pfh-magic-mode-tabs ' + (magicMode === 'effect' ? 'is-effect' : (magicMode === 'toy-label' ? 'is-toy-label' : '')) + '" data-active-mode="' + magicMode + '"><i class="pfh-magic-mode-indicator" aria-hidden="true"></i><button type="button" data-action="magic-upload-mode" data-magic-mode="package" class="' + (magicMode === 'package' ? 'is-active' : '') + '">图包上传</button><button type="button" data-action="magic-upload-mode" data-magic-mode="effect" class="' + (magicMode === 'effect' ? 'is-active' : '') + '">效果图</button><button type="button" data-action="magic-upload-mode" data-magic-mode="toy-label" class="' + (magicMode === 'toy-label' ? 'is-active' : '') + '">玩具标签</button></div>';
     if (magicMode === 'toy-label') return magicToyLabelViewHtml(modeTabs);
@@ -1888,7 +1888,7 @@
 
   function notifyApiUploadAccessDenied() {
     if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) {
-      showProductDevelopmentPermissionDialog();
+      showProUpgradePreviewForLockedFeature(document.activeElement);
     } else {
       showToast('正在检查 API 权限，请稍后再试');
       scheduleMagicUploadAccessRefresh(0);

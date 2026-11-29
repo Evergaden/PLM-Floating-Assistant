@@ -5,13 +5,18 @@
   }
 
   function productDevelopmentHandleAction(action, actionTarget) {
+    if (action === 'product-development-placeholder' || (action === 'product-development-task-tab' && actionTarget && actionTarget.getAttribute('data-product-development-tab') === 'placeholder')) {
+      showProductDevelopmentPlaceholderDialog(actionTarget);
+      return true;
+    }
     const accessFeature = productDevelopmentFeatureForAction(action, actionTarget);
     if (accessFeature && !productDevelopmentHasAccess(accessFeature)) {
       const name = findCurrentPlmUserName();
+      const permissionTrigger = actionTarget || document.activeElement;
       refreshProductDevelopmentAccess({ force: true }).then(() => {
         if (findCurrentPlmUserName() !== name) return;
         if (productDevelopmentHasAccess(accessFeature)) productDevelopmentHandleAction(action, actionTarget);
-        else showProductDevelopmentPermissionDialog();
+        else showProUpgradePreviewForLockedFeature(permissionTrigger);
       }).catch(() => showToast('权限检查失败，请稍后重试'));
       return true;
     }

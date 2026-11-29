@@ -133,7 +133,7 @@
     }
     if (action === 'home-magic-upload') {
       if (!isFeatureAccessGranted('magic-upload')) {
-        if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) showProductDevelopmentPermissionDialog();
+        if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
         else showToast('正在准备魔法上传权限');
         if (!isNoPermissionPreviewActive()) scheduleMagicUploadAccessRefresh(0);
         return true;

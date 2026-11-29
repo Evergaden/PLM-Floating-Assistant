@@ -614,7 +614,7 @@
     refreshEffectImageAccess: (options) => refreshParameterImageEffectAccess(options),
     refreshParameterImageAccess: (options) => refreshParameterImageAccess(options),
     openProUpgrade: openProUpgradePreview,
-    showPermissionDialog: showProductDevelopmentPermissionDialog,
+    showPermissionDialog: showProUpgradePreviewForLockedFeature,
     currentUserName: findCurrentPlmUserName,
     latestData: (data) => (state.data && state.data.sku === data.sku ? state.data : loadData(data.sku)) || data,
     getSaveFilePicker,

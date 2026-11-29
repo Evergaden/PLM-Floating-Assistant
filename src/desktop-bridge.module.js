@@ -316,7 +316,7 @@
       const error = '当前账号没有魔法上传权限';
       magicUploadLog('warn', '桌面工作台任务被拦截', error);
       sendDesktopBridgeMessage({ type: 'upload.queue.ack', mode: 'magic-package', requestId, added: 0, skipped: 0, error });
-      showProductDevelopmentPermissionDialog();
+      showProUpgradePreviewForLockedFeature(document.activeElement);
       return;
     }
     try {

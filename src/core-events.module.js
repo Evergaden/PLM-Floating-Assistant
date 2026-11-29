@@ -307,7 +307,7 @@
       return;
     }
     if (action === 'detail-view-tab') {
-      switchDetailViewTab(actionTarget.getAttribute('data-detail-view') || 'detail');
+      switchDetailViewTab(actionTarget.getAttribute('data-detail-view') || 'detail', actionTarget);
       return;
     }
     if (state.view === 'parameterImage' && action && parameterImageFeature.handleAction(action, actionTarget, state.data || {})) return;
@@ -375,7 +375,7 @@
     }
     if (action === 'theme-resource-enable') {
       if (!isFeatureAccessGranted('lulu-theme')) {
-        if (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading) showProductDevelopmentPermissionDialog();
+        if (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
         else showToast('正在检查噜噜乐园主题权限');
         if (!isNoPermissionPreviewActive()) scheduleLuluThemeAccessRefresh(0);
         return;
@@ -828,7 +828,7 @@
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
       if (!isFeatureAccessGranted('size-image')) {
-        if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProductDevelopmentPermissionDialog();
+        if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
         else showToast('正在准备尺寸图权限');
         if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
         return;
@@ -890,7 +890,7 @@
     }
     if (action === 'home-parameter-image') {
       if (!isFeatureAccessGranted('parameter-image')) {
-        if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProductDevelopmentPermissionDialog();
+        if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
         else showToast('正在准备参数图权限');
         if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
         return;
@@ -2207,7 +2207,8 @@
       session.flatResults = {};
       session.labelResultDataUrl = '';
       session.frontBackResultDataUrl = '';
-      const hasSources = Boolean(session.cartonFile || Object.keys(session.flatFiles || {}).length);
+      const pairFiles = session.frontBackLabelFiles || {};
+      const hasSources = Boolean(session.cartonFile || Object.keys(session.flatFiles || {}).length || pairFiles.front || pairFiles.back);
       if (hasSources) regenerateCurrentSizeImages();
       else renderShell();
       return;

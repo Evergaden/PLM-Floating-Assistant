@@ -225,7 +225,7 @@
 
   function productDevelopmentTaskEmbeddedViewHtml(view, statusText) {
     const feature = productDevelopmentFeatureForView(view);
-    if (feature && !productDevelopmentHasAccess(feature)) return '<div class="pfh-empty">前面的区域，以后再来探索吧</div>';
+    if (feature && !productDevelopmentHasAccess(feature)) return '<div class="pfh-empty">该功能为 Pro 权益。<button type="button" data-action="pro-upgrade-preview">查看 Pro 方案</button></div>';
     const source = view === 'review' ? productDevelopmentReviewHtml(statusText)
       : view === 'ingredient' ? productDevelopmentIngredientFactsHtml()
         : view === 'pricing' ? productDevelopmentPricingViewHtml() : productDevelopmentCopywritingHtml(statusText);
@@ -276,7 +276,7 @@
     const detail = panel.querySelector('.pfh-detail');
     const feature = productDevelopmentFeatureForView(tab.view);
     const body = feature && !productDevelopmentHasAccess(feature)
-      ? '<div class="pfh-empty">前面的区域，以后再来探索吧</div>'
+      ? '<div class="pfh-empty">该功能为 Pro 权益。<button type="button" data-action="pro-upgrade-preview">查看 Pro 方案</button></div>'
       : tab.view === 'detail' ? productDevelopmentTaskActionsHtml(task) : productDevelopmentTaskEmbeddedViewHtml(tab.view, statusText);
     detail.classList.remove('is-loading');
     updateAssistantDetailMarkup(detail, '<div class="pfh-detail-view-frame pfh-cw-task-frame">' + detailViewTabsHtml(tab.id) + '<div class="pfh-detail-scroll pfh-cw-task-content">' + body + '</div></div>', sku + '|' + tab.id);

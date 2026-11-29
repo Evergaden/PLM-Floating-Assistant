@@ -120,7 +120,7 @@
 
 #plm-floating-helper .pfh-detail-view-tabs button:disabled,
 #plm-floating-helper .pfh-detail-view-tabs button.is-access-locked {
-  cursor: not-allowed;
+  cursor: pointer;
   opacity: .48;
 }
 
