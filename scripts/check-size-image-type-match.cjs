@@ -91,6 +91,8 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });
   vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
   const rendererContext = vm.createContext({
+    SIZE_IMAGE_BASE_RESOLUTION: 3000,
+    SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000, 4500, 6000],
     clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
     formatSizeImageNumber: (value) => String(value),
     getSizeImageTitle: () => '纸盒尺寸图',
@@ -112,7 +114,7 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
       moveTo(x, y) { path.push({ type: 'move', x, y }); },
       lineTo(x, y) { path.push({ type: 'line', x, y }); },
       closePath() { output.outlinePaths.push(path.slice()); },
-      save() {}, restore() {}, fillRect() {}, fillText() {}, drawImage() {}, stroke() {}, translate() {}, rotate() {},
+      save() {}, restore() {}, scale() {}, fillRect() {}, fillText() {}, drawImage() {}, stroke() {}, translate() {}, rotate() {},
     };
     renderedCanvas = { width: 3000, height: 3000, output, getContext: () => drawing };
     return renderedCanvas;
