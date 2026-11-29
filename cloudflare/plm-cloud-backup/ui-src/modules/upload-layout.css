@@ -952,7 +952,6 @@
         place-items: center;
         padding: 18px;
         background: rgba(19, 17, 42, .34);
-        backdrop-filter: blur(3px);
       }
       #plm-floating-helper .pfh-upload-guide-modal section {
         width: min(440px, calc(100vw - 36px));

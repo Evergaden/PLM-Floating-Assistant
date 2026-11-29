@@ -50,3 +50,7 @@
     const svg = CORE_ICON_ASSETS[iconName] || DEFAULT_ICON_ASSET;
     return '<span class="pfh-icon pfh-icon-' + escapeHtml(iconName) + '">' + svg + '</span>';
   }
+
+  function modalCloseIconHtml() {
+    return '<svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg>';
+  }

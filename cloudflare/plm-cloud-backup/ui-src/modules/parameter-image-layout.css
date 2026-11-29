@@ -265,7 +265,7 @@
   box-shadow: 0 28px 90px rgba(41, 25, 88, .30);
 }
 dialog.pfh-parameter-effect-intro, dialog.pfh-parameter-effect-intro * { font-weight: 400; }
-.pfh-parameter-effect-intro::backdrop { background: rgba(27, 24, 48, .48); backdrop-filter: blur(7px); }
+.pfh-parameter-effect-intro::backdrop { background: rgb(28 18 44 / .38); }
 .pfh-effect-intro-card { overflow: auto; max-height: calc(100dvh - 28px); border: 1px solid rgba(255,255,255,.76); border-radius: 25px; background: #fff; }
 .pfh-effect-intro-hero { position: relative; overflow: hidden; padding: 23px 27px 22px; color: #fff; background: linear-gradient(125deg, #5b21b6 0%, #7c3aed 43%, #8b5cf6 72%, #23b8c6 125%); }
 .pfh-effect-intro-hero::before,

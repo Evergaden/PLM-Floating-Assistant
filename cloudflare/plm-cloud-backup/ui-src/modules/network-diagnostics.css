@@ -8,7 +8,6 @@
   padding: clamp(14px, 3vw, 24px);
   box-sizing: border-box;
   background: rgba(24, 22, 32, .22);
-  backdrop-filter: blur(8px);
   animation: var(--pfh-network-motion, pfh-network-enter 180ms ease-out);
 }
 #plm-floating-helper .pfh-network-dialog {

@@ -56,11 +56,56 @@
 
   function syncProPlanBadge(panel) {
     const badge = panel.querySelector('.pfh-plan-badge');
-    const pro = state.developerInsightsUnlocked && state.proBadgePreview;
-    const label = pro ? 'Pro' : 'Free';
-    badge.dataset.pfhPlan = pro ? 'pro' : 'free';
-    badge.setAttribute('aria-label', label + '，查看套餐对比');
+    const previewPro = state.developerInsightsUnlocked && state.proBadgePreview;
+    const status = state.userPlanStatus;
+    const tier = previewPro ? 'pro' : String(status && status.tier || 'free');
+    const label = tier === 'cbt' ? 'CBT' : tier === 'pro' ? 'Pro' : 'Free';
+    const expiry = status && status.expiresAt ? formatProPlanExpiryDate(status.expiresAt) : '';
+    badge.dataset.pfhPlan = tier;
+    badge.setAttribute('aria-label', label + (tier === 'pro' && expiry ? '，有效至 ' + expiry : '') + '，查看套餐对比');
+    badge.title = tier === 'pro' && expiry ? 'Pro 有效至 ' + expiry : label + ' 方案 · 查看权益与期限';
     badge.querySelector('b').textContent = label;
+  }
+
+  function formatProPlanExpiryDate(value) {
+    const date = new Date(value || '');
+    if (!Number.isFinite(date.getTime())) return '';
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+
+  function proPlanStatusHtml() {
+    const status = state.userPlanStatus;
+    if (!status) return '<div class="pfh-pro-plan-status is-loading" data-pro-plan-status><span>正在读取当前方案与权限期限…</span></div>';
+    const tier = String(status.tier || 'free');
+    const tierLabel = tier === 'cbt' ? 'CBT 内测' : tier === 'pro' ? 'Pro' : 'Free';
+    const expiry = formatProPlanExpiryDate(status.expiresAt);
+    let copy = 'Free 基础功能可继续使用；升级不会自动续费。';
+    let tone = 'is-free';
+    if (status.expired) {
+      const fallbackLabel = status.fallbackTier === 'cbt' ? 'CBT 内测' : 'Free';
+      copy = 'Pro 已于 ' + (expiry || '到期') + ' 结束，当前自动回落至 ' + fallbackLabel + '。未续费不会自动扣款。';
+      tone = 'is-expired';
+    } else if (tier === 'cbt') {
+      copy = '可手动生成参数图；SKU 效果图自动生成需要有效 Pro。';
+      tone = 'is-cbt';
+    } else if (tier === 'pro') {
+      copy = expiry
+        ? 'Pro 有效至 ' + expiry + (Number.isFinite(Number(status.daysRemaining)) ? ' · 剩余 ' + status.daysRemaining + ' 天' : '') + '。到期后自动回落，不会自动续费。'
+        : 'Pro 历史授权，当前未设置到期时间。';
+      tone = Number(status.daysRemaining) > 0 && Number(status.daysRemaining) <= 7 ? 'is-expiring' : 'is-pro';
+    }
+    return '<div class="pfh-pro-plan-status ' + tone + '" data-pro-plan-status><span class="pfh-pro-plan-status-tier">' + escapeHtml(tierLabel) + '</span><span>' + escapeHtml(copy) + '</span></div>';
+  }
+
+  function updateProPlanStatusCard(panel) {
+    if (!panel) return;
+    const status = panel.querySelector('.pfh-pro-preview [data-pro-plan-status]');
+    if (status) status.outerHTML = proPlanStatusHtml();
   }
 
   function proFeatureRowsHtml(features) {
@@ -113,10 +158,11 @@
     dialog.setAttribute('aria-labelledby', 'pfh-pro-preview-title');
     dialog.innerHTML = [
       '<header class="pfh-pro-preview-header">',
-      '<form method="dialog"><button type="submit" class="pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
-      '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></form>',
+      '<form method="dialog"><button type="submit" class="pfh-modal-close pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
+      modalCloseIconHtml() + '</button></form>',
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
+      proPlanStatusHtml(),
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
       proPlanCardHtml('Free', '0', '表格、玩具标签等基础功能免费使用') +
       proPlanCardHtml('Pro', '9.9', '自动出图，完整导出'),

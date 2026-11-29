@@ -2418,7 +2418,7 @@
         if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }
         if (event.target.closest('[data-effect-intro-try]')) {
           dialog.close();
-          processFile(null, data, { fromEffect: true });
+          processFile(null, data, { fromEffect: true, trigger });
           return;
         }
         if (event.target.closest('[data-effect-intro-upgrade]')) {
@@ -2545,6 +2545,15 @@
       if (context.showToast) context.showToast(parameterImageFormatHint);
     }
 
+    async function verifyParameterImageAccess(fromEffect) {
+      const refresh = fromEffect ? context.refreshEffectImageAccess : context.refreshParameterImageAccess;
+      const isGranted = fromEffect ? context.hasEffectImageAccess : context.hasParameterImageAccess;
+      if (typeof refresh !== 'function' || typeof isGranted !== 'function') return false;
+      const resolved = await refresh({ force: true });
+      return resolved === true && Boolean(isGranted()) &&
+        (!fromEffect || !Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading()));
+    }
+
     async function processFile(file, data, options) {
       const session = ensureSession(data);
       const fromEffect = Boolean(options && options.fromEffect);
@@ -2554,6 +2563,20 @@
       session.error = '';
       if (fromEffect && context.addLog) context.addLog('info', '开始用 SKU 效果图生成参数图', String(data.sku || ''));
       context.render(data.sku);
+      const needsAccessCheck = fromEffect || typeof context.refreshParameterImageAccess === 'function';
+      if (needsAccessCheck) {
+        let allowed = false;
+        try { allowed = await verifyParameterImageAccess(fromEffect); } catch (_) { allowed = false; }
+        if (!allowed) {
+          session.busy = false;
+          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。' : '当前方案暂不包含手动参数图权限。';
+          if (context.addLog) context.addLog('warn', '参数图生成已停止，权限检查未通过', 'SKU ' + String(data && data.sku || ''));
+          if (context.showToast) context.showToast(session.error);
+          context.render(data.sku);
+          if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+          return;
+        }
+      }
       let prepared;
       let stage = fromEffect ? '读取 PLM 商品图' : '读取本地图片';
       try {
@@ -2573,9 +2596,16 @@
             }
             const cachedUrl = getEffectCutoutCache(ownerKey, sourceHash);
             let cutout;
+            if (!await verifyParameterImageAccess(true)) {
+              throw Object.assign(new Error('Pro 权限已到期或被收回，已停止 SKU 效果图生成。'), { effectPermissionDenied: true });
+            }
             try { cutout = await context.cutoutEffectImage(file, cachedUrl); } catch (error) {
               if (cachedUrl) deleteEffectCutoutCache(ownerKey, sourceHash);
               throw error;
+            }
+            if (!await verifyParameterImageAccess(true)) {
+              if (cutout && cutout.url) deleteEffectCutoutCache(ownerKey, sourceHash);
+              throw Object.assign(new Error('Pro 权限已到期或被收回，已停止 SKU 效果图生成。'), { effectPermissionDenied: true });
             }
             stage = '解码 AI 抠图结果';
             try {
@@ -2604,7 +2634,20 @@
         if (context.addLog) context.addLog('error', fromEffect ? 'SKU 效果图生成参数图失败' : '本地图片载入参数图失败', 'SKU ' + String(data && data.sku || '') + ' · 阶段：' + stage + ' · ' + session.error);
         if (context.showToast) context.showToast(session.error);
         context.render(data.sku);
+        if (error && error.effectPermissionDenied && context.openProUpgrade) context.openProUpgrade(options && options.trigger);
         return;
+      }
+      if (fromEffect) {
+        let stillAllowed = false;
+        try { stillAllowed = await verifyParameterImageAccess(true); } catch (_) { stillAllowed = false; }
+        if (!stillAllowed) {
+          session.busy = false;
+          session.error = 'Pro 权限已到期或被收回，已停止 SKU 效果图生成。';
+          if (context.showToast) context.showToast(session.error);
+          context.render(data.sku);
+          if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+          return;
+        }
       }
       if (fromEffect) {
         data = context.latestData(data);
@@ -2647,7 +2690,26 @@
         context.render(data.sku);
         try { await applyExtraData(data, session); } catch (_) {}
       }
+      if (fromEffect && !await verifyParameterImageAccess(true)) {
+        session.busy = false;
+        session.error = 'Pro 权限已到期或被收回，已停止 SKU 效果图生成。';
+        if (context.showToast) context.showToast(session.error);
+        context.render(data.sku);
+        if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+        return;
+      }
       await regenerate(data, options);
+      if (fromEffect && !await verifyParameterImageAccess(true)) {
+        session.productResult = '';
+        session.englishResult = '';
+        session.busy = false;
+        session.error = 'Pro 权限已到期或被收回，生成结果已收起。';
+        if (context.addLog) context.addLog('warn', 'SKU 效果图生成结果已收起', 'SKU ' + String(data && data.sku || ''));
+        if (context.showToast) context.showToast(session.error);
+        context.render(data.sku);
+        if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+        return;
+      }
       if (session.productResult && session.englishResult && !session.error && context.showToast) {
         context.showToast('已生成产品尺寸图和英文参数图。');
       }
@@ -2803,7 +2865,7 @@
         const hasAccess = Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
         const accessLoading = Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
         if (!hasAccess || accessLoading || !hasSeenEffectIntro()) { openEffectIntro(data, target); return true; }
-        if (data && data.sku) processFile(null, data, { fromEffect: true });
+        if (data && data.sku) processFile(null, data, { fromEffect: true, trigger: target });
         return true;
       }
       if (action === 'parameter-image-refresh-data') { refreshData(data); return true; }

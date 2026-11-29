@@ -44,7 +44,6 @@
   padding: 20px;
   box-sizing: border-box;
   background: rgba(30, 23, 61, .24);
-  backdrop-filter: blur(6px);
   border-radius: inherit;
 }
 

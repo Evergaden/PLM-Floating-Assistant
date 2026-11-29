@@ -8,20 +8,35 @@
 
   function isFeatureAccessGranted(feature) {
     if (isNoPermissionPreviewActive()) return false;
-    const flag = ({
-      'size-image': 'sizeImageAccessEnabled',
-      'parameter-image': 'parameterImageAccessEnabled',
-      'parameter-image-effect': 'parameterImageEffectAccessEnabled',
-      'magic-upload': 'magicUploadAccessEnabled',
-      'lulu-theme': 'luluThemeAccessEnabled',
+    const currentName = findCurrentPlmUserName();
+    const plan = state.userPlanStatus;
+    const featureState = ({
+      'size-image': ['sizeImageAccessEnabled', 'sizeImageAccessName'],
+      'parameter-image': ['parameterImageAccessEnabled', 'parameterImageAccessName'],
+      'parameter-image-effect': ['parameterImageEffectAccessEnabled', 'parameterImageEffectAccessName'],
+      'magic-upload': ['magicUploadAccessEnabled', 'magicUploadAccessName'],
+      'lulu-theme': ['luluThemeAccessEnabled', 'luluThemeAccessName'],
     })[String(feature || '')];
-    return Boolean(flag && state[flag]);
+    if (!featureState || !currentName || state[featureState[1]] !== currentName) return false;
+    if (plan && plan.name === currentName && plan.assignedTier === 'pro') {
+      const expiresAt = Date.parse(String(plan.expiresAt || ''));
+      const expired = plan.assignedTier === 'pro' && (plan.expired === true || (Number.isFinite(expiresAt) && expiresAt <= Date.now()));
+      if (expired) return feature === 'parameter-image' && plan.fallbackTier === 'cbt';
+    }
+    return Boolean(state[featureState[0]]);
   }
 
   function productDevelopmentHasAccess(feature) {
     if (isNoPermissionPreviewActive()) return false;
+    const currentName = findCurrentPlmUserName();
+    const plan = state.userPlanStatus;
+    if (plan && plan.name === currentName && plan.assignedTier === 'pro') {
+      const expiresAt = Date.parse(String(plan.expiresAt || ''));
+      const expired = plan.assignedTier === 'pro' && (plan.expired === true || (Number.isFinite(expiresAt) && expiresAt <= Date.now()));
+      if (expired) return false;
+    }
     const access = state.productDevelopmentAccess;
-    const name = findCurrentPlmUserName();
+    const name = currentName;
     return Boolean(name && access && access.name === name && access[feature] === true);
   }
 

@@ -719,7 +719,6 @@
         padding: 18px;
         border-radius: 16px;
         background: rgba(33,25,73,.20);
-        backdrop-filter: blur(7px);
         animation: pfh-ledger-modal-in .24s cubic-bezier(.2,.85,.25,1) both;
       }
       #plm-floating-helper .pfh-ledger-time-card {

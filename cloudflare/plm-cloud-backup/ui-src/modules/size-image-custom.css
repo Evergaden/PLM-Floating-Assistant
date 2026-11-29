@@ -9,8 +9,6 @@
   box-sizing: border-box;
   overflow: hidden;
   background: rgba(25, 20, 48, .3);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   animation: pfh-size-image-custom-backdrop-in .18s ease both;
 }
 

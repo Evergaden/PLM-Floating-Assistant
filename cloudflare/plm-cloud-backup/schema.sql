@@ -117,6 +117,9 @@ CREATE TABLE IF NOT EXISTS feature_access (
   development_review_enabled INTEGER NOT NULL DEFAULT 0,
   development_copywriting_enabled INTEGER NOT NULL DEFAULT 0,
   development_ingredient_enabled INTEGER NOT NULL DEFAULT 0,
+  plan_tier TEXT,
+  pro_expires_at TEXT,
+  pro_fallback_tier TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

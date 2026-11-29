@@ -366,29 +366,41 @@
   async function refreshMagicUploadAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.magicUploadAccessName) state.magicUploadAccessLoading = true;
+      state.magicUploadAccessName = '';
+      state.magicUploadAccessEnabled = false;
+      state.magicUploadAccessLoading = true;
       scheduleMagicUploadAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).magicUpload;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.magicUploadAccessName === name && !state.magicUploadAccessLoading;
+    if (state.magicUploadAccessName !== name) state.magicUploadAccessEnabled = false;
     state.magicUploadAccessName = name;
-    state.magicUploadAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.magicUploadAccessLoading = true;
     if (state.view === 'home' || state.view === 'magicUpload') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/magic-upload?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.magicUploadAccessName !== name) return;
+      if (state.magicUploadAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.magicUploadAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { magicUploadEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '魔法上传权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && ['home', 'magicUpload'].includes(state.view)) offerNetworkDiagnostics('魔法上传权限获取失败，功能暂不可用', error);
+      if (state.magicUploadAccessName === name && findCurrentPlmUserName() === name) {
+        state.magicUploadAccessEnabled = false;
+        cacheFeatureAccess(name, { magicUploadEnabled: false });
+        if (['home', 'magicUpload'].includes(state.view)) offerNetworkDiagnostics('魔法上传权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.magicUploadAccessLoading = !accessResolved;
+      if (state.magicUploadAccessName === name && findCurrentPlmUserName() === name) {
+        state.magicUploadAccessLoading = false;
+        scheduleMagicUploadAccessRefresh(30000);
+      }
       if (state.view === 'home' || state.view === 'magicUpload') renderShell();
     }
+    return enabled;
   }
 
   function normalizeManualProductCategory(value) {

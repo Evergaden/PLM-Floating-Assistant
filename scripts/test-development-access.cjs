@@ -6,11 +6,21 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const worker = vm.createContext({ Request, Response, URL, console, crypto: require('node:crypto').webcrypto, btoa, atob, TextEncoder, TextDecoder });
 vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
+const now = Date.now();
+const cbtPlan = worker.effectiveAccessPlan({ plan_tier: 'cbt' }, now);
+assert.equal(cbtPlan.permissions.parameterImage, true, 'CBT keeps manual parameter images');
+assert.equal(cbtPlan.permissions.parameterImageEffect, false, 'CBT cannot automate from SKU effect images');
+const activeProPlan = worker.effectiveAccessPlan({ plan_tier: 'pro', pro_expires_at: new Date(now + 86400000).toISOString(), pro_fallback_tier: 'cbt' }, now);
+assert.equal(activeProPlan.permissions.parameterImageEffect, true, 'Active Pro unlocks automatic effect-image generation');
+const expiredProPlan = worker.effectiveAccessPlan({ plan_tier: 'pro', pro_expires_at: new Date(now - 1000).toISOString(), pro_fallback_tier: 'cbt' }, now);
+assert.equal(expiredProPlan.effectiveTier, 'cbt', 'Expired Pro falls back to the saved CBT tier');
+assert.equal(expiredProPlan.permissions.parameterImage, true, 'Expired Pro keeps the CBT manual-image permission');
+assert.equal(expiredProPlan.permissions.parameterImageEffect, false, 'Expired Pro immediately loses automatic effect-image generation');
 let row = null;
 let selectedName = '';
 let selectedNames = [];
 const env = { API_KEY: 'test', DB: { prepare(sql) {
-  return { bind(...names) { selectedName = names[0]; selectedNames = names; return this; }, async first() { return row; }, async run() { return {}; } };
+  return { bind(...names) { selectedName = names[0]; selectedNames = names; return this; }, async first() { return row; }, async all() { return { results: row ? [row] : [] }; }, async run() { return {}; } };
 } } };
 function request(signed = true) {
   const req = new Request('https://test/ai-image/product-development-copywriting', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': 'test' }, body: JSON.stringify({ name: 'Authorized Other User', userName: 'Authorized Other User' }) });
@@ -43,6 +53,15 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   for (const feature of ['review', 'copywriting', 'ingredient']) {
     assert.equal(await worker.requireDevelopmentFeature(request(), env, 'development-' + feature).then((r) => r.status), 403, 'Missing row denies access');
   }
+  row = { plan_tier: 'pro', pro_expires_at: new Date(Date.now() + 86400000).toISOString(), pro_fallback_tier: 'free' };
+  const ownEffectRequest = new Request('https://test/features/parameter-image-effect?name=Alice', { headers: { 'x-api-key': 'test' } });
+  worker.req = ownEffectRequest;
+  vm.runInContext("requestAuthContexts.set(req, { claims: { userName: 'Alice' } })", worker);
+  assert.equal((await worker.handleParameterImageEffectAccess(ownEffectRequest, env)).status, 200, 'A signed user can read their own Pro permission');
+  const spoofedEffectRequest = new Request('https://test/features/parameter-image-effect?name=Other%20User', { headers: { 'x-api-key': 'test' } });
+  worker.req = spoofedEffectRequest;
+  vm.runInContext("requestAuthContexts.set(req, { claims: { userName: 'Alice' } })", worker);
+  assert.equal((await worker.handleParameterImageEffectAccess(spoofedEffectRequest, env)).status, 403, 'A signed user cannot borrow another name\'s Pro permission');
   row = { development_review_enabled: 1, development_copywriting_enabled: 0, development_ingredient_enabled: 0 };
   assert.equal(await worker.requireDevelopmentFeature(request(), env, 'development-review'), null);
   assert.equal(selectedName, 'Alice', 'Use signed identity, never product name or body userName');
@@ -108,6 +127,10 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   state.developerInsightsUnlocked = true;
   state.developerToolsOpen = true;
   state.productDevelopmentPermissionPreview = true;
+  state.sizeImageAccessName = 'Alice';
+  state.parameterImageAccessName = 'Alice';
+  state.magicUploadAccessName = 'Alice';
+  state.luluThemeAccessName = 'Alice';
   state.sizeImageAccessEnabled = true;
   state.parameterImageAccessEnabled = true;
   state.magicUploadAccessEnabled = true;
@@ -124,7 +147,16 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   for (const feature of ['size-image', 'parameter-image', 'magic-upload', 'lulu-theme']) {
     assert.equal(frontend.isFeatureAccessGranted(feature), true, 'Exiting preview restores ' + feature);
   }
+  state.parameterImageEffectAccessName = 'Alice';
+  state.parameterImageEffectAccessEnabled = true;
+  state.userPlanStatus = { name: 'Alice', assignedTier: 'pro', tier: 'cbt', fallbackTier: 'cbt', expired: true, expiresAt: new Date(Date.now() - 1000).toISOString() };
+  assert.equal(frontend.isFeatureAccessGranted('parameter-image-effect'), false, 'Expired Pro cannot use cached effect-image permission');
+  assert.equal(frontend.isFeatureAccessGranted('parameter-image'), true, 'Expired Pro retains the CBT manual-image role');
+  state.userPlanStatus = { name: 'Alice', assignedTier: 'pro', tier: 'free', fallbackTier: 'free', expired: true, expiresAt: new Date(Date.now() - 1000).toISOString() };
+  assert.equal(frontend.isFeatureAccessGranted('parameter-image'), false, 'Expired Pro falls back to Free when configured');
+  state.userPlanStatus = null;
   currentUser = 'Bob';
+  assert.equal(frontend.isFeatureAccessGranted('size-image'), false, 'A PLM account switch never inherits the previous user permission flag');
   frontend.PRODUCT_DEVELOPMENT_TASK_TABS = [{ id: 'detail', label: '详情' }, { id: 'review', label: '侵权图' }];
   frontend.normalizeProductDevelopmentTaskTab = (view) => view || 'detail';
   frontend.escapeHtml = (text) => text;
@@ -149,5 +181,5 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   assert(!page.includes('当前 SKU'));
   const art = read('src/product-development/pd-permission-art.module.js').match(/base64,([^']+)/)[1];
   assert.equal(Buffer.from(art, 'base64').subarray(0, 4).toString(), 'RIFF');
-  console.log('Development access: default deny, independent flags, signed identity, API denial, persistent no-permission preview, clickable gated entrances, workspace routing and Paimon prompt passed.');
+  console.log('Development access: Free/CBT/Pro expiry calculation, signed identity, API denial, persistent no-permission preview, clickable gated entrances, workspace routing and Paimon prompt passed.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

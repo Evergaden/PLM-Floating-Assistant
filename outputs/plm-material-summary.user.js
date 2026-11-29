@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.18
+// @version      3.1.19
 // @description  VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,9 +41,9 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.18';
+  const SCRIPT_VERSION = '3.1.19';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
-  const MIGRATED_UI_MODULES_GZIP = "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";
+  const MIGRATED_UI_MODULES_GZIP = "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";
   // <local-image-cache-module>
   // Browser-profile disk cache. Blobs never enter SKU storage or cloud backups.
   const LOCAL_IMAGE_OBJECT_URL_MAX_COUNT = 96;
@@ -591,7 +591,7 @@
   const UPLOAD_PAGE_IDLE_TIMEOUT_MS = 12000;
   const UPLOAD_PAGE_IDLE_STABLE_MS = 1200;
   // Bump with the versioned cloud stylesheet so incompatible cached UI is never rendered.
-  const UI_ASSET_VERSION = '2.5.388';
+  const UI_ASSET_VERSION = '2.5.389';
   const INGREDIENT_NORMALIZER_VERSION = '3';
   const COPYWRITING_PARSER_VERSION = '14';
   const PLM_INGREDIENT_CACHE_VERSION = 2;
@@ -3055,7 +3055,7 @@
         if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }
         if (event.target.closest('[data-effect-intro-try]')) {
           dialog.close();
-          processFile(null, data, { fromEffect: true });
+          processFile(null, data, { fromEffect: true, trigger });
           return;
         }
         if (event.target.closest('[data-effect-intro-upgrade]')) {
@@ -3182,6 +3182,15 @@
       if (context.showToast) context.showToast(parameterImageFormatHint);
     }
 
+    async function verifyParameterImageAccess(fromEffect) {
+      const refresh = fromEffect ? context.refreshEffectImageAccess : context.refreshParameterImageAccess;
+      const isGranted = fromEffect ? context.hasEffectImageAccess : context.hasParameterImageAccess;
+      if (typeof refresh !== 'function' || typeof isGranted !== 'function') return false;
+      const resolved = await refresh({ force: true });
+      return resolved === true && Boolean(isGranted()) &&
+        (!fromEffect || !Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading()));
+    }
+
     async function processFile(file, data, options) {
       const session = ensureSession(data);
       const fromEffect = Boolean(options && options.fromEffect);
@@ -3191,6 +3200,20 @@
       session.error = '';
       if (fromEffect && context.addLog) context.addLog('info', '开始用 SKU 效果图生成参数图', String(data.sku || ''));
       context.render(data.sku);
+      const needsAccessCheck = fromEffect || typeof context.refreshParameterImageAccess === 'function';
+      if (needsAccessCheck) {
+        let allowed = false;
+        try { allowed = await verifyParameterImageAccess(fromEffect); } catch (_) { allowed = false; }
+        if (!allowed) {
+          session.busy = false;
+          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。' : '当前方案暂不包含手动参数图权限。';
+          if (context.addLog) context.addLog('warn', '参数图生成已停止，权限检查未通过', 'SKU ' + String(data && data.sku || ''));
+          if (context.showToast) context.showToast(session.error);
+          context.render(data.sku);
+          if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+          return;
+        }
+      }
       let prepared;
       let stage = fromEffect ? '读取 PLM 商品图' : '读取本地图片';
       try {
@@ -3210,9 +3233,16 @@
             }
             const cachedUrl = getEffectCutoutCache(ownerKey, sourceHash);
             let cutout;
+            if (!await verifyParameterImageAccess(true)) {
+              throw Object.assign(new Error('Pro 权限已到期或被收回，已停止 SKU 效果图生成。'), { effectPermissionDenied: true });
+            }
             try { cutout = await context.cutoutEffectImage(file, cachedUrl); } catch (error) {
               if (cachedUrl) deleteEffectCutoutCache(ownerKey, sourceHash);
               throw error;
+            }
+            if (!await verifyParameterImageAccess(true)) {
+              if (cutout && cutout.url) deleteEffectCutoutCache(ownerKey, sourceHash);
+              throw Object.assign(new Error('Pro 权限已到期或被收回，已停止 SKU 效果图生成。'), { effectPermissionDenied: true });
             }
             stage = '解码 AI 抠图结果';
             try {
@@ -3241,7 +3271,20 @@
         if (context.addLog) context.addLog('error', fromEffect ? 'SKU 效果图生成参数图失败' : '本地图片载入参数图失败', 'SKU ' + String(data && data.sku || '') + ' · 阶段：' + stage + ' · ' + session.error);
         if (context.showToast) context.showToast(session.error);
         context.render(data.sku);
+        if (error && error.effectPermissionDenied && context.openProUpgrade) context.openProUpgrade(options && options.trigger);
         return;
+      }
+      if (fromEffect) {
+        let stillAllowed = false;
+        try { stillAllowed = await verifyParameterImageAccess(true); } catch (_) { stillAllowed = false; }
+        if (!stillAllowed) {
+          session.busy = false;
+          session.error = 'Pro 权限已到期或被收回，已停止 SKU 效果图生成。';
+          if (context.showToast) context.showToast(session.error);
+          context.render(data.sku);
+          if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+          return;
+        }
       }
       if (fromEffect) {
         data = context.latestData(data);
@@ -3284,7 +3327,26 @@
         context.render(data.sku);
         try { await applyExtraData(data, session); } catch (_) {}
       }
+      if (fromEffect && !await verifyParameterImageAccess(true)) {
+        session.busy = false;
+        session.error = 'Pro 权限已到期或被收回，已停止 SKU 效果图生成。';
+        if (context.showToast) context.showToast(session.error);
+        context.render(data.sku);
+        if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+        return;
+      }
       await regenerate(data, options);
+      if (fromEffect && !await verifyParameterImageAccess(true)) {
+        session.productResult = '';
+        session.englishResult = '';
+        session.busy = false;
+        session.error = 'Pro 权限已到期或被收回，生成结果已收起。';
+        if (context.addLog) context.addLog('warn', 'SKU 效果图生成结果已收起', 'SKU ' + String(data && data.sku || ''));
+        if (context.showToast) context.showToast(session.error);
+        context.render(data.sku);
+        if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+        return;
+      }
       if (session.productResult && session.englishResult && !session.error && context.showToast) {
         context.showToast('已生成产品尺寸图和英文参数图。');
       }
@@ -3440,7 +3502,7 @@
         const hasAccess = Boolean(context.hasEffectImageAccess && context.hasEffectImageAccess());
         const accessLoading = Boolean(context.isEffectImageAccessLoading && context.isEffectImageAccessLoading());
         if (!hasAccess || accessLoading || !hasSeenEffectIntro()) { openEffectIntro(data, target); return true; }
-        if (data && data.sku) processFile(null, data, { fromEffect: true });
+        if (data && data.sku) processFile(null, data, { fromEffect: true, trigger: target });
         return true;
       }
       if (action === 'parameter-image-refresh-data') { refreshData(data); return true; }
@@ -4692,6 +4754,10 @@
     const iconName = LUCIDE_ICON_ALIASES[name] || name;
     const svg = CORE_ICON_ASSETS[iconName] || DEFAULT_ICON_ASSET;
     return '<span class="pfh-icon pfh-icon-' + escapeHtml(iconName) + '">' + svg + '</span>';
+  }
+
+  function modalCloseIconHtml() {
+    return '<svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg>';
   }
   // </icon-assets-module>
   // <notifications-module>
@@ -8064,20 +8130,35 @@
 
   function isFeatureAccessGranted(feature) {
     if (isNoPermissionPreviewActive()) return false;
-    const flag = ({
-      'size-image': 'sizeImageAccessEnabled',
-      'parameter-image': 'parameterImageAccessEnabled',
-      'parameter-image-effect': 'parameterImageEffectAccessEnabled',
-      'magic-upload': 'magicUploadAccessEnabled',
-      'lulu-theme': 'luluThemeAccessEnabled',
+    const currentName = findCurrentPlmUserName();
+    const plan = state.userPlanStatus;
+    const featureState = ({
+      'size-image': ['sizeImageAccessEnabled', 'sizeImageAccessName'],
+      'parameter-image': ['parameterImageAccessEnabled', 'parameterImageAccessName'],
+      'parameter-image-effect': ['parameterImageEffectAccessEnabled', 'parameterImageEffectAccessName'],
+      'magic-upload': ['magicUploadAccessEnabled', 'magicUploadAccessName'],
+      'lulu-theme': ['luluThemeAccessEnabled', 'luluThemeAccessName'],
     })[String(feature || '')];
-    return Boolean(flag && state[flag]);
+    if (!featureState || !currentName || state[featureState[1]] !== currentName) return false;
+    if (plan && plan.name === currentName && plan.assignedTier === 'pro') {
+      const expiresAt = Date.parse(String(plan.expiresAt || ''));
+      const expired = plan.assignedTier === 'pro' && (plan.expired === true || (Number.isFinite(expiresAt) && expiresAt <= Date.now()));
+      if (expired) return feature === 'parameter-image' && plan.fallbackTier === 'cbt';
+    }
+    return Boolean(state[featureState[0]]);
   }
 
   function productDevelopmentHasAccess(feature) {
     if (isNoPermissionPreviewActive()) return false;
+    const currentName = findCurrentPlmUserName();
+    const plan = state.userPlanStatus;
+    if (plan && plan.name === currentName && plan.assignedTier === 'pro') {
+      const expiresAt = Date.parse(String(plan.expiresAt || ''));
+      const expired = plan.assignedTier === 'pro' && (plan.expired === true || (Number.isFinite(expiresAt) && expiresAt <= Date.now()));
+      if (expired) return false;
+    }
     const access = state.productDevelopmentAccess;
-    const name = findCurrentPlmUserName();
+    const name = currentName;
     return Boolean(name && access && access.name === name && access[feature] === true);
   }
 
@@ -20813,6 +20894,11 @@
     magicUploadAccessEnabled: false,
     magicUploadAccessLoading: true,
     magicUploadAccessTimer: 0,
+    userPlanStatus: null,
+    userPlanStatusLoading: true,
+    userPlanStatusName: '',
+    userPlanStatusTimer: 0,
+    userPlanExpiryReminderKey: '',
     parameterImageAccessName: '',
     parameterImageAccessEnabled: false,
     parameterImageAccessLoading: true,
@@ -20963,9 +21049,11 @@
     collectExtra: collectExcelExtraData,
     loadEffectImage: loadParameterEffectImage,
     cutoutEffectImage: cutoutParameterEffectImage,
+    hasParameterImageAccess: () => isFeatureAccessGranted('parameter-image'),
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
-    refreshEffectImageAccess: () => refreshParameterImageEffectAccess(),
+    refreshEffectImageAccess: (options) => refreshParameterImageEffectAccess(options),
+    refreshParameterImageAccess: (options) => refreshParameterImageAccess(options),
     openProUpgrade: openProUpgradePreview,
     showPermissionDialog: showProductDevelopmentPermissionDialog,
     currentUserName: findCurrentPlmUserName,
@@ -20982,12 +21070,53 @@
   });
   state.expanded = firstTutorial;
 
+  let modalCloseObservers = [];
+  function normalizeModalCloseButtons(root) {
+    const selector = [
+      '#plm-floating-helper [aria-label^="关闭"]',
+      '#plm-floating-helper-parameter-editor-overlay [aria-label^="关闭"]',
+      '.pfh-parameter-effect-intro [aria-label^="关闭"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-toy-label-history-close"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-effect-history-close"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-upload-history-close"]',
+      '#plm-floating-helper .pfh-manual-effect-packing-modal header > button[data-action="magic-effect-packing-close"]',
+    ].join(',');
+    const candidates = [];
+    if (root && root.nodeType === 1 && root.matches(selector)) candidates.push(root);
+    if (root && typeof root.querySelectorAll === 'function') candidates.push(...root.querySelectorAll(selector));
+    candidates.forEach((button) => {
+      if (!button || String(button.tagName || '').toLowerCase() !== 'button') return;
+      button.classList.add('pfh-modal-close');
+      if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', '关闭');
+      ['flex', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'padding', 'border', 'border-radius', 'background', 'color', 'font', 'font-size', 'line-height', 'box-shadow'].forEach((property) => button.style.removeProperty(property));
+      if (!button.querySelector('.pfh-modal-close-icon')) button.innerHTML = modalCloseIconHtml();
+    });
+  }
+
+  function installModalCloseButtonStyle() {
+    normalizeModalCloseButtons(document.documentElement);
+    if (modalCloseObservers.length || typeof MutationObserver !== 'function') return;
+    const watchAddedNodes = (records) => records.forEach((record) => record.addedNodes.forEach((node) => normalizeModalCloseButtons(node)));
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) {
+      const panelObserver = new MutationObserver(watchAddedNodes);
+      panelObserver.observe(panel, { childList: true, subtree: true });
+      modalCloseObservers.push(panelObserver);
+    }
+    if (document.body) {
+      const externalModalObserver = new MutationObserver(watchAddedNodes);
+      externalModalObserver.observe(document.body, { childList: true });
+      modalCloseObservers.push(externalModalObserver);
+    }
+  }
+
   // Run only after every concatenated module has initialized its constants.
   function startUserscript() {
     if (isWestmonthLoginPage()) {
       autoClickWestmonthLogin();
       injectStyle();
       const offlinePanel = ensurePanel();
+      installModalCloseButtonStyle();
       const offlineBanner = document.createElement('div');
       offlineBanner.textContent = '缓存模式 · 登录页无法读取或写入 PLM，数据可能不是最新';
       offlineBanner.setAttribute('role', 'status');
@@ -21004,6 +21133,7 @@
 
     injectStyle();
     ensurePanel();
+    installModalCloseButtonStyle();
     scheduleProductDevelopmentTranslateCloudBackup();
     if (typeof GM_addValueChangeListener === 'function') {
       GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
@@ -21024,10 +21154,16 @@
     scheduleSizeImageAccessRefresh(300);
     scheduleParameterImageAccessRefresh(420);
     scheduleParameterImageEffectAccessRefresh(500);
+    scheduleUserPlanStatusRefresh(600);
     scheduleLuluThemeAccessRefresh(540);
     scheduleUserHeartbeat(800);
     window.setTimeout(() => refreshProductDevelopmentAccess().catch(() => {}), 800);
-    window.addEventListener('focus', () => refreshProductDevelopmentAccess({ force: true }).catch(() => {}));
+    window.addEventListener('focus', () => {
+      refreshProductDevelopmentAccess({ force: true }).catch(() => {});
+      refreshUserPlanStatus({ force: true }).catch(() => {});
+      refreshParameterImageAccess({ force: true }).catch(() => {});
+      refreshParameterImageEffectAccess({ force: true }).catch(() => {});
+    });
     scheduleNotificationRefresh(1600);
     scheduleScriptUpdateRefresh(2400, true);
     scheduleHomeGreetingRefresh(700 + Math.floor(Math.random() * 4500));
@@ -25706,11 +25842,56 @@
 
   function syncProPlanBadge(panel) {
     const badge = panel.querySelector('.pfh-plan-badge');
-    const pro = state.developerInsightsUnlocked && state.proBadgePreview;
-    const label = pro ? 'Pro' : 'Free';
-    badge.dataset.pfhPlan = pro ? 'pro' : 'free';
-    badge.setAttribute('aria-label', label + '，查看套餐对比');
+    const previewPro = state.developerInsightsUnlocked && state.proBadgePreview;
+    const status = state.userPlanStatus;
+    const tier = previewPro ? 'pro' : String(status && status.tier || 'free');
+    const label = tier === 'cbt' ? 'CBT' : tier === 'pro' ? 'Pro' : 'Free';
+    const expiry = status && status.expiresAt ? formatProPlanExpiryDate(status.expiresAt) : '';
+    badge.dataset.pfhPlan = tier;
+    badge.setAttribute('aria-label', label + (tier === 'pro' && expiry ? '，有效至 ' + expiry : '') + '，查看套餐对比');
+    badge.title = tier === 'pro' && expiry ? 'Pro 有效至 ' + expiry : label + ' 方案 · 查看权益与期限';
     badge.querySelector('b').textContent = label;
+  }
+
+  function formatProPlanExpiryDate(value) {
+    const date = new Date(value || '');
+    if (!Number.isFinite(date.getTime())) return '';
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+
+  function proPlanStatusHtml() {
+    const status = state.userPlanStatus;
+    if (!status) return '<div class="pfh-pro-plan-status is-loading" data-pro-plan-status><span>正在读取当前方案与权限期限…</span></div>';
+    const tier = String(status.tier || 'free');
+    const tierLabel = tier === 'cbt' ? 'CBT 内测' : tier === 'pro' ? 'Pro' : 'Free';
+    const expiry = formatProPlanExpiryDate(status.expiresAt);
+    let copy = 'Free 基础功能可继续使用；升级不会自动续费。';
+    let tone = 'is-free';
+    if (status.expired) {
+      const fallbackLabel = status.fallbackTier === 'cbt' ? 'CBT 内测' : 'Free';
+      copy = 'Pro 已于 ' + (expiry || '到期') + ' 结束，当前自动回落至 ' + fallbackLabel + '。未续费不会自动扣款。';
+      tone = 'is-expired';
+    } else if (tier === 'cbt') {
+      copy = '可手动生成参数图；SKU 效果图自动生成需要有效 Pro。';
+      tone = 'is-cbt';
+    } else if (tier === 'pro') {
+      copy = expiry
+        ? 'Pro 有效至 ' + expiry + (Number.isFinite(Number(status.daysRemaining)) ? ' · 剩余 ' + status.daysRemaining + ' 天' : '') + '。到期后自动回落，不会自动续费。'
+        : 'Pro 历史授权，当前未设置到期时间。';
+      tone = Number(status.daysRemaining) > 0 && Number(status.daysRemaining) <= 7 ? 'is-expiring' : 'is-pro';
+    }
+    return '<div class="pfh-pro-plan-status ' + tone + '" data-pro-plan-status><span class="pfh-pro-plan-status-tier">' + escapeHtml(tierLabel) + '</span><span>' + escapeHtml(copy) + '</span></div>';
+  }
+
+  function updateProPlanStatusCard(panel) {
+    if (!panel) return;
+    const status = panel.querySelector('.pfh-pro-preview [data-pro-plan-status]');
+    if (status) status.outerHTML = proPlanStatusHtml();
   }
 
   function proFeatureRowsHtml(features) {
@@ -25763,10 +25944,11 @@
     dialog.setAttribute('aria-labelledby', 'pfh-pro-preview-title');
     dialog.innerHTML = [
       '<header class="pfh-pro-preview-header">',
-      '<form method="dialog"><button type="submit" class="pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
-      '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></form>',
+      '<form method="dialog"><button type="submit" class="pfh-modal-close pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
+      modalCloseIconHtml() + '</button></form>',
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
+      proPlanStatusHtml(),
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
       proPlanCardHtml('Free', '0', '表格、玩具标签等基础功能免费使用') +
       proPlanCardHtml('Pro', '9.9', '自动出图，完整导出'),
@@ -55381,6 +55563,86 @@ self.onmessage = async function(event) {
     return next;
   }
 
+  let userPlanStatusRefreshRequest = null;
+
+  function planExpiryLabel(value) {
+    const date = new Date(value || '');
+    if (!Number.isFinite(date.getTime())) return '';
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+
+  function applyUserPlanStatus(response) {
+    if (!response || response.ok !== true) return null;
+    state.userPlanStatus = response;
+    state.userPlanStatusName = String(response.name || '');
+    state.userPlanStatusLoading = false;
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) {
+      syncProPlanBadge(panel);
+      updateProPlanStatusCard(panel);
+    }
+    const reminderKey = String(response.name || '') + '|' + String(response.expiresAt || '') + '|' + (response.expired ? 'expired' : 'active');
+    if (response.expired && state.userPlanExpiryReminderKey !== reminderKey) {
+      state.userPlanExpiryReminderKey = reminderKey;
+      const fallback = response.fallbackTier === 'cbt' ? 'CBT' : 'Free';
+      showToast('Pro 已到期，当前已自动回落到 ' + fallback + '；不会自动续费。');
+    } else if (response.tier === 'pro' && Number(response.daysRemaining) > 0 && Number(response.daysRemaining) <= 7 && state.userPlanExpiryReminderKey !== reminderKey) {
+      state.userPlanExpiryReminderKey = reminderKey;
+      const date = planExpiryLabel(response.expiresAt);
+      showToast('Pro 将于 ' + date + ' 到期；续费自愿，到期后自动回落，不会自动扣费。');
+    }
+    return response;
+  }
+
+  function scheduleUserPlanStatusRefresh(delay) {
+    if (state.userPlanStatusTimer) window.clearTimeout(state.userPlanStatusTimer);
+    state.userPlanStatusTimer = window.setTimeout(() => {
+      state.userPlanStatusTimer = 0;
+      refreshUserPlanStatus().catch(() => {});
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  async function refreshUserPlanStatus(options) {
+    const name = findCurrentPlmUserName();
+    if (userPlanStatusRefreshRequest && userPlanStatusRefreshRequest.name === name) return userPlanStatusRefreshRequest.promise;
+    if (!name) {
+      state.userPlanStatus = null;
+      state.userPlanStatusName = '';
+      state.userPlanStatusLoading = true;
+      scheduleUserPlanStatusRefresh(1500);
+      return null;
+    }
+    state.userPlanStatusName = name;
+    if (!state.userPlanStatus || state.userPlanStatus.name !== name) state.userPlanStatusLoading = true;
+    const request = { name, promise: null };
+    request.promise = (async () => {
+      try {
+        const response = await cloudRequestWithRetry('/subscription/status?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 2, baseDelayMs: 500 });
+        if (findCurrentPlmUserName() !== name || state.userPlanStatusName !== name) return null;
+        const applied = applyUserPlanStatus(response);
+        if (!applied) throw new Error('方案权限响应格式异常');
+        return applied;
+      } catch (error) {
+        if (findCurrentPlmUserName() === name) {
+          state.userPlanStatusLoading = false;
+          if (state.userPlanStatus && state.userPlanStatus.name !== name) state.userPlanStatus = null;
+          addLog('warn', '订阅方案状态刷新失败', formatErrorMessage(error));
+        }
+        return null;
+      } finally {
+        if (userPlanStatusRefreshRequest === request) userPlanStatusRefreshRequest = null;
+        if (findCurrentPlmUserName() === name) scheduleUserPlanStatusRefresh(options && options.force ? 30000 : 60000);
+      }
+    })();
+    userPlanStatusRefreshRequest = request;
+    return request.promise;
+  }
+
   function applyCachedFeatureAccess(name) {
     const cached = getCachedFeatureAccess(name);
     const result = { sizeImage: false, magicUpload: false, parameterImage: false, parameterImageEffect: false, luluTheme: false };
@@ -55461,13 +55723,13 @@ self.onmessage = async function(event) {
       scheduleUserHeartbeat(3000);
       return;
     }
-    applyCachedFeatureAccess(name);
     try {
       const response = await cloudRequestWithRetry('/users/heartbeat', {
         method: 'POST',
         body: { name, instanceId: getClientInstanceId(), version: SCRIPT_VERSION, skuCount: state.index.length },
       }, { attempts: 3, baseDelayMs: 900 });
       if (findCurrentPlmUserName() !== name) return;
+      if (response && response.planStatus) applyUserPlanStatus(response.planStatus);
       if (response && productDevelopmentAccessMatchesUser(response.developmentAccessNames, name)) {
         state.productDevelopmentAccess = { name, ...(response.developmentAccess || {}), checkedAt: Date.now() };
       }
@@ -55492,6 +55754,13 @@ self.onmessage = async function(event) {
         applyParameterImageAccessState(response.parameterImageEnabled);
         state.parameterImageAccessLoading = false;
         accessPatch.parameterImageEnabled = response.parameterImageEnabled;
+        accessChanged = true;
+      }
+      if (response && typeof response.parameterImageEffectEnabled === 'boolean') {
+        state.parameterImageEffectAccessName = name;
+        state.parameterImageEffectAccessEnabled = response.parameterImageEffectEnabled;
+        state.parameterImageEffectAccessLoading = false;
+        accessPatch.parameterImageEffectEnabled = response.parameterImageEffectEnabled;
         accessChanged = true;
       }
       if (response && typeof response.luluThemeEnabled === 'boolean') {
@@ -55539,29 +55808,41 @@ self.onmessage = async function(event) {
   async function refreshSizeImageAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.sizeImageAccessName) state.sizeImageAccessLoading = true;
+      state.sizeImageAccessName = '';
+      state.sizeImageAccessEnabled = false;
+      state.sizeImageAccessLoading = true;
       scheduleSizeImageAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).sizeImage;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.sizeImageAccessName === name && !state.sizeImageAccessLoading;
+    if (state.sizeImageAccessName !== name) state.sizeImageAccessEnabled = false;
     state.sizeImageAccessName = name;
-    state.sizeImageAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.sizeImageAccessLoading = true;
     if (state.view === 'home') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/size-image?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.sizeImageAccessName !== name) return;
+      if (state.sizeImageAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.sizeImageAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { sizeImageEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '生成尺寸图权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && state.view === 'home') offerNetworkDiagnostics('尺寸图权限获取失败，功能暂不可用', error);
+      if (state.sizeImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.sizeImageAccessEnabled = false;
+        cacheFeatureAccess(name, { sizeImageEnabled: false });
+        if (state.view === 'home') offerNetworkDiagnostics('尺寸图权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.sizeImageAccessLoading = !accessResolved;
+      if (state.sizeImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.sizeImageAccessLoading = false;
+        scheduleSizeImageAccessRefresh(30000);
+      }
       if (state.view === 'home') renderShell();
     }
+    return enabled;
   }
 
   function applyParameterImageAccessState(enabled) {
@@ -55580,32 +55861,44 @@ self.onmessage = async function(event) {
     }, Math.max(0, Number(delay) || 0));
   }
 
-  async function refreshParameterImageAccess() {
+  async function refreshParameterImageAccess(options) {
+    const opts = options || {};
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.parameterImageAccessName) state.parameterImageAccessLoading = true;
+      state.parameterImageAccessName = '';
+      state.parameterImageAccessEnabled = false;
+      state.parameterImageAccessLoading = true;
       scheduleParameterImageAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).parameterImage;
-    let accessResolved = hasCachedAccess;
+    if (state.parameterImageAccessName !== name) state.parameterImageAccessEnabled = false;
+    if (opts.force || state.parameterImageAccessName !== name) state.parameterImageAccessLoading = true;
     state.parameterImageAccessName = name;
-    state.parameterImageAccessLoading = !hasCachedAccess;
     if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/parameter-image?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.parameterImageAccessName !== name) return;
+      if (state.parameterImageAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       applyParameterImageAccessState(response.enabled);
       cacheFeatureAccess(name, { parameterImageEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '生成参数图权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && ['home', 'detail', 'parameterImage'].includes(state.view)) offerNetworkDiagnostics('参数图权限获取失败，功能暂不可用', error);
+      if (state.parameterImageAccessName === name && findCurrentPlmUserName() === name) {
+        applyParameterImageAccessState(false);
+        cacheFeatureAccess(name, { parameterImageEnabled: false });
+        if (['home', 'detail', 'parameterImage'].includes(state.view)) offerNetworkDiagnostics('参数图权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.parameterImageAccessLoading = !accessResolved;
-      if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+      if (state.parameterImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.parameterImageAccessLoading = false;
+        if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+        scheduleParameterImageAccessRefresh(30000);
+      }
     }
+    return enabled;
   }
 
   function scheduleParameterImageEffectAccessRefresh(delay) {
@@ -55625,27 +55918,32 @@ self.onmessage = async function(event) {
       scheduleParameterImageEffectAccessRefresh(1500);
       return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).parameterImageEffect;
-    let accessResolved = hasCachedAccess;
     state.parameterImageEffectAccessName = name;
-    state.parameterImageEffectAccessLoading = !hasCachedAccess;
+    state.parameterImageEffectAccessEnabled = false;
+    state.parameterImageEffectAccessLoading = true;
     if (state.view === 'parameterImage') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/parameter-image-effect?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.parameterImageEffectAccessName !== name) return;
+      if (state.parameterImageEffectAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.parameterImageEffectAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { parameterImageEffectEnabled: response.enabled });
-      accessResolved = true;
-      return true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', 'SKU 效果图生成权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
-      return accessResolved;
+      state.parameterImageEffectAccessEnabled = false;
+      cacheFeatureAccess(name, { parameterImageEffectEnabled: false });
+      if (state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
     } finally {
-      state.parameterImageEffectAccessLoading = !accessResolved;
-      if (state.view === 'parameterImage') renderShell();
+      if (state.parameterImageEffectAccessName === name && findCurrentPlmUserName() === name) {
+        state.parameterImageEffectAccessLoading = false;
+        if (state.view === 'parameterImage') renderShell();
+        scheduleParameterImageEffectAccessRefresh(30000);
+      }
     }
+    return enabled;
   }
 
   function applyLuluThemeAccessState(enabled) {
@@ -55670,27 +55968,36 @@ self.onmessage = async function(event) {
   async function refreshLuluThemeAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.luluThemeAccessName) state.luluThemeAccessLoading = true;
+      state.luluThemeAccessName = '';
+      applyLuluThemeAccessState(false);
+      state.luluThemeAccessLoading = true;
       scheduleLuluThemeAccessRefresh(1500);
       return;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).luluTheme;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.luluThemeAccessName === name && !state.luluThemeAccessLoading;
+    if (state.luluThemeAccessName !== name) applyLuluThemeAccessState(false);
     state.luluThemeAccessName = name;
-    state.luluThemeAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.luluThemeAccessLoading = true;
     if (state.view === 'home' || state.view === 'about') renderShell();
     try {
       const response = await cloudRequestWithRetry('/features/lulu-theme?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.luluThemeAccessName !== name) return;
+      if (state.luluThemeAccessName !== name || findCurrentPlmUserName() !== name) return;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       applyLuluThemeAccessState(response.enabled);
       cacheFeatureAccess(name, { luluThemeEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
     } catch (error) {
       addLog('warn', '噜噜乐园主题权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && (state.view === 'about' || normalizeThemeId(state.settings.theme) === 'lulu')) offerNetworkDiagnostics('主题权限获取失败', error);
+      if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
+        applyLuluThemeAccessState(false);
+        cacheFeatureAccess(name, { luluThemeEnabled: false });
+        if (state.view === 'about' || normalizeThemeId(state.settings.theme) === 'lulu') offerNetworkDiagnostics('主题权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.luluThemeAccessLoading = !accessResolved;
+      if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
+        state.luluThemeAccessLoading = false;
+        scheduleLuluThemeAccessRefresh(30000);
+      }
       if (state.view === 'home' || state.view === 'about') renderShell();
     }
   }
@@ -56369,29 +56676,41 @@ self.onmessage = async function(event) {
   async function refreshMagicUploadAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.magicUploadAccessName) state.magicUploadAccessLoading = true;
+      state.magicUploadAccessName = '';
+      state.magicUploadAccessEnabled = false;
+      state.magicUploadAccessLoading = true;
       scheduleMagicUploadAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).magicUpload;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.magicUploadAccessName === name && !state.magicUploadAccessLoading;
+    if (state.magicUploadAccessName !== name) state.magicUploadAccessEnabled = false;
     state.magicUploadAccessName = name;
-    state.magicUploadAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.magicUploadAccessLoading = true;
     if (state.view === 'home' || state.view === 'magicUpload') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/magic-upload?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.magicUploadAccessName !== name) return;
+      if (state.magicUploadAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.magicUploadAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { magicUploadEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '魔法上传权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && ['home', 'magicUpload'].includes(state.view)) offerNetworkDiagnostics('魔法上传权限获取失败，功能暂不可用', error);
+      if (state.magicUploadAccessName === name && findCurrentPlmUserName() === name) {
+        state.magicUploadAccessEnabled = false;
+        cacheFeatureAccess(name, { magicUploadEnabled: false });
+        if (['home', 'magicUpload'].includes(state.view)) offerNetworkDiagnostics('魔法上传权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.magicUploadAccessLoading = !accessResolved;
+      if (state.magicUploadAccessName === name && findCurrentPlmUserName() === name) {
+        state.magicUploadAccessLoading = false;
+        scheduleMagicUploadAccessRefresh(30000);
+      }
       if (state.view === 'home' || state.view === 'magicUpload') renderShell();
     }
+    return enabled;
   }
 
   function normalizeManualProductCategory(value) {

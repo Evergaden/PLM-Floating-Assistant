@@ -3021,7 +3021,6 @@
         place-items: center;
         padding: 20px;
         background: rgba(24, 20, 61, .22);
-        backdrop-filter: blur(4px);
       }
       #plm-floating-helper .pfh-first-run-backdrop {
         position: fixed;
@@ -3031,7 +3030,6 @@
         place-items: center;
         padding: 18px;
         background: rgba(24, 20, 61, .28);
-        backdrop-filter: blur(5px);
       }
       #plm-floating-helper .pfh-first-run-dialog {
         width: min(500px, calc(100vw - 36px));
@@ -4218,7 +4216,6 @@
         box-sizing: border-box;
         border-radius: inherit;
         background: rgba(33,25,58,.20);
-        backdrop-filter: blur(3px);
         cursor: default;
       }
       #plm-floating-helper .pfh-notification-dialog {
@@ -4370,7 +4367,7 @@
 /* Parameter-image full-screen editor. */
         html.pfh-parameter-editor-open #plm-floating-helper,
 html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!important;pointer-events:none!important}
-        #plm-floating-helper-parameter-editor-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:clamp(8px,1.5vw,22px);box-sizing:border-box;background:rgba(25,20,48,.64);backdrop-filter:blur(9px);font-family:Arial,"Microsoft YaHei",sans-serif}
+        #plm-floating-helper-parameter-editor-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:clamp(8px,1.5vw,22px);box-sizing:border-box;background:rgba(25,20,48,.64);font-family:Arial,"Microsoft YaHei",sans-serif}
         #plm-floating-helper-parameter-editor-overlay *{box-sizing:border-box}
         #plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor{width:min(92vw,1500px);height:min(88vh,860px);min-width:0;min-height:0;display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto auto;gap:10px;padding:clamp(10px,1.2vw,18px);border:1px solid rgba(167,139,250,.45);border-radius:18px;background:rgba(251,250,255,.985);box-shadow:0 28px 90px rgba(20,13,55,.34)}
         #plm-floating-helper-parameter-editor-overlay .pfh-parameter-editor-head,
@@ -5258,7 +5255,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 
 
 #plm-floating-helper .pfh-infringement-history-layer,
-#plm-floating-helper .pfh-sku-data-log-layer{position:fixed!important;inset:0!important;z-index:2147483642!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(28,20,58,.34)!important;backdrop-filter:blur(6px)!important;}
+ #plm-floating-helper .pfh-sku-data-log-layer{position:fixed!important;inset:0!important;z-index:2147483642!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(28,20,58,.34)!important;}
 #plm-floating-helper .pfh-infringement-history-dialog,
 #plm-floating-helper .pfh-sku-data-log-dialog{display:flex!important;width:min(820px,calc(100vw - 32px))!important;max-height:calc(100vh - 36px)!important;min-height:240px!important;flex-direction:column!important;overflow:hidden!important;border:1px solid var(--pfh-theme-border-strong,#b9a8ed)!important;border-radius:18px!important;background:var(--pfh-theme-surface,#fff)!important;box-shadow:0 24px 70px rgba(42,24,93,.28)!important;color:var(--pfh-theme-text,#514366)!important;}
 #plm-floating-helper .pfh-infringement-history-head,

@@ -126,6 +126,86 @@
     return next;
   }
 
+  let userPlanStatusRefreshRequest = null;
+
+  function planExpiryLabel(value) {
+    const date = new Date(value || '');
+    if (!Number.isFinite(date.getTime())) return '';
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+
+  function applyUserPlanStatus(response) {
+    if (!response || response.ok !== true) return null;
+    state.userPlanStatus = response;
+    state.userPlanStatusName = String(response.name || '');
+    state.userPlanStatusLoading = false;
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) {
+      syncProPlanBadge(panel);
+      updateProPlanStatusCard(panel);
+    }
+    const reminderKey = String(response.name || '') + '|' + String(response.expiresAt || '') + '|' + (response.expired ? 'expired' : 'active');
+    if (response.expired && state.userPlanExpiryReminderKey !== reminderKey) {
+      state.userPlanExpiryReminderKey = reminderKey;
+      const fallback = response.fallbackTier === 'cbt' ? 'CBT' : 'Free';
+      showToast('Pro 已到期，当前已自动回落到 ' + fallback + '；不会自动续费。');
+    } else if (response.tier === 'pro' && Number(response.daysRemaining) > 0 && Number(response.daysRemaining) <= 7 && state.userPlanExpiryReminderKey !== reminderKey) {
+      state.userPlanExpiryReminderKey = reminderKey;
+      const date = planExpiryLabel(response.expiresAt);
+      showToast('Pro 将于 ' + date + ' 到期；续费自愿，到期后自动回落，不会自动扣费。');
+    }
+    return response;
+  }
+
+  function scheduleUserPlanStatusRefresh(delay) {
+    if (state.userPlanStatusTimer) window.clearTimeout(state.userPlanStatusTimer);
+    state.userPlanStatusTimer = window.setTimeout(() => {
+      state.userPlanStatusTimer = 0;
+      refreshUserPlanStatus().catch(() => {});
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  async function refreshUserPlanStatus(options) {
+    const name = findCurrentPlmUserName();
+    if (userPlanStatusRefreshRequest && userPlanStatusRefreshRequest.name === name) return userPlanStatusRefreshRequest.promise;
+    if (!name) {
+      state.userPlanStatus = null;
+      state.userPlanStatusName = '';
+      state.userPlanStatusLoading = true;
+      scheduleUserPlanStatusRefresh(1500);
+      return null;
+    }
+    state.userPlanStatusName = name;
+    if (!state.userPlanStatus || state.userPlanStatus.name !== name) state.userPlanStatusLoading = true;
+    const request = { name, promise: null };
+    request.promise = (async () => {
+      try {
+        const response = await cloudRequestWithRetry('/subscription/status?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 2, baseDelayMs: 500 });
+        if (findCurrentPlmUserName() !== name || state.userPlanStatusName !== name) return null;
+        const applied = applyUserPlanStatus(response);
+        if (!applied) throw new Error('方案权限响应格式异常');
+        return applied;
+      } catch (error) {
+        if (findCurrentPlmUserName() === name) {
+          state.userPlanStatusLoading = false;
+          if (state.userPlanStatus && state.userPlanStatus.name !== name) state.userPlanStatus = null;
+          addLog('warn', '订阅方案状态刷新失败', formatErrorMessage(error));
+        }
+        return null;
+      } finally {
+        if (userPlanStatusRefreshRequest === request) userPlanStatusRefreshRequest = null;
+        if (findCurrentPlmUserName() === name) scheduleUserPlanStatusRefresh(options && options.force ? 30000 : 60000);
+      }
+    })();
+    userPlanStatusRefreshRequest = request;
+    return request.promise;
+  }
+
   function applyCachedFeatureAccess(name) {
     const cached = getCachedFeatureAccess(name);
     const result = { sizeImage: false, magicUpload: false, parameterImage: false, parameterImageEffect: false, luluTheme: false };
@@ -206,13 +286,13 @@
       scheduleUserHeartbeat(3000);
       return;
     }
-    applyCachedFeatureAccess(name);
     try {
       const response = await cloudRequestWithRetry('/users/heartbeat', {
         method: 'POST',
         body: { name, instanceId: getClientInstanceId(), version: SCRIPT_VERSION, skuCount: state.index.length },
       }, { attempts: 3, baseDelayMs: 900 });
       if (findCurrentPlmUserName() !== name) return;
+      if (response && response.planStatus) applyUserPlanStatus(response.planStatus);
       if (response && productDevelopmentAccessMatchesUser(response.developmentAccessNames, name)) {
         state.productDevelopmentAccess = { name, ...(response.developmentAccess || {}), checkedAt: Date.now() };
       }
@@ -237,6 +317,13 @@
         applyParameterImageAccessState(response.parameterImageEnabled);
         state.parameterImageAccessLoading = false;
         accessPatch.parameterImageEnabled = response.parameterImageEnabled;
+        accessChanged = true;
+      }
+      if (response && typeof response.parameterImageEffectEnabled === 'boolean') {
+        state.parameterImageEffectAccessName = name;
+        state.parameterImageEffectAccessEnabled = response.parameterImageEffectEnabled;
+        state.parameterImageEffectAccessLoading = false;
+        accessPatch.parameterImageEffectEnabled = response.parameterImageEffectEnabled;
         accessChanged = true;
       }
       if (response && typeof response.luluThemeEnabled === 'boolean') {
@@ -284,29 +371,41 @@
   async function refreshSizeImageAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.sizeImageAccessName) state.sizeImageAccessLoading = true;
+      state.sizeImageAccessName = '';
+      state.sizeImageAccessEnabled = false;
+      state.sizeImageAccessLoading = true;
       scheduleSizeImageAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).sizeImage;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.sizeImageAccessName === name && !state.sizeImageAccessLoading;
+    if (state.sizeImageAccessName !== name) state.sizeImageAccessEnabled = false;
     state.sizeImageAccessName = name;
-    state.sizeImageAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.sizeImageAccessLoading = true;
     if (state.view === 'home') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/size-image?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.sizeImageAccessName !== name) return;
+      if (state.sizeImageAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.sizeImageAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { sizeImageEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '生成尺寸图权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && state.view === 'home') offerNetworkDiagnostics('尺寸图权限获取失败，功能暂不可用', error);
+      if (state.sizeImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.sizeImageAccessEnabled = false;
+        cacheFeatureAccess(name, { sizeImageEnabled: false });
+        if (state.view === 'home') offerNetworkDiagnostics('尺寸图权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.sizeImageAccessLoading = !accessResolved;
+      if (state.sizeImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.sizeImageAccessLoading = false;
+        scheduleSizeImageAccessRefresh(30000);
+      }
       if (state.view === 'home') renderShell();
     }
+    return enabled;
   }
 
   function applyParameterImageAccessState(enabled) {
@@ -325,32 +424,44 @@
     }, Math.max(0, Number(delay) || 0));
   }
 
-  async function refreshParameterImageAccess() {
+  async function refreshParameterImageAccess(options) {
+    const opts = options || {};
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.parameterImageAccessName) state.parameterImageAccessLoading = true;
+      state.parameterImageAccessName = '';
+      state.parameterImageAccessEnabled = false;
+      state.parameterImageAccessLoading = true;
       scheduleParameterImageAccessRefresh(1500);
-      return;
+      return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).parameterImage;
-    let accessResolved = hasCachedAccess;
+    if (state.parameterImageAccessName !== name) state.parameterImageAccessEnabled = false;
+    if (opts.force || state.parameterImageAccessName !== name) state.parameterImageAccessLoading = true;
     state.parameterImageAccessName = name;
-    state.parameterImageAccessLoading = !hasCachedAccess;
     if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/parameter-image?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.parameterImageAccessName !== name) return;
+      if (state.parameterImageAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       applyParameterImageAccessState(response.enabled);
       cacheFeatureAccess(name, { parameterImageEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', '生成参数图权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && ['home', 'detail', 'parameterImage'].includes(state.view)) offerNetworkDiagnostics('参数图权限获取失败，功能暂不可用', error);
+      if (state.parameterImageAccessName === name && findCurrentPlmUserName() === name) {
+        applyParameterImageAccessState(false);
+        cacheFeatureAccess(name, { parameterImageEnabled: false });
+        if (['home', 'detail', 'parameterImage'].includes(state.view)) offerNetworkDiagnostics('参数图权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.parameterImageAccessLoading = !accessResolved;
-      if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+      if (state.parameterImageAccessName === name && findCurrentPlmUserName() === name) {
+        state.parameterImageAccessLoading = false;
+        if (state.view === 'home' || state.view === 'detail' || state.view === 'parameterImage') renderShell();
+        scheduleParameterImageAccessRefresh(30000);
+      }
     }
+    return enabled;
   }
 
   function scheduleParameterImageEffectAccessRefresh(delay) {
@@ -370,27 +481,32 @@
       scheduleParameterImageEffectAccessRefresh(1500);
       return false;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).parameterImageEffect;
-    let accessResolved = hasCachedAccess;
     state.parameterImageEffectAccessName = name;
-    state.parameterImageEffectAccessLoading = !hasCachedAccess;
+    state.parameterImageEffectAccessEnabled = false;
+    state.parameterImageEffectAccessLoading = true;
     if (state.view === 'parameterImage') renderShell();
+    let enabled = false;
     try {
       const response = await cloudRequestWithRetry('/features/parameter-image-effect?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.parameterImageEffectAccessName !== name) return;
+      if (state.parameterImageEffectAccessName !== name || findCurrentPlmUserName() !== name) return false;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       state.parameterImageEffectAccessEnabled = response.enabled;
       cacheFeatureAccess(name, { parameterImageEffectEnabled: response.enabled });
-      accessResolved = true;
-      return true;
+      applyUserPlanStatus(response);
+      enabled = response.enabled;
     } catch (error) {
       addLog('warn', 'SKU 效果图生成权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
-      return accessResolved;
+      state.parameterImageEffectAccessEnabled = false;
+      cacheFeatureAccess(name, { parameterImageEffectEnabled: false });
+      if (state.view === 'parameterImage') offerNetworkDiagnostics('SKU 效果图生成权限获取失败，功能暂不可用', error);
     } finally {
-      state.parameterImageEffectAccessLoading = !accessResolved;
-      if (state.view === 'parameterImage') renderShell();
+      if (state.parameterImageEffectAccessName === name && findCurrentPlmUserName() === name) {
+        state.parameterImageEffectAccessLoading = false;
+        if (state.view === 'parameterImage') renderShell();
+        scheduleParameterImageEffectAccessRefresh(30000);
+      }
     }
+    return enabled;
   }
 
   function applyLuluThemeAccessState(enabled) {
@@ -415,27 +531,36 @@
   async function refreshLuluThemeAccess() {
     const name = findCurrentPlmUserName();
     if (!name) {
-      if (!state.luluThemeAccessName) state.luluThemeAccessLoading = true;
+      state.luluThemeAccessName = '';
+      applyLuluThemeAccessState(false);
+      state.luluThemeAccessLoading = true;
       scheduleLuluThemeAccessRefresh(1500);
       return;
     }
-    const hasCachedAccess = applyCachedFeatureAccess(name).luluTheme;
-    let accessResolved = hasCachedAccess;
+    const alreadyResolved = state.luluThemeAccessName === name && !state.luluThemeAccessLoading;
+    if (state.luluThemeAccessName !== name) applyLuluThemeAccessState(false);
     state.luluThemeAccessName = name;
-    state.luluThemeAccessLoading = !hasCachedAccess;
+    if (!alreadyResolved) state.luluThemeAccessLoading = true;
     if (state.view === 'home' || state.view === 'about') renderShell();
     try {
       const response = await cloudRequestWithRetry('/features/lulu-theme?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.luluThemeAccessName !== name) return;
+      if (state.luluThemeAccessName !== name || findCurrentPlmUserName() !== name) return;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       applyLuluThemeAccessState(response.enabled);
       cacheFeatureAccess(name, { luluThemeEnabled: response.enabled });
-      accessResolved = true;
+      applyUserPlanStatus(response);
     } catch (error) {
       addLog('warn', '噜噜乐园主题权限检查失败', formatErrorMessage(error));
-      if (!accessResolved && (state.view === 'about' || normalizeThemeId(state.settings.theme) === 'lulu')) offerNetworkDiagnostics('主题权限获取失败', error);
+      if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
+        applyLuluThemeAccessState(false);
+        cacheFeatureAccess(name, { luluThemeEnabled: false });
+        if (state.view === 'about' || normalizeThemeId(state.settings.theme) === 'lulu') offerNetworkDiagnostics('主题权限获取失败，功能暂不可用', error);
+      }
     } finally {
-      state.luluThemeAccessLoading = !accessResolved;
+      if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
+        state.luluThemeAccessLoading = false;
+        scheduleLuluThemeAccessRefresh(30000);
+      }
       if (state.view === 'home' || state.view === 'about') renderShell();
     }
   }

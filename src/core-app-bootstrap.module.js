@@ -453,6 +453,11 @@
     magicUploadAccessEnabled: false,
     magicUploadAccessLoading: true,
     magicUploadAccessTimer: 0,
+    userPlanStatus: null,
+    userPlanStatusLoading: true,
+    userPlanStatusName: '',
+    userPlanStatusTimer: 0,
+    userPlanExpiryReminderKey: '',
     parameterImageAccessName: '',
     parameterImageAccessEnabled: false,
     parameterImageAccessLoading: true,
@@ -603,9 +608,11 @@
     collectExtra: collectExcelExtraData,
     loadEffectImage: loadParameterEffectImage,
     cutoutEffectImage: cutoutParameterEffectImage,
+    hasParameterImageAccess: () => isFeatureAccessGranted('parameter-image'),
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
-    refreshEffectImageAccess: () => refreshParameterImageEffectAccess(),
+    refreshEffectImageAccess: (options) => refreshParameterImageEffectAccess(options),
+    refreshParameterImageAccess: (options) => refreshParameterImageAccess(options),
     openProUpgrade: openProUpgradePreview,
     showPermissionDialog: showProductDevelopmentPermissionDialog,
     currentUserName: findCurrentPlmUserName,
@@ -622,12 +629,53 @@
   });
   state.expanded = firstTutorial;
 
+  let modalCloseObservers = [];
+  function normalizeModalCloseButtons(root) {
+    const selector = [
+      '#plm-floating-helper [aria-label^="关闭"]',
+      '#plm-floating-helper-parameter-editor-overlay [aria-label^="关闭"]',
+      '.pfh-parameter-effect-intro [aria-label^="关闭"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-toy-label-history-close"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-effect-history-close"]',
+      '#plm-floating-helper .pfh-magic-history-dialog > header > button[data-action="magic-upload-history-close"]',
+      '#plm-floating-helper .pfh-manual-effect-packing-modal header > button[data-action="magic-effect-packing-close"]',
+    ].join(',');
+    const candidates = [];
+    if (root && root.nodeType === 1 && root.matches(selector)) candidates.push(root);
+    if (root && typeof root.querySelectorAll === 'function') candidates.push(...root.querySelectorAll(selector));
+    candidates.forEach((button) => {
+      if (!button || String(button.tagName || '').toLowerCase() !== 'button') return;
+      button.classList.add('pfh-modal-close');
+      if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', '关闭');
+      ['flex', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'padding', 'border', 'border-radius', 'background', 'color', 'font', 'font-size', 'line-height', 'box-shadow'].forEach((property) => button.style.removeProperty(property));
+      if (!button.querySelector('.pfh-modal-close-icon')) button.innerHTML = modalCloseIconHtml();
+    });
+  }
+
+  function installModalCloseButtonStyle() {
+    normalizeModalCloseButtons(document.documentElement);
+    if (modalCloseObservers.length || typeof MutationObserver !== 'function') return;
+    const watchAddedNodes = (records) => records.forEach((record) => record.addedNodes.forEach((node) => normalizeModalCloseButtons(node)));
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) {
+      const panelObserver = new MutationObserver(watchAddedNodes);
+      panelObserver.observe(panel, { childList: true, subtree: true });
+      modalCloseObservers.push(panelObserver);
+    }
+    if (document.body) {
+      const externalModalObserver = new MutationObserver(watchAddedNodes);
+      externalModalObserver.observe(document.body, { childList: true });
+      modalCloseObservers.push(externalModalObserver);
+    }
+  }
+
   // Run only after every concatenated module has initialized its constants.
   function startUserscript() {
     if (isWestmonthLoginPage()) {
       autoClickWestmonthLogin();
       injectStyle();
       const offlinePanel = ensurePanel();
+      installModalCloseButtonStyle();
       const offlineBanner = document.createElement('div');
       offlineBanner.textContent = '缓存模式 · 登录页无法读取或写入 PLM，数据可能不是最新';
       offlineBanner.setAttribute('role', 'status');
@@ -644,6 +692,7 @@
 
     injectStyle();
     ensurePanel();
+    installModalCloseButtonStyle();
     scheduleProductDevelopmentTranslateCloudBackup();
     if (typeof GM_addValueChangeListener === 'function') {
       GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
@@ -664,10 +713,16 @@
     scheduleSizeImageAccessRefresh(300);
     scheduleParameterImageAccessRefresh(420);
     scheduleParameterImageEffectAccessRefresh(500);
+    scheduleUserPlanStatusRefresh(600);
     scheduleLuluThemeAccessRefresh(540);
     scheduleUserHeartbeat(800);
     window.setTimeout(() => refreshProductDevelopmentAccess().catch(() => {}), 800);
-    window.addEventListener('focus', () => refreshProductDevelopmentAccess({ force: true }).catch(() => {}));
+    window.addEventListener('focus', () => {
+      refreshProductDevelopmentAccess({ force: true }).catch(() => {});
+      refreshUserPlanStatus({ force: true }).catch(() => {});
+      refreshParameterImageAccess({ force: true }).catch(() => {});
+      refreshParameterImageEffectAccess({ force: true }).catch(() => {});
+    });
     scheduleNotificationRefresh(1600);
     scheduleScriptUpdateRefresh(2400, true);
     scheduleHomeGreetingRefresh(700 + Math.floor(Math.random() * 4500));

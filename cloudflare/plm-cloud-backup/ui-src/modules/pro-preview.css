@@ -28,6 +28,38 @@
   background: rgb(28 18 44 / .38);
 }
 
+.pfh-pro-plan-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: -11px 0 19px;
+  padding: 9px 11px;
+  border: 1px solid #e8e1f0;
+  border-radius: 10px;
+  background: #fbf9fd;
+  color: #655970;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pfh-pro-plan-status-tier {
+  flex: 0 0 auto;
+  color: #241b36;
+}
+
+.pfh-pro-plan-status.is-expiring {
+  border-color: #ecd5a6;
+  background: #fff9ec;
+  color: #795a1c;
+}
+
+.pfh-pro-plan-status.is-expired {
+  border-color: #e8d6c8;
+  background: #fdf7f3;
+  color: #76563d;
+}
+
 #plm-floating-helper .pfh-pro-preview :is(h2, h3, p, form) {
   margin: 0;
 }
@@ -53,22 +85,61 @@
   inset: 0 0 auto auto;
 }
 
-#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close {
+#plm-floating-helper [class] .pfh-modal-close,
+#plm-floating-helper .pfh-modal-close,
+#plm-floating-helper-parameter-editor-overlay .pfh-modal-close,
+dialog.pfh-parameter-effect-intro .pfh-modal-close,
+.pfh-modal-close {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
+  flex: 0 0 34px;
   width: 34px;
   height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  max-width: 34px;
+  max-height: 34px;
   padding: 0;
-  border: 1px solid var(--preview-line);
+  border: 1px solid #e8e1f0;
   border-radius: 10px;
   background: #fff;
-  color: var(--preview-muted);
+  color: #655970;
+  font: inherit;
+  font-size: 0;
+  line-height: 1;
+  box-shadow: none;
   cursor: pointer;
 }
 
-#plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close:hover {
-  background: var(--preview-tint);
-  color: var(--preview-accent);
+#plm-floating-helper [class] .pfh-modal-close:hover,
+#plm-floating-helper .pfh-modal-close:hover,
+#plm-floating-helper-parameter-editor-overlay .pfh-modal-close:hover,
+dialog.pfh-parameter-effect-intro .pfh-modal-close:hover,
+.pfh-modal-close:hover {
+  border-color: #d8cce8;
+  background: #f6f0ff;
+  color: #5d2eae;
+}
+
+#plm-floating-helper [class] .pfh-modal-close .pfh-modal-close-icon,
+#plm-floating-helper .pfh-modal-close .pfh-modal-close-icon,
+#plm-floating-helper-parameter-editor-overlay .pfh-modal-close .pfh-modal-close-icon,
+dialog.pfh-parameter-effect-intro .pfh-modal-close .pfh-modal-close-icon,
+.pfh-modal-close .pfh-modal-close-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+#plm-floating-helper [class] .pfh-modal-close:focus-visible,
+#plm-floating-helper .pfh-modal-close:focus-visible,
+#plm-floating-helper-parameter-editor-overlay .pfh-modal-close:focus-visible,
+dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
+.pfh-modal-close:focus-visible {
+  outline: 2px solid #7654af;
+  outline-offset: 2px;
 }
 
 #plm-floating-helper .pfh-pro-preview .pfh-pro-preview-close:focus-visible,

@@ -4550,17 +4550,92 @@ const DEVELOPMENT_FEATURE_COLUMNS = Object.freeze({
   'development-ingredient': 'development_ingredient_enabled',
 });
 
+const ACCESS_PLAN_TIERS = Object.freeze(['free', 'cbt', 'pro']);
+const ACCESS_PLAN_LABELS = Object.freeze({ free: 'Free', cbt: 'CBT 内测', pro: 'Pro' });
+const ACCESS_PLAN_PRO_FEATURES = Object.freeze([
+  'size_image_enabled',
+  'magic_upload_enabled',
+  'parameter_image_effect_enabled',
+  'lulu_theme_enabled',
+  ...Object.values(DEVELOPMENT_FEATURE_COLUMNS),
+]);
+
+function normalizeAccessPlanTier(value) {
+  const tier = String(value || '').trim().toLowerCase();
+  return ACCESS_PLAN_TIERS.includes(tier) ? tier : '';
+}
+
+function inferLegacyAccessPlanTier(row) {
+  if (!row) return 'free';
+  if (ACCESS_PLAN_PRO_FEATURES.some((column) => Number(row[column]) === 1)) return 'pro';
+  return Number(row.parameter_image_enabled) === 1 ? 'cbt' : 'free';
+}
+
+function parseAccessPlanExpiry(value) {
+  const source = String(value || '').trim();
+  if (!source) return null;
+  const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(source) ? source : source.replace(' ', 'T') + 'Z';
+  const parsed = Date.parse(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function effectiveAccessPlan(row, now = Date.now()) {
+  const assignedTier = normalizeAccessPlanTier(row && row.plan_tier) || inferLegacyAccessPlanTier(row);
+  const fallbackTier = normalizeAccessPlanTier(row && row.pro_fallback_tier) ||
+    (Number(row && row.parameter_image_enabled) === 1 ? 'cbt' : 'free');
+  const expiresAt = String(row && row.pro_expires_at || '').trim();
+  const expiryMs = parseAccessPlanExpiry(expiresAt);
+  const hasExpiry = Boolean(expiresAt);
+  const expired = assignedTier === 'pro' && hasExpiry && (expiryMs === null || expiryMs <= now);
+  const effectiveTier = expired ? fallbackTier : assignedTier;
+  const isPro = effectiveTier === 'pro';
+  const isCbtOrPro = effectiveTier === 'cbt' || isPro;
+  const daysRemaining = assignedTier === 'pro' && expiryMs !== null
+    ? Math.max(0, Math.ceil((expiryMs - now) / 86400000))
+    : null;
+  return {
+    assignedTier,
+    effectiveTier,
+    fallbackTier,
+    expiresAt: expiryMs === null ? '' : new Date(expiryMs).toISOString(),
+    daysRemaining,
+    expired,
+    permissions: {
+      sizeImage: isPro,
+      magicUpload: isPro,
+      parameterImage: isCbtOrPro,
+      parameterImageEffect: isPro,
+      luluTheme: isPro,
+      'development-review': isPro,
+      'development-copywriting': isPro,
+      'development-ingredient': isPro,
+    },
+  };
+}
+
 function developmentAccessUserNames(request) {
   const context = requestAuthContexts.get(request);
   const claims = context && context.claims;
   return [...new Set([claims && claims.userName, ...(Array.isArray(claims && claims.accessNames) ? claims.accessNames : [])].map(normalizeAccessUserName).filter(Boolean))].slice(0, 8);
 }
 
+function signedAccessUserName(request, requestedName) {
+  const name = normalizeAccessUserName(requestedName);
+  return name && developmentAccessUserNames(request).includes(name) ? name : '';
+}
+
 async function developmentFeatureAccess(request, env) {
   await ensureFeatureAccessColumns(env);
   const names = developmentAccessUserNames(request);
-  const row = names.length ? await env.DB.prepare('SELECT MAX(development_review_enabled) AS development_review_enabled, MAX(development_copywriting_enabled) AS development_copywriting_enabled, MAX(development_ingredient_enabled) AS development_ingredient_enabled FROM feature_access WHERE user_name IN (' + names.map(() => '?').join(',') + ')').bind(...names).first() : null;
-  return Object.fromEntries(Object.entries(DEVELOPMENT_FEATURE_COLUMNS).map(([key, column]) => [key, Boolean(row && Number(row[column]))]));
+  const rows = names.length
+    ? await env.DB.prepare('SELECT * FROM feature_access WHERE user_name IN (' + names.map(() => '?').join(',') + ')').bind(...names).all()
+    : { results: [] };
+  const access = Object.fromEntries(Object.keys(DEVELOPMENT_FEATURE_COLUMNS).map((key) => [key, false]));
+  (rows.results || []).forEach((row) => {
+    const permissions = effectiveAccessPlan(row).permissions;
+    Object.keys(access).forEach((key) => { access[key] = access[key] || permissions[key]; });
+  });
+  return access;
 }
 
 async function requireDevelopmentFeature(request, env, feature) {
@@ -4572,7 +4647,7 @@ let featureAccessColumnsReady = false;
 async function ensureFeatureAccessColumns(env) {
   if (featureAccessColumnsReady) return;
   try {
-    await env.DB.prepare('SELECT magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, development_copywriting_enabled, development_ingredient_enabled FROM feature_access LIMIT 1').first();
+    await env.DB.prepare('SELECT magic_upload_enabled, parameter_image_enabled, parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, development_copywriting_enabled, development_ingredient_enabled, plan_tier, pro_expires_at, pro_fallback_tier FROM feature_access LIMIT 1').first();
   } catch (_) {
     for (const column of ['magic_upload_enabled', 'parameter_image_enabled', 'parameter_image_effect_enabled', 'lulu_theme_enabled', ...Object.values(DEVELOPMENT_FEATURE_COLUMNS)]) {
       try {
@@ -4581,7 +4656,16 @@ async function ensureFeatureAccessColumns(env) {
         // Another request may have applied the migration concurrently.
       }
     }
+    for (const column of ['plan_tier TEXT', 'pro_expires_at TEXT', 'pro_fallback_tier TEXT']) {
+      try {
+        await env.DB.prepare('ALTER TABLE feature_access ADD COLUMN ' + column).run();
+      } catch (_) {
+        // Another request may have applied the migration concurrently.
+      }
+    }
   }
+  await env.DB.prepare("UPDATE feature_access SET plan_tier = CASE WHEN size_image_enabled = 1 OR magic_upload_enabled = 1 OR parameter_image_effect_enabled = 1 OR lulu_theme_enabled = 1 OR development_review_enabled = 1 OR development_copywriting_enabled = 1 OR development_ingredient_enabled = 1 THEN 'pro' WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END, pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END WHERE plan_tier IS NULL OR plan_tier NOT IN ('free','cbt','pro')").run();
+  await env.DB.prepare("UPDATE feature_access SET pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END WHERE pro_fallback_tier IS NULL OR pro_fallback_tier NOT IN ('free','cbt')");
   featureAccessColumnsReady = true;
 }
 
@@ -4589,48 +4673,82 @@ async function ensureMagicUploadAccessColumn(env) {
   return ensureFeatureAccessColumns(env);
 }
 
+async function getFeatureAccessRow(env, name) {
+  if (!name) return null;
+  await ensureFeatureAccessColumns(env);
+  return env.DB.prepare('SELECT * FROM feature_access WHERE user_name = ?').bind(name).first();
+}
+
+function userPlanStatusPayload(name, row, now = Date.now()) {
+  const plan = effectiveAccessPlan(row, now);
+  return {
+    ok: true,
+    name,
+    tier: plan.effectiveTier,
+    tierLabel: ACCESS_PLAN_LABELS[plan.effectiveTier],
+    assignedTier: plan.assignedTier,
+    assignedTierLabel: ACCESS_PLAN_LABELS[plan.assignedTier],
+    fallbackTier: plan.fallbackTier,
+    fallbackTierLabel: ACCESS_PLAN_LABELS[plan.fallbackTier],
+    expiresAt: plan.expiresAt,
+    daysRemaining: plan.daysRemaining,
+    expired: plan.expired,
+    permissions: plan.permissions,
+  };
+}
+
+async function handleUserPlanStatus(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  return json(userPlanStatusPayload(name, row));
+}
+
 async function handleSizeImageAccess(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
-  const name = normalizeAccessUserName(new URL(request.url).searchParams.get('name'));
-  if (!name) return json({ ok: true, name: '', enabled: false });
-  const row = await env.DB.prepare('SELECT size_image_enabled FROM feature_access WHERE user_name = ?').bind(name).first();
-  return json({ ok: true, name, enabled: Boolean(row && Number(row.size_image_enabled)) });
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  await ensureFeatureAccessColumns(env);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  const status = userPlanStatusPayload(name, row);
+  return json({ ...status, enabled: Boolean(status.permissions.sizeImage) });
 }
 
 async function handleMagicUploadAccess(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
-  await ensureFeatureAccessColumns(env);
-  const name = normalizeAccessUserName(new URL(request.url).searchParams.get('name'));
-  if (!name) return json({ ok: true, name: '', enabled: false });
-  const row = await env.DB.prepare('SELECT magic_upload_enabled FROM feature_access WHERE user_name = ?').bind(name).first();
-  return json({ ok: true, name, enabled: Boolean(row && Number(row.magic_upload_enabled)) });
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  const status = userPlanStatusPayload(name, row);
+  return json({ ...status, enabled: Boolean(status.permissions.magicUpload) });
 }
 
 async function handleParameterImageAccess(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
-  await ensureFeatureAccessColumns(env);
-  const name = normalizeAccessUserName(new URL(request.url).searchParams.get('name'));
-  if (!name) return json({ ok: true, name: '', enabled: false });
-  const row = await env.DB.prepare('SELECT parameter_image_enabled FROM feature_access WHERE user_name = ?').bind(name).first();
-  return json({ ok: true, name, enabled: Boolean(row && Number(row.parameter_image_enabled)) });
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  const status = userPlanStatusPayload(name, row);
+  return json({ ...status, enabled: Boolean(status.permissions.parameterImage) });
 }
 
 async function handleParameterImageEffectAccess(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
-  await ensureFeatureAccessColumns(env);
-  const name = normalizeAccessUserName(new URL(request.url).searchParams.get('name'));
-  if (!name) return json({ ok: true, name: '', enabled: false });
-  const row = await env.DB.prepare('SELECT parameter_image_effect_enabled FROM feature_access WHERE user_name = ?').bind(name).first();
-  return json({ ok: true, name, enabled: Boolean(row && Number(row.parameter_image_effect_enabled)) });
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  const status = userPlanStatusPayload(name, row);
+  return json({ ...status, enabled: Boolean(status.permissions.parameterImageEffect) });
 }
 
 async function handleLuluThemeAccess(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
-  await ensureFeatureAccessColumns(env);
-  const name = normalizeAccessUserName(new URL(request.url).searchParams.get('name'));
-  if (!name) return json({ ok: true, name: '', enabled: false });
-  const row = await env.DB.prepare('SELECT lulu_theme_enabled FROM feature_access WHERE user_name = ?').bind(name).first();
-  return json({ ok: true, name, enabled: Boolean(row && Number(row.lulu_theme_enabled)) });
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const row = await getFeatureAccessRow(env, name);
+  const status = userPlanStatusPayload(name, row);
+  return json({ ...status, enabled: Boolean(status.permissions.luluTheme) });
 }
 
 async function handleFeatureAccessSave(request, env) {
@@ -4668,6 +4786,70 @@ async function handleFeatureAccessSave(request, env) {
   return adminRedirect('/admin');
 }
 
+async function handleAdminAccessPlanSave(request, env) {
+  if (!await isAdminSession(request, env)) return adminRedirect('/admin/login');
+  await ensureFeatureAccessColumns(env);
+  const body = await parseBodyParams(request);
+  const name = normalizeAccessUserName(body.userName);
+  const tier = normalizeAccessPlanTier(body.planTier);
+  if (!name || !tier) return adminRedirect('/admin?saved=plan#users');
+
+  const existing = await env.DB.prepare('SELECT * FROM feature_access WHERE user_name = ?').bind(name).first();
+  const currentPlan = effectiveAccessPlan(existing);
+  let fallbackTier = tier;
+  let expiresAt = '';
+  let durationDays = 0;
+  if (tier === 'pro') {
+    const requestedDays = Number.parseInt(String(body.proDurationDays || ''), 10);
+    durationDays = [7, 30, 90, 365].includes(requestedDays) ? requestedDays : 30;
+    fallbackTier = currentPlan.effectiveTier === 'pro' ? currentPlan.fallbackTier : currentPlan.effectiveTier;
+    const previousExpiry = parseAccessPlanExpiry(existing && existing.pro_expires_at);
+    const extendsExisting = currentPlan.assignedTier === 'pro' && previousExpiry !== null && previousExpiry > Date.now();
+    const baseTime = extendsExisting ? previousExpiry : Date.now();
+    expiresAt = new Date(baseTime + durationDays * 86400000).toISOString();
+  }
+
+  const access = effectiveAccessPlan({
+    plan_tier: tier,
+    pro_expires_at: expiresAt,
+    pro_fallback_tier: fallbackTier,
+    parameter_image_enabled: tier === 'cbt' || tier === 'pro' ? 1 : 0,
+  });
+  const permissions = access.permissions;
+  const sql = 'INSERT INTO feature_access (' +
+    'user_name, size_image_enabled, magic_upload_enabled, parameter_image_enabled, ' +
+    'parameter_image_effect_enabled, lulu_theme_enabled, development_review_enabled, ' +
+    'development_copywriting_enabled, development_ingredient_enabled, plan_tier, ' +
+    'pro_expires_at, pro_fallback_tier, updated_at' +
+    ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ' +
+    'ON CONFLICT(user_name) DO UPDATE SET ' +
+    'size_image_enabled=excluded.size_image_enabled, magic_upload_enabled=excluded.magic_upload_enabled, ' +
+    'parameter_image_enabled=excluded.parameter_image_enabled, parameter_image_effect_enabled=excluded.parameter_image_effect_enabled, ' +
+    'lulu_theme_enabled=excluded.lulu_theme_enabled, development_review_enabled=excluded.development_review_enabled, ' +
+    'development_copywriting_enabled=excluded.development_copywriting_enabled, development_ingredient_enabled=excluded.development_ingredient_enabled, ' +
+    'plan_tier=excluded.plan_tier, pro_expires_at=excluded.pro_expires_at, pro_fallback_tier=excluded.pro_fallback_tier, updated_at=CURRENT_TIMESTAMP';
+  await env.DB.prepare(sql).bind(
+    name,
+    Number(permissions.sizeImage),
+    Number(permissions.magicUpload),
+    Number(permissions.parameterImage),
+    Number(permissions.parameterImageEffect),
+    Number(permissions.luluTheme),
+    Number(permissions['development-review']),
+    Number(permissions['development-copywriting']),
+    Number(permissions['development-ingredient']),
+    tier,
+    expiresAt || null,
+    fallbackTier,
+  ).run();
+  await env.DB.prepare('INSERT INTO feature_access_logs (user_name, feature_key, enabled) VALUES (?, ?, ?)').bind(
+    name,
+    tier === 'pro' ? 'plan:pro:' + durationDays + 'd' : 'plan:' + tier,
+    tier === 'free' ? 0 : 1,
+  ).run();
+  return adminRedirect('/admin?saved=plan#users');
+}
+
 async function ensureAdminTrendTables(env) {
   await env.DB.batch([
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS plm_user_activity_daily (
@@ -4690,10 +4872,10 @@ async function ensureAdminTrendTables(env) {
 }
 
 async function handleUserHeartbeat(request, env) {
-  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request) || {};
-  const name = normalizeAccessUserName(body.name);
-  if (!name) return json({ ok: false, error: 'name required' }, 400);
+  const name = signedAccessUserName(request, body.name);
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
   const instanceId = String(body.instanceId || '').slice(0, 80);
   const version = String(body.version || '').slice(0, 30);
   const skuCount = clampInt(body.skuCount, 0, 1000000, 0);
@@ -4715,16 +4897,18 @@ async function handleUserHeartbeat(request, env) {
       heartbeat_count = plm_user_activity_daily.heartbeat_count + 1,
       last_seen_at = CURRENT_TIMESTAMP
   `).bind(name).run();
-  await ensureMagicUploadAccessColumn(env);
-  const row = await env.DB.prepare('SELECT size_image_enabled, magic_upload_enabled, parameter_image_enabled, lulu_theme_enabled FROM feature_access WHERE user_name=?').bind(name).first();
+  const row = await getFeatureAccessRow(env, name);
+  const planStatus = userPlanStatusPayload(name, row);
   return json({
     ok: true,
     developmentAccess: await developmentFeatureAccess(request, env),
     developmentAccessNames: developmentAccessUserNames(request),
-    sizeImageEnabled: Boolean(row && Number(row.size_image_enabled)),
-    magicUploadEnabled: Boolean(row && Number(row.magic_upload_enabled)),
-    parameterImageEnabled: Boolean(row && Number(row.parameter_image_enabled)),
-    luluThemeEnabled: Boolean(row && Number(row.lulu_theme_enabled)),
+    planStatus,
+    sizeImageEnabled: planStatus.permissions.sizeImage,
+    magicUploadEnabled: planStatus.permissions.magicUpload,
+    parameterImageEnabled: planStatus.permissions.parameterImage,
+    parameterImageEffectEnabled: planStatus.permissions.parameterImageEffect,
+    luluThemeEnabled: planStatus.permissions.luluTheme,
   });
 }
 
@@ -6451,7 +6635,7 @@ async function handleAdminPage(request, env) {
   await ensureHomeGreetingsTable(env);
   await ensureDiagnosticTable(env);
   const [users, dashboard, usageTotals, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnosticSummary, diagnosticTop, diagnosticRecent] = await Promise.all([
-    env.DB.prepare('SELECT u.*, COALESCE(a.size_image_enabled,0) AS size_image_enabled, COALESCE(a.magic_upload_enabled,0) AS magic_upload_enabled, COALESCE(a.parameter_image_enabled,0) AS parameter_image_enabled, COALESCE(a.parameter_image_effect_enabled,0) AS parameter_image_effect_enabled, COALESCE(a.lulu_theme_enabled,0) AS lulu_theme_enabled, COALESCE(a.development_review_enabled,0) AS development_review_enabled, COALESCE(a.development_copywriting_enabled,0) AS development_copywriting_enabled, COALESCE(a.development_ingredient_enabled,0) AS development_ingredient_enabled, a.updated_at AS access_updated_at FROM plm_users u LEFT JOIN feature_access a ON a.user_name=u.user_name UNION SELECT a.user_name, NULL, NULL, 0, 0, 0, 0, NULL, a.updated_at, a.updated_at, a.size_image_enabled, a.magic_upload_enabled, a.parameter_image_enabled, a.parameter_image_effect_enabled, a.lulu_theme_enabled, a.development_review_enabled, a.development_copywriting_enabled, a.development_ingredient_enabled, a.updated_at FROM feature_access a WHERE NOT EXISTS (SELECT 1 FROM plm_users u WHERE u.user_name=a.user_name) ORDER BY last_seen_at DESC LIMIT 500').all(),
+    env.DB.prepare('SELECT u.*, COALESCE(a.size_image_enabled,0) AS size_image_enabled, COALESCE(a.magic_upload_enabled,0) AS magic_upload_enabled, COALESCE(a.parameter_image_enabled,0) AS parameter_image_enabled, COALESCE(a.parameter_image_effect_enabled,0) AS parameter_image_effect_enabled, COALESCE(a.lulu_theme_enabled,0) AS lulu_theme_enabled, COALESCE(a.development_review_enabled,0) AS development_review_enabled, COALESCE(a.development_copywriting_enabled,0) AS development_copywriting_enabled, COALESCE(a.development_ingredient_enabled,0) AS development_ingredient_enabled, a.updated_at AS access_updated_at, a.plan_tier AS plan_tier, a.pro_expires_at AS pro_expires_at, a.pro_fallback_tier AS pro_fallback_tier FROM plm_users u LEFT JOIN feature_access a ON a.user_name=u.user_name UNION SELECT a.user_name, NULL, NULL, 0, 0, 0, 0, NULL, a.updated_at, a.updated_at, a.size_image_enabled, a.magic_upload_enabled, a.parameter_image_enabled, a.parameter_image_effect_enabled, a.lulu_theme_enabled, a.development_review_enabled, a.development_copywriting_enabled, a.development_ingredient_enabled, a.updated_at, a.plan_tier, a.pro_expires_at, a.pro_fallback_tier FROM feature_access a WHERE NOT EXISTS (SELECT 1 FROM plm_users u WHERE u.user_name=a.user_name) ORDER BY last_seen_at DESC LIMIT 500').all(),
     env.DB.prepare(`SELECT
       COUNT(*) AS users,
       SUM(CASE WHEN last_seen_at>=datetime('now','-1 day') THEN 1 ELSE 0 END) AS active_today,
@@ -6830,15 +7014,20 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
       '<form class="form notification-edit" method="post" action="/admin/notifications/save"><input type="hidden" name="notificationId" value="' + htmlEscape(notice.notification_id) + '"><label class="wide"><span>标题</span><input name="title" maxlength="120" required value="' + htmlEscape(notice.title) + '"></label><label class="wide"><span>通知内容</span><textarea name="content" maxlength="4000" required>' + htmlEscape(notice.content) + '</textarea></label><div class="row"><label class="checks"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1"' + (Number(notice.enabled) ? ' checked' : '') + '>启用</label><label class="checks"><input type="checkbox" name="resetRead" value="1">清空阅读记录</label><label class="checks"><input type="checkbox" name="republish" value="1">按当前时间重新发布</label></div><div class="sub">发布时间：' + htmlEscape(formatBeijingDateTime(notice.published_at) || notice.published_at) + '</div><div class="read-state"><b>已读：</b>' + htmlEscape(readDetail) + '</div><div class="read-state"><b>未读：</b>' + htmlEscape(unreadNames.join('、') || '暂无') + '</div><div class="actions"><button type="submit">保存修改</button></div></form>' +
       '<form method="post" action="/admin/notifications/delete" onsubmit="return confirm(\'确定删除这条通知吗？\')"><input type="hidden" name="notificationId" value="' + htmlEscape(notice.notification_id) + '"><button class="ghost danger" type="submit">删除通知</button></form></div></details>';
   }).join('');
-  const featureAccessToggleCell = (user, feature, column, label) => '<td><form method="post" action="/admin/access/save"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><input type="hidden" name="feature" value="' + feature + '"><input type="hidden" name="enabled" value="0"><label class="switch"><input type="checkbox" name="enabled" value="1"' + (Number(user[column]) ? ' checked' : '') + ' aria-label="' + htmlEscape(user.user_name + ' ' + label) + '" onchange="this.form.submit()"><span></span></label></form></td>';
-  const userAccessFeatures = [
-    ['size-image', 'size_image_enabled', '尺寸图'],
-    ['magic-upload', 'magic_upload_enabled', '魔法上传'],
-    ['parameter-image', 'parameter_image_enabled', '参数图'],
-    ['parameter-image-effect', 'parameter_image_effect_enabled', 'SKU 效果图生成'],
-    ['lulu-theme', 'lulu_theme_enabled', '噜噜主题'],
-  ];
-  const userRows = users.map((user) => '<tr><td><strong>' + htmlEscape(user.user_name) + '</strong></td><td>' + htmlEscape(user.script_version || '—') + '</td><td>' + htmlEscape(Number(user.sku_count || 0)) + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_seen_at) || '尚未上报') + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_backup_at) || '—') + '</td>' + userAccessFeatures.map(([feature, column, label]) => featureAccessToggleCell(user, feature, column, label)).join('') + Object.entries(DEVELOPMENT_FEATURE_COLUMNS).map(([feature, column]) => featureAccessToggleCell(user, feature, column, ({ 'development-review': '侵权图', 'development-copywriting': '编辑文案', 'development-ingredient': '成分表' })[feature])).join('') + '</tr>').join('');
+  const userRows = users.map((user) => {
+    const plan = effectiveAccessPlan(user);
+    const selectedTier = plan.expired ? plan.effectiveTier : plan.assignedTier;
+    const planLabel = ACCESS_PLAN_LABELS[plan.effectiveTier];
+    const expiryLabel = plan.expiresAt
+      ? '到期：' + (formatBeijingDateTime(plan.expiresAt) || plan.expiresAt)
+      : plan.assignedTier === 'pro' ? '历史授权 · 未设期限' : '';
+    const statusLabel = plan.expired
+      ? 'Pro 已到期，已回落至 ' + planLabel
+      : plan.effectiveTier === 'cbt' ? '手动参数图内测权限' : plan.effectiveTier === 'pro' ? 'Pro 功能已开通' : '免费基础功能';
+    const tierOptions = ACCESS_PLAN_TIERS.map((tier) => '<option value="' + tier + '"' + (tier === selectedTier ? ' selected' : '') + '>' + ACCESS_PLAN_LABELS[tier] + '</option>').join('');
+    const durationOptions = [7, 30, 90, 365].map((days) => '<option value="' + days + '"' + (days === 30 ? ' selected' : '') + '>+' + days + ' 天</option>').join('');
+    return '<tr><td><strong>' + htmlEscape(user.user_name) + '</strong></td><td>' + htmlEscape(user.script_version || '—') + '</td><td>' + htmlEscape(Number(user.sku_count || 0)) + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_seen_at) || '尚未上报') + '</td><td>' + htmlEscape(formatBeijingDateTime(user.last_backup_at) || '—') + '</td><td class="user-plan-cell"><div class="user-plan-status"><span class="user-plan-badge" data-tier="' + plan.effectiveTier + '">' + htmlEscape(planLabel) + '</span><span>' + htmlEscape(statusLabel) + '</span>' + (expiryLabel ? '<small>' + htmlEscape(expiryLabel) + '</small>' : '') + '</div><form class="user-plan-form" method="post" action="/admin/access/plan"><input type="hidden" name="userName" value="' + htmlEscape(user.user_name) + '"><label><span>方案</span><select name="planTier" aria-label="' + htmlEscape(user.user_name + '方案') + '">' + tierOptions + '</select></label><label><span>Pro 时长</span><select name="proDurationDays" aria-label="' + htmlEscape(user.user_name + 'Pro时长') + '">' + durationOptions + '</select></label><button type="submit">应用</button></form></td></tr>';
+  }).join('');
   const tipEditorRows = campaigns.map((tip, index) => {
     const prefix = 'tip_' + index + '_';
     const option = (value, label) => '<option value="' + value + '"' + (tip.access_mode === value ? ' selected' : '') + '>' + label + '</option>';
@@ -6858,7 +7047,12 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
   const brandAdminSection = '<section class="card" id="brand-compliance"><div class="cardhead"><h2>品牌地址维护（' + (brands || []).length + '）</h2><div class="sub">这里保存后，用户刷新 PLM 页面即可读取最新分销商、欧代、英代和美代信息；别名也可以匹配同一品牌。</div></div><div class="form"><div class="tiplist">' +
     renderBrandComplianceEditor({}, 0, true) + brandEditorRows +
     '</div></div></section>';
-  const userAdminSection = '<section class="card" id="users"><div class="cardhead"><h2>使用人与功能权限</h2><div class="sub">各功能分别控制；侵权图、编辑文案、成分表和 SKU 效果图生成默认关闭，按用户手动开通</div></div><form class="form" method="post" action="/admin/access/save"><div class="actions"><input name="userName" maxlength="40" placeholder="手动添加姓名" required><input type="hidden" name="feature" value="size-image"><input type="hidden" name="enabled" value="1"><button>添加并开通尺寸图</button></div></form><div class="tablebox"><table><thead><tr><th>姓名</th><th>版本</th><th>SKU数</th><th>最后活跃</th><th>最近备份</th><th>尺寸图</th><th>魔法上传</th><th>参数图</th><th>SKU 效果图生成</th><th>噜噜主题</th><th>侵权图</th><th>编辑文案</th><th>成分表</th></tr></thead><tbody>' + (userRows || '<tr><td colspan="13">等待新版脚本上报使用人</td></tr>') + '</tbody></table></div></section>';
+  const userAdminSection = '<section class="card" id="users"><div class="cardhead"><h2>使用人方案与权限</h2><div class="sub">Free 使用基础功能；CBT 保留手动参数图内测权限；Pro 增加效果图自动生成和完整 Pro 功能。Pro 到期自动回落，不会自动续费。</div></div>' +
+    (saved === 'plan' ? '<p class="user-plan-saved" role="status">方案权限已更新</p>' : '') +
+    '<form class="form user-plan-add" method="post" action="/admin/access/plan"><input name="userName" maxlength="40" placeholder="添加使用人姓名" required><select name="planTier" aria-label="新用户方案"><option value="free">Free</option><option value="cbt">CBT 内测</option><option value="pro">Pro</option></select><select name="proDurationDays" aria-label="Pro时长"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option></select><button type="submit">添加并设置方案</button></form>' +
+    '<div class="tablebox"><table><thead><tr><th>姓名</th><th>版本</th><th>SKU 数</th><th>最后活跃</th><th>最近备份</th><th>方案与 Pro 期限</th></tr></thead><tbody>' +
+    (userRows || '<tr><td colspan="6">等待新版脚本上报使用人</td></tr>') +
+    '</tbody></table></div></section>';
   const metrics = [
     ['使用人', dashboard.users || 0], ['今日活跃', dashboard.active_today || 0], ['近7日活跃', dashboard.active_week || 0],
     ['云端SKU汇总', dashboard.sku_total || 0], ['云备份用户', dashboard.backup_users || 0],
@@ -7994,6 +8188,7 @@ async function handleRequest(request, env) {
     if (url.pathname === '/admin/logout' && request.method === 'GET') return handleAdminLogout();
     if (url.pathname === '/admin' && request.method === 'GET') return handleAdminPage(request, env);
     if (url.pathname === '/admin/access/save' && request.method === 'POST') return handleFeatureAccessSave(request, env);
+    if (url.pathname === '/admin/access/plan' && request.method === 'POST') return handleAdminAccessPlanSave(request, env);
     if (url.pathname === '/admin/access/delete' && request.method === 'POST') return handleFeatureAccessDelete(request, env);
     if (url.pathname === '/admin/tips/bulk-save' && request.method === 'POST') return handleLoadingTipsBulkSave(request, env);
     if (url.pathname === '/admin/tips/manage-save' && request.method === 'POST') return handleLoadingTipsManageSave(request, env);
@@ -8007,6 +8202,7 @@ async function handleRequest(request, env) {
     if (url.pathname === '/admin/brand-compliance/delete' && request.method === 'POST') return handleAdminBrandComplianceDelete(request, env);
     if (url.pathname === '/brand-compliance' && request.method === 'GET') return handleBrandCompliance(request, env);
     if (url.pathname === '/features/size-image' && request.method === 'GET') return handleSizeImageAccess(request, env);
+    if (url.pathname === '/subscription/status' && request.method === 'GET') return handleUserPlanStatus(request, env);
     if (url.pathname === '/features/magic-upload' && request.method === 'GET') return handleMagicUploadAccess(request, env);
     if (url.pathname === '/features/parameter-image' && request.method === 'GET') return handleParameterImageAccess(request, env);
     if (url.pathname === '/features/parameter-image-effect' && request.method === 'GET') return handleParameterImageEffectAccess(request, env);
