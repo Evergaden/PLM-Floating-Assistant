@@ -1687,18 +1687,20 @@
       return sizeText(value) + 'cm/' + inchText(value) + 'inch';
     }
 
-    function dimensionLayoutBox(start, end, labelWidth, angle, center, lineStart, lineEnd) {
-      const textHeight = 52;
+    function dimensionLayoutBox(labelWidth, angle, center, lineStart, lineEnd, scale = 1) {
+      const textHeight = 52 * scale;
+      const textPadding = 10 * scale;
+      const strokePadding = 9 * scale;
       const cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle));
-      const halfWidth = (labelWidth * cos + textHeight * sin) / 2 + 10;
-      const halfHeight = (labelWidth * sin + textHeight * cos) / 2 + 10;
+      const halfWidth = (labelWidth * cos + textHeight * sin) / 2 + textPadding;
+      const halfHeight = (labelWidth * sin + textHeight * cos) / 2 + textPadding;
       const textBox = { left: center.x - halfWidth, top: center.y - halfHeight, right: center.x + halfWidth, bottom: center.y + halfHeight };
       const lineBox = {
-        left: Math.min(lineStart.x, lineEnd.x) - 9,
-        top: Math.min(lineStart.y, lineEnd.y) - 9,
-        right: Math.max(lineStart.x, lineEnd.x) + 9,
-        bottom: Math.max(lineStart.y, lineEnd.y) + 9,
-        segment: { x1: lineStart.x, y1: lineStart.y, x2: lineEnd.x, y2: lineEnd.y },
+        left: Math.min(lineStart.x, lineEnd.x) - strokePadding,
+        top: Math.min(lineStart.y, lineEnd.y) - strokePadding,
+        right: Math.max(lineStart.x, lineEnd.x) + strokePadding,
+        bottom: Math.max(lineStart.y, lineEnd.y) + strokePadding,
+        segment: { x1: lineStart.x, y1: lineStart.y, x2: lineEnd.x, y2: lineEnd.y, padding: strokePadding },
       };
       return {
         textBox, lineBox,
@@ -1726,7 +1728,7 @@
           return Math.hypot(x - line.x1 - t * dx, y - line.y1 - t * dy);
         };
         const crosses = ab1 * ab2 <= 0 && ba1 * ba2 <= 0 && (ab1 || ab2 || ba1 || ba2);
-        const near = Math.min(distance(a.x1, a.y1, b), distance(a.x2, a.y2, b), distance(b.x1, b.y1, a), distance(b.x2, b.y2, a)) <= 18;
+        const near = Math.min(distance(a.x1, a.y1, b), distance(a.x2, a.y2, b), distance(b.x1, b.y1, a), distance(b.x2, b.y2, a)) <= a.padding + b.padding;
         return crosses || near ? width * height : 0;
       }
       // A diagonal line occupies a narrow stroke, not its entire bounding box.
@@ -1743,7 +1745,7 @@
           else hi = Math.min(hi, t);
           return lo <= hi;
         };
-        const padding = rect.strokePadding == null ? 9 : rect.strokePadding;
+        const padding = rect.strokePadding == null ? segment.padding : rect.strokePadding;
         if (!edge(-dx, segment.x1 - (rect.left - padding)) || !edge(dx, rect.right + padding - segment.x1)
           || !edge(-dy, segment.y1 - (rect.top - padding)) || !edge(dy, rect.bottom + padding - segment.y1)) return 0;
         return width * height;
@@ -1757,9 +1759,11 @@
       const tx = dx / length, ty = dy / length;
       const nx = (-dy / length) * normalSign, ny = (dx / length) * normalSign;
       const label = dimensionLabel(value);
-      ctx.save(); ctx.font = '42px Arial';
-      const baseOffset = Number(options && options.offset) || 36;
-      const textGap = 46;
+      const scale = options?.dimensionScale || 1;
+      const font = Math.round(42 * scale) + 'px Arial';
+      const baseOffset = Number(options?.offset) || 36 * scale;
+      const textGap = 46 * scale;
+      ctx.save(); ctx.font = font;
       const labelWidth = ctx.measureText(label).width;
       ctx.restore();
       if (options && options.manualPlacement) {
@@ -1768,16 +1772,17 @@
         return {
           lineOffset: baseOffset,
           labelOffset: Number.isFinite(labelOffset) ? Math.max(8, labelOffset) : baseOffset,
-          textGap,
+          textGap, font, scale,
           tangentShift: Number.isFinite(tangentShift) ? tangentShift : 0,
           textAngle: Math.abs(dx) > length * .12 && Math.abs(dy) > length * .12 ? 0 : undefined,
         };
       }
       if (!options || !Array.isArray(options.avoidBoxes)) {
-        return { lineOffset: baseOffset, labelOffset: baseOffset, textGap, tangentShift: 0 };
+        return { lineOffset: baseOffset, labelOffset: baseOffset, textGap, font, scale, tangentShift: 0 };
       }
-      const normalOffsets = [baseOffset, baseOffset + 44, baseOffset + 88, baseOffset + 132, baseOffset + 220, baseOffset + 320, baseOffset + 440];
-      const tangentShifts = [0, 60, -60, 120, -120, 180, -180, 260, -260];
+      const normalOffsets = [0, 44, 88, 132, 220, 320, 440].map((extra) => baseOffset + extra * scale);
+      const tangentShifts = [0, 60, -60, 120, -120, 180, -180, 260, -260].map((shift) => shift * scale);
+      const textPadding = 10 * scale;
       const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
       const angle = Math.atan2(dy, dx) > Math.PI / 2 || Math.atan2(dy, dx) < -Math.PI / 2 ? Math.atan2(dy, dx) + Math.PI : Math.atan2(dy, dx);
       const diagonal = Math.abs(dx) > length * .12 && Math.abs(dy) > length * .12;
@@ -1789,14 +1794,14 @@
         const lineStart = { x: start.x + nx * offset, y: start.y + ny * offset };
         const lineEnd = { x: end.x + nx * offset, y: end.y + ny * offset };
         const textCenter = { x: middle.x + nx * (offset + textGap) + tx * tangentShift, y: middle.y + ny * (offset + textGap) + ty * tangentShift };
-        const box = dimensionLayoutBox(start, end, labelWidth, textAngle, textCenter, lineStart, lineEnd);
+        const box = dimensionLayoutBox(labelWidth, textAngle, textCenter, lineStart, lineEnd, scale);
         // Parallel text is already separated from its own line by textGap.
         // Its axis-aligned bounding box grows when even slightly rotated and
         // can otherwise report a false overlap with the line itself.
         // The outer text box includes layout clearance. Use the actual text
         // area for self-collision so a short sloped line does not push its
         // horizontal label sideways when there is visible space between them.
-        const ownText = { left: box.textBox.left + 10, top: box.textBox.top + 10, right: box.textBox.right - 10, bottom: box.textBox.bottom - 10, strokePadding: 3 };
+        const ownText = { left: box.textBox.left + textPadding, top: box.textBox.top + textPadding, right: box.textBox.right - textPadding, bottom: box.textBox.bottom - textPadding, strokePadding: 3 * scale };
         const ownOverlap = Math.abs(Math.sin(textAngle - angle)) < 1e-8 ? 0 : dimensionOverlapArea(ownText, box.lineBox);
         const overlap = ownOverlap + options.avoidBoxes.reduce((total, other) => total + dimensionOverlapArea(box.textBox, other) + dimensionOverlapArea(box.lineBox, other), 0);
         const bounds = options.bounds;
@@ -1805,10 +1810,9 @@
           : 0;
         const movementPenalty = normalIndex * 0.2 + tangentIndex * 0.03 + angleIndex * .1;
         const score = overlap * 100 + outside * 25 + movementPenalty;
-        if (!best || score < best.score) best = { score, lineOffset: offset, labelOffset: offset, textGap, tangentShift, textAngle, box };
+        if (!best || score < best.score) best = { score, lineOffset: offset, labelOffset: offset, textGap, font, scale, tangentShift, textAngle, box };
       })));
-      if (best) options.avoidBoxes.push(best.box.textBox, best.box.lineBox);
-      return best || { lineOffset: baseOffset, labelOffset: baseOffset, textGap, tangentShift: 0 };
+      return best;
     }
 
     function drawVerticalDimension(ctx, rect, value, side, options) {
@@ -1831,52 +1835,90 @@
       ctx.fillText(label, 0, 0); ctx.restore();
     }
 
-    function drawHorizontalDimension(ctx, rect, value, below, options) {
-      if (!number(value)) return;
-      if (options && Array.isArray(options.avoidBoxes)) {
-        const y = below ? rect.bottom : rect.top;
-        drawAngledDimension(ctx, { x: rect.left, y }, { x: rect.right, y }, value, below ? 1 : -1, options);
-        return;
-      }
-      const y = below ? rect.bottom + 36 : rect.top - 36;
-      const label = dimensionLabel(value);
-      ctx.save();
-      ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 3.5;
-      line(ctx, rect.left, y, rect.right, y); line(ctx, rect.left, y - 16, rect.left, y + 16); line(ctx, rect.right, y - 16, rect.right, y + 16);
-      ctx.font = '42px Arial'; ctx.textAlign = 'center';
-      const gap = rect.width > ctx.measureText(label).width + 48 ? 20 : 38;
-      ctx.textBaseline = below ? 'top' : 'bottom';
-      ctx.fillText(label, (rect.left + rect.right) / 2, y + (below ? gap : -gap));
-      ctx.restore();
+    function rectWidthEdges(rect) {
+      return {
+        top: [{ x: rect.left, y: rect.top }, { x: rect.right, y: rect.top }],
+        bottom: [{ x: rect.left, y: rect.bottom }, { x: rect.right, y: rect.bottom }],
+      };
     }
 
-    function drawSideDimension(ctx, rect, sidePixels, value) {
+    function horizontalDimensionPlacement(ctx, edges, value, below, options, allowInset) {
+      const [a, b] = below ? edges.bottom : edges.top;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      const sign = below ? 1 : -1;
+      const measure = (inset) => {
+        const fraction = inset / length;
+        const start = { x: a.x + dx * fraction, y: a.y + dy * fraction };
+        const end = { x: b.x - dx * fraction, y: b.y - dy * fraction };
+        return { start, end, sign, placement: chooseDimensionPlacement(ctx, start, end, value, sign, options) };
+      };
+      const fullWidth = measure(0);
+      if (!allowInset || !fullWidth.placement.score || length <= 8) return fullWidth;
+      // Leave room for the end ticks when the carton and product share a seam.
+      const inset = Math.min(6 * (options.dimensionScale || 1), (length - 8) / 2);
+      const insetWidth = measure(inset);
+      return insetWidth.placement.score < fullWidth.placement.score ? insetWidth : fullWidth;
+    }
+
+    function drawHorizontalDimension(ctx, rect, value, below, options, allowOpposite) {
+      if (!number(value) || rect.right - rect.left < 8) return;
+      const edges = rectWidthEdges(rect);
+      let chosen = horizontalDimensionPlacement(ctx, edges, value, below, options, allowOpposite);
+      if (allowOpposite && chosen.placement.score > 0) {
+        const opposite = horizontalDimensionPlacement(ctx, edges, value, !below, options, true);
+        if (opposite.placement.score + .08 < chosen.placement.score) chosen = opposite;
+      }
+      drawAngledDimension(ctx, chosen.start, chosen.end, value, chosen.sign, options, chosen.placement);
+    }
+
+    function drawPairedHorizontalDimensions(ctx, cartonEdges, cartonValue, product, productValue, options) {
+      const productEdges = rectWidthEdges(product);
+      const arrange = (cartonBelow) => {
+        const first = horizontalDimensionPlacement(ctx, cartonEdges, cartonValue, cartonBelow, options, true);
+        const { textBox, lineBox } = first.placement.box;
+        const nextOptions = { ...options, avoidBoxes: [...options.avoidBoxes, textBox, lineBox] };
+        const second = horizontalDimensionPlacement(ctx, productEdges, productValue, !cartonBelow, nextOptions, true);
+        return { first, second, score: first.placement.score + second.placement.score };
+      };
+      let chosen = arrange(true);
+      if (chosen.score > 0) {
+        const reversed = arrange(false);
+        if (reversed.score + .08 < chosen.score) chosen = reversed;
+      }
+      const { first, second } = chosen;
+      drawAngledDimension(ctx, first.start, first.end, cartonValue, first.sign, options, first.placement);
+      drawAngledDimension(ctx, second.start, second.end, productValue, second.sign, options, second.placement);
+    }
+
+    function drawSideDimension(ctx, rect, sidePixels, value, scale) {
       if (!number(value) || sidePixels < 8) return;
       const depth = Math.min(rect.width * .3, Math.max(30, sidePixels));
-      const x2 = rect.left + depth, y2 = rect.top - 30, x1 = rect.left - 12, y1 = rect.top + 12;
-      ctx.save(); ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 3.5;
-      line(ctx, x1, y1, x2, y2); line(ctx, x1 - 9, y1 - 14, x1 + 9, y1 + 14); line(ctx, x2 - 9, y2 - 14, x2 + 9, y2 + 14);
-      ctx.translate((x1 + x2) / 2 - 12, (y1 + y2) / 2 - 60); ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
-      ctx.font = '40px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dimensionLabel(value), 0, 0); ctx.restore();
+      const x2 = rect.left + depth, y2 = rect.top - 30 * scale, x1 = rect.left - 12 * scale, y1 = rect.top + 12 * scale;
+      ctx.save(); ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 3.5 * scale;
+      line(ctx, x1, y1, x2, y2);
+      line(ctx, x1 - 9 * scale, y1 - 14 * scale, x1 + 9 * scale, y1 + 14 * scale);
+      line(ctx, x2 - 9 * scale, y2 - 14 * scale, x2 + 9 * scale, y2 + 14 * scale);
+      ctx.translate((x1 + x2) / 2 - 12 * scale, (y1 + y2) / 2 - 60 * scale); ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+      ctx.font = Math.round(40 * scale) + 'px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dimensionLabel(value), 0, 0); ctx.restore();
     }
 
-    function drawAngledDimension(ctx, start, end, value, normalSign, options) {
+    function drawAngledDimension(ctx, start, end, value, normalSign, options, placement) {
       if (!number(value)) return;
       const dx = end.x - start.x, dy = end.y - start.y;
       const length = Math.hypot(dx, dy);
       if (length < 8) return;
       const nx = (-dy / length) * normalSign, ny = (dx / length) * normalSign;
       const label = dimensionLabel(value);
-      const placement = chooseDimensionPlacement(ctx, start, end, value, normalSign, options);
-      const lineOffset = Number.isFinite(placement.lineOffset) ? placement.lineOffset : (Number(placement.offset) || 36);
-      const labelOffset = Number.isFinite(placement.labelOffset) ? placement.labelOffset : lineOffset;
-      const textGap = placement.textGap, tangentShift = placement.tangentShift || 0;
+      placement ||= chooseDimensionPlacement(ctx, start, end, value, normalSign, options);
+      if (placement.box) options.avoidBoxes.push(placement.box.textBox, placement.box.lineBox);
+      const { lineOffset, labelOffset, textGap, tangentShift, font, scale } = placement;
       const tx = dx / length, ty = dy / length;
       const a = { x: start.x + nx * lineOffset, y: start.y + ny * lineOffset };
       const b = { x: end.x + nx * lineOffset, y: end.y + ny * lineOffset };
-      const tick = 16;
-      ctx.save(); ctx.font = '42px Arial';
-      ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 3.5;
+      const tick = 16 * scale;
+      ctx.save(); ctx.font = font;
+      ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 3.5 * scale;
       line(ctx, a.x, a.y, b.x, b.y);
       line(ctx, a.x - nx * tick, a.y - ny * tick, a.x + nx * tick, a.y + ny * tick);
       line(ctx, b.x - nx * tick, b.y - ny * tick, b.x + nx * tick, b.y + ny * tick);
@@ -1935,7 +1977,7 @@
       });
     }
 
-    function drawTopologyDimensions(ctx, topology, session, fit, layout, box, product) {
+    function drawTopologyDimensions(ctx, topology, session, fit, layout, box, product, deferFront) {
       if (!topology) return 0;
       const center = topology.frontCorners && topology.frontCorners.length
         ? manualPathCenter(topology.frontCorners.map((point) => mapPoint(point, fit)))
@@ -1946,7 +1988,7 @@
       const frontAxis = topology.frontAxis || (session.frontIsLength ? 'boxLength' : 'boxDepth');
       const depthAxis = topology.depthAxis || (session.frontIsLength ? 'boxDepth' : 'boxLength');
       const verticalAxis = topology.verticalAxis || 'boxHeight';
-      let count = 0;
+      let count = deferFront ? 1 : 0;
       const drawEdge = (edge, axis, fallback) => {
         if (!edge || !edge.start || !edge.end) return;
         const start = mapPoint(edge.start, fit), end = mapPoint(edge.end, fit);
@@ -1956,7 +1998,7 @@
         count += 1;
       };
       drawEdge(heightEdge, verticalAxis, session.fields.packageHeight);
-      drawEdge(topology.frontEdge, frontAxis, session.frontIsLength ? session.fields.packageLength : session.fields.packageWidth);
+      if (!deferFront) drawEdge(topology.frontEdge, frontAxis, session.frontIsLength ? session.fields.packageLength : session.fields.packageWidth);
       if (session.showSide && topology.depthEdge) drawEdge(topology.depthEdge, depthAxis, session.frontIsLength ? session.fields.packageWidth : session.fields.packageLength);
       return count;
     }
@@ -1974,12 +2016,8 @@
       const perspective = analysis.perspective && Object.fromEntries(Object.entries(analysis.perspective).map(([key, point]) => [key, mapPoint(point, fit)]));
       const topology = analysis.transparentTopology;
       const productHeightSide = analysis.productHeightSide || session.productHeightSide || 'right';
-      // A product in a front-only composition has no perspective edge above it.
-      // Anchor its horizontal measurement to the bottom edge, matching the
-      // carton front edge and leaving the product face unobstructed.  Keep the
-      // established upper placement when a visible carton side is present.
-      const productWidthBelow = !session.showSide;
       const dimensionLayout = {
+        dimensionScale: area.dimensionScale || 1,
         // Text boxes already carry clearance. Extra inflation around the
         // product rectangle makes empty space above a sloped carton look solid.
         avoidBoxes: [box, product].filter(Boolean).map((rect) => ({ ...rect, strokePadding: 3 })),
@@ -1991,15 +2029,25 @@
         if (manualProduct) drawManualDimensionPath(ctx, manualProduct, session, 'product', fit, dimensionLayout);
         else if (product) {
           drawVerticalDimension(ctx, product, session.fields.productHeight, productHeightSide, dimensionLayout);
-          drawHorizontalDimension(ctx, product, session.fields.productLength, productWidthBelow, dimensionLayout);
+          drawHorizontalDimension(ctx, product, session.fields.productLength, !session.showSide, dimensionLayout);
         }
         ctx.restore();
         return;
       }
+      const productWidth = session.fields.productLength;
+      const canPairWidths = !manualProduct && !session.showSide && product?.width >= 8 && number(productWidth);
+      let pairedCarton = null;
+      if (!manualBox && canPairWidths && session.topologyApplied && topology?.sideFace === 'none' && topology.frontCorners?.length === 4) {
+        const value = axisValue(session, topology.frontAxis, frontValue);
+        const [topLeft, topRight, bottomRight, bottomLeft] = topology.frontCorners.map((point) => mapPoint(point, fit));
+        if (number(value) && topRight.x - topLeft.x >= 8 && bottomRight.x - bottomLeft.x >= 8) {
+          pairedCarton = { edges: { top: [topLeft, topRight], bottom: [bottomLeft, bottomRight] }, value };
+        }
+      }
       if (manualBox) {
         drawManualDimensionPath(ctx, manualBox, session, 'box', fit, dimensionLayout);
-      } else if (session.topologyApplied && topology && drawTopologyDimensions(ctx, topology, session, fit, dimensionLayout, box, product)) {
-        // The learned topology has already selected the exact front, depth and height edges.
+      } else if (session.topologyApplied && topology && drawTopologyDimensions(ctx, topology, session, fit, dimensionLayout, box, product, Boolean(pairedCarton))) {
+        // Keep the measured edges when topology is available.
       } else if (session.showSide && perspective) {
         const heightSide = cartonHeightSide(box, product, 'left');
         const heightStart = heightSide === 'right' ? perspective.rightTop : perspective.outerTop;
@@ -2009,13 +2057,20 @@
         drawAngledDimension(ctx, perspective.outerTop, perspective.junctionTop, sideValue, -1, dimensionLayout);
       } else if (box) {
         drawVerticalDimension(ctx, box, session.fields.packageHeight, cartonHeightSide(box, product, 'left'), dimensionLayout);
-        drawHorizontalDimension(ctx, { ...box, left: box.left + (session.showSide ? analysis.sidePixels * fit.scale : 0) }, frontValue, true, dimensionLayout);
-        if (session.showSide) drawSideDimension(ctx, box, analysis.sidePixels * fit.scale, sideValue);
+        const front = { ...box, left: box.left + (session.showSide ? analysis.sidePixels * fit.scale : 0) };
+        if (canPairWidths && number(frontValue) && front.width >= 8) pairedCarton = { edges: rectWidthEdges(front), value: frontValue };
+        else drawHorizontalDimension(ctx, front, frontValue, true, dimensionLayout);
+        if (session.showSide) drawSideDimension(ctx, box, analysis.sidePixels * fit.scale, sideValue, dimensionLayout.dimensionScale);
       }
       if (manualProduct) drawManualDimensionPath(ctx, manualProduct, session, 'product', fit, dimensionLayout);
       else if (product) {
         drawVerticalDimension(ctx, product, session.fields.productHeight, productHeightSide, dimensionLayout);
-        drawHorizontalDimension(ctx, product, session.fields.productLength, productWidthBelow, dimensionLayout);
+        if (pairedCarton) {
+          drawPairedHorizontalDimensions(ctx, pairedCarton.edges, pairedCarton.value, product, productWidth, dimensionLayout);
+        } else {
+          const paired = Boolean(box || manualBox);
+          drawHorizontalDimension(ctx, product, productWidth, !paired && !session.showSide, dimensionLayout, paired);
+        }
       }
       ctx.restore();
     }
@@ -2160,7 +2215,7 @@
         else { fitText(ctx, rowValue, 455, 34, 20, '400'); ctx.fillText(rowValue, 326, y + 34); }
         ctx.setLineDash([8, 5]); ctx.lineWidth = 2; line(ctx, 303, y + 67, 785, y + 67); ctx.setLineDash([]);
       });
-      const rightArea = { x: 960, y: 300, width: 470, height: 1040, clipLeft: 815 };
+      const rightArea = { x: 960, y: 300, width: 470, height: 1040, clipLeft: 815, dimensionScale: .72 };
       drawProductModule(ctx, image, analysis, session, rightArea);
       if (context.applyTraceWatermark) context.applyTraceWatermark(canvas);
       return canvas.toDataURL('image/jpeg', .96);
