@@ -663,11 +663,11 @@
       panelObserver.observe(panel, { childList: true, subtree: true });
       modalCloseObservers.push(panelObserver);
     }
-    if (document.body) {
+    [document.body, document.documentElement].filter((node, index, roots) => node && roots.indexOf(node) === index).forEach((root) => {
       const externalModalObserver = new MutationObserver(watchAddedNodes);
-      externalModalObserver.observe(document.body, { childList: true });
+      externalModalObserver.observe(root, { childList: true });
       modalCloseObservers.push(externalModalObserver);
-    }
+    });
   }
 
   // Run only after every concatenated module has initialized its constants.

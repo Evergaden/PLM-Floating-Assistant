@@ -733,7 +733,8 @@
         if (value) layer.style.setProperty(property, value);
       });
       if (panelStyle && panelStyle.fontFamily) layer.style.fontFamily = panelStyle.fontFamily;
-      document.body.appendChild(layer);
+      // Keep the profile beside the max-z panel; a body stacking context can bury body portals.
+      document.documentElement.appendChild(layer);
       myProfile.layer = layer;
       layer.addEventListener('click', (event) => runDiagnosticAction(handlePanelClick, event));
       positionMyProfile();

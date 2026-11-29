@@ -24,7 +24,7 @@
 #plm-floating-helper .pfh-home-lower { display: block; }
 .pfh-my-layer {
   position: fixed;
-  z-index: 2147483645;
+  z-index: 2147483647;
   padding: 0;
   background: transparent;
 }

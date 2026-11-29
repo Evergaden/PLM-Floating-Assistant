@@ -3,8 +3,10 @@
   font-weight: var(--pfh-font-weight-control, 400);
 }
 
-#plm-floating-helper .pfh-heading > strong {
-  font-weight: var(--pfh-font-weight-heading, 700);
+#plm-floating-helper[data-pfh-theme] .pfh-heading > strong,
+#plm-floating-helper[data-pfh-theme] .pfh-my-avatar > span,
+#plm-floating-helper[data-pfh-theme] .pfh-plan-badge > b {
+  font-weight: 700;
 }
 
 #plm-floating-helper .pfh-heading strong::after,
