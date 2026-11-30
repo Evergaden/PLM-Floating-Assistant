@@ -304,7 +304,13 @@ dialog.pfh-parameter-effect-intro, dialog.pfh-parameter-effect-intro * { font-we
   background: #fbfaff;
 }
 .pfh-size-image-artwork-example p { margin: 4px 0 0; color: #68647b; font-size: 11px; line-height: 1.55; }
-.pfh-size-image-artwork-example img { display: block; width: 100%; height: auto; border-radius: 7px; }
+.pfh-size-image-artwork-example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+  background: repeating-conic-gradient(#e7e0ef 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
+}
 .pfh-effect-intro-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .pfh-effect-intro-status { display: inline-flex; align-items: center; gap: 7px; color: #687086; font-size: 11px; }
 .pfh-effect-intro-status i { width: 8px; height: 8px; border-radius: 50%; background: #8e98ac; }

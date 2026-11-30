@@ -87,16 +87,6 @@
         font-size: 11px;
         white-space: nowrap;
       }
-      #plm-floating-helper .pfh-copywriting-hero-controls .pfh-copywriting-view-select {
-        flex: none;
-        width: var(--pfh-copywriting-view-width, 100px);
-        min-width: var(--pfh-copywriting-view-width, 100px);
-        max-width: var(--pfh-copywriting-view-width, 100px);
-        height: 32px;
-        box-sizing: border-box;
-        padding-left: 8px;
-        font-size: 11px;
-      }
       #plm-floating-helper .pfh-copywriting-hero-action-row {
         display: flex;
         flex-wrap: wrap;
@@ -167,7 +157,6 @@
           font-size: 15px;
         }
         #plm-floating-helper .pfh-copywriting-hero-controls {
-          --pfh-copywriting-view-width: 88px;
           --pfh-copywriting-action-padding: 6px;
         }
         #plm-floating-helper .pfh-copywriting-hero-controls label > span {
@@ -357,14 +346,19 @@
   stroke: currentColor;
 }
       #plm-floating-helper .pfh-copywriting-view-select {
-  height: 30px;
-  padding: 0 28px 0 10px;
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 108px;
+  min-block-size: 32px;
+  padding: 4px 16px 4px 10px;
   border: 1px solid rgba(124, 58, 237, .26);
   border-radius: 9px;
   outline: none;
   background-color: #f7f4ff;
   color: #6736d5;
-  font: 400 12px/1 Arial, "Microsoft YaHei", sans-serif;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
   cursor: pointer;
 }
       #plm-floating-helper .pfh-copywriting-view-select:focus {
