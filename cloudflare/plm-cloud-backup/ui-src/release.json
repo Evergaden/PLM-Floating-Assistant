@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.401",
+  "version": "2.5.402",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -199,6 +199,10 @@
     },
     {
       "path": "modules/my-profile.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/privacy-consent.css",
       "mode": "module"
     },
     {

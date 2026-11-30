@@ -605,8 +605,6 @@
   };
   state.panelSize = loadPanelSize();
   state.workMode = normalizeProductDevelopmentWorkMode(state.settings && state.settings.workMode);
-  installObservability();
-  installPlmApiMonitor();
   const parameterImageFeature = createParameterImageFeature({
     panelId: PANEL_ID,
     escapeHtml,
@@ -680,39 +678,35 @@
     });
   }
 
-  // Run only after every concatenated module has initialized its constants.
-  function startUserscript() {
+  let privacyStartupStarted = false;
+
+  function startUserscriptAfterConsent() {
+    if (privacyStartupStarted || !hasCurrentPrivacyConsent()) return;
+    privacyStartupStarted = true;
+    installObservability();
+    installPlmApiMonitor();
     if (isWestmonthLoginPage()) {
       autoClickWestmonthLogin();
-      injectStyle();
       const offlinePanel = ensurePanel();
-      installModalCloseButtonStyle();
       const offlineBanner = document.createElement('div');
       offlineBanner.textContent = '缓存模式 · 登录页无法读取或写入 PLM，数据可能不是最新';
       offlineBanner.setAttribute('role', 'status');
       offlineBanner.style.cssText = 'padding:8px 14px;background:#fff3d8;color:#71460b;font-size:12px;text-align:center;';
       const offlineBody = offlinePanel.querySelector('.pfh-full');
       if (offlineBody) offlineBody.prepend(offlineBanner);
-      document.addEventListener('keydown', handleShortcutKeydown, true);
-      ensureLauncher();
       renderShell('缓存模式：显示本机已保存的数据');
       scheduleCloudAssetRefresh(50);
       window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));
       return;
     }
 
-    injectStyle();
-    ensurePanel();
-    installModalCloseButtonStyle();
     scheduleProductDevelopmentTranslateCloudBackup();
     if (typeof GM_addValueChangeListener === 'function') {
       GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
     }
     document.addEventListener('paste', handleSizeImageHoverPaste, true);
-    document.addEventListener('keydown', handleShortcutKeydown, true);
     document.addEventListener('click', handleUserDrawerTabClick, true);
     document.addEventListener('click', handlePageToyCopywritingClick, true);
-    ensureLauncher();
     renderShell(L.noDrawer);
     if (isCloudBackupKeyConflict()) window.setTimeout(() => {
       if (isCloudBackupKeyConflict()) notifyCloudBackupKeyConflict();
@@ -755,4 +749,17 @@
     if (shouldStartUploadWorkerOnLoad()) {
       window.setTimeout(() => processUploadQueue(), 1200);
     }
+  }
+
+  // Run only after every concatenated module has initialized its constants.
+  // Before consent, initialize only the locked shell and the privacy screen.
+  function startUserscript() {
+    injectStyle();
+    ensurePanel();
+    installModalCloseButtonStyle();
+    ensureLauncher();
+    document.addEventListener('keydown', handleShortcutKeydown, true);
+    renderShell(isWestmonthLoginPage() ? '缓存模式：等待隐私确认' : L.noDrawer);
+    if (!hasCurrentPrivacyConsent()) return;
+    startUserscriptAfterConsent();
   }

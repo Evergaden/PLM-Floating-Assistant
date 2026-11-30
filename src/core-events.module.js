@@ -72,6 +72,25 @@
   }
 
   function handlePanelClick(event) {
+    const privacyTarget = event.target && event.target.closest && event.target.closest('[data-action]');
+    const privacyAction = privacyTarget && privacyTarget.getAttribute('data-action') || '';
+    if (isPrivacyConsentRequired()) {
+      if (event.target && event.target.closest && event.target.closest('.pfh-privacy-consent-foot label')) return;
+      if (privacyAction === 'panel-close') {
+        // Closing the panel is allowed; opening it again always returns to this gate.
+      } else if (['privacy-open-cleanup', 'privacy-return-consent', 'privacy-consent-accept', 'privacy-clear-local'].includes(privacyAction)) {
+        handlePrivacyConsentAction(privacyAction, privacyTarget);
+        return;
+      } else {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (['privacy-view-policy', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
+      handlePrivacyConsentAction(privacyAction, privacyTarget);
+      return;
+    }
     const offlineTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const offlineAction = offlineTarget && offlineTarget.getAttribute('data-action') || '';
     if (typeof isWestmonthLoginPage === 'function' && isWestmonthLoginPage() && (/^(?:upload|magic-upload|scan|refresh|sku-color-scan)/.test(offlineAction) || /^product-development-(?:product-fill-page[12]|product-save-plm|bom-fill-plm|bom-save-plm|tasks-refresh|context-refresh)/.test(offlineAction))) {
@@ -1739,6 +1758,10 @@
   }
 
   function handlePanelKeydown(event) {
+    if (isPrivacyConsentRequired()) {
+      handlePrivacyConsentKeydown(event);
+      return;
+    }
     if (productDevelopmentCopywritingHandleToolsKeydown(event)) return;
     if (state.skuFilterOpen && (event.key === 'Escape' || event.key === 'Tab')) {
       const panel = ensurePanel();
@@ -1849,6 +1872,7 @@
   }
 
   function handlePanelInput(event) {
+    if (isPrivacyConsentRequired()) return Boolean(event.target && event.target.matches && event.target.matches('[data-privacy-consent-check], [data-privacy-ai-consent-check]'));
     const freeField = event.target && event.target.getAttribute && event.target.getAttribute('data-size-image-free-field');
     if (state.sizeImageFreeMode && freeField && state.sizeImageCustomDraft) {
       state.sizeImageCustomDraft[freeField] = event.target.value;
@@ -1998,6 +2022,11 @@
   }
 
   function handlePanelPaste(event) {
+    if (isPrivacyConsentRequired()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.defaultPrevented) return;
     if (state.view === 'magicUpload' && handleMagicUploadPaste(event)) return;
     if (state.view === 'upload') {
@@ -2248,6 +2277,10 @@
   }
 
   function handlePanelChange(event) {
+    if (isPrivacyConsentRequired()) {
+      handlePrivacyConsentChange(event);
+      return;
+    }
     const freeField = event.target && event.target.getAttribute && event.target.getAttribute('data-size-image-free-field');
     if (state.sizeImageFreeMode && freeField && state.sizeImageCustomDraft) {
       state.sizeImageCustomDraft[freeField] = event.target.value;
@@ -2433,6 +2466,7 @@
   }
 
   function handlePanelDragOver(event) {
+    if (isPrivacyConsentRequired()) return;
     const homeGroup = event.target && event.target.closest && event.target.closest('.pfh-home-feature-edit-group');
     if (homeGroup && state.view === 'home' && state.homeFeatureEditMode && state.homeFeatureDragId) {
       event.preventDefault();
@@ -2474,6 +2508,11 @@
   }
 
   function handlePanelDrop(event) {
+    if (isPrivacyConsentRequired()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const homeGroup = event.target && event.target.closest && event.target.closest('.pfh-home-feature-edit-group');
     if (homeGroup && state.view === 'home' && state.homeFeatureEditMode) {
       const featureId = state.homeFeatureDragId || (event.dataTransfer && event.dataTransfer.getData('application/x-pfh-home-feature'));

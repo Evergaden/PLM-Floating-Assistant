@@ -69,6 +69,17 @@
     return openLocalImageDb.promise;
   }
 
+  async function closeLocalImageCacheForPrivacyClear() {
+    const pending = openLocalImageDb.promise;
+    if (!pending) return;
+    try {
+      const db = await pending;
+      if (db && typeof db.close === 'function') db.close();
+    } finally {
+      openLocalImageDb.promise = null;
+    }
+  }
+
   async function localImageTransaction(mode, work) {
     const db = await openLocalImageDb();
     return new Promise((resolve, reject) => {

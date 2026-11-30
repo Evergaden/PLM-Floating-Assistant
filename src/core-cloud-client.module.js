@@ -816,6 +816,16 @@
   }
 
   async function cloudRequest(path, options) {
+    if (!hasCurrentPrivacyConsent()) {
+      const error = new Error('隐私协议尚未确认，云端请求已暂停');
+      error.privacyConsentRequired = true;
+      throw error;
+    }
+    if (!ensurePrivacyAiConsent(path)) {
+      const error = new Error('你未同意本次 AI 处理，资料没有发送。');
+      error.privacyAiConsentDenied = true;
+      throw error;
+    }
     try {
       const response = await authenticatedCloudRequest(path, options);
       recordNetworkPermissionResult(path, response, null);

@@ -1476,6 +1476,7 @@
   }
 
   async function fetchPlmJsonRequest(url, options) {
+    if (!hasCurrentPrivacyConsent()) throw new Error('隐私协议尚未确认，PLM 请求已暂停');
     const baseRequestHeaders = {
       Accept: 'application/json, text/plain, */*',
       'x-app-code': 'PLM',
@@ -1574,6 +1575,7 @@
   }
 
   async function fetchPlmApiJsonRequest(url, body, options) {
+    if (!hasCurrentPrivacyConsent()) throw new Error('隐私协议尚未确认，PLM 请求已暂停');
     const opts = options || {};
     const timeout = Math.max(1000, Number(opts.timeout) || 30000);
     const request = {

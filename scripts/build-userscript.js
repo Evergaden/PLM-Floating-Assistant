@@ -67,6 +67,7 @@ const modules = [
     name: 'core-app-main',
     files: [
       path.join(root, 'src', 'core-app-bootstrap.module.js'),
+      path.join(root, 'src', 'core-privacy.module.js'),
       path.join(root, 'src', 'core-drawer-scan.module.js'),
       path.join(root, 'src', 'core-plm-api.module.js'),
       path.join(root, 'src', 'core-material-parse.module.js'),

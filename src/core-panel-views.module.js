@@ -1018,6 +1018,11 @@
   function renderShell(statusText) {
     stopPixelRoomAnimation();
     const panel = ensurePanel();
+    if (isPrivacyConsentRequired()) {
+      renderPrivacyConsentGate(panel);
+      return;
+    }
+    delete panel.dataset.privacyBlocked;
     closeProductDevelopmentDetailJumpMenu(panel);
     if (state.view === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
       state.view = state.selectedSku || state.data && state.data.sku ? 'detail' : 'home';
@@ -1549,6 +1554,7 @@
   }
 
   function handleShortcutKeydown(event) {
+    if (handlePrivacyConsentKeydown(event)) return;
     if (event.isComposing || event.keyCode === 229 || event.repeat) return;
     if (state.shortcutGuideOpen) {
       if (event.key === 'Escape') {
@@ -1667,7 +1673,7 @@
     const pageContent = {
       general: () => settingsGroupHtml('appearance', '外观与布局', workspaceLayoutSettingsHtml() + themeBody),
       export: () => settingsGroupHtml('export', '导出偏好', exportCard),
-      data: () => settingsGroupHtml('data', '数据与备份', cloudBackupCard + cacheCard),
+      data: () => settingsGroupHtml('data', '数据与备份', cloudBackupCard + cacheCard + privacySettingsHtml()),
       connect: () => settingsGroupHtml('connect', '连接', desktopBridgeSettingsHtml()),
       shortcuts: () => renderShortcutSettings(),
       updates: () => settingsGroupHtml('cloud', '更新与云端资源', renderScriptUpdateCard() + renderCloudRuleVersions()),

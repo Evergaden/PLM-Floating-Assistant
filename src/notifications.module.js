@@ -140,6 +140,7 @@
   }
 
   async function checkScriptUpdate(force, celebrateOnSuccess) {
+    if (!hasCurrentPrivacyConsent()) return;
     if (scriptUpdateChecking) return;
     if (!force && Date.now() - scriptUpdateCache.checkedAt < SCRIPT_UPDATE_REFRESH_MS) return;
     scriptUpdateChecking = true;
@@ -177,6 +178,7 @@
 
   function scheduleScriptUpdateRefresh(delay, bypassCache) {
     window.setTimeout(() => {
+      if (!hasCurrentPrivacyConsent()) return;
       checkScriptUpdate(Boolean(bypassCache)).finally(() => scheduleScriptUpdateRefresh(SCRIPT_UPDATE_REFRESH_MS, false));
     }, delay);
   }

@@ -319,6 +319,7 @@
   }
 
   function cloudAssetRequest(path, responseType) {
+    if (!hasCurrentPrivacyConsent()) return Promise.reject(new Error('隐私协议尚未确认，云端资源请求已暂停'));
     return new Promise((resolve, reject) => {
       const bases = Array.from(new Set([CLOUD_BACKUP_API_BASE, CLOUD_ASSET_FALLBACK_API_BASE].filter(Boolean)));
       const suffix = (String(path || '').includes('?') ? '&' : '?')

@@ -1,0 +1,172 @@
+/* Consent gate and privacy controls. */
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header .pfh-search,
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header .pfh-my-avatar,
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header .pfh-plan-badge,
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header [data-action="home-main"],
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header [data-action="notifications"],
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-header [data-action="about"] { display: none; }
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-main { flex: 1 1 auto; min-height: 0; }
+#plm-floating-helper[data-privacy-blocked="true"] .pfh-detail { min-width: 0; }
+#plm-floating-helper .pfh-privacy-stage {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 20px;
+  background: var(--pfh-theme-page);
+}
+#plm-floating-helper .pfh-privacy-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  margin: auto;
+  padding: 22px 24px 18px;
+  overflow: hidden;
+  border: 1px solid var(--pfh-theme-border);
+  border-radius: 20px;
+  background: var(--pfh-theme-surface);
+  box-shadow: 0 18px 52px var(--pfh-theme-shadow-soft);
+  color: var(--pfh-theme-text);
+}
+#plm-floating-helper .pfh-privacy-dialog > header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--pfh-theme-border);
+}
+#plm-floating-helper .pfh-privacy-dialog > header span {
+  color: var(--pfh-theme-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+#plm-floating-helper .pfh-privacy-dialog h2 {
+  margin: 3px 0 0;
+  color: var(--pfh-theme-text);
+  font-size: 21px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-lock,
+#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-version {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid var(--pfh-theme-border);
+  border-radius: 999px;
+  background: var(--pfh-theme-primary-soft);
+  color: var(--pfh-theme-primary);
+}
+#plm-floating-helper .pfh-privacy-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 8px 14px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pfh-theme-border-strong) transparent;
+}
+#plm-floating-helper .pfh-privacy-policy {
+  display: grid;
+  gap: 12px;
+  color: var(--pfh-theme-text);
+  font-size: 12px;
+  line-height: 1.75;
+}
+#plm-floating-helper .pfh-privacy-policy :is(p, h3, ul) { margin: 0; }
+#plm-floating-helper .pfh-privacy-policy section { display: grid; gap: 5px; }
+#plm-floating-helper .pfh-privacy-policy h3 {
+  color: var(--pfh-theme-text);
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+#plm-floating-helper .pfh-privacy-policy ul { display: grid; gap: 5px; padding-left: 18px; }
+#plm-floating-helper .pfh-privacy-policy li { padding-left: 2px; }
+#plm-floating-helper .pfh-privacy-policy li span { color: var(--pfh-theme-text); font-weight: 400; }
+#plm-floating-helper .pfh-privacy-policy .pfh-privacy-lead,
+#plm-floating-helper .pfh-privacy-policy .pfh-privacy-contact { color: var(--pfh-theme-muted); }
+#plm-floating-helper .pfh-privacy-consent-foot {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pfh-theme-border);
+}
+#plm-floating-helper .pfh-privacy-consent-foot > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--pfh-theme-text);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+#plm-floating-helper .pfh-privacy-consent-foot input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--pfh-theme-primary);
+}
+#plm-floating-helper .pfh-privacy-actions,
+#plm-floating-helper .pfh-privacy-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#plm-floating-helper .pfh-privacy-dialog button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--pfh-theme-border);
+  border-radius: 10px;
+  background: var(--pfh-theme-control-surface);
+  color: var(--pfh-theme-text);
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+#plm-floating-helper .pfh-privacy-dialog button.is-primary {
+  border-color: var(--pfh-theme-primary);
+  background: var(--pfh-theme-primary);
+  color: #fff;
+}
+#plm-floating-helper .pfh-privacy-dialog button:disabled { opacity: .48; cursor: not-allowed; }
+#plm-floating-helper .pfh-privacy-dialog button:focus-visible,
+#plm-floating-helper .pfh-privacy-policy-dialog button:focus-visible {
+  outline: 2px solid var(--pfh-theme-primary);
+  outline-offset: 2px;
+}
+#plm-floating-helper .pfh-privacy-settings-only { gap: 16px; }
+#plm-floating-helper .pfh-privacy-settings-note,
+#plm-floating-helper .pfh-privacy-settings-footnote {
+  margin: 0;
+  color: var(--pfh-theme-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+#plm-floating-helper .pfh-privacy-settings-only .pfh-privacy-settings-actions { margin-top: auto; }
+#plm-floating-helper .pfh-privacy-policy-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 32px));
+  padding: 20px;
+  border: 1px solid var(--pfh-theme-border);
+  border-radius: 18px;
+  background: var(--pfh-theme-surface);
+  color: var(--pfh-theme-text);
+}
+#plm-floating-helper .pfh-privacy-policy-dialog::backdrop { background: rgba(25, 20, 39, .38); }
+#plm-floating-helper .pfh-privacy-policy-dialog > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#plm-floating-helper .pfh-privacy-policy-dialog h2 { margin: 0; font-size: 19px; font-weight: 400; }
+#plm-floating-helper .pfh-privacy-policy-dialog .pfh-privacy-scroll { max-height: calc(100vh - 120px); margin-top: 12px; }
+@container (max-width: 620px) {
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog { padding: 16px; border-radius: 16px; }
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog h2 { font-size: 19px; }
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions,
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions { justify-content: stretch; }
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions button,
+  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions button { flex: 1 1 150px; }
+}
