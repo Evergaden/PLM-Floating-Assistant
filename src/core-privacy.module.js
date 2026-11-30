@@ -57,10 +57,7 @@
     }
     privacyConsentRecord = null;
     privacyConsentLoaded = true;
-    try {
-      if (typeof GM_deleteValue === 'function') GM_deleteValue(PRIVACY_AI_CONSENT_KEY);
-      else localStorage.removeItem(PRIVACY_AI_CONSENT_KEY);
-    } catch (_) {}
+    removePrivacyAiConsent();
   }
 
   function privacyPolicyHtml() {
@@ -113,6 +110,7 @@
 
   function renderPrivacyConsentGate(panel) {
     if (!panel) return;
+    closeNetworkDiagnostics(panel);
     panel.dataset.privacyBlocked = 'true';
     panel.dataset.view = 'privacy';
     panel.classList.remove('is-hover-resetting');
@@ -133,16 +131,16 @@
     const status = hasCurrentPrivacyConsent()
       ? '已同意 · ' + (record && record.acceptedAt ? new Date(record.acceptedAt).toLocaleString('zh-CN') : '时间未记录')
       : '尚未确认当前版本';
-    const aiStatus = hasPrivacyAiConsent() ? 'AI 处理已单独授权' : 'AI 处理尚未授权';
+    const aiAuthorized = hasPrivacyAiConsent();
     return settingsCardHtml('隐私与数据', status,
-      '<p class="pfh-about-note">协议版本 ' + escapeHtml(PRIVACY_POLICY_VERSION) + '。撤回会立即停用浮绒；' + aiStatus + '。清空本机会删除脚本缓存、任务暂存文件和本机文件夹授权，并刷新 PLM 页面。</p>' +
+      '<p class="pfh-about-note">AI 处理' + (aiAuthorized ? '已授权。你可以随时单独撤回。' : '未授权。可在这里授权，也可以在首次使用 AI 时确认。') + '</p>' +
       '<div class="pfh-about-actions">' +
         '<button type="button" data-action="privacy-view-policy">查看隐私协议</button>' +
-        '<button type="button" data-action="privacy-ai-revoke"' + (hasPrivacyAiConsent() ? '' : ' disabled') + '>撤回 AI 授权</button>' +
+        (aiAuthorized ? '<button type="button" data-action="privacy-ai-revoke">撤回 AI 授权</button>' : '<button type="button" data-action="privacy-ai-grant">授权 AI 处理</button>') +
         '<button type="button" data-action="privacy-revoke"' + (hasCurrentPrivacyConsent() ? '' : ' disabled') + '>撤回授权并停用</button>' +
         '<button type="button" data-action="privacy-clear-local">清空本机数据</button>' +
       '</div>' +
-      '<p class="pfh-about-note">本机清理不删除云端备份、已上传到 PLM/对象存储的文件或 PLM 中已保存的资料。云端数据删除请通过“提交反馈”联系维护者。</p>');
+      '<p class="pfh-about-note">协议版本 ' + escapeHtml(PRIVACY_POLICY_VERSION) + '。清空本机会删除脚本缓存、任务暂存文件和本机文件夹授权，并刷新 PLM 页面。云端备份、已上传文件和 PLM 已保存资料会保留。云端数据删除请通过“提交反馈”联系维护者。</p>');
   }
 
   function handlePrivacyConsentChange(event) {
@@ -195,13 +193,20 @@
       || /^\/insights\/classification-summarize(?:\?|$)/.test(value);
   }
 
-  function ensurePrivacyAiConsent(path) {
-    if (!isAiProcessingRequest(path) || hasPrivacyAiConsent()) return true;
+  function requestPrivacyAiConsent() {
+    if (!hasCurrentPrivacyConsent()) return false;
+    if (hasPrivacyAiConsent()) return true;
     const accepted = window.confirm(
-      '本次 AI 操作会将你选择的商品文字、图片或分析资料发送到浮绒云端，并交由当前配置的模型服务处理（支持 ModelScope/Qwen、Gemini、智谱；服务商及处理地区以运行时配置为准，可能包含境外服务）。仅用于本次 AI 功能。是否同意？'
+      '授权后，每次主动使用 AI 时，你选择的商品文字、图片或分析资料会发送到浮绒云端，并交由当时配置的模型服务处理（支持 ModelScope/Qwen、Gemini、智谱，可能涉及境外服务）。资料用于完成你提交的 AI 操作。你可以随时在设置的「隐私与数据」中撤回授权。\n\n是否授权 AI 处理？'
     );
     if (!accepted) return false;
-    return savePrivacyAiConsent();
+    if (savePrivacyAiConsent()) return true;
+    showToast('暂时无法保存 AI 授权，请检查用户脚本存储后重试。');
+    return false;
+  }
+
+  function ensurePrivacyAiConsent(path) {
+    return !isAiProcessingRequest(path) || requestPrivacyAiConsent();
   }
 
   function deletePrivacyDatabase(name) {
@@ -295,16 +300,24 @@
       privacyConsentSettingsOnly = false;
       state.view = 'home';
       renderShell(L.noDrawer);
+      if (privacyStartupStarted) scheduleLuluThemeAccessRefresh(0);
       startUserscriptAfterConsent();
       showToast('已确认隐私协议，浮绒可以开始使用。');
       return true;
     }
     if (action === 'privacy-revoke') {
       if (!hasCurrentPrivacyConsent()) return true;
-      if (!window.confirm('撤回后浮绒会立即停用，并再次显示隐私协议。撤回前已完成的数据处理不会自动撤销，本机已有缓存会保留，可另行清理。确认撤回吗？')) return true;
+      if (!window.confirm('撤回后浮绒会立即停用，AI 授权也会一并撤回。再次使用时需重新同意隐私协议。本机缓存会保留，已完成的数据处理不会自动撤销。确认撤回吗？')) return true;
       removePrivacyConsent();
       privacyConsentSettingsOnly = false;
       renderShell();
+      return true;
+    }
+    if (action === 'privacy-ai-grant') {
+      if (requestPrivacyAiConsent()) {
+        renderShell();
+        showToast('已授权 AI 处理，可随时在此撤回。');
+      }
       return true;
     }
     if (action === 'privacy-ai-revoke') {

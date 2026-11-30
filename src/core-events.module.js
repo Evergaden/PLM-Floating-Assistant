@@ -112,7 +112,7 @@
         return;
       }
     }
-    if (['privacy-view-policy', 'privacy-policy-close', 'privacy-policy-open-cleanup', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
+    if (['privacy-view-policy', 'privacy-policy-close', 'privacy-policy-open-cleanup', 'privacy-ai-grant', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
       handlePrivacyConsentAction(privacyAction, privacyTarget);
       return;
     }
@@ -157,9 +157,7 @@
     if (action === 'network-diagnostics-retry') { requestNetworkDiagnostics(true, networkDiagnostics.simulation); return; }
     if (action === 'network-diagnostics-copy') { copyText(networkDiagnosticsReport()); showToast('已复制检测结果，请发给 IT 或脚本维护人员。'); return; }
     if (action === 'network-diagnostics-close') {
-      networkDiagnostics.open = false;
-      networkDiagnostics.offerOpen = false;
-      renderNetworkDiagnostics(ensurePanel());
+      closeNetworkDiagnostics(ensurePanel());
       return;
     }
     if (handleShortcutSettingsAction(action, actionTarget)) return;
@@ -1832,9 +1830,7 @@
     if (event.key === 'Escape' && (networkDiagnostics.open || networkDiagnostics.offerOpen)) {
       event.preventDefault();
       event.stopPropagation();
-      networkDiagnostics.open = false;
-      networkDiagnostics.offerOpen = false;
-      renderNetworkDiagnostics(ensurePanel());
+      closeNetworkDiagnostics(ensurePanel());
       return;
     }
     if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.matches('[data-material-copy-key]')) {

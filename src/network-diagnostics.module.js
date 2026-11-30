@@ -22,6 +22,7 @@
   }
 
   function offerNetworkDiagnostics(reason, error) {
+    if (isPrivacyConsentRequired() || error?.privacyConsentRequired || error?.privacyAiConsentDenied) return;
     if (networkDiagnostics.checking || networkDiagnostics.open || networkDiagnostics.offerOpen) return;
     if (networkDiagnostics.lastOfferedAt && Date.now() - networkDiagnostics.lastOfferedAt < NETWORK_DIAGNOSTICS_OFFER_COOLDOWN_MS) return;
     networkDiagnostics.reason = reason || '当前操作未能完成';
@@ -142,8 +143,18 @@
       : '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#feecec"/><path d="m8 8 8 8m0-8-8 8" stroke="#cf3c3c" stroke-width="2.5"/></svg>';
   }
 
+  function closeNetworkDiagnostics(panel) {
+    networkDiagnostics.open = false;
+    networkDiagnostics.offerOpen = false;
+    panel?.querySelector('[data-network-diagnostics-layer]')?.remove();
+  }
+
   function renderNetworkDiagnostics(panel) {
     if (!panel) return;
+    if (isPrivacyConsentRequired()) {
+      closeNetworkDiagnostics(panel);
+      return;
+    }
     let layer = panel.querySelector('[data-network-diagnostics-layer]');
     if (!networkDiagnostics.open && !networkDiagnostics.offerOpen) { if (layer) layer.remove(); return; }
     const full = panel.querySelector('.pfh-full');
@@ -183,7 +194,7 @@
   }
 
   function openNetworkDiagnosticsDemo() {
-    if (networkDiagnostics.checking) return;
+    if (isPrivacyConsentRequired() || networkDiagnostics.checking) return;
     networkDiagnostics.open = false;
     networkDiagnostics.offerOpen = true;
     networkDiagnostics.simulation = true;
@@ -196,7 +207,7 @@
 
   function requestNetworkDiagnostics(open, simulation) {
     // Consent must come from Start/Retry or the userscript menu, never a failed background request.
-    if (!open) return Promise.resolve(networkDiagnostics.results);
+    if (!open || isPrivacyConsentRequired()) return Promise.resolve(networkDiagnostics.results);
     networkDiagnostics.offerOpen = false;
     networkDiagnostics.open = true;
     networkDiagnostics.lastOfferedAt = Date.now();

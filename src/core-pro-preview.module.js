@@ -5,7 +5,7 @@
       free: {
         label: '手动参数图试用',
         description: '导入自己的图片，手动填写尺寸，体验 3 个 SKU；每个 SKU 最多成功保存 3 次。',
-        details: '取消保存或保存失败不计次数；SKU 效果图自动生成仍需 Pro。',
+        details: '手动制作可试用 3 个 SKU，每个 SKU 最多成功保存 3 次。',
       },
       pro: {
         label: '效果图自动生成参数图',
@@ -19,7 +19,7 @@
       free: {
         label: '尺寸图导出试用',
         description: '体验 3 个不同 SKU；同一 SKU 可重复生成和导出。',
-        details: '每个 SKU 首次成功生成后计入额度；失败不计。',
+        details: '可试用 3 个 SKU。首次成功生成计入额度，同一 SKU 可重复导出。',
       },
       pro: {
         label: '自研尺寸图工具',
@@ -123,9 +123,7 @@
     if (loading) return '正在读取方案…';
     const tier = String(status.tier || 'free');
     if (tier === planId) return '当前方案';
-    if (planId === 'free' && tier === 'pro') return 'Pro 已包含 Free 基础功能';
-    if (planId === 'free' && tier === 'cbt') return 'Free 基础功能';
-    return planId === 'pro' ? '开通 Pro · 暂未开放' : 'Free 基础功能';
+    return planId === 'pro' ? '开通 Pro · 暂未开放' : '基础方案';
   }
 
   function syncProPlanCards(panel) {
@@ -143,9 +141,13 @@
     });
   }
 
+  function proFeatureRowHeadingHtml(title, detail) {
+    return '<th scope="row">' + title + (detail ? '<small>' + detail + '</small>' : '') + '</th>';
+  }
+
   function proFeatureRowsHtml(features) {
     return features.map(([title, detail, free, pro]) =>
-      '<tr><th scope="row">' + title + (detail ? '<small>' + detail + '</small>' : '') + '</th><td>' + free + '</td><td>' + pro + '</td></tr>'
+      '<tr>' + proFeatureRowHeadingHtml(title, detail) + '<td>' + free + '</td><td>' + pro + '</td></tr>'
     ).join('');
   }
 
@@ -165,7 +167,7 @@
       '<p class="pfh-pro-feature-description">' + description + '</p></div></li>'
     );
     const benefitsHtml = paid
-      ? '<p class="pfh-pro-basics-heading">基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>包含 Free 的全部基础功能</span></li></ul>'
+      ? '<p class="pfh-pro-basics-heading">共用基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>表格、玩具标签和单位换算均可直接使用</span></li></ul>'
       : '<p class="pfh-pro-trial-note"><span>附带体验</span><span>参数图与尺寸图各 3 个 SKU</span></p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
@@ -400,7 +402,7 @@
       '</header>',
       proPlanStatusHtml(),
       '<div data-pro-plans><div class="pfh-pro-plan-grid">',
-      proPlanCardHtml('Free', '0', '表格、玩具标签等基础功能免费使用') +
+      proPlanCardHtml('Free', '0', '日常工具与制图体验') +
       proPlanCardHtml('Pro', '9.9', '自动出图，完整导出'),
       '</div><footer class="pfh-pro-preview-footer"><button type="button" data-pro-details>查看完整权益</button></footer></div>',
       '<div data-pro-comparison hidden>',
@@ -409,7 +411,8 @@
       '<thead><tr><th scope="col">功能</th><th scope="col"><span class="pfh-pro-plan-name">Free</span><small>免费</small></th>',
       '<th scope="col"><span class="pfh-pro-plan-name">Pro</span><small class="pfh-pro-preview-price"><span class="pfh-pro-plan-amount">¥9.9</span>／月</small></th></tr></thead>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">基础功能</th></tr>',
-      proFeatureRowsHtml(PRO_FREE_FEATURES.map(([title, detail]) => [title, detail, '免费使用', '包含'])) + '</tbody>',
+      PRO_FREE_FEATURES.map(([title, detail], index) => '<tr>' + proFeatureRowHeadingHtml(title, detail) +
+        (index === 0 ? '<td colspan="2" rowspan="' + PRO_FREE_FEATURES.length + '">Free 和 Pro 均可直接使用</td>' : '') + '</tr>').join('') + '</tbody>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">主要功能与试用</th></tr>',
       proFeatureRowsHtml(PRO_PRIMARY_FEATURES.map(({ title, detail, free, pro }) => [title, detail, free.details, pro.details])) + '</tbody>',
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">附加功能</th></tr>',

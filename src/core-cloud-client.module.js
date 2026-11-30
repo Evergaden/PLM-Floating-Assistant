@@ -684,6 +684,7 @@
   }
 
   async function refreshLuluThemeAccess() {
+    if (isPrivacyConsentRequired()) return;
     const name = findCurrentPlmUserName();
     if (!name) {
       state.luluThemeAccessName = '';
@@ -699,12 +700,13 @@
     if (state.view === 'home' || state.view === 'about') renderShell();
     try {
       const response = await cloudRequestWithRetry('/features/lulu-theme?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 900 });
-      if (state.luluThemeAccessName !== name || findCurrentPlmUserName() !== name) return;
+      if (isPrivacyConsentRequired() || state.luluThemeAccessName !== name || findCurrentPlmUserName() !== name) return;
       if (!response || typeof response.enabled !== 'boolean') throw new Error('权限响应格式异常');
       applyLuluThemeAccessState(response.enabled);
       cacheFeatureAccess(name, { luluThemeEnabled: response.enabled });
       applyUserPlanStatus(response);
     } catch (error) {
+      if (isPrivacyConsentRequired() || error?.privacyConsentRequired) return;
       addLog('warn', '噜噜乐园主题权限检查失败', formatErrorMessage(error));
       if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
         applyLuluThemeAccessState(false);
@@ -712,11 +714,11 @@
         if (state.view === 'about' || normalizeThemeId(state.settings.theme) === 'lulu') offerNetworkDiagnostics('主题权限获取失败，功能暂不可用', error);
       }
     } finally {
-      if (state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
+      if (!isPrivacyConsentRequired() && state.luluThemeAccessName === name && findCurrentPlmUserName() === name) {
         state.luluThemeAccessLoading = false;
         scheduleLuluThemeAccessRefresh(30000);
       }
-      if (state.view === 'home' || state.view === 'about') renderShell();
+      if (!isPrivacyConsentRequired() && (state.view === 'home' || state.view === 'about')) renderShell();
     }
   }
 
@@ -922,7 +924,7 @@
       throw error;
     }
     if (!ensurePrivacyAiConsent(path)) {
-      const error = new Error('你未同意本次 AI 处理，资料没有发送。');
+      const error = new Error('AI 处理尚未授权，本次资料未发送。可在「设置 → 数据与备份 → 隐私与数据」中授权。');
       error.privacyAiConsentDenied = true;
       throw error;
     }

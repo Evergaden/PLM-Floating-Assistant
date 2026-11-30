@@ -17,6 +17,7 @@ function context(outcomes = {}, defer = false) {
     SCRIPT_VERSION: 'test', EXCELJS_URL: 'https://cdn.test/excel.js', GREASYFORK_SCRIPT_URL: 'https://update.test/script',
     CLOUD_BACKUP_API_BASE: 'https://cloud.test', CLOUD_ASSET_FALLBACK_API_BASE: 'https://fallback.test',
     ensurePanel: () => panel, expandPanel: () => {}, findCurrentPlmUserName: () => 'private-user',
+    isPrivacyConsentRequired: () => false,
     formatErrorMessage: (error) => error && error.message || '',
     escapeHtml: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
     cloudRequest: async (url) => {
@@ -61,6 +62,28 @@ function context(outcomes = {}, defer = false) {
   consent.sandbox.renderNetworkDiagnostics(consent.sandbox.ensurePanel());
   consent.sandbox.offerNetworkDiagnostics('另一次失败');
   assert.equal(consent.sandbox.diagnostics.offerOpen, false, 'Dismissed offers must not immediately reopen');
+
+  const locked = context();
+  let privacyRequired = false;
+  locked.sandbox.isPrivacyConsentRequired = () => privacyRequired;
+  locked.sandbox.offerNetworkDiagnostics('现有提示');
+  assert.match(locked.html(), /暂不检测/);
+  privacyRequired = true;
+  locked.sandbox.renderNetworkDiagnostics(locked.sandbox.ensurePanel());
+  assert.equal(locked.html(), '', 'Locking for privacy removes the active diagnostics layer');
+  assert.equal(locked.sandbox.diagnostics.offerOpen, false);
+  locked.sandbox.diagnostics.lastOfferedAt = 0;
+  locked.sandbox.offerNetworkDiagnostics('撤回后迟到的权限检查');
+  locked.sandbox.openNetworkDiagnosticsDemo();
+  await locked.sandbox.requestNetworkDiagnostics(true);
+  assert.equal(locked.html(), '');
+  assert.equal(locked.calls(), 0);
+  assert.equal(locked.accessCalls(), 0);
+  privacyRequired = false;
+  locked.sandbox.offerNetworkDiagnostics('撤回期间拦截的旧请求', { privacyConsentRequired: true });
+  assert.equal(locked.html(), '', 'An old privacy denial must not be presented as a connection failure');
+  locked.sandbox.offerNetworkDiagnostics('真正的通信故障');
+  assert.match(locked.html(), /真正的通信故障/);
 
   const incremental = context({}, true);
   const pending = incremental.sandbox.requestNetworkDiagnostics(true);
@@ -183,6 +206,17 @@ function context(outcomes = {}, defer = false) {
   let requests = 0;
   let exchanges = 0;
   let cleared = 0;
+  let confirmAi = false;
+  const values = new Map();
+  auth.GM_getValue = (key, fallback) => values.get(key) ?? fallback;
+  auth.GM_setValue = (key, value) => values.set(key, value);
+  auth.GM_deleteValue = (key) => values.delete(key);
+  auth.window.confirm = () => confirmAi;
+  auth.settingsCardHtml = (_title, _status, body) => body;
+  auth.showToast = () => {};
+  auth.renderShell = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/core-privacy.module.js'), 'utf8'), auth);
+  assert.equal(auth.savePrivacyConsent(), true);
   auth.ensureCloudAuthToken = async () => 'token-' + (++exchanges);
   auth.clearCloudAuthToken = () => cleared++;
   auth.cloudTransport = async (url, options, headers) => {
@@ -201,5 +235,23 @@ function context(outcomes = {}, defer = false) {
   auth.cloudTransport = async () => { throw { status: 403, message: 'Forbidden' }; };
   await assert.rejects(auth.cloudRequest('/features/size-image'), (error) => error.status === 403);
   assert.equal(reports, 1, 'Existing telemetry must still receive failed requests');
+  let aiRequests = 0;
+  auth.cloudTransport = async () => { aiRequests++; return {}; };
+  assert.match(auth.privacySettingsHtml(), /授权 AI 处理/);
+  await auth.handlePrivacyConsentAction('privacy-ai-grant');
+  await assert.rejects(auth.cloudRequest('/ai-image/copywriting-complete'), (error) => error.privacyAiConsentDenied === true);
+  assert.equal(aiRequests, 0, 'Declining authorization must not send AI data');
+  confirmAi = true;
+  await auth.handlePrivacyConsentAction('privacy-ai-grant');
+  assert.match(auth.privacySettingsHtml(), /撤回 AI 授权/);
+  confirmAi = false;
+  await auth.cloudRequest('/ai-image/copywriting-complete');
+  assert.equal(aiRequests, 1, 'A settings grant applies to the next AI request');
+  auth.removePrivacyConsent();
+  assert.equal(auth.savePrivacyConsent(), true);
+  assert.equal(auth.hasPrivacyAiConsent(), false, 'Reaccepting the main policy must not revive AI authorization');
+  confirmAi = true;
+  await auth.cloudRequest('/ai-image/copywriting-complete');
+  assert.equal(aiRequests, 2, 'Explicit confirmation on first use can also grant access');
   console.log('PASS: user consent, incremental progress, animation, dismissal, deadlines, classification, privacy and auth retry');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
