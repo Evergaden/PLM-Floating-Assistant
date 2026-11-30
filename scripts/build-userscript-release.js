@@ -27,7 +27,7 @@ source = source.replace(lucianModulePattern, () => '  // <lucian-preview-module>
 const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'sku-search-filters.css',
   'ledger-workspace.css', 'data-log-trigger.css', 'home-collection.css', 'detail-view-tabs.css', 'privacy-consent.css',
   'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css',
-  'typography.css', 'shared-typography.css', 'my-profile.css', 'pro-preview.css'];
+  'typography.css', 'shared-typography.css', 'my-profile.css', 'pro-preview.css', 'parameter-image-layout.css'];
 const modulesDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules');
 const fallbackCss = migratedModules.map((name) => '/* source: modules/' + name + ' (module) */\n' +
   fs.readFileSync(path.join(modulesDirectory, name), 'utf8').replace(/\r\n/g, '\n').trimEnd()).join('\n\n');

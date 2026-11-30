@@ -267,17 +267,15 @@
 dialog.pfh-parameter-effect-intro, dialog.pfh-parameter-effect-intro * { font-weight: 400; }
 .pfh-parameter-effect-intro::backdrop { background: rgb(28 18 44 / .38); }
 .pfh-effect-intro-card { overflow: auto; max-height: calc(100dvh - 28px); border: 1px solid rgba(255,255,255,.76); border-radius: 25px; background: #fff; }
-.pfh-effect-intro-hero { position: relative; overflow: hidden; padding: 23px 27px 22px; color: #fff; background: linear-gradient(125deg, #5b21b6 0%, #7c3aed 43%, #8b5cf6 72%, #23b8c6 125%); }
+.pfh-effect-intro-hero { position: relative; overflow: hidden; padding: 28px 124px 24px 27px; color: #fff; background: linear-gradient(125deg, #5b21b6 0%, #7c3aed 43%, #8b5cf6 72%, #23b8c6 125%); }
 .pfh-effect-intro-hero::before,
 .pfh-effect-intro-hero::after { position: absolute; content: ""; border-radius: 50%; pointer-events: none; }
 .pfh-effect-intro-hero::before { top: -104px; right: 53px; width: 216px; height: 216px; border: 1px solid rgba(255,255,255,.22); box-shadow: 0 0 0 20px rgba(255,255,255,.045), 0 0 0 42px rgba(255,255,255,.035); }
 .pfh-effect-intro-hero::after { right: 212px; bottom: -115px; width: 190px; height: 190px; background: rgba(255,255,255,.09); filter: blur(2px); }
-.pfh-effect-intro-kicker { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 23px; padding: 0 9px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.92); font-size: 9px; letter-spacing: .1em; }
-.pfh-effect-intro-close { position: absolute; z-index: 3; top: 14px; right: 16px; display: grid; width: 30px; height: 30px; min-height: 30px; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,.27); border-radius: 50%; background: rgba(255,255,255,.13); color: #fff; font-size: 21px; line-height: 1; cursor: pointer; }
-.pfh-effect-intro-close:hover { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.24); color: #fff; }
-.pfh-effect-intro-hero h2 { position: relative; z-index: 1; max-width: 470px; margin: 16px 0 7px; color: #fff; font-size: 22px; font-weight: 400; line-height: 1.3; letter-spacing: -.02em; }
+.pfh-effect-intro-close { position: absolute; z-index: 3; top: 14px; right: 16px; }
+.pfh-effect-intro-hero h2 { position: relative; z-index: 1; margin: 0 0 7px; color: #fff; font-size: 22px; font-weight: 400; line-height: 1.3; letter-spacing: -.02em; }
 .pfh-effect-intro-hero p { position: relative; z-index: 1; max-width: 445px; margin: 0; color: rgba(255,255,255,.84); font-size: 12px; line-height: 1.65; }
-.pfh-effect-intro-hero-icon { position: absolute; z-index: 1; top: 62px; right: 34px; display: grid; width: 82px; height: 82px; place-items: center; border: 1px solid rgba(255,255,255,.25); border-radius: 24px; background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); transform: rotate(8deg); }
+.pfh-effect-intro-hero-icon { position: absolute; z-index: 1; right: 33px; bottom: 20px; display: grid; width: 73px; height: 73px; place-items: center; border: 1px solid rgba(255,255,255,.25); border-radius: 20px; background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); transform: rotate(8deg); }
 .pfh-effect-intro-hero-icon .pfh-icon,.pfh-effect-intro-hero-icon svg { width: 40px; height: 40px; color: #fff; stroke: #fff; }
 .pfh-effect-intro-hero-chip { position: relative; z-index: 1; display: inline-flex; margin-top: 15px; padding: 6px 10px; border-radius: 8px; background: rgba(35, 20, 96, .23); color: #fff; font-size: 10px; }
 .pfh-effect-intro-body { padding: 18px 22px 20px; }
@@ -291,6 +289,7 @@ dialog.pfh-parameter-effect-intro, dialog.pfh-parameter-effect-intro * { font-we
 .pfh-effect-intro-steps article .pfh-effect-intro-step-copy { color: #7d7a91; font-size: 10px; line-height: 1.45; }
 .pfh-effect-intro-cache { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 11px 13px; border: 1px solid #d8f1ed; border-radius: 13px; background: linear-gradient(100deg, #edfbf8, #f2f8ff 65%, #f8f4ff); }
 .pfh-effect-intro-cache-icon { display: grid; width: 31px; height: 31px; flex: 0 0 31px; place-items: center; border-radius: 10px; background: linear-gradient(135deg, #21b6a8, #53c9c0); color: #fff; font-size: 20px; }
+.pfh-effect-intro-cache-icon svg { display: block; width: 17px; height: 17px; }
 .pfh-effect-intro-cache-title { color: #24645d; font-size: 11px; }
 .pfh-effect-intro-cache p { margin: 3px 0 0; color: #577b79; font-size: 10px; line-height: 1.5; }
 .pfh-effect-intro-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
@@ -315,16 +314,17 @@ dialog.pfh-parameter-effect-intro .pfh-effect-intro-primary:focus-visible:not(:d
 dialog.pfh-parameter-effect-intro .pfh-effect-intro-primary.is-upgrade:hover:not(:disabled),
 dialog.pfh-parameter-effect-intro .pfh-effect-intro-primary.is-upgrade:focus-visible:not(:disabled) { border-color: #dc6892; background: linear-gradient(115deg, #f18464, #e65a8b 52%, #a04cce); color: #fff; }
 .pfh-effect-intro-primary:disabled { opacity: .58; cursor: wait; }
+dialog[data-size-image-trial] .pfh-effect-intro-primary[hidden] { display: none; }
 .pfh-effect-intro-pro-note { display: block; margin: 8px 1px 0; color: #9290a3; font-size: 10px; text-align: right; }
 @keyframes pfh-effect-intro-pulse { to { opacity: .42; } }
 
 @media (max-width: 520px) {
   dialog.pfh-parameter-effect-intro { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 21px; }
   .pfh-parameter-effect-intro > .pfh-effect-intro-card { max-height: calc(100dvh - 18px); border-radius: 21px; }
-  .pfh-parameter-effect-intro .pfh-effect-intro-hero { padding: 20px 18px 19px; }
+  .pfh-parameter-effect-intro .pfh-effect-intro-hero { padding: 24px 88px 19px 18px; }
   .pfh-parameter-effect-intro .pfh-effect-intro-hero h2 { max-width: 320px; font-size: 19px; }
   .pfh-parameter-effect-intro .pfh-effect-intro-hero p { max-width: 300px; font-size: 11px; }
-  .pfh-parameter-effect-intro .pfh-effect-intro-hero-icon { top: 61px; right: 17px; width: 57px; height: 57px; border-radius: 18px; }
+  .pfh-parameter-effect-intro .pfh-effect-intro-hero-icon { right: 17px; width: 57px; height: 57px; border-radius: 18px; }
   .pfh-parameter-effect-intro .pfh-effect-intro-hero-icon .pfh-icon,.pfh-parameter-effect-intro .pfh-effect-intro-hero-icon svg { width: 29px; height: 29px; }
   .pfh-parameter-effect-intro .pfh-effect-intro-body { padding: 14px; }
   .pfh-parameter-effect-intro .pfh-effect-intro-steps { gap: 6px; }

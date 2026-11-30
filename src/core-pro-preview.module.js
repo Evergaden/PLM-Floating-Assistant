@@ -19,7 +19,7 @@
       free: {
         label: '尺寸图导出试用',
         description: '输入纸盒或标签尺寸，查看标注位置和成图效果。',
-        details: '可看样例，试导出一张尺寸图。',
+        details: '可免费体验三次，每轮首次成功生成时计一次。',
       },
       pro: {
         label: '自研尺寸图工具',
@@ -167,7 +167,7 @@
     );
     const benefitsHtml = paid
       ? '<p class="pfh-pro-basics-heading">基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>包含 Free 的全部基础功能</span></li></ul>'
-      : '<p class="pfh-pro-trial-note"><span>附带试用</span><span>手动参数图与尺寸图各可试用一次</span></p>';
+      : '<p class="pfh-pro-trial-note"><span>附带试用</span><span>手动参数图一次，尺寸图三次</span></p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
@@ -178,28 +178,32 @@
   }
 
   function syncSizeImageTrialPreview(dialog) {
-    const section = dialog && dialog.querySelector('[data-size-image-trial]');
-    if (!section) return;
-    const status = section.querySelector('[data-size-image-trial-status]');
-    const start = section.querySelector('[data-action="size-image-trial-start"]');
-    const refresh = section.querySelector('[data-action="size-image-trial-refresh"]');
-    const upgrade = section.querySelector('[data-action="size-image-trial-upgrade"]');
-    if (!status || !start || !refresh || !upgrade) return;
+    const status = dialog.querySelector('[data-size-image-trial-status]');
+    const start = dialog.querySelector('[data-action="size-image-trial-start"]');
+    const retry = dialog.querySelector('[data-action="size-image-trial-refresh"]');
+    const upgrade = dialog.querySelector('[data-action="size-image-trial-upgrade"]');
+    const loading = state.sizeImageTrialLoading;
+    const error = !loading && state.sizeImageTrialError;
+    const limit = state.sizeImageTrialLimit;
+    const remaining = state.sizeImageTrialRemaining;
+    const available = state.sizeImageTrialEligible && remaining > 0;
+    const needsUpgrade = !loading && !error && !available;
+    start.hidden = !loading && (!available || Boolean(error));
+    start.disabled = loading;
+    start.textContent = loading ? '正在确认…' : '开始体验';
+    retry.hidden = !error;
+    upgrade.hidden = !needsUpgrade;
 
-    section.dataset.trialState = state.sizeImageTrialLoading ? 'loading'
-      : state.sizeImageTrialError ? 'error'
-        : !state.sizeImageTrialEligible ? 'unavailable'
-          : Number(state.sizeImageTrialRemaining) > 0 ? 'available' : 'exhausted';
-    start.disabled = state.sizeImageTrialLoading || Boolean(state.sizeImageTrialError) || !state.sizeImageTrialEligible || !(Number(state.sizeImageTrialRemaining) > 0);
-    refresh.hidden = !state.sizeImageTrialError;
-    upgrade.disabled = state.sizeImageTrialLoading;
-    upgrade.textContent = state.sizeImageTrialEligible && Number(state.sizeImageTrialRemaining) > 0 ? '了解 Pro 方案' : '去升级 Pro';
-
-    if (state.sizeImageTrialLoading) status.textContent = '正在读取剩余体验次数…';
-    else if (state.sizeImageTrialError) status.textContent = state.sizeImageTrialError;
-    else if (!state.sizeImageTrialEligible) status.textContent = '尺寸图试用面向 Free 用户开放；当前方案可查看 Pro 权益。';
-    else if (Number(state.sizeImageTrialRemaining) > 0) status.textContent = '还可体验 ' + Number(state.sizeImageTrialRemaining) + ' 次，共 ' + Number(state.sizeImageTrialLimit || 3) + ' 次。';
-    else status.textContent = '3 次免费体验已用完，升级 Pro 可继续使用尺寸图工具。';
+    status.classList.toggle('is-loading', loading);
+    status.classList.toggle('is-error', Boolean(error));
+    status.classList.toggle('is-ready', !loading && !error && available);
+    status.classList.toggle('is-pro', needsUpgrade);
+    const message = status.querySelector('span');
+    if (loading) message.textContent = '正在读取剩余体验次数…';
+    else if (error) message.textContent = error;
+    else if (!state.sizeImageTrialEligible) message.textContent = '免费体验面向 Free 用户开放。';
+    else if (available) message.textContent = '还可体验 ' + remaining + ' 次，共 ' + limit + ' 次。';
+    else message.textContent = '剩余 0 次，免费体验已用完。';
   }
 
   async function refreshSizeImageTrialPreview(dialog) {
@@ -211,9 +215,9 @@
       state.sizeImageTrialEligible = response.eligible;
       state.sizeImageTrialRemaining = Number(response.remaining);
       state.sizeImageTrialLimit = Number(response.limit) || 3;
-      if (response.hasAccess) {
+      if (response.hasAccess && dialog.open) {
         state.sizeImageAccessEnabled = true;
-        if (dialog.open) dialog.close();
+        dialog.close();
         openSizeImageFromHome(state.sizeImageTrialAction);
       }
     } catch (error) {
@@ -257,43 +261,17 @@
       '</table></div>',
       '<p class="pfh-pro-preview-access-note">已获内测授权的账号可继续手动生成参数图。使用 SKU 效果图自动生成需要 Pro。</p>',
       '<footer class="pfh-pro-preview-footer"><button type="button" data-pro-back>返回方案</button></footer></div>',
-      '<section class="pfh-size-image-trial" data-size-image-trial hidden>',
-      '<p class="pfh-size-image-trial-intro">将纸盒、标签和印刷图稿转换为带尺寸标注的 JPG；SKU 模式自动读取尺寸，也可使用自由尺寸。</p>',
-      '<div class="pfh-size-image-trial-columns">',
-      '<section><h3>目前支持生成</h3><ul>',
-      '<li>纸盒刀模尺寸图</li><li>标签尺寸图，含软管标签</li><li>印刷尺寸图，含印刷袋版面</li>',
-      '<li>多页、多尺寸的分别匹配与导出</li><li>正反标签合成并排尺寸图</li>',
-      '</ul></section>',
-      '<section><h3>简易教程</h3><ol>',
-      '<li>选择 SKU 自动读取尺寸，或打开自由尺寸填写纸盒与平面图尺寸。</li>',
-      '<li>上传、拖入或粘贴图稿；纸盒使用透明 PNG，标签和印刷支持 PNG、JPG。</li>',
-      '<li>确认图稿对应的类型与尺寸，查看标注效果后另存 JPG。</li>',
-      '</ol></section></div>',
-      '<p class="pfh-size-image-trial-status" data-size-image-trial-status role="status" aria-live="polite">正在读取剩余体验次数…</p>',
-      '<div class="pfh-size-image-trial-actions">',
-      '<button type="button" class="pfh-pro-plan-cta" data-action="size-image-trial-start" disabled>开始体验</button>',
-      '<button type="button" data-action="size-image-trial-refresh" hidden>重试读取</button>',
-      '<button type="button" data-action="size-image-trial-upgrade">去升级 Pro</button>',
-      '</div>',
-      '<p class="pfh-size-image-trial-footnote">首次成功生成后才计 1 次；生成失败或没有生成不会扣次数。本轮可继续处理当前尺寸图任务。</p>',
-      '</section>',
     ].join('');
     const title = dialog.querySelector('#pfh-pro-preview-title');
     const plans = dialog.querySelector('[data-pro-plans]');
     const comparison = dialog.querySelector('[data-pro-comparison]');
-    const trial = dialog.querySelector('[data-size-image-trial]');
     const detailsButton = plans.querySelector('[data-pro-details]');
     const backButton = comparison.querySelector('[data-pro-back]');
-    const trialStartButton = trial.querySelector('[data-action="size-image-trial-start"]');
-    const trialRefreshButton = trial.querySelector('[data-action="size-image-trial-refresh"]');
-    const trialUpgradeButton = trial.querySelector('[data-action="size-image-trial-upgrade"]');
     dialog._pfhSetView = (view) => {
-      const nextView = ['comparison', 'size-image-trial'].includes(view) ? view : 'plans';
+      const nextView = view === 'comparison' ? view : 'plans';
       plans.hidden = nextView !== 'plans';
       comparison.hidden = nextView !== 'comparison';
-      trial.hidden = nextView !== 'size-image-trial';
-      title.textContent = nextView === 'comparison' ? 'Free 与 Pro 权益对比'
-        : nextView === 'size-image-trial' ? '尺寸图工具 · 免费体验' : '升级到 Pro';
+      title.textContent = nextView === 'comparison' ? 'Free 与 Pro 权益对比' : '升级到 Pro';
       if (nextView !== 'plans') {
         dialog.scrollTop = 0;
         title.focus({ preventScroll: true });
@@ -301,13 +279,9 @@
         detailsButton.focus({ preventScroll: true });
       }
       dialog._pfhView = nextView;
-      if (nextView === 'size-image-trial') syncSizeImageTrialPreview(dialog);
     };
     detailsButton.addEventListener('click', () => dialog._pfhSetView('comparison'));
     backButton.addEventListener('click', () => dialog._pfhSetView('plans'));
-    trialStartButton.addEventListener('click', () => startSizeImageTrial());
-    trialRefreshButton.addEventListener('click', () => refreshSizeImageTrialPreview(dialog));
-    trialUpgradeButton.addEventListener('click', () => openProUpgradePreview(trialUpgradeButton));
     dialog.addEventListener('cancel', (event) => {
       if (dialog._pfhView !== 'comparison') return;
       event.preventDefault();
@@ -336,14 +310,64 @@
     return true;
   }
 
+  function ensureSizeImageTrialDialog() {
+    const existing = document.querySelector('dialog[data-size-image-trial]');
+    if (existing) return existing;
+    ensureCloudUiModuleStyle(PANEL_ID + '-feature-intro-style', ['modules/parameter-image-layout.css']);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'pfh-parameter-effect-intro';
+    dialog.dataset.sizeImageTrial = '';
+    dialog.setAttribute('aria-labelledby', 'pfh-size-image-trial-title');
+    dialog.innerHTML = featureIntroHtml({
+      titleId: 'pfh-size-image-trial-title',
+      title: '尺寸图工具 · 免费体验',
+      description: '把包装图稿生成带尺寸标注的 JPG。可从 SKU 读取尺寸，也可手动输入。',
+      icon: 'box',
+      chip: '浮绒自研 · SKU / 自由尺寸',
+      steps: [
+        ['选 SKU 或填尺寸', '从 SKU 读取纸盒和标签规格，或进入自由尺寸手动填写。'],
+        ['放入包装图稿', '上传、拖入或粘贴。纸盒用透明 PNG，标签和印刷可用 PNG 或 JPG。'],
+        ['生成并检查标注', '确认图稿类型和尺寸，生成后检查标注，需要时另存为 JPG。'],
+      ],
+      detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
+        '</span><div><span class="pfh-effect-intro-cache-title">目前支持生成</span><p>纸盒刀模、普通标签、软管标签、印刷版面、印刷袋版面。支持多页分别匹配尺寸及导出，也可把正反标签合成并排尺寸图。</p></div></aside>',
+      statusHtml: '<span class="pfh-effect-intro-status is-loading" data-size-image-trial-status role="status"><i aria-hidden="true"></i><span>正在读取剩余体验次数…</span></span>',
+      actionsHtml: '<button type="button" class="pfh-effect-intro-primary" data-action="size-image-trial-start" disabled>正在确认…</button>' +
+        '<button type="button" class="pfh-effect-intro-primary" data-action="size-image-trial-refresh" hidden>重试读取</button>' +
+        '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-action="size-image-trial-upgrade" hidden>去升级 Pro</button>',
+      noteHtml: '<small class="pfh-effect-intro-pro-note">每轮首次成功生成计 1 次，未生成或生成失败不扣次数。本轮可继续处理当前任务。</small>',
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) {
+        dialog.close();
+        return;
+      }
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action === 'size-image-trial-start') startSizeImageTrial(dialog);
+      if (action === 'size-image-trial-refresh') refreshSizeImageTrialPreview(dialog);
+      if (action === 'size-image-trial-upgrade' && openProUpgradePreview(dialog._pfhFocusTarget)) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (!dialog.open && !document.querySelector('.pfh-pro-preview[open]') && dialog._pfhFocusTarget?.isConnected) {
+        dialog._pfhFocusTarget.focus({ preventScroll: true });
+      }
+    });
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
   function openSizeImageTrialPreview(trigger, action) {
     const panel = document.getElementById(PANEL_ID);
     if (!panel || !panel.isConnected) return false;
-    const dialog = ensureProUpgradeDialog(panel);
+    const dialog = ensureSizeImageTrialDialog();
     dialog._pfhFocusTarget = trigger;
     state.sizeImageTrialAction = action === 'home-free-size-image' ? action : 'home-size-image';
-    if (!dialog.open) dialog.showModal();
-    dialog._pfhSetView('size-image-trial');
+    if (!dialog.open) {
+      dialog._pfhTrialVisit = (dialog._pfhTrialVisit || 0) + 1;
+      dialog.querySelector('.pfh-effect-intro-card').scrollTop = 0;
+      dialog.showModal();
+    }
+    syncSizeImageTrialPreview(dialog);
     if (!state.sizeImageTrialLoading) refreshSizeImageTrialPreview(dialog);
     return true;
   }

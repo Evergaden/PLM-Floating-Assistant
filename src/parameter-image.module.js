@@ -1,3 +1,21 @@
+  function featureIntroHtml({ titleId, title, description, icon, chip, steps, detailHtml, statusHtml, actionsHtml, noteHtml = '' }) {
+    const stepColors = ['violet', 'cyan', 'coral'];
+    const stepsHtml = steps.map(([label, copy], index) =>
+      '<article><span class="pfh-effect-intro-step-number is-' + stepColors[index] + '">0' + (index + 1) +
+      '</span><span class="pfh-effect-intro-step-title">' + escapeHtml(label) +
+      '</span><span class="pfh-effect-intro-step-copy">' + escapeHtml(copy) + '</span></article>'
+    ).join('');
+    return '<section class="pfh-effect-intro-card" role="document">' +
+      '<header class="pfh-effect-intro-hero"><button type="button" class="pfh-modal-close pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">' +
+      modalCloseIconHtml() + '</button><div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml(icon) +
+      '</div><h2 id="' + escapeHtml(titleId) + '">' + escapeHtml(title) + '</h2><p>' + escapeHtml(description) +
+      '</p><span class="pfh-effect-intro-hero-chip">' + escapeHtml(chip) + '</span></header>' +
+      '<div class="pfh-effect-intro-body"><div class="pfh-effect-intro-steps">' + stepsHtml + '</div>' + detailHtml +
+      '<footer class="pfh-effect-intro-footer">' + statusHtml + '<div class="pfh-effect-intro-actions">' +
+      '<button type="button" class="pfh-effect-intro-secondary" data-effect-intro-close>稍后</button>' +
+      actionsHtml + '</div></footer>' + noteHtml + '</div></section>';
+  }
+
   function createParameterImageFeature(context) {
     const sessions = Object.create(null);
     const logoCache = Object.create(null);
@@ -2391,16 +2409,23 @@
           ? '<button type="button" class="pfh-effect-intro-primary" data-effect-intro-try>去试试</button>'
           : '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-effect-intro-upgrade>请升级 Pro</button>'));
       const price = !loading && !permissionError && !access ? '<small class="pfh-effect-intro-pro-note">Pro 权益预览 · ¥9.9 / 月</small>' : '';
-      return '<section class="pfh-effect-intro-card" role="document">' +
-        '<header class="pfh-effect-intro-hero"><span class="pfh-effect-intro-kicker">SKU IMAGE · SMART PARAMETER</span><button type="button" class="pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">×</button>' +
-        '<div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml('wandSparkles') + '</div><h2>从 SKU 效果图，快速生成参数图</h2><p>自动读取当前商品图、智能去背，一次生成产品尺寸图和英文参数图。</p><span class="pfh-effect-intro-hero-chip">AI 去背 · 参数图一键生成</span></header>' +
-        '<div class="pfh-effect-intro-body"><div class="pfh-effect-intro-steps"><article><span class="pfh-effect-intro-step-number is-violet">01</span><span class="pfh-effect-intro-step-title">自动读取</span><span class="pfh-effect-intro-step-copy">获取当前 SKU 效果图</span></article><article><span class="pfh-effect-intro-step-number is-cyan">02</span><span class="pfh-effect-intro-step-title">智能去背</span><span class="pfh-effect-intro-step-copy">识别并保留产品主体</span></article><article><span class="pfh-effect-intro-step-number is-coral">03</span><span class="pfh-effect-intro-step-title">生成双图</span><span class="pfh-effect-intro-step-copy">尺寸图 + 英文参数图</span></article></div>' +
-        '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon">↻</span><div><span class="pfh-effect-intro-cache-title">相同图片，下次更快</span><p>效果图未变化时会复用已缓存的抠图结果；图片更新后自动重新处理。</p></div></aside>' +
-        '<footer class="pfh-effect-intro-footer">' + permission + '<div class="pfh-effect-intro-actions"><button type="button" class="pfh-effect-intro-secondary" data-effect-intro-close>稍后</button>' + action + '</div></footer>' + price + '</div></section>';
+      return featureIntroHtml({
+        titleId: 'pfh-effect-intro-title',
+        title: '从 SKU 效果图，快速生成参数图',
+        description: '自动读取当前商品图、智能去背，一次生成产品尺寸图和英文参数图。',
+        icon: 'wandSparkles',
+        chip: 'AI 去背 · 参数图一键生成',
+        steps: [['自动读取', '获取当前 SKU 效果图'], ['智能去背', '识别并保留产品主体'], ['生成双图', '尺寸图 + 英文参数图']],
+        detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('refresh') +
+          '</span><div><span class="pfh-effect-intro-cache-title">相同图片，下次更快</span><p>效果图未变化时会复用已缓存的抠图结果；图片更新后自动重新处理。</p></div></aside>',
+        statusHtml: permission,
+        actionsHtml: action,
+        noteHtml: price,
+      });
     }
 
     function openEffectIntro(data, trigger) {
-      const existing = document.querySelector('.pfh-parameter-effect-intro[open]');
+      const existing = document.querySelector('.pfh-parameter-effect-intro:not([data-size-image-trial])[open]');
       if (existing) { existing.focus(); return; }
       const dialog = document.createElement('dialog');
       dialog.className = 'pfh-parameter-effect-intro';
@@ -2410,9 +2435,8 @@
       let permissionError = false;
       const render = () => {
         dialog.innerHTML = effectIntroHtml(accessNow(), loadingNow(), permissionError);
-        const heading = dialog.querySelector('h2');
-        if (heading) heading.id = 'pfh-effect-intro-title';
       };
+      ensureCloudUiModuleStyle(PANEL_ID + '-feature-intro-style', ['modules/parameter-image-layout.css']);
       render();
       dialog.addEventListener('click', (event) => {
         if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }

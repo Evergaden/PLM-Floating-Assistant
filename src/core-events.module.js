@@ -29,14 +29,13 @@
     renderShell();
   }
 
-  async function startSizeImageTrial() {
+  async function startSizeImageTrial(dialog) {
     if (state.sizeImageTrialLoading) return;
     if (state.sizeImageTrialUsagePending) {
       showToast('正在同步上次体验次数，请稍后再试');
       return;
     }
-    const panel = ensurePanel();
-    const dialog = panel.querySelector('.pfh-pro-preview');
+    const visit = dialog._pfhTrialVisit;
     state.sizeImageTrialLoading = true;
     state.sizeImageTrialError = '';
     syncSizeImageTrialPreview(dialog);
@@ -48,9 +47,10 @@
       state.sizeImageTrialLoading = false;
       syncSizeImageTrialPreview(dialog);
 
+      if (!dialog.open || dialog._pfhTrialVisit !== visit) return;
       if (result.hasAccess) {
         state.sizeImageAccessEnabled = true;
-        if (dialog && dialog.open) dialog.close();
+        dialog.close();
         openSizeImageFromHome(state.sizeImageTrialAction, false);
         return;
       }
@@ -60,7 +60,7 @@
       }
 
       const action = state.sizeImageTrialAction;
-      if (dialog && dialog.open) dialog.close();
+      dialog.close();
       openSizeImageFromHome(action, true);
       showToast('首次成功生成后计 1 次，当前还可体验 ' + state.sizeImageTrialRemaining + ' 次');
     } catch (error) {
@@ -123,12 +123,6 @@
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
-    if (action === 'size-image-trial-start') { startSizeImageTrial(); return; }
-    if (action === 'size-image-trial-refresh') {
-      refreshSizeImageTrialPreview(ensurePanel().querySelector('.pfh-pro-preview'));
-      return;
-    }
-    if (action === 'size-image-trial-upgrade') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
     if (action === 'my-profile-close') {
       closeMyProfile();
