@@ -150,24 +150,64 @@
       '<ul>' + items.join('') + '</ul>' + benefitsHtml + '</section>';
   }
 
-  function openProUpgradePreview(trigger) {
-    const panel = document.getElementById(PANEL_ID);
-    if (!panel || !panel.isConnected) return false;
-    const cachedDialog = panel.querySelector('.pfh-pro-preview');
-    if (cachedDialog) {
-      if (cachedDialog.open) return true;
-      cachedDialog._pfhFocusTarget = trigger;
-      cachedDialog.showModal();
-      return true;
+  function syncSizeImageTrialPreview(dialog) {
+    const section = dialog && dialog.querySelector('[data-size-image-trial]');
+    if (!section) return;
+    const status = section.querySelector('[data-size-image-trial-status]');
+    const start = section.querySelector('[data-action="size-image-trial-start"]');
+    const refresh = section.querySelector('[data-action="size-image-trial-refresh"]');
+    const upgrade = section.querySelector('[data-action="size-image-trial-upgrade"]');
+    if (!status || !start || !refresh || !upgrade) return;
+
+    section.dataset.trialState = state.sizeImageTrialLoading ? 'loading'
+      : state.sizeImageTrialError ? 'error'
+        : !state.sizeImageTrialEligible ? 'unavailable'
+          : Number(state.sizeImageTrialRemaining) > 0 ? 'available' : 'exhausted';
+    start.disabled = state.sizeImageTrialLoading || Boolean(state.sizeImageTrialError) || !state.sizeImageTrialEligible || !(Number(state.sizeImageTrialRemaining) > 0);
+    refresh.hidden = !state.sizeImageTrialError;
+    upgrade.disabled = state.sizeImageTrialLoading;
+    upgrade.textContent = state.sizeImageTrialEligible && Number(state.sizeImageTrialRemaining) > 0 ? '了解 Pro 方案' : '去升级 Pro';
+
+    if (state.sizeImageTrialLoading) status.textContent = '正在读取剩余体验次数…';
+    else if (state.sizeImageTrialError) status.textContent = state.sizeImageTrialError;
+    else if (!state.sizeImageTrialEligible) status.textContent = '尺寸图试用面向 Free 用户开放；当前方案可查看 Pro 权益。';
+    else if (Number(state.sizeImageTrialRemaining) > 0) status.textContent = '还可体验 ' + Number(state.sizeImageTrialRemaining) + ' 次，共 ' + Number(state.sizeImageTrialLimit || 3) + ' 次。';
+    else status.textContent = '3 次免费体验已用完，升级 Pro 可继续使用尺寸图工具。';
+  }
+
+  async function refreshSizeImageTrialPreview(dialog) {
+    state.sizeImageTrialLoading = true;
+    state.sizeImageTrialError = '';
+    syncSizeImageTrialPreview(dialog);
+    try {
+      const response = await fetchSizeImageTrialStatus();
+      state.sizeImageTrialEligible = response.eligible;
+      state.sizeImageTrialRemaining = Number(response.remaining);
+      state.sizeImageTrialLimit = Number(response.limit) || 3;
+      if (response.hasAccess) {
+        state.sizeImageAccessEnabled = true;
+        if (dialog.open) dialog.close();
+        openSizeImageFromHome(state.sizeImageTrialAction);
+      }
+    } catch (error) {
+      state.sizeImageTrialError = '暂时无法读取试用次数，请重试。';
+      console.warn('VelvetFloat size image trial status failed:', error);
+    } finally {
+      state.sizeImageTrialLoading = false;
+      syncSizeImageTrialPreview(dialog);
     }
+  }
+
+  function ensureProUpgradeDialog(panel) {
+    const cachedDialog = panel.querySelector('.pfh-pro-preview');
+    if (cachedDialog) return cachedDialog;
 
     const dialog = document.createElement('dialog');
     dialog.className = 'pfh-pro-preview';
-    dialog._pfhFocusTarget = trigger;
     dialog.setAttribute('aria-labelledby', 'pfh-pro-preview-title');
     dialog.innerHTML = [
       '<header class="pfh-pro-preview-header">',
-      '<form method="dialog"><button type="submit" class="pfh-modal-close pfh-pro-preview-close" aria-label="关闭升级页" autofocus>',
+      '<form method="dialog"><button type="submit" class="pfh-modal-close pfh-pro-preview-close" aria-label="关闭弹窗" autofocus>',
       modalCloseIconHtml() + '</button></form>',
       '<h2 id="pfh-pro-preview-title" tabindex="-1">升级到 Pro</h2>',
       '</header>',
@@ -190,29 +230,61 @@
       '</table></div>',
       '<p class="pfh-pro-preview-access-note">已获内测授权的账号可继续手动生成参数图。使用 SKU 效果图自动生成需要 Pro。</p>',
       '<footer class="pfh-pro-preview-footer"><button type="button" data-pro-back>返回方案</button></footer></div>',
+      '<section class="pfh-size-image-trial" data-size-image-trial hidden>',
+      '<p class="pfh-size-image-trial-intro">将纸盒、标签和印刷图稿转换为带尺寸标注的 JPG；SKU 模式自动读取尺寸，也可使用自由尺寸。</p>',
+      '<div class="pfh-size-image-trial-columns">',
+      '<section><h3>目前支持生成</h3><ul>',
+      '<li>纸盒刀模尺寸图</li><li>标签尺寸图，含软管标签</li><li>印刷尺寸图，含印刷袋版面</li>',
+      '<li>多页、多尺寸的分别匹配与导出</li><li>正反标签合成并排尺寸图</li>',
+      '</ul></section>',
+      '<section><h3>简易教程</h3><ol>',
+      '<li>选择 SKU 自动读取尺寸，或打开自由尺寸填写纸盒与平面图尺寸。</li>',
+      '<li>上传、拖入或粘贴图稿；纸盒使用透明 PNG，标签和印刷支持 PNG、JPG。</li>',
+      '<li>确认图稿对应的类型与尺寸，查看标注效果后另存 JPG。</li>',
+      '</ol></section></div>',
+      '<p class="pfh-size-image-trial-status" data-size-image-trial-status role="status" aria-live="polite">正在读取剩余体验次数…</p>',
+      '<div class="pfh-size-image-trial-actions">',
+      '<button type="button" class="pfh-pro-plan-cta" data-action="size-image-trial-start" disabled>开始体验</button>',
+      '<button type="button" data-action="size-image-trial-refresh" hidden>重试读取</button>',
+      '<button type="button" data-action="size-image-trial-upgrade">去升级 Pro</button>',
+      '</div>',
+      '<p class="pfh-size-image-trial-footnote">点击开始体验时计 1 次；单次使用可生成并导出当前尺寸图任务中的多个图稿。</p>',
+      '</section>',
     ].join('');
     const title = dialog.querySelector('#pfh-pro-preview-title');
     const plans = dialog.querySelector('[data-pro-plans]');
     const comparison = dialog.querySelector('[data-pro-comparison]');
+    const trial = dialog.querySelector('[data-size-image-trial]');
     const detailsButton = plans.querySelector('[data-pro-details]');
     const backButton = comparison.querySelector('[data-pro-back]');
-    const showComparison = (visible) => {
-      plans.hidden = visible;
-      comparison.hidden = !visible;
-      title.textContent = visible ? 'Free 与 Pro 权益对比' : '升级到 Pro';
-      if (visible) {
+    const trialStartButton = trial.querySelector('[data-action="size-image-trial-start"]');
+    const trialRefreshButton = trial.querySelector('[data-action="size-image-trial-refresh"]');
+    const trialUpgradeButton = trial.querySelector('[data-action="size-image-trial-upgrade"]');
+    dialog._pfhSetView = (view) => {
+      const nextView = ['comparison', 'size-image-trial'].includes(view) ? view : 'plans';
+      plans.hidden = nextView !== 'plans';
+      comparison.hidden = nextView !== 'comparison';
+      trial.hidden = nextView !== 'size-image-trial';
+      title.textContent = nextView === 'comparison' ? 'Free 与 Pro 权益对比'
+        : nextView === 'size-image-trial' ? '尺寸图工具 · 免费体验' : '升级到 Pro';
+      if (nextView !== 'plans') {
         dialog.scrollTop = 0;
         title.focus({ preventScroll: true });
-      } else {
-        detailsButton.focus();
+      } else if (dialog.open) {
+        detailsButton.focus({ preventScroll: true });
       }
+      dialog._pfhView = nextView;
+      if (nextView === 'size-image-trial') syncSizeImageTrialPreview(dialog);
     };
-    detailsButton.addEventListener('click', () => showComparison(true));
-    backButton.addEventListener('click', () => showComparison(false));
+    detailsButton.addEventListener('click', () => dialog._pfhSetView('comparison'));
+    backButton.addEventListener('click', () => dialog._pfhSetView('plans'));
+    trialStartButton.addEventListener('click', () => startSizeImageTrial());
+    trialRefreshButton.addEventListener('click', () => refreshSizeImageTrialPreview(dialog));
+    trialUpgradeButton.addEventListener('click', () => openProUpgradePreview(trialUpgradeButton));
     dialog.addEventListener('cancel', (event) => {
-      if (comparison.hidden) return;
+      if (dialog._pfhView !== 'comparison') return;
       event.preventDefault();
-      showComparison(false);
+      dialog._pfhSetView('plans');
     });
     dialog.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -223,6 +295,27 @@
       focusTarget?.focus({ preventScroll: true });
     });
     panel.appendChild(dialog);
-    dialog.showModal();
+    return dialog;
+  }
+
+  function openProUpgradePreview(trigger) {
+    const panel = document.getElementById(PANEL_ID);
+    if (!panel || !panel.isConnected) return false;
+    const dialog = ensureProUpgradeDialog(panel);
+    if (!dialog.contains(trigger)) dialog._pfhFocusTarget = trigger;
+    dialog._pfhSetView('plans');
+    if (!dialog.open) dialog.showModal();
+    return true;
+  }
+
+  function openSizeImageTrialPreview(trigger, action) {
+    const panel = document.getElementById(PANEL_ID);
+    if (!panel || !panel.isConnected) return false;
+    const dialog = ensureProUpgradeDialog(panel);
+    dialog._pfhFocusTarget = trigger;
+    state.sizeImageTrialAction = action === 'home-free-size-image' ? action : 'home-size-image';
+    if (!dialog.open) dialog.showModal();
+    dialog._pfhSetView('size-image-trial');
+    if (!state.sizeImageTrialLoading) refreshSizeImageTrialPreview(dialog);
     return true;
   }

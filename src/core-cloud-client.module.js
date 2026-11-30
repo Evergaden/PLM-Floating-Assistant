@@ -361,6 +361,29 @@
     cloudRequest('/usage/size-image', { method: 'POST', body: { name, success: Boolean(success) } }).catch(() => {});
   }
 
+  async function fetchSizeImageTrialStatus() {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const response = await cloudRequestWithRetry('/usage/size-image/trial?name=' + encodeURIComponent(name), { method: 'GET' }, { attempts: 3, baseDelayMs: 700 });
+    if (!response || typeof response.eligible !== 'boolean' || !Number.isFinite(Number(response.remaining))) {
+      throw new Error('试用次数响应异常，请稍后重试');
+    }
+    return response;
+  }
+
+  async function consumeSizeImageTrial(requestId) {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const response = await cloudRequest('/usage/size-image/trial', {
+      method: 'POST',
+      body: { name, requestId: String(requestId || '').slice(0, 100) },
+    });
+    if (!response || typeof response.allowed !== 'boolean' || !Number.isFinite(Number(response.remaining))) {
+      throw new Error('试用次数响应异常，请稍后重试');
+    }
+    return response;
+  }
+
   function openLoadingTipsManager() {
     const url = CLOUD_BACKUP_API_BASE + '/admin';
     window.open(url, '_blank', 'noopener,noreferrer');

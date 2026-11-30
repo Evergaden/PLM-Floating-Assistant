@@ -1,3 +1,64 @@
+  function openSizeImageFromHome(action) {
+    if (action === 'home-free-size-image') {
+      delete state.sizeImageSessions.__PFH_FREE_SIZE__;
+      state.sizeImageFreeMode = true;
+      state.detailReturnView = '';
+      state.detailReturnScroll = null;
+      state.view = 'sizeImage';
+      state.copywritingMode = false;
+      state.sizeImageCustomDraft = getSizeImageCustomDraft(null);
+      state.sizeImageCustomData = createFreeSizeImageData(state.sizeImageCustomDraft);
+      state.sizeImageFreeDirty = false;
+      state.sizeImageFreeError = '';
+      state.sizeImageCustomOpen = false;
+      state.sizeImageSettingsOpen = false;
+      state.sizeImageSettingsPendingRegeneration = false;
+      expandPanel();
+      renderShell();
+      return;
+    }
+    state.sizeImageFreeMode = false;
+    state.view = 'sizeImage';
+    state.copywritingMode = false;
+    state.skuPage = 1;
+    if (!state.selectedSku && state.index[0]) state.selectedSku = state.index[0].sku;
+    state.data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
+    expandPanel();
+    renderShell();
+  }
+
+  async function startSizeImageTrial() {
+    if (state.sizeImageTrialLoading) return;
+    const panel = ensurePanel();
+    const dialog = panel.querySelector('.pfh-pro-preview');
+    state.sizeImageTrialLoading = true;
+    state.sizeImageTrialError = '';
+    if (!state.sizeImageTrialRequestId) {
+      state.sizeImageTrialRequestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    }
+    syncSizeImageTrialPreview(dialog);
+    try {
+      const result = await consumeSizeImageTrial(state.sizeImageTrialRequestId);
+      state.sizeImageTrialEligible = Boolean(result.eligible);
+      state.sizeImageTrialRemaining = Number(result.remaining);
+      state.sizeImageTrialLimit = Number(result.limit) || 3;
+      state.sizeImageTrialLoading = false;
+      state.sizeImageTrialRequestId = '';
+      syncSizeImageTrialPreview(dialog);
+      if (!result.allowed) return;
+
+      const action = state.sizeImageTrialAction;
+      if (dialog && dialog.open) dialog.close();
+      openSizeImageFromHome(action);
+      if (!result.bypassed) showToast('尺寸图试用已开始，剩余 ' + state.sizeImageTrialRemaining + ' 次');
+    } catch (error) {
+      state.sizeImageTrialLoading = false;
+      state.sizeImageTrialError = '暂时无法开始试用，请重试。';
+      console.warn('VelvetFloat size image trial start failed:', error);
+      syncSizeImageTrialPreview(dialog);
+    }
+  }
+
   function handlePanelClick(event) {
     const offlineTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const offlineAction = offlineTarget && offlineTarget.getAttribute('data-action') || '';
@@ -31,6 +92,12 @@
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
+    if (action === 'size-image-trial-start') { startSizeImageTrial(); return; }
+    if (action === 'size-image-trial-refresh') {
+      refreshSizeImageTrialPreview(ensurePanel().querySelector('.pfh-pro-preview'));
+      return;
+    }
+    if (action === 'size-image-trial-upgrade') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
     if (action === 'my-profile-close') {
       closeMyProfile();
@@ -828,37 +895,13 @@
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
       if (!isFeatureAccessGranted('size-image')) {
-        if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
-        else showToast('正在准备尺寸图权限');
-        if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
+        if (state.sizeImageAccessLoading) {
+          showToast('正在准备尺寸图权限');
+          scheduleSizeImageAccessRefresh(0);
+        } else openSizeImageTrialPreview(actionTarget, action);
         return;
       }
-      if (action === 'home-free-size-image') {
-        delete state.sizeImageSessions.__PFH_FREE_SIZE__;
-        state.sizeImageFreeMode = true;
-        state.detailReturnView = '';
-        state.detailReturnScroll = null;
-        state.view = 'sizeImage';
-        state.copywritingMode = false;
-        state.sizeImageCustomDraft = getSizeImageCustomDraft(null);
-        state.sizeImageCustomData = createFreeSizeImageData(state.sizeImageCustomDraft);
-        state.sizeImageFreeDirty = false;
-        state.sizeImageFreeError = '';
-        state.sizeImageCustomOpen = false;
-        state.sizeImageSettingsOpen = false;
-        state.sizeImageSettingsPendingRegeneration = false;
-        expandPanel();
-        renderShell();
-        return;
-      }
-      state.sizeImageFreeMode = false;
-      state.view = 'sizeImage';
-      state.copywritingMode = false;
-      state.skuPage = 1;
-      if (!state.selectedSku && state.index[0]) state.selectedSku = state.index[0].sku;
-      state.data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
-      expandPanel();
-      renderShell();
+      openSizeImageFromHome(action);
       return;
     }
     if (action === 'size-image-custom-open') {
@@ -1642,6 +1685,13 @@
       }), 0);
       state.detailViewPreviousTab = '';
       if (currentTab === 'sizeImage' || currentTab === 'parameterImage') {
+        if (currentTab === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
+          if (state.sizeImageAccessLoading) {
+            showToast('正在准备尺寸图权限');
+            scheduleSizeImageAccessRefresh(0);
+          } else openSizeImageTrialPreview(skuButton, 'home-size-image');
+          return;
+        }
         state.view = currentTab;
         state.copywritingMode = false;
         state.skuEditMode = false;

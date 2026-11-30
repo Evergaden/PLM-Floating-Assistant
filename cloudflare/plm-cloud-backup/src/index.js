@@ -4552,6 +4552,7 @@ const DEVELOPMENT_FEATURE_COLUMNS = Object.freeze({
 
 const ACCESS_PLAN_TIERS = Object.freeze(['free', 'cbt', 'pro']);
 const ACCESS_PLAN_LABELS = Object.freeze({ free: 'Free', cbt: 'CBT 内测', pro: 'Pro' });
+const SIZE_IMAGE_FREE_TRIAL_LIMIT = 3;
 const ACCESS_PLAN_FEATURES = Object.freeze([
   { key: 'size-image', column: 'size_image_enabled', permission: 'sizeImage', label: '尺寸图工具', description: 'SKU 尺寸或自定义纸盒、标签尺寸' },
   { key: 'magic-upload', column: 'magic_upload_enabled', permission: 'magicUpload', label: '魔法上传', description: '自动匹配并批量上传' },
@@ -5350,6 +5351,74 @@ async function handleSizeImageUsage(request, env) {
     `).bind(metricKey),
   ]);
   return json({ ok: true });
+}
+
+async function ensureSizeImageTrialTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS size_image_trial_usage (
+    user_name TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_name, request_id)
+  )`).run();
+}
+
+async function sizeImageTrialStatusForUser(env, name) {
+  const access = await getFeatureAccessRow(env, name);
+  const plan = effectiveAccessPlan(access);
+  const eligible = plan.effectiveTier === 'free' && !plan.permissions.sizeImage;
+  await ensureSizeImageTrialTable(env);
+  const usage = await env.DB.prepare('SELECT COUNT(*) AS used FROM size_image_trial_usage WHERE user_name=?').bind(name).first();
+  const used = Math.min(SIZE_IMAGE_FREE_TRIAL_LIMIT, Math.max(0, Number(usage && usage.used) || 0));
+  return {
+    ok: true,
+    eligible,
+    tier: plan.effectiveTier,
+    hasAccess: Boolean(plan.permissions.sizeImage),
+    limit: SIZE_IMAGE_FREE_TRIAL_LIMIT,
+    used,
+    remaining: eligible ? Math.max(0, SIZE_IMAGE_FREE_TRIAL_LIMIT - used) : 0,
+  };
+}
+
+async function handleSizeImageTrialStatus(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const name = signedAccessUserName(request, new URL(request.url).searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  return json(await sizeImageTrialStatusForUser(env, name));
+}
+
+async function handleSizeImageTrialConsume(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const body = await parseJson(request) || {};
+  const name = signedAccessUserName(request, body.name);
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const requestId = String(body.requestId || '').trim().slice(0, 100);
+  if (!requestId) return json({ error: 'missing_request_id' }, 400);
+
+  const current = await sizeImageTrialStatusForUser(env, name);
+  if (!current.eligible) {
+    return json({ ...current, allowed: current.hasAccess, bypassed: current.hasAccess, error: current.hasAccess ? undefined : 'free_trial_unavailable' });
+  }
+
+  const consumed = await env.DB.prepare(`
+    INSERT OR IGNORE INTO size_image_trial_usage (user_name, request_id)
+    SELECT ?, ?
+    WHERE (SELECT COUNT(*) FROM size_image_trial_usage WHERE user_name=?) < ?
+  `).bind(name, requestId, name, SIZE_IMAGE_FREE_TRIAL_LIMIT).run();
+  const usage = await env.DB.prepare(`
+    SELECT COUNT(*) AS used,
+      MAX(CASE WHEN request_id=? THEN 1 ELSE 0 END) AS request_consumed
+    FROM size_image_trial_usage WHERE user_name=?
+  `).bind(requestId, name).first();
+  const used = Math.min(SIZE_IMAGE_FREE_TRIAL_LIMIT, Math.max(0, Number(usage && usage.used) || 0));
+  return json({
+    ok: true,
+    eligible: true,
+    allowed: Boolean(Number(consumed && consumed.meta && consumed.meta.changes) || Number(usage && usage.request_consumed)),
+    limit: SIZE_IMAGE_FREE_TRIAL_LIMIT,
+    used,
+    remaining: Math.max(0, SIZE_IMAGE_FREE_TRIAL_LIMIT - used),
+  });
 }
 
 async function handleFeatureAccessDelete(request, env) {
@@ -8343,6 +8412,8 @@ async function handleRequest(request, env) {
     if (url.pathname === '/feedback/submit' && request.method === 'POST') return handleFeedbackSubmit(request, env);
     if (url.pathname === '/feedback/mine' && request.method === 'GET') return handleFeedbackMine(request, env);
     if (url.pathname === '/usage/size-image' && request.method === 'POST') return handleSizeImageUsage(request, env);
+    if (url.pathname === '/usage/size-image/trial' && request.method === 'GET') return handleSizeImageTrialStatus(request, env);
+    if (url.pathname === '/usage/size-image/trial' && request.method === 'POST') return handleSizeImageTrialConsume(request, env);
     if (url.pathname === '/tips' && request.method === 'GET') return handleLoadingTips(request, env);
     if (url.pathname === '/tips/impression' && request.method === 'POST') return handleLoadingTipImpression(request, env);
     if (url.pathname === '/parameter-features' && request.method === 'GET') return handleParameterFeatureRules(request, env);

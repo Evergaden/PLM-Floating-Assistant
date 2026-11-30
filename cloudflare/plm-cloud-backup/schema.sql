@@ -156,6 +156,13 @@ CREATE TABLE IF NOT EXISTS plm_users (
 CREATE INDEX IF NOT EXISTS idx_plm_users_last_seen
 ON plm_users(last_seen_at);
 
+CREATE TABLE IF NOT EXISTS size_image_trial_usage (
+  user_name TEXT NOT NULL,
+  request_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_name, request_id)
+);
+
 -- Daily activity snapshots used by the admin operations dashboard.
 CREATE TABLE IF NOT EXISTS plm_user_activity_daily (
   activity_date TEXT NOT NULL,
