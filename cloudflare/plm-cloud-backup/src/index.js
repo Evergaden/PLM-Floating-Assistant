@@ -4553,6 +4553,8 @@ const DEVELOPMENT_FEATURE_COLUMNS = Object.freeze({
 const ACCESS_PLAN_TIERS = Object.freeze(['free', 'cbt', 'pro']);
 const ACCESS_PLAN_LABELS = Object.freeze({ free: 'Free', cbt: 'CBT 内测', pro: 'Pro' });
 const SIZE_IMAGE_FREE_TRIAL_LIMIT = 3;
+const FEATURE_TRIAL_SKU_LIMIT = 3;
+const PARAMETER_IMAGE_TRIAL_EXPORT_LIMIT = 3;
 const ACCESS_PLAN_FEATURES = Object.freeze([
   { key: 'size-image', column: 'size_image_enabled', permission: 'sizeImage', label: '尺寸图工具', description: 'SKU 尺寸或自定义纸盒、标签尺寸' },
   { key: 'magic-upload', column: 'magic_upload_enabled', permission: 'magicUpload', label: '魔法上传', description: '自动匹配并批量上传' },
@@ -5419,6 +5421,232 @@ async function handleSizeImageTrialConsume(request, env) {
     used,
     remaining: Math.max(0, SIZE_IMAGE_FREE_TRIAL_LIMIT - used),
   });
+}
+
+function normalizeFeatureTrialKey(value) {
+  const key = String(value || '').trim();
+  return key === 'size-image' || key === 'parameter-image' ? key : '';
+}
+
+function normalizeFeatureTrialSkuHash(value) {
+  const hash = String(value || '').trim().toLowerCase();
+  return /^[a-f0-9]{64}$/.test(hash) ? hash : '';
+}
+
+async function ensureFeatureTrialTables(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS feature_trial_skus (
+    user_name TEXT NOT NULL,
+    feature_key TEXT NOT NULL,
+    sku_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_name, feature_key, sku_hash)
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS feature_trial_export_reservations (
+    user_name TEXT NOT NULL,
+    feature_key TEXT NOT NULL,
+    sku_hash TEXT NOT NULL,
+    export_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_name, feature_key, export_id)
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS feature_trial_exports (
+    user_name TEXT NOT NULL,
+    feature_key TEXT NOT NULL,
+    sku_hash TEXT NOT NULL,
+    export_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_name, feature_key, export_id)
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS feature_trial_migrations (
+    migration_key TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_feature_trial_exports_sku ON feature_trial_exports(user_name, feature_key, sku_hash)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_feature_trial_reservations_sku ON feature_trial_export_reservations(user_name, feature_key, sku_hash)').run();
+  await ensureSizeImageTrialTable(env);
+  const legacyImported = await env.DB.prepare('SELECT 1 AS applied FROM feature_trial_migrations WHERE migration_key=?').bind('size-image-legacy-usage-v1').first();
+  if (!legacyImported) {
+    await env.DB.batch([
+      env.DB.prepare(`
+        WITH RECURSIVE slots(slot) AS (
+          SELECT 1 UNION ALL SELECT slot + 1 FROM slots WHERE slot < ?
+        ), legacy AS (
+          SELECT user_name, MIN(COUNT(*), ?) AS used FROM size_image_trial_usage GROUP BY user_name
+        )
+        INSERT OR IGNORE INTO feature_trial_skus (user_name, feature_key, sku_hash)
+        SELECT legacy.user_name, 'size-image', printf('%064x', slots.slot)
+        FROM legacy JOIN slots ON slots.slot <= legacy.used
+      `).bind(FEATURE_TRIAL_SKU_LIMIT, FEATURE_TRIAL_SKU_LIMIT),
+      env.DB.prepare('INSERT OR IGNORE INTO feature_trial_migrations (migration_key) VALUES (?)').bind('size-image-legacy-usage-v1'),
+    ]);
+  }
+}
+
+async function featureTrialStatusForUser(env, name, feature, skuHash) {
+  const row = await getFeatureAccessRow(env, name);
+  const plan = effectiveAccessPlan(row);
+  const permissionKey = feature === 'size-image' ? 'sizeImage' : 'parameterImage';
+  const hasAccess = Boolean(plan.permissions[permissionKey]);
+  const eligible = plan.effectiveTier === 'free' && !hasAccess;
+  const [usedResult, reservationResult] = await Promise.all([
+    env.DB.prepare('SELECT sku_hash FROM feature_trial_skus WHERE user_name=? AND feature_key=?').bind(name, feature).all(),
+    env.DB.prepare('SELECT sku_hash FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=?').bind(name, feature).all(),
+  ]);
+  const usedSkuHashes = new Set([
+    ...((usedResult.results || []).map((item) => String(item.sku_hash || ''))),
+    ...((reservationResult.results || []).map((item) => String(item.sku_hash || ''))),
+  ].filter(Boolean));
+  const usedSkuCount = Math.min(FEATURE_TRIAL_SKU_LIMIT, usedSkuHashes.size);
+  const remainingSkuCount = eligible ? Math.max(0, FEATURE_TRIAL_SKU_LIMIT - usedSkuCount) : 0;
+  const skuUsed = Boolean(skuHash && usedSkuHashes.has(skuHash));
+  const canUseSku = hasAccess || (eligible && (skuHash ? skuUsed || remainingSkuCount > 0 : remainingSkuCount > 0));
+  let exportsUsed = 0;
+  let exportsReserved = 0;
+  if (feature === 'parameter-image' && skuHash) {
+    const [exportRow, reservationRow] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS used FROM feature_trial_exports WHERE user_name=? AND feature_key=? AND sku_hash=?').bind(name, feature, skuHash).first(),
+      env.DB.prepare('SELECT COUNT(*) AS used FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND sku_hash=?').bind(name, feature, skuHash).first(),
+    ]);
+    exportsUsed = Math.max(0, Number(exportRow && exportRow.used) || 0);
+    exportsReserved = Math.max(0, Number(reservationRow && reservationRow.used) || 0);
+  }
+  const exportsRemaining = feature === 'parameter-image' && skuHash
+    ? Math.max(0, PARAMETER_IMAGE_TRIAL_EXPORT_LIMIT - exportsUsed - exportsReserved)
+    : null;
+  const canExport = hasAccess || (eligible && canUseSku && (exportsRemaining === null || exportsRemaining > 0));
+  return {
+    ok: true,
+    feature,
+    tier: plan.effectiveTier,
+    eligible,
+    hasAccess,
+    limit: FEATURE_TRIAL_SKU_LIMIT,
+    usedSkuCount,
+    remainingSkuCount,
+    skuKnown: skuUsed,
+    canUseSku,
+    exportLimit: feature === 'parameter-image' ? PARAMETER_IMAGE_TRIAL_EXPORT_LIMIT : null,
+    exportsUsed: feature === 'parameter-image' && skuHash ? exportsUsed : null,
+    exportsRemaining,
+    canExport,
+  };
+}
+
+async function handleFeatureTrialStatus(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const url = new URL(request.url);
+  const name = signedAccessUserName(request, url.searchParams.get('name'));
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const feature = normalizeFeatureTrialKey(url.searchParams.get('feature'));
+  if (!feature) return json({ error: 'invalid_feature' }, 400);
+  const skuParam = String(url.searchParams.get('skuHash') || '').trim();
+  const skuHash = normalizeFeatureTrialSkuHash(skuParam);
+  if (skuParam && !skuHash) return json({ error: 'invalid_sku_hash' }, 400);
+  await ensureFeatureTrialTables(env);
+  await env.DB.prepare("DELETE FROM feature_trial_export_reservations WHERE created_at < datetime('now', '-15 minutes')").run();
+  return json(await featureTrialStatusForUser(env, name, feature, skuHash));
+}
+
+async function handleFeatureTrialMutation(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const body = await parseJson(request) || {};
+  const name = signedAccessUserName(request, body.name);
+  if (!name) return json({ error: 'user_identity_mismatch' }, 403);
+  const feature = normalizeFeatureTrialKey(body.feature);
+  const action = String(body.action || '').trim();
+  const skuHash = normalizeFeatureTrialSkuHash(body.skuHash);
+  if (!feature || !skuHash) return json({ error: 'invalid_feature_trial_identity' }, 400);
+  await ensureFeatureTrialTables(env);
+  await env.DB.prepare("DELETE FROM feature_trial_export_reservations WHERE created_at < datetime('now', '-15 minutes')").run();
+  if (action === 'record-size-sku' || action === 'record-parameter-sku') {
+    const expectedFeature = action === 'record-size-sku' ? 'size-image' : 'parameter-image';
+    if (feature !== expectedFeature) return json({ error: 'invalid_trial_action' }, 400);
+    const before = await featureTrialStatusForUser(env, name, feature, skuHash);
+    if (before.hasAccess) return json({ ...before, allowed: true, bypassed: true, newSku: false });
+    if (!before.eligible) return json({ ...before, allowed: false, error: 'free_trial_unavailable' });
+    const result = await env.DB.prepare(`
+      INSERT OR IGNORE INTO feature_trial_skus (user_name, feature_key, sku_hash)
+      SELECT ?, ?, ?
+      WHERE EXISTS (
+        SELECT 1 FROM feature_trial_skus WHERE user_name=? AND feature_key=? AND sku_hash=?
+      ) OR (
+        SELECT COUNT(*) FROM feature_trial_skus WHERE user_name=? AND feature_key=?
+      ) < ?
+    `).bind(name, feature, skuHash, name, feature, skuHash, name, feature, FEATURE_TRIAL_SKU_LIMIT).run();
+    const after = await featureTrialStatusForUser(env, name, feature, skuHash);
+    return json({ ...after, allowed: after.canUseSku, bypassed: false, newSku: Boolean(Number(result && result.meta && result.meta.changes)) });
+  }
+
+  const exportId = String(body.exportId || '').trim().slice(0, 100);
+  if (!/^[a-zA-Z0-9_-]{8,100}$/.test(exportId)) return json({ error: 'invalid_export_id' }, 400);
+  if (action === 'reserve-parameter-export') {
+    if (feature !== 'parameter-image') return json({ error: 'invalid_trial_action' }, 400);
+    const priorReservation = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=? AND sku_hash=?').bind(name, feature, exportId, skuHash).first();
+    const priorExport = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_exports WHERE user_name=? AND feature_key=? AND export_id=? AND sku_hash=?').bind(name, feature, exportId, skuHash).first();
+    if (priorReservation || priorExport) {
+      return json({ ...(await featureTrialStatusForUser(env, name, feature, skuHash)), allowed: true, bypassed: false, exportId, alreadyCompleted: Boolean(priorExport) });
+    }
+    const before = await featureTrialStatusForUser(env, name, feature, skuHash);
+    if (before.hasAccess) return json({ ...before, allowed: true, bypassed: true, exportId });
+    if (!before.eligible) return json({ ...before, allowed: false, error: 'free_trial_unavailable' });
+    if (!before.canExport) return json({ ...before, allowed: false, error: 'trial_export_limit_reached' });
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO feature_trial_export_reservations (user_name, feature_key, sku_hash, export_id)
+      SELECT ?, ?, ?, ?
+      WHERE (
+        EXISTS (SELECT 1 FROM feature_trial_skus WHERE user_name=? AND feature_key=? AND sku_hash=?)
+        OR EXISTS (SELECT 1 FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND sku_hash=?)
+        OR (
+          SELECT COUNT(*) FROM (
+            SELECT sku_hash FROM feature_trial_skus WHERE user_name=? AND feature_key=?
+            UNION
+            SELECT sku_hash FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=?
+          )
+        ) < ?
+      ) AND (
+        (SELECT COUNT(*) FROM feature_trial_exports WHERE user_name=? AND feature_key=? AND sku_hash=?)
+        + (SELECT COUNT(*) FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND sku_hash=?) < ?
+      )
+    `).bind(
+      name, feature, skuHash, exportId,
+      name, feature, skuHash,
+      name, feature, skuHash,
+      name, feature, name, feature, FEATURE_TRIAL_SKU_LIMIT,
+      name, feature, skuHash, name, feature, skuHash, PARAMETER_IMAGE_TRIAL_EXPORT_LIMIT,
+    ).run();
+    const reservation = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId).first();
+    const completed = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_exports WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId).first();
+    const after = await featureTrialStatusForUser(env, name, feature, skuHash);
+    return json({ ...after, allowed: Boolean(reservation || completed), bypassed: false, exportId, alreadyCompleted: Boolean(completed) });
+  }
+
+  if (action === 'commit-parameter-export') {
+    if (feature !== 'parameter-image') return json({ error: 'invalid_trial_action' }, 400);
+    const completed = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_exports WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId).first();
+    if (!completed) {
+      const reservation = await env.DB.prepare('SELECT 1 AS found FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=? AND sku_hash=?').bind(name, feature, exportId, skuHash).first();
+      if (!reservation) return json({ allowed: false, error: 'trial_export_reservation_missing' }, 409);
+      await env.DB.batch([
+        env.DB.prepare(`INSERT OR IGNORE INTO feature_trial_exports (user_name, feature_key, sku_hash, export_id)
+          SELECT user_name, feature_key, sku_hash, export_id FROM feature_trial_export_reservations
+          WHERE user_name=? AND feature_key=? AND export_id=? AND sku_hash=?`).bind(name, feature, exportId, skuHash),
+        env.DB.prepare(`INSERT OR IGNORE INTO feature_trial_skus (user_name, feature_key, sku_hash)
+          SELECT user_name, feature_key, sku_hash FROM feature_trial_export_reservations
+          WHERE user_name=? AND feature_key=? AND export_id=? AND sku_hash=?`).bind(name, feature, exportId, skuHash),
+        env.DB.prepare('DELETE FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId),
+      ]);
+    } else {
+      await env.DB.prepare('DELETE FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId).run();
+    }
+    return json({ ...(await featureTrialStatusForUser(env, name, feature, skuHash)), allowed: true, bypassed: false, exportId });
+  }
+
+  if (action === 'release-parameter-export') {
+    if (feature !== 'parameter-image') return json({ error: 'invalid_trial_action' }, 400);
+    await env.DB.prepare('DELETE FROM feature_trial_export_reservations WHERE user_name=? AND feature_key=? AND export_id=?').bind(name, feature, exportId).run();
+    return json({ ...(await featureTrialStatusForUser(env, name, feature, skuHash)), allowed: true, released: true, exportId });
+  }
+  return json({ error: 'invalid_trial_action' }, 400);
 }
 
 async function handleFeatureAccessDelete(request, env) {
@@ -8414,6 +8642,8 @@ async function handleRequest(request, env) {
     if (url.pathname === '/usage/size-image' && request.method === 'POST') return handleSizeImageUsage(request, env);
     if (url.pathname === '/usage/size-image/trial' && request.method === 'GET') return handleSizeImageTrialStatus(request, env);
     if (url.pathname === '/usage/size-image/trial' && request.method === 'POST') return handleSizeImageTrialConsume(request, env);
+    if (url.pathname === '/usage/feature-trial' && request.method === 'GET') return handleFeatureTrialStatus(request, env);
+    if (url.pathname === '/usage/feature-trial' && request.method === 'POST') return handleFeatureTrialMutation(request, env);
     if (url.pathname === '/tips' && request.method === 'GET') return handleLoadingTips(request, env);
     if (url.pathname === '/tips/impression' && request.method === 'POST') return handleLoadingTipImpression(request, env);
     if (url.pathname === '/parameter-features' && request.method === 'GET') return handleParameterFeatureRules(request, env);

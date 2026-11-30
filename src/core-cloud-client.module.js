@@ -358,32 +358,66 @@
   function recordSizeImageUsage(success) {
     const name = findCurrentPlmUserName();
     if (name) cloudRequest('/usage/size-image', { method: 'POST', body: { name, success: Boolean(success) } }).catch(() => {});
-    if (success) recordSizeImageTrialSuccess();
+    return success ? recordSizeImageTrialSuccess() : Promise.resolve(null);
   }
 
-  function recordSizeImageTrialSuccess() {
-    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialSessionConsumed || state.sizeImageTrialUsagePending || !state.sizeImageTrialRequestId) return;
-    const requestId = state.sizeImageTrialRequestId;
+  async function recordSizeImageTrialSuccess() {
+    const name = findCurrentPlmUserName();
+    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialUsagePending || !name
+      || state.sizeImageTrialSessionName !== name || typeof getActiveSizeImageTrialSku !== 'function') return null;
+    const sku = getActiveSizeImageTrialSku();
+    if (!sku) return null;
     state.sizeImageTrialUsagePending = true;
-    consumeSizeImageTrial(requestId).then((response) => {
+    try {
+      const response = await recordFeatureTrialSku('size-image', sku);
       state.sizeImageTrialUsagePending = false;
       state.sizeImageTrialEligible = Boolean(response.eligible);
-      state.sizeImageTrialRemaining = Number(response.remaining);
+      state.sizeImageTrialHasAccess = Boolean(response.hasAccess);
+      state.sizeImageTrialRemaining = Number(response.remainingSkuCount);
       state.sizeImageTrialLimit = Number(response.limit) || 3;
       state.sizeImageTrialSessionConsumed = true;
       state.sizeImageTrialRequestId = '';
       if (response.bypassed) {
         state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
         state.sizeImageAccessEnabled = true;
+        state.sizeImageAccessName = name;
         return;
       }
-      showToast(response.allowed
-        ? '尺寸图已成功生成，剩余体验 ' + state.sizeImageTrialRemaining + ' 次'
-        : '本次尺寸图已生成，免费体验次数已用完；下次使用可查看 Pro 方案');
-    }).catch((error) => {
+      if (!response.allowed) {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+        const skuKey = getActiveSizeImageSku();
+        const session = skuKey && state.sizeImageSessions[skuKey];
+        if (session) {
+          session.cartonResultDataUrl = '';
+          session.labelResultDataUrl = '';
+          session.frontBackResultDataUrl = '';
+          session.flatResults = {};
+          if (state.view === 'sizeImage') renderShell();
+        }
+        showToast('尺寸图已生成，但免费额度已用完；请升级 Pro 后继续处理新 SKU。');
+      } else if (response.newSku) {
+        showToast('已体验 1 个 SKU，还可体验 ' + state.sizeImageTrialRemaining + ' 个新 SKU；同一 SKU 可重复导出。');
+      }
+      return response;
+    } catch (error) {
       state.sizeImageTrialUsagePending = false;
+      state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+      const skuKey = getActiveSizeImageSku();
+      const session = skuKey && state.sizeImageSessions[skuKey];
+      if (session) {
+        session.cartonResultDataUrl = '';
+        session.labelResultDataUrl = '';
+        session.frontBackResultDataUrl = '';
+        session.flatResults = {};
+        if (state.view === 'sizeImage') renderShell();
+      }
+      showToast('尺寸图已生成，但额度暂时无法同步；请联网后重试。');
       console.warn('VelvetFloat size image trial usage sync failed:', error);
-    });
+      throw error;
+    }
   }
 
   async function fetchSizeImageTrialStatus() {
@@ -407,6 +441,71 @@
       throw new Error('试用次数响应异常，请稍后重试');
     }
     return response;
+  }
+
+  async function hashFeatureTrialSku(feature, sku) {
+    const normalized = String(sku || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!normalized) throw new Error('SKU 不能为空');
+    const cryptoApi = typeof crypto !== 'undefined' ? crypto : null;
+    if (!cryptoApi || !cryptoApi.subtle || typeof TextEncoder !== 'function') throw new Error('当前浏览器暂不支持安全的 SKU 额度核验');
+    const digest = await cryptoApi.subtle.digest('SHA-256', new TextEncoder().encode(String(feature || '') + '|' + normalized));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function applyFeatureTrialAccessResult(feature, response) {
+    const name = findCurrentPlmUserName();
+    if (!name || !response || typeof response.hasAccess !== 'boolean') return;
+    if (feature === 'size-image') {
+      state.sizeImageAccessName = name;
+      state.sizeImageAccessEnabled = response.hasAccess;
+      state.sizeImageAccessLoading = false;
+    } else if (feature === 'parameter-image') {
+      state.parameterImageAccessName = name;
+      state.parameterImageAccessEnabled = response.hasAccess;
+      state.parameterImageAccessLoading = false;
+    }
+  }
+
+  async function fetchFeatureTrialStatus(feature, sku) {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const params = new URLSearchParams({ name, feature: String(feature || '') });
+    if (sku) params.set('skuHash', await hashFeatureTrialSku(feature, sku));
+    const response = await cloudRequestWithRetry('/usage/feature-trial?' + params.toString(), { method: 'GET' }, { attempts: 3, baseDelayMs: 700 });
+    if (!response || typeof response.eligible !== 'boolean' || typeof response.hasAccess !== 'boolean'
+      || !Number.isFinite(Number(response.remainingSkuCount))) throw new Error('试用额度响应异常，请稍后重试');
+    applyFeatureTrialAccessResult(feature, response);
+    return response;
+  }
+
+  async function mutateFeatureTrial(action, feature, skuHash, exportId) {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const response = await cloudRequestWithRetry('/usage/feature-trial', {
+      method: 'POST',
+      body: { name, action, feature: String(feature || ''), skuHash, exportId: exportId || '' },
+    }, { attempts: 2, baseDelayMs: 700 });
+    if (!response || typeof response.allowed !== 'boolean') throw new Error('试用额度响应异常，请稍后重试');
+    applyFeatureTrialAccessResult(feature, response);
+    return response;
+  }
+
+  async function recordFeatureTrialSku(feature, sku) {
+    const skuHash = await hashFeatureTrialSku(feature, sku);
+    const action = feature === 'parameter-image' ? 'record-parameter-sku' : 'record-size-sku';
+    return mutateFeatureTrial(action, feature, skuHash, '');
+  }
+
+  async function reserveParameterImageTrialExport(sku) {
+    const exportId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+    const skuHash = await hashFeatureTrialSku('parameter-image', sku);
+    const response = await mutateFeatureTrial('reserve-parameter-export', 'parameter-image', skuHash, exportId);
+    return { ...response, skuHash, exportId };
+  }
+
+  async function finishParameterImageTrialExport(reservation, saved) {
+    if (!reservation || reservation.bypassed || !reservation.exportId || !reservation.skuHash) return null;
+    return mutateFeatureTrial(saved ? 'commit-parameter-export' : 'release-parameter-export', 'parameter-image', reservation.skuHash, reservation.exportId);
   }
 
   function openLoadingTipsManager() {

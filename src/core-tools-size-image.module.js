@@ -1068,6 +1068,43 @@
     return data && data.sku ? String(data.sku) : '';
   }
 
+  function getActiveSizeImageTrialSku() {
+    const data = getActiveSizeImageData();
+    if (!data) return '';
+    if (state.sizeImageFreeMode) return String(data.sizeImageFreeSku || '__PFH_FREE_SIZE__').trim();
+    return String(data.sku || '').trim();
+  }
+
+  function getSizeImageTrialSkuForAction(action) {
+    if (action === 'home-free-size-image') {
+      return String(state.sizeImageCustomDraft && state.sizeImageCustomDraft.sku
+        || state.sizeImageCustomData && state.sizeImageCustomData.sizeImageFreeSku
+        || '__PFH_FREE_SIZE__').trim();
+    }
+    const data = state.data || (state.selectedSku ? loadData(state.selectedSku) : null);
+    return String(data && data.sku || state.selectedSku || '').trim();
+  }
+
+  async function ensureSizeImageTrialSkuAccess() {
+    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialSessionName !== findCurrentPlmUserName()) return true;
+    try {
+      const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
+      if (trialStatus.hasAccess) {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+        return true;
+      }
+      if (trialStatus.eligible && trialStatus.canUseSku) return true;
+      showToast('尺寸图免费体验已用完；升级 Pro 后可继续处理新 SKU。');
+      openProUpgradePreview(document.activeElement);
+      return false;
+    } catch (error) {
+      showToast('暂时无法核验尺寸图体验额度，请联网后重试。');
+      console.warn('VelvetFloat size image trial preflight failed:', error);
+      return false;
+    }
+  }
+
   function formatSizeImageCustomDimensionText(value, fallbackNums) {
     const text = String(value || '').trim();
     if (text) return text;
@@ -1728,6 +1765,7 @@
   async function processSizeImageFile(file, preferredType, silent) {
     await ensureCurrentTraceNameInitials();
     const data = getActiveSizeImageData();
+    if (!await ensureSizeImageTrialSkuAccess()) return false;
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
     if (!data || !data.sku || !(cartonSpec || labelSpecs.length)) {
@@ -1803,7 +1841,8 @@
             updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
           }
         }
-        recordSizeImageUsage(true);
+        const usage = await recordSizeImageUsage(true);
+        if (usage && !usage.allowed) return false;
         if (!silent) showToast('\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (workerResult.detectedType === 'carton' ? '\u7eb8\u76d2' : (workerMatchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
         return true;
       }
@@ -1906,7 +1945,8 @@
           updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
         }
       }
-      recordSizeImageUsage(true);
+      const usage = await recordSizeImageUsage(true);
+      if (usage && !usage.allowed) return false;
       if (!silent) showToast(pairedLabelLayout && !frontBackPairReady
         ? '\u5df2\u8bb0\u5f55' + (matchedLabelSpec.index === 0 ? '\u6b63\u9762' : '\u80cc\u9762') + '\u6807\u7b7e\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762'
         : '\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (detectedType === 'carton' ? '\u7eb8\u76d2' : (matchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
@@ -2961,6 +3001,26 @@ self.onmessage = async function(event) {
     const sku = getActiveSizeImageSku();
     const session = sku && state.sizeImageSessions[sku];
     const currentData = getActiveSizeImageData();
+    const trialSessionActive = state.sizeImageTrialSessionActive
+      && state.sizeImageTrialSessionName === findCurrentPlmUserName();
+    if (trialSessionActive) {
+      try {
+        const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
+        if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
+          showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
+          openProUpgradePreview(document.activeElement);
+          return;
+        }
+      } catch (error) {
+        showToast('暂时无法核验尺寸图导出权限，请联网后重试。');
+        console.warn('VelvetFloat size image export preflight failed:', error);
+        return;
+      }
+    } else if (!isFeatureAccessGranted('size-image')) {
+      showToast('请查看尺寸图体验额度或开通 Pro 后导出。');
+      openProUpgradePreview(document.activeElement);
+      return;
+    }
     const flatSpecs = getLabelSizeImageSpecs(currentData);
     if (session) migrateLegacySizeImageResult(session, flatSpecs[0]);
     const pairedLabelLayout = Boolean(session && session.labelLayout === 'front-back' && flatSpecs.length === 2

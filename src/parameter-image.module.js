@@ -24,6 +24,7 @@
     const EFFECT_CUTOUT_CACHE_KEY = 'plm-floating-helper:parameter-effect-cutout-cache:v1';
     const EFFECT_CUTOUT_CACHE_LIMIT = 160;
     const EFFECT_INTRO_SEEN_KEY = 'plm-floating-helper:parameter-effect-intro-seen:v1';
+    const PARAMETER_ENTRY_INTRO_COUNT_KEY = 'plm-floating-helper:parameter-entry-intro-count:v1';
     let editorPreviousRootOverflow = '';
     const defaultRules = [
       { category: '精华液', keywords: ['精华液', 'serum', 'essence'], phrase: 'Anti-wrinkle & glow', priority: 100 },
@@ -1233,7 +1234,7 @@
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
           '</div>' +
           '<div class="pfh-parameter-options"><label><input type="checkbox" class="pfh-parameter-side"' + (session.showSide ? ' checked' : '') + '>纸盒展示侧面</label><label><input type="radio" name="pfh-parameter-front" value="length"' + (session.frontIsLength ? ' checked' : '') + '>正面为长</label><label><input type="radio" name="pfh-parameter-front" value="width"' + (!session.frontIsLength ? ' checked' : '') + '>正面为宽</label></div>' +
-          '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-editor-open"' + (!session.file || session.busy ? ' disabled' : '') + '>手动修改</button><button type="button" class="is-primary" data-action="parameter-image-save"' + (!session.productResult || session.busy ? ' disabled' : '') + '>保存图片</button></div>' +
+          '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-editor-open"' + (!session.file || session.busy || session.saving ? ' disabled' : '') + '>手动修改</button><button type="button" class="is-primary" data-action="parameter-image-save"' + (!session.productResult || session.busy || session.saving ? ' disabled' : '') + '>' + (session.saving ? '正在保存…' : '保存图片') + '</button></div>' +
           '<input type="file" class="pfh-parameter-file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>' +
         '</div><div class="pfh-parameter-previews">' + preview('产品尺寸图', session.productResult) + preview('英文参数图', session.englishResult) + '</div></div>' +
         '</section></div></div>';
@@ -2424,6 +2425,154 @@
       });
     }
 
+    function parameterEntryIntroCountKey() {
+      const userName = String(context.currentUserName && context.currentUserName() || '').trim().toLowerCase();
+      return PARAMETER_ENTRY_INTRO_COUNT_KEY + ':' + (userName || 'anonymous');
+    }
+
+    function parameterEntryIntroCount() {
+      try {
+        const key = parameterEntryIntroCountKey();
+        return Number(typeof GM_getValue === 'function' ? GM_getValue(key, 0) : localStorage.getItem(key)) || 0;
+      } catch (_) { return 0; }
+    }
+
+    function markParameterEntryIntroShown() {
+      try {
+        const key = parameterEntryIntroCountKey();
+        const next = parameterEntryIntroCount() + 1;
+        if (typeof GM_setValue === 'function') GM_setValue(key, next);
+        else localStorage.setItem(key, String(next));
+      } catch (_) {}
+    }
+
+    function parameterEntryIntroHtml(status, loading, error) {
+      const hasAccess = Boolean(status && status.hasAccess);
+      const eligible = Boolean(status && status.eligible);
+      const currentSkuKnown = Boolean(status && status.skuKnown);
+      const canEnter = hasAccess || Boolean(status && status.canExport);
+      const stateClass = error ? 'is-error' : loading ? 'is-loading' : hasAccess ? 'is-ready' : eligible && canEnter ? 'is-ready' : 'is-pro';
+      const stateCopy = error || (loading
+        ? '正在读取当前 SKU 的额度…'
+        : hasAccess
+          ? '已开通参数图权限，可继续手动生成。'
+          : eligible && canEnter
+            ? currentSkuKnown
+              ? '当前 SKU 还可导出 ' + Number(status.exportsRemaining || 0) + ' 次；另可体验 ' + Number(status.remainingSkuCount || 0) + ' 个新 SKU。'
+              : '还可体验 ' + Number(status.remainingSkuCount || 0) + ' 个 SKU；每个 SKU 最多成功导出 3 次。'
+            : eligible
+              ? currentSkuKnown && Number(status.exportsRemaining) <= 0
+                ? '当前 SKU 的图片导出额度已用完；可切换到其他可体验 SKU。'
+                : '可体验的 SKU 名额已用完。'
+              : '当前方案不包含参数图体验。');
+      const action = error
+        ? '<button type="button" class="pfh-effect-intro-primary" data-parameter-entry-retry>重试读取</button>'
+        : loading
+          ? '<button type="button" class="pfh-effect-intro-primary" disabled>正在确认…</button>'
+          : canEnter
+            ? '<button type="button" class="pfh-effect-intro-primary" data-parameter-entry-start>' + (hasAccess ? '进入参数图' : '开始体验') + '</button>'
+            : '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-parameter-entry-upgrade>查看 Pro 方案</button>';
+      const statusHtml = '<span class="pfh-effect-intro-status ' + stateClass + '" role="status"><i aria-hidden="true"></i><span>' + escapeHtml(stateCopy) + '</span></span>';
+      const note = !hasAccess && eligible
+        ? '<small class="pfh-effect-intro-pro-note">一次保存会导出产品尺寸图和英文参数图两张 JPG；取消或保存失败不扣次数。</small>'
+        : '';
+      return featureIntroHtml({
+        titleId: 'pfh-parameter-entry-intro-title',
+        title: '参数图工具使用说明',
+        description: '导入当前 SKU 的商品图片，生成产品尺寸图与英文参数图；尺寸线可手动调整。',
+        icon: 'image',
+        chip: '手动标注 · 双图导出',
+        steps: [
+          ['选择 SKU', '从左侧 SKU 列表选择要处理的商品。'],
+          ['导入商品图', '上传、拖入或粘贴清晰的产品图片；也可在有权限时读取 SKU 效果图。'],
+          ['检查并保存', '确认尺寸线和英文信息，再保存两张 JPG。'],
+        ],
+        detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
+          '</span><div><span class="pfh-effect-intro-cache-title">参数图包含</span><p>产品尺寸图与英文参数图；SKU 效果图自动去背生成按账号权限开放。</p></div></aside>',
+        statusHtml,
+        actionsHtml: action,
+        noteHtml: note,
+      });
+    }
+
+    async function refreshParameterEntryIntro(dialog, data, trigger) {
+      if (!dialog || !dialog.isConnected || !context.fetchParameterImageTrialStatus) return;
+      dialog._pfhIntroLoading = true;
+      dialog._pfhIntroError = '';
+      dialog.innerHTML = parameterEntryIntroHtml(dialog._pfhIntroStatus, true, '');
+      try {
+        const status = await context.fetchParameterImageTrialStatus(data && data.sku || '');
+        if (!dialog.isConnected || !dialog.open) return;
+        dialog._pfhIntroStatus = status;
+        dialog._pfhIntroError = '';
+        if (status.hasAccess) {
+          if (parameterEntryIntroCount() >= 3 && !dialog._pfhAuthorizedVisitMarked) {
+            dialog.close();
+            if (context.openParameterImage) context.openParameterImage(data, false, trigger);
+            return;
+          }
+          if (!dialog._pfhAuthorizedVisitMarked) {
+            markParameterEntryIntroShown();
+            dialog._pfhAuthorizedVisitMarked = true;
+          }
+        }
+      } catch (error) {
+        dialog._pfhIntroError = '暂时无法读取参数图额度，请重试。';
+        console.warn('VelvetFloat parameter image trial status failed:', error);
+      } finally {
+        if (dialog.isConnected && dialog.open) {
+          dialog._pfhIntroLoading = false;
+          dialog.innerHTML = parameterEntryIntroHtml(dialog._pfhIntroStatus, false, dialog._pfhIntroError);
+        }
+      }
+    }
+
+    function openEntryIntro(data, trigger) {
+      if (!data || !data.sku) return false;
+      if (context.hasParameterImageAccess && context.hasParameterImageAccess() && parameterEntryIntroCount() >= 3) return false;
+      const existing = document.querySelector('dialog[data-parameter-image-entry-intro][open]');
+      if (existing) { existing.focus(); return true; }
+      ensureCloudUiModuleStyle(PANEL_ID + '-feature-intro-style', ['modules/parameter-image-layout.css']);
+      const dialog = document.createElement('dialog');
+      dialog.className = 'pfh-parameter-effect-intro';
+      dialog.dataset.parameterImageEntryIntro = '';
+      dialog.setAttribute('aria-labelledby', 'pfh-parameter-entry-intro-title');
+      dialog._pfhIntroStatus = null;
+      dialog._pfhIntroLoading = true;
+      dialog._pfhIntroError = '';
+      dialog._pfhAuthorizedVisitMarked = false;
+      dialog.innerHTML = parameterEntryIntroHtml(null, true, '');
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }
+        if (event.target.closest('[data-parameter-entry-retry]')) { refreshParameterEntryIntro(dialog, data, trigger); return; }
+        if (event.target.closest('[data-parameter-entry-upgrade]')) {
+          dialog.close();
+          if (!context.openProUpgrade?.(trigger) && context.showToast) context.showToast('暂时无法打开 Pro 权益预览。');
+          return;
+        }
+        if (event.target.closest('[data-parameter-entry-start]')) {
+          const status = dialog._pfhIntroStatus;
+          if (!status) return;
+          const trial = !status.hasAccess;
+          if (!status.hasAccess && !status.canExport) {
+            if (context.openProUpgrade) context.openProUpgrade(trigger);
+            dialog.close();
+            return;
+          }
+          dialog.close();
+          if (context.openParameterImage) context.openParameterImage(data, trial, trigger);
+        }
+      });
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+      }, { once: true });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      refreshParameterEntryIntro(dialog, data, trigger);
+      return true;
+    }
+
     function openEffectIntro(data, trigger) {
       const existing = document.querySelector('.pfh-parameter-effect-intro:not([data-size-image-trial])[open]');
       if (existing) { existing.focus(); return; }
@@ -2569,7 +2718,14 @@
       if (context.showToast) context.showToast(parameterImageFormatHint);
     }
 
-    async function verifyParameterImageAccess(fromEffect) {
+    async function verifyParameterImageAccess(fromEffect, trialSku) {
+      if (!fromEffect && context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+        && !(context.hasParameterImageAccess && context.hasParameterImageAccess())) {
+        if (!context.fetchParameterImageTrialStatus) return false;
+        const trialStatus = await context.fetchParameterImageTrialStatus(trialSku || '');
+        if (trialStatus.hasAccess) return true;
+        return Boolean(trialStatus.eligible && trialStatus.canUseSku);
+      }
       const refresh = fromEffect ? context.refreshEffectImageAccess : context.refreshParameterImageAccess;
       const isGranted = fromEffect ? context.hasEffectImageAccess : context.hasParameterImageAccess;
       if (typeof refresh !== 'function' || typeof isGranted !== 'function') return false;
@@ -2590,10 +2746,13 @@
       const needsAccessCheck = fromEffect || typeof context.refreshParameterImageAccess === 'function';
       if (needsAccessCheck) {
         let allowed = false;
-        try { allowed = await verifyParameterImageAccess(fromEffect); } catch (_) { allowed = false; }
+        try { allowed = await verifyParameterImageAccess(fromEffect, data && data.sku); } catch (_) { allowed = false; }
         if (!allowed) {
           session.busy = false;
-          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。' : '当前方案暂不包含手动参数图权限。';
+          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。'
+            : context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+              ? '参数图体验最多支持 3 个不同 SKU；新 SKU 额度已用完。'
+              : '当前方案暂不包含手动参数图权限。';
           if (context.addLog) context.addLog('warn', '参数图生成已停止，权限检查未通过', 'SKU ' + String(data && data.sku || ''));
           if (context.showToast) context.showToast(session.error);
           context.render(data.sku);
@@ -2723,6 +2882,30 @@
         return;
       }
       await regenerate(data, options);
+      if (!fromEffect && session.productResult && session.englishResult
+        && context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+        && context.recordParameterImageTrialSku) {
+        try {
+          const usage = await context.recordParameterImageTrialSku(data.sku);
+          if (!usage || !usage.allowed) {
+            session.productResult = '';
+            session.englishResult = '';
+            session.error = '参数图免费体验最多支持 3 个不同 SKU；额度已用完。';
+            if (context.showToast) context.showToast(session.error);
+            if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+            context.render(data.sku);
+            return;
+          }
+        } catch (error) {
+          session.productResult = '';
+          session.englishResult = '';
+          session.error = '暂时无法确认参数图 SKU 体验额度，请联网后重试。';
+          if (context.showToast) context.showToast(session.error);
+          console.warn('VelvetFloat parameter image trial SKU sync failed:', error);
+          context.render(data.sku);
+          return;
+        }
+      }
       if (fromEffect && !await verifyParameterImageAccess(true)) {
         session.productResult = '';
         session.englishResult = '';
@@ -2775,31 +2958,82 @@
         { name: '尺寸.jpg', url: session.productResult },
         { name: '英文参数图.jpg', url: session.englishResult },
       ].filter((item) => item.url);
-      if (!outputs.length) return;
-      if (typeof context.saveImageFiles === 'function') {
-        try {
-          const result = await context.saveImageFiles(outputs.map((item) => ({ name: item.name, dataUrl: item.url })));
-          if (result && result.cancelled) return;
-          if (result && result.mode === 'unsupported') {
-            context.showToast('当前浏览器不支持文件夹批量保存，请使用最新版 Chrome 或 Edge。');
-            return;
-          }
-          context.showToast('已保存两张参数图 JPG');
-        } catch (error) {
-          if (!error || error.name !== 'AbortError') context.showToast('保存失败');
-        }
+      if (!outputs.length || session.saving) return;
+      const hasAccess = Boolean(context.hasParameterImageAccess && context.hasParameterImageAccess());
+      const trialActive = Boolean(context.isParameterImageTrialActive && context.isParameterImageTrialActive());
+      if (!hasAccess && !trialActive) {
+        context.showToast('请先查看参数图说明并开始体验，或开通对应权限。');
+        if (context.openProUpgrade) context.openProUpgrade();
         return;
       }
-      const picker = context.getSaveFilePicker();
-      if (!picker) { context.showToast('当前浏览器不支持另存为，请使用最新版 Chrome。'); return; }
+      session.saving = true;
+      context.render(data.sku);
+      let reservation = null;
+      let saved = false;
       try {
-        for (const output of outputs) {
-          const handle = await picker({ suggestedName: output.name, types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }] });
-          const writable = await handle.createWritable();
-          await writable.write(await (await fetch(output.url)).blob()); await writable.close();
+        if (!hasAccess && trialActive && context.reserveParameterImageTrialExport) {
+          try { reservation = await context.reserveParameterImageTrialExport(data.sku); }
+          catch (error) {
+            context.showToast('暂时无法确认本 SKU 的导出额度，请联网后重试。');
+            console.warn('VelvetFloat parameter image trial reservation failed:', error);
+            return;
+          }
+          if (!reservation || !reservation.allowed) {
+            context.showToast('当前 SKU 的 3 次导出额度已用完，升级 Pro 后可继续导出。');
+            if (context.openProUpgrade) context.openProUpgrade();
+            return;
+          }
+          if (reservation.bypassed) reservation = null;
         }
-        context.showToast('已保存两张参数图 JPG');
-      } catch (error) { if (!error || error.name !== 'AbortError') context.showToast('保存失败'); }
+        if (typeof context.saveImageFiles === 'function') {
+          try {
+            const result = await context.saveImageFiles(outputs.map((item) => ({ name: item.name, dataUrl: item.url })));
+            if (result && result.cancelled) return;
+            if (result && result.mode === 'unsupported') {
+              context.showToast('当前浏览器不支持文件夹批量保存，请使用最新版 Chrome 或 Edge。');
+              return;
+            }
+            saved = true;
+            context.showToast('已保存参数图 JPG（本次两张图合计 1 次导出）');
+          } catch (error) {
+            saved = Number(error && error.savedCount) > 0;
+            if (!error || error.name !== 'AbortError') context.showToast('保存失败');
+          }
+        } else {
+          const picker = context.getSaveFilePicker();
+          if (!picker) {
+            context.showToast('当前浏览器不支持另存为，请使用最新版 Chrome。');
+            return;
+          }
+          let savedCount = 0;
+          try {
+            for (const output of outputs) {
+              const handle = await picker({ suggestedName: output.name, types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }] });
+              const writable = await handle.createWritable();
+              await writable.write(await (await fetch(output.url)).blob());
+              await writable.close();
+              savedCount += 1;
+            }
+            saved = savedCount > 0;
+            context.showToast('已保存参数图 JPG（本次两张图合计 1 次导出）');
+          } catch (error) {
+            saved = savedCount > 0;
+            if (!error || error.name !== 'AbortError') context.showToast('保存失败');
+          }
+        }
+      } finally {
+        if (reservation && context.finishParameterImageTrialExport) {
+          try {
+            const usage = await context.finishParameterImageTrialExport(reservation, saved);
+            if (saved && usage && usage.allowed) context.showToast('本 SKU 还可导出 ' + Number(usage.exportsRemaining || 0) + ' 次。');
+          } catch (error) {
+            console.warn('VelvetFloat parameter image trial export sync failed:', error);
+            if (saved) context.showToast('图片已保存，但额度同步失败；请保持联网后再保存下一次。');
+          }
+        }
+        session.saving = false;
+        context.render(data.sku);
+      }
     }
 
     function handleEditorAction(action, target, data) {
@@ -2951,5 +3185,5 @@
       };
     }
 
-    return { viewHtml, handleAction, handleInput, handleChange, handleDrop, loadRules, generateBridgeAssets };
+    return { viewHtml, handleAction, handleInput, handleChange, handleDrop, loadRules, openEntryIntro, generateBridgeAssets };
   }

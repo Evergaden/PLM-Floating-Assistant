@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.41
+// @version      3.1.42
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.41';
+  const SCRIPT_VERSION = '3.1.42';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = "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";
   // <local-image-cache-module>
@@ -677,6 +677,7 @@
     const EFFECT_CUTOUT_CACHE_KEY = 'plm-floating-helper:parameter-effect-cutout-cache:v1';
     const EFFECT_CUTOUT_CACHE_LIMIT = 160;
     const EFFECT_INTRO_SEEN_KEY = 'plm-floating-helper:parameter-effect-intro-seen:v1';
+    const PARAMETER_ENTRY_INTRO_COUNT_KEY = 'plm-floating-helper:parameter-entry-intro-count:v1';
     let editorPreviousRootOverflow = '';
     const defaultRules = [
       { category: '精华液', keywords: ['精华液', 'serum', 'essence'], phrase: 'Anti-wrinkle & glow', priority: 100 },
@@ -1886,7 +1887,7 @@
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
           '</div>' +
           '<div class="pfh-parameter-options"><label><input type="checkbox" class="pfh-parameter-side"' + (session.showSide ? ' checked' : '') + '>纸盒展示侧面</label><label><input type="radio" name="pfh-parameter-front" value="length"' + (session.frontIsLength ? ' checked' : '') + '>正面为长</label><label><input type="radio" name="pfh-parameter-front" value="width"' + (!session.frontIsLength ? ' checked' : '') + '>正面为宽</label></div>' +
-          '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-editor-open"' + (!session.file || session.busy ? ' disabled' : '') + '>手动修改</button><button type="button" class="is-primary" data-action="parameter-image-save"' + (!session.productResult || session.busy ? ' disabled' : '') + '>保存图片</button></div>' +
+          '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-editor-open"' + (!session.file || session.busy || session.saving ? ' disabled' : '') + '>手动修改</button><button type="button" class="is-primary" data-action="parameter-image-save"' + (!session.productResult || session.busy || session.saving ? ' disabled' : '') + '>' + (session.saving ? '正在保存…' : '保存图片') + '</button></div>' +
           '<input type="file" class="pfh-parameter-file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>' +
         '</div><div class="pfh-parameter-previews">' + preview('产品尺寸图', session.productResult) + preview('英文参数图', session.englishResult) + '</div></div>' +
         '</section></div></div>';
@@ -3077,6 +3078,154 @@
       });
     }
 
+    function parameterEntryIntroCountKey() {
+      const userName = String(context.currentUserName && context.currentUserName() || '').trim().toLowerCase();
+      return PARAMETER_ENTRY_INTRO_COUNT_KEY + ':' + (userName || 'anonymous');
+    }
+
+    function parameterEntryIntroCount() {
+      try {
+        const key = parameterEntryIntroCountKey();
+        return Number(typeof GM_getValue === 'function' ? GM_getValue(key, 0) : localStorage.getItem(key)) || 0;
+      } catch (_) { return 0; }
+    }
+
+    function markParameterEntryIntroShown() {
+      try {
+        const key = parameterEntryIntroCountKey();
+        const next = parameterEntryIntroCount() + 1;
+        if (typeof GM_setValue === 'function') GM_setValue(key, next);
+        else localStorage.setItem(key, String(next));
+      } catch (_) {}
+    }
+
+    function parameterEntryIntroHtml(status, loading, error) {
+      const hasAccess = Boolean(status && status.hasAccess);
+      const eligible = Boolean(status && status.eligible);
+      const currentSkuKnown = Boolean(status && status.skuKnown);
+      const canEnter = hasAccess || Boolean(status && status.canExport);
+      const stateClass = error ? 'is-error' : loading ? 'is-loading' : hasAccess ? 'is-ready' : eligible && canEnter ? 'is-ready' : 'is-pro';
+      const stateCopy = error || (loading
+        ? '正在读取当前 SKU 的额度…'
+        : hasAccess
+          ? '已开通参数图权限，可继续手动生成。'
+          : eligible && canEnter
+            ? currentSkuKnown
+              ? '当前 SKU 还可导出 ' + Number(status.exportsRemaining || 0) + ' 次；另可体验 ' + Number(status.remainingSkuCount || 0) + ' 个新 SKU。'
+              : '还可体验 ' + Number(status.remainingSkuCount || 0) + ' 个 SKU；每个 SKU 最多成功导出 3 次。'
+            : eligible
+              ? currentSkuKnown && Number(status.exportsRemaining) <= 0
+                ? '当前 SKU 的图片导出额度已用完；可切换到其他可体验 SKU。'
+                : '可体验的 SKU 名额已用完。'
+              : '当前方案不包含参数图体验。');
+      const action = error
+        ? '<button type="button" class="pfh-effect-intro-primary" data-parameter-entry-retry>重试读取</button>'
+        : loading
+          ? '<button type="button" class="pfh-effect-intro-primary" disabled>正在确认…</button>'
+          : canEnter
+            ? '<button type="button" class="pfh-effect-intro-primary" data-parameter-entry-start>' + (hasAccess ? '进入参数图' : '开始体验') + '</button>'
+            : '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-parameter-entry-upgrade>查看 Pro 方案</button>';
+      const statusHtml = '<span class="pfh-effect-intro-status ' + stateClass + '" role="status"><i aria-hidden="true"></i><span>' + escapeHtml(stateCopy) + '</span></span>';
+      const note = !hasAccess && eligible
+        ? '<small class="pfh-effect-intro-pro-note">一次保存会导出产品尺寸图和英文参数图两张 JPG；取消或保存失败不扣次数。</small>'
+        : '';
+      return featureIntroHtml({
+        titleId: 'pfh-parameter-entry-intro-title',
+        title: '参数图工具使用说明',
+        description: '导入当前 SKU 的商品图片，生成产品尺寸图与英文参数图；尺寸线可手动调整。',
+        icon: 'image',
+        chip: '手动标注 · 双图导出',
+        steps: [
+          ['选择 SKU', '从左侧 SKU 列表选择要处理的商品。'],
+          ['导入商品图', '上传、拖入或粘贴清晰的产品图片；也可在有权限时读取 SKU 效果图。'],
+          ['检查并保存', '确认尺寸线和英文信息，再保存两张 JPG。'],
+        ],
+        detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
+          '</span><div><span class="pfh-effect-intro-cache-title">参数图包含</span><p>产品尺寸图与英文参数图；SKU 效果图自动去背生成按账号权限开放。</p></div></aside>',
+        statusHtml,
+        actionsHtml: action,
+        noteHtml: note,
+      });
+    }
+
+    async function refreshParameterEntryIntro(dialog, data, trigger) {
+      if (!dialog || !dialog.isConnected || !context.fetchParameterImageTrialStatus) return;
+      dialog._pfhIntroLoading = true;
+      dialog._pfhIntroError = '';
+      dialog.innerHTML = parameterEntryIntroHtml(dialog._pfhIntroStatus, true, '');
+      try {
+        const status = await context.fetchParameterImageTrialStatus(data && data.sku || '');
+        if (!dialog.isConnected || !dialog.open) return;
+        dialog._pfhIntroStatus = status;
+        dialog._pfhIntroError = '';
+        if (status.hasAccess) {
+          if (parameterEntryIntroCount() >= 3 && !dialog._pfhAuthorizedVisitMarked) {
+            dialog.close();
+            if (context.openParameterImage) context.openParameterImage(data, false, trigger);
+            return;
+          }
+          if (!dialog._pfhAuthorizedVisitMarked) {
+            markParameterEntryIntroShown();
+            dialog._pfhAuthorizedVisitMarked = true;
+          }
+        }
+      } catch (error) {
+        dialog._pfhIntroError = '暂时无法读取参数图额度，请重试。';
+        console.warn('VelvetFloat parameter image trial status failed:', error);
+      } finally {
+        if (dialog.isConnected && dialog.open) {
+          dialog._pfhIntroLoading = false;
+          dialog.innerHTML = parameterEntryIntroHtml(dialog._pfhIntroStatus, false, dialog._pfhIntroError);
+        }
+      }
+    }
+
+    function openEntryIntro(data, trigger) {
+      if (!data || !data.sku) return false;
+      if (context.hasParameterImageAccess && context.hasParameterImageAccess() && parameterEntryIntroCount() >= 3) return false;
+      const existing = document.querySelector('dialog[data-parameter-image-entry-intro][open]');
+      if (existing) { existing.focus(); return true; }
+      ensureCloudUiModuleStyle(PANEL_ID + '-feature-intro-style', ['modules/parameter-image-layout.css']);
+      const dialog = document.createElement('dialog');
+      dialog.className = 'pfh-parameter-effect-intro';
+      dialog.dataset.parameterImageEntryIntro = '';
+      dialog.setAttribute('aria-labelledby', 'pfh-parameter-entry-intro-title');
+      dialog._pfhIntroStatus = null;
+      dialog._pfhIntroLoading = true;
+      dialog._pfhIntroError = '';
+      dialog._pfhAuthorizedVisitMarked = false;
+      dialog.innerHTML = parameterEntryIntroHtml(null, true, '');
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) { dialog.close(); return; }
+        if (event.target.closest('[data-parameter-entry-retry]')) { refreshParameterEntryIntro(dialog, data, trigger); return; }
+        if (event.target.closest('[data-parameter-entry-upgrade]')) {
+          dialog.close();
+          if (!context.openProUpgrade?.(trigger) && context.showToast) context.showToast('暂时无法打开 Pro 权益预览。');
+          return;
+        }
+        if (event.target.closest('[data-parameter-entry-start]')) {
+          const status = dialog._pfhIntroStatus;
+          if (!status) return;
+          const trial = !status.hasAccess;
+          if (!status.hasAccess && !status.canExport) {
+            if (context.openProUpgrade) context.openProUpgrade(trigger);
+            dialog.close();
+            return;
+          }
+          dialog.close();
+          if (context.openParameterImage) context.openParameterImage(data, trial, trigger);
+        }
+      });
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+      }, { once: true });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      refreshParameterEntryIntro(dialog, data, trigger);
+      return true;
+    }
+
     function openEffectIntro(data, trigger) {
       const existing = document.querySelector('.pfh-parameter-effect-intro:not([data-size-image-trial])[open]');
       if (existing) { existing.focus(); return; }
@@ -3222,7 +3371,14 @@
       if (context.showToast) context.showToast(parameterImageFormatHint);
     }
 
-    async function verifyParameterImageAccess(fromEffect) {
+    async function verifyParameterImageAccess(fromEffect, trialSku) {
+      if (!fromEffect && context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+        && !(context.hasParameterImageAccess && context.hasParameterImageAccess())) {
+        if (!context.fetchParameterImageTrialStatus) return false;
+        const trialStatus = await context.fetchParameterImageTrialStatus(trialSku || '');
+        if (trialStatus.hasAccess) return true;
+        return Boolean(trialStatus.eligible && trialStatus.canUseSku);
+      }
       const refresh = fromEffect ? context.refreshEffectImageAccess : context.refreshParameterImageAccess;
       const isGranted = fromEffect ? context.hasEffectImageAccess : context.hasParameterImageAccess;
       if (typeof refresh !== 'function' || typeof isGranted !== 'function') return false;
@@ -3243,10 +3399,13 @@
       const needsAccessCheck = fromEffect || typeof context.refreshParameterImageAccess === 'function';
       if (needsAccessCheck) {
         let allowed = false;
-        try { allowed = await verifyParameterImageAccess(fromEffect); } catch (_) { allowed = false; }
+        try { allowed = await verifyParameterImageAccess(fromEffect, data && data.sku); } catch (_) { allowed = false; }
         if (!allowed) {
           session.busy = false;
-          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。' : '当前方案暂不包含手动参数图权限。';
+          session.error = fromEffect ? 'SKU 效果图自动生成需要有效的 Pro 权限。'
+            : context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+              ? '参数图体验最多支持 3 个不同 SKU；新 SKU 额度已用完。'
+              : '当前方案暂不包含手动参数图权限。';
           if (context.addLog) context.addLog('warn', '参数图生成已停止，权限检查未通过', 'SKU ' + String(data && data.sku || ''));
           if (context.showToast) context.showToast(session.error);
           context.render(data.sku);
@@ -3376,6 +3535,30 @@
         return;
       }
       await regenerate(data, options);
+      if (!fromEffect && session.productResult && session.englishResult
+        && context.isParameterImageTrialActive && context.isParameterImageTrialActive()
+        && context.recordParameterImageTrialSku) {
+        try {
+          const usage = await context.recordParameterImageTrialSku(data.sku);
+          if (!usage || !usage.allowed) {
+            session.productResult = '';
+            session.englishResult = '';
+            session.error = '参数图免费体验最多支持 3 个不同 SKU；额度已用完。';
+            if (context.showToast) context.showToast(session.error);
+            if (context.openProUpgrade) context.openProUpgrade(options && options.trigger);
+            context.render(data.sku);
+            return;
+          }
+        } catch (error) {
+          session.productResult = '';
+          session.englishResult = '';
+          session.error = '暂时无法确认参数图 SKU 体验额度，请联网后重试。';
+          if (context.showToast) context.showToast(session.error);
+          console.warn('VelvetFloat parameter image trial SKU sync failed:', error);
+          context.render(data.sku);
+          return;
+        }
+      }
       if (fromEffect && !await verifyParameterImageAccess(true)) {
         session.productResult = '';
         session.englishResult = '';
@@ -3428,31 +3611,82 @@
         { name: '尺寸.jpg', url: session.productResult },
         { name: '英文参数图.jpg', url: session.englishResult },
       ].filter((item) => item.url);
-      if (!outputs.length) return;
-      if (typeof context.saveImageFiles === 'function') {
-        try {
-          const result = await context.saveImageFiles(outputs.map((item) => ({ name: item.name, dataUrl: item.url })));
-          if (result && result.cancelled) return;
-          if (result && result.mode === 'unsupported') {
-            context.showToast('当前浏览器不支持文件夹批量保存，请使用最新版 Chrome 或 Edge。');
-            return;
-          }
-          context.showToast('已保存两张参数图 JPG');
-        } catch (error) {
-          if (!error || error.name !== 'AbortError') context.showToast('保存失败');
-        }
+      if (!outputs.length || session.saving) return;
+      const hasAccess = Boolean(context.hasParameterImageAccess && context.hasParameterImageAccess());
+      const trialActive = Boolean(context.isParameterImageTrialActive && context.isParameterImageTrialActive());
+      if (!hasAccess && !trialActive) {
+        context.showToast('请先查看参数图说明并开始体验，或开通对应权限。');
+        if (context.openProUpgrade) context.openProUpgrade();
         return;
       }
-      const picker = context.getSaveFilePicker();
-      if (!picker) { context.showToast('当前浏览器不支持另存为，请使用最新版 Chrome。'); return; }
+      session.saving = true;
+      context.render(data.sku);
+      let reservation = null;
+      let saved = false;
       try {
-        for (const output of outputs) {
-          const handle = await picker({ suggestedName: output.name, types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }] });
-          const writable = await handle.createWritable();
-          await writable.write(await (await fetch(output.url)).blob()); await writable.close();
+        if (!hasAccess && trialActive && context.reserveParameterImageTrialExport) {
+          try { reservation = await context.reserveParameterImageTrialExport(data.sku); }
+          catch (error) {
+            context.showToast('暂时无法确认本 SKU 的导出额度，请联网后重试。');
+            console.warn('VelvetFloat parameter image trial reservation failed:', error);
+            return;
+          }
+          if (!reservation || !reservation.allowed) {
+            context.showToast('当前 SKU 的 3 次导出额度已用完，升级 Pro 后可继续导出。');
+            if (context.openProUpgrade) context.openProUpgrade();
+            return;
+          }
+          if (reservation.bypassed) reservation = null;
         }
-        context.showToast('已保存两张参数图 JPG');
-      } catch (error) { if (!error || error.name !== 'AbortError') context.showToast('保存失败'); }
+        if (typeof context.saveImageFiles === 'function') {
+          try {
+            const result = await context.saveImageFiles(outputs.map((item) => ({ name: item.name, dataUrl: item.url })));
+            if (result && result.cancelled) return;
+            if (result && result.mode === 'unsupported') {
+              context.showToast('当前浏览器不支持文件夹批量保存，请使用最新版 Chrome 或 Edge。');
+              return;
+            }
+            saved = true;
+            context.showToast('已保存参数图 JPG（本次两张图合计 1 次导出）');
+          } catch (error) {
+            saved = Number(error && error.savedCount) > 0;
+            if (!error || error.name !== 'AbortError') context.showToast('保存失败');
+          }
+        } else {
+          const picker = context.getSaveFilePicker();
+          if (!picker) {
+            context.showToast('当前浏览器不支持另存为，请使用最新版 Chrome。');
+            return;
+          }
+          let savedCount = 0;
+          try {
+            for (const output of outputs) {
+              const handle = await picker({ suggestedName: output.name, types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }] });
+              const writable = await handle.createWritable();
+              await writable.write(await (await fetch(output.url)).blob());
+              await writable.close();
+              savedCount += 1;
+            }
+            saved = savedCount > 0;
+            context.showToast('已保存参数图 JPG（本次两张图合计 1 次导出）');
+          } catch (error) {
+            saved = savedCount > 0;
+            if (!error || error.name !== 'AbortError') context.showToast('保存失败');
+          }
+        }
+      } finally {
+        if (reservation && context.finishParameterImageTrialExport) {
+          try {
+            const usage = await context.finishParameterImageTrialExport(reservation, saved);
+            if (saved && usage && usage.allowed) context.showToast('本 SKU 还可导出 ' + Number(usage.exportsRemaining || 0) + ' 次。');
+          } catch (error) {
+            console.warn('VelvetFloat parameter image trial export sync failed:', error);
+            if (saved) context.showToast('图片已保存，但额度同步失败；请保持联网后再保存下一次。');
+          }
+        }
+        session.saving = false;
+        context.render(data.sku);
+      }
     }
 
     function handleEditorAction(action, target, data) {
@@ -3604,7 +3838,7 @@
       };
     }
 
-    return { viewHtml, handleAction, handleInput, handleChange, handleDrop, loadRules, generateBridgeAssets };
+    return { viewHtml, handleAction, handleInput, handleChange, handleDrop, loadRules, openEntryIntro, generateBridgeAssets };
   }
   // </parameter-image-module>
   // <core-config-module>
@@ -8191,6 +8425,8 @@
   function isFeatureAccessGranted(feature) {
     if (isNoPermissionPreviewActive()) return false;
     const currentName = findCurrentPlmUserName();
+    if (feature === 'size-image' && state.sizeImageTrialSessionActive && state.sizeImageTrialSessionName === currentName) return true;
+    if (feature === 'parameter-image' && state.parameterImageTrialSessionActive && state.parameterImageTrialSessionName === currentName) return true;
     const plan = state.userPlanStatus;
     const featureState = ({
       'size-image': ['sizeImageAccessEnabled', 'sizeImageAccessName'],
@@ -21062,15 +21298,22 @@
     sizeImageAccessLoading: true,
     sizeImageAccessTimer: 0,
     sizeImageTrialSessionActive: false,
+    sizeImageTrialSessionName: '',
     sizeImageTrialSessionConsumed: false,
     sizeImageTrialUsagePending: false,
     sizeImageTrialAction: 'home-size-image',
     sizeImageTrialEligible: false,
+    sizeImageTrialHasAccess: false,
+    sizeImageTrialCanUseSku: false,
+    sizeImageTrialSkuKnown: false,
     sizeImageTrialRemaining: null,
     sizeImageTrialLimit: 3,
     sizeImageTrialLoading: false,
     sizeImageTrialError: '',
     sizeImageTrialRequestId: '',
+    parameterImageTrialSessionActive: false,
+    parameterImageTrialSessionName: '',
+    parameterImageTrialUsagePending: false,
     cmConverterInput: '',
     codeFormatterInput: '',
     toolsActiveTool: 'unit',
@@ -21127,7 +21370,13 @@
     collectExtra: collectExcelExtraData,
     loadEffectImage: loadParameterEffectImage,
     cutoutEffectImage: cutoutParameterEffectImage,
-    hasParameterImageAccess: () => isFeatureAccessGranted('parameter-image'),
+    hasParameterImageAccess: () => state.parameterImageAccessEnabled && state.parameterImageAccessName === findCurrentPlmUserName(),
+    isParameterImageTrialActive: () => state.parameterImageTrialSessionActive && state.parameterImageTrialSessionName === findCurrentPlmUserName(),
+    fetchParameterImageTrialStatus: (sku) => fetchFeatureTrialStatus('parameter-image', sku),
+    recordParameterImageTrialSku: (sku) => recordFeatureTrialSku('parameter-image', sku),
+    reserveParameterImageTrialExport,
+    finishParameterImageTrialExport,
+    openParameterImage: (data, trialMode, trigger) => openParameterImageFromHome(data, trialMode, trigger),
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
     refreshEffectImageAccess: (options) => refreshParameterImageEffectAccess(options),
@@ -26234,8 +26483,8 @@
       detail: '产品尺寸图与英文参数图',
       free: {
         label: '手动参数图试用',
-        description: '导入自己的图片，手动填写尺寸，查看产品尺寸图和英文参数图。',
-        details: '手动试导出一套，自动生成可看样例。',
+        description: '导入自己的图片，手动填写尺寸，体验 3 个 SKU；每个 SKU 最多成功保存 3 次。',
+        details: '取消保存或保存失败不计次数；SKU 效果图自动生成仍需 Pro。',
       },
       pro: {
         label: '效果图自动生成参数图',
@@ -26248,8 +26497,8 @@
       detail: 'SKU 尺寸图与自由尺寸',
       free: {
         label: '尺寸图导出试用',
-        description: '输入纸盒或标签尺寸，查看标注位置和成图效果。',
-        details: '可免费体验三次，每轮首次成功生成时计一次。',
+        description: '体验 3 个不同 SKU；同一 SKU 可重复生成和导出。',
+        details: '每个 SKU 首次成功生成后计入额度；失败不计。',
       },
       pro: {
         label: '自研尺寸图工具',
@@ -26397,7 +26646,7 @@
     );
     const benefitsHtml = paid
       ? '<p class="pfh-pro-basics-heading">基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>包含 Free 的全部基础功能</span></li></ul>'
-      : '<p class="pfh-pro-trial-note"><span>附带试用</span><span>手动参数图一次，尺寸图三次</span></p>';
+      : '<p class="pfh-pro-trial-note"><span>附带体验</span><span>参数图与尺寸图各 3 个 SKU</span></p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
@@ -26407,20 +26656,42 @@
       '<ul>' + items.join('') + '</ul>' + benefitsHtml + '</section>';
   }
 
+  function sizeImageGuideCountKey() {
+    const name = String(findCurrentPlmUserName() || '').trim().toLowerCase();
+    return 'plm-floating-helper:size-image-guide-count:v1:' + (name || 'anonymous');
+  }
+
+  function sizeImageGuideCount() {
+    try {
+      const key = sizeImageGuideCountKey();
+      return Math.max(0, Number(typeof GM_getValue === 'function' ? GM_getValue(key, 0) : localStorage.getItem(key)) || 0);
+    } catch (_) { return 0; }
+  }
+
+  function markSizeImageGuideShown() {
+    try {
+      const key = sizeImageGuideCountKey();
+      const next = sizeImageGuideCount() + 1;
+      if (typeof GM_setValue === 'function') GM_setValue(key, next);
+      else localStorage.setItem(key, String(next));
+    } catch (_) {}
+  }
+
   function syncSizeImageTrialPreview(dialog) {
     const status = dialog.querySelector('[data-size-image-trial-status]');
     const start = dialog.querySelector('[data-action="size-image-trial-start"]');
     const retry = dialog.querySelector('[data-action="size-image-trial-refresh"]');
     const upgrade = dialog.querySelector('[data-action="size-image-trial-upgrade"]');
+    const note = dialog.querySelector('[data-size-image-trial-note]');
     const loading = state.sizeImageTrialLoading;
     const error = !loading && state.sizeImageTrialError;
-    const limit = state.sizeImageTrialLimit;
-    const remaining = state.sizeImageTrialRemaining;
-    const available = state.sizeImageTrialEligible && remaining > 0;
-    const needsUpgrade = !loading && !error && !available;
+    const remaining = Number(state.sizeImageTrialRemaining) || 0;
+    const hasAccess = Boolean(state.sizeImageTrialHasAccess);
+    const available = hasAccess || (state.sizeImageTrialEligible && state.sizeImageTrialCanUseSku);
+    const needsUpgrade = !loading && !error && !hasAccess && !available;
     start.hidden = !loading && (!available || Boolean(error));
     start.disabled = loading;
-    start.textContent = loading ? '正在确认…' : '开始体验';
+    start.textContent = loading ? '正在确认…' : hasAccess ? '进入尺寸图' : '开始体验';
     retry.hidden = !error;
     upgrade.hidden = !needsUpgrade;
 
@@ -26429,11 +26700,16 @@
     status.classList.toggle('is-ready', !loading && !error && available);
     status.classList.toggle('is-pro', needsUpgrade);
     const message = status.querySelector('span');
-    if (loading) message.textContent = '正在读取剩余体验次数…';
+    if (loading) message.textContent = '正在读取当前方案与 SKU 额度…';
     else if (error) message.textContent = error;
-    else if (!state.sizeImageTrialEligible) message.textContent = '免费体验面向 Free 用户开放。';
-    else if (available) message.textContent = '还可体验 ' + remaining + ' 次，共 ' + limit + ' 次。';
-    else message.textContent = '剩余 0 次，免费体验已用完。';
+    else if (hasAccess) message.textContent = '当前账号已开通尺寸图权限，可直接进入使用。';
+    else if (available && state.sizeImageTrialCanUseSku && state.sizeImageTrialSkuKnown) message.textContent = '当前 SKU 已在体验范围内，可重复生成和导出；还可体验 ' + remaining + ' 个新 SKU。';
+    else if (available) message.textContent = '还可体验 ' + remaining + ' 个新 SKU；同一 SKU 后续可重复导出。';
+    else if (state.sizeImageTrialEligible) message.textContent = '可体验的新 SKU 已用完，升级 Pro 后可继续使用。';
+    else message.textContent = '当前方案未开放尺寸图体验，可查看 Pro 方案。';
+    if (note) note.textContent = hasAccess
+      ? '从 SKU 读取尺寸或手动输入尺寸，生成后可继续检查和导出。'
+      : 'Free 体验按不同 SKU 计算：首次成功生成计入 1 个 SKU，同一 SKU 可重复生成和导出；生成失败不计入。';
   }
 
   async function refreshSizeImageTrialPreview(dialog) {
@@ -26441,14 +26717,25 @@
     state.sizeImageTrialError = '';
     syncSizeImageTrialPreview(dialog);
     try {
-      const response = await fetchSizeImageTrialStatus();
+      const action = state.sizeImageTrialAction;
+      const sku = getSizeImageTrialSkuForAction(action);
+      const response = await fetchFeatureTrialStatus('size-image', sku);
       state.sizeImageTrialEligible = response.eligible;
-      state.sizeImageTrialRemaining = Number(response.remaining);
+      state.sizeImageTrialHasAccess = Boolean(response.hasAccess);
+      state.sizeImageTrialCanUseSku = Boolean(response.canUseSku);
+      state.sizeImageTrialSkuKnown = Boolean(response.skuKnown);
+      state.sizeImageTrialRemaining = Number(response.remainingSkuCount);
       state.sizeImageTrialLimit = Number(response.limit) || 3;
       if (response.hasAccess && dialog.open) {
-        state.sizeImageAccessEnabled = true;
-        dialog.close();
-        openSizeImageFromHome(state.sizeImageTrialAction);
+        if (sizeImageGuideCount() >= 3 && !dialog._pfhAuthorizedVisitMarked) {
+          dialog.close();
+          openSizeImageFromHome(action, false);
+          return;
+        }
+        if (!dialog._pfhAuthorizedVisitMarked) {
+          markSizeImageGuideShown();
+          dialog._pfhAuthorizedVisitMarked = true;
+        }
       }
     } catch (error) {
       state.sizeImageTrialError = '暂时无法读取试用次数，请重试。';
@@ -26550,7 +26837,7 @@
     dialog.setAttribute('aria-labelledby', 'pfh-size-image-trial-title');
     dialog.innerHTML = featureIntroHtml({
       titleId: 'pfh-size-image-trial-title',
-      title: '尺寸图工具 · 免费体验',
+      title: '尺寸图工具使用说明',
       description: '把包装图稿生成带尺寸标注的 JPG。可从 SKU 读取尺寸，也可手动输入。',
       icon: 'box',
       chip: '浮绒自研 · SKU / 自由尺寸',
@@ -26561,11 +26848,11 @@
       ],
       detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
         '</span><div><span class="pfh-effect-intro-cache-title">目前支持生成</span><p>纸盒刀模、普通标签、软管标签、印刷版面、印刷袋版面。支持多页分别匹配尺寸及导出，也可把正反标签合成并排尺寸图。</p></div></aside>',
-      statusHtml: '<span class="pfh-effect-intro-status is-loading" data-size-image-trial-status role="status"><i aria-hidden="true"></i><span>正在读取剩余体验次数…</span></span>',
+      statusHtml: '<span class="pfh-effect-intro-status is-loading" data-size-image-trial-status role="status"><i aria-hidden="true"></i><span>正在读取当前方案与 SKU 额度…</span></span>',
       actionsHtml: '<button type="button" class="pfh-effect-intro-primary" data-action="size-image-trial-start" disabled>正在确认…</button>' +
         '<button type="button" class="pfh-effect-intro-primary" data-action="size-image-trial-refresh" hidden>重试读取</button>' +
         '<button type="button" class="pfh-effect-intro-primary is-upgrade" data-action="size-image-trial-upgrade" hidden>去升级 Pro</button>',
-      noteHtml: '<small class="pfh-effect-intro-pro-note">每轮首次成功生成计 1 次，未生成或生成失败不扣次数。本轮可继续处理当前任务。</small>',
+      noteHtml: '<small class="pfh-effect-intro-pro-note" data-size-image-trial-note>Free 体验按不同 SKU 计算：首次成功生成计入 1 个 SKU，同一 SKU 可重复生成和导出；生成失败不计入。</small>',
     });
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog || event.target.closest('[data-effect-intro-close]')) {
@@ -26589,8 +26876,14 @@
   function openSizeImageTrialPreview(trigger, action) {
     const panel = document.getElementById(PANEL_ID);
     if (!panel || !panel.isConnected) return false;
+    if (isFeatureAccessGranted('size-image') && sizeImageGuideCount() >= 3) {
+      state.sizeImageTrialAction = action === 'home-free-size-image' ? action : 'home-size-image';
+      openSizeImageFromHome(state.sizeImageTrialAction, false);
+      return true;
+    }
     const dialog = ensureSizeImageTrialDialog();
     dialog._pfhFocusTarget = trigger;
+    dialog._pfhAuthorizedVisitMarked = false;
     state.sizeImageTrialAction = action === 'home-free-size-image' ? action : 'home-size-image';
     if (!dialog.open) {
       dialog._pfhTrialVisit = (dialog._pfhTrialVisit || 0) + 1;
@@ -27441,17 +27734,14 @@
 
   function detailViewTabsHtml(activeView) {
     const active = normalizeDetailViewTab(activeView || getCurrentDetailViewTab());
-    const sizeImageDisabled = !isFeatureAccessGranted('size-image');
-    const sizeImageTitle = state.sizeImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
-    const parameterImageDisabled = !isFeatureAccessGranted('parameter-image');
-    const parameterImageTitle = state.parameterImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
     const integrated = state.settings.designDevelopmentTabs === true;
     const buttons = designDetailTabs().map((tab) => {
       const selected = tab.id === active;
       const locked = tab.view && productDevelopmentFeatureForView(tab.view) && !productDevelopmentHasAccess(productDevelopmentFeatureForView(tab.view));
-      const disabled = (tab.id === 'sizeImage' && sizeImageDisabled) || (tab.id === 'parameterImage' && parameterImageDisabled);
-      const permissionLocked = Boolean(locked || disabled);
-      const title = locked ? 'Pro 权益，点击查看升级方案' : tab.id === 'parameterImage' ? parameterImageTitle : sizeImageTitle;
+      const permissionPreviewLocked = isNoPermissionPreviewActive() && ((tab.id === 'sizeImage' && !isFeatureAccessGranted('size-image')) || (tab.id === 'parameterImage' && !isFeatureAccessGranted('parameter-image')));
+      const permissionLocked = Boolean(locked || permissionPreviewLocked);
+      const trialTool = tab.id === 'sizeImage' || tab.id === 'parameterImage';
+      const title = locked || permissionPreviewLocked ? 'Pro 权益，点击查看升级方案' : trialTool && !isFeatureAccessGranted(tab.id === 'sizeImage' ? 'size-image' : 'parameter-image') ? '点击查看功能说明与体验额度' : tab.label;
       const icon = tab.icon || ({ detail: 'folder', copywriting: 'batchExcel', parameterImage: 'image', sizeImage: 'tools' })[tab.id];
       return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (permissionLocked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(permissionLocked ? title : tab.label) + '"' + (permissionLocked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
     }).join('');
@@ -36167,6 +36457,43 @@
     return data && data.sku ? String(data.sku) : '';
   }
 
+  function getActiveSizeImageTrialSku() {
+    const data = getActiveSizeImageData();
+    if (!data) return '';
+    if (state.sizeImageFreeMode) return String(data.sizeImageFreeSku || '__PFH_FREE_SIZE__').trim();
+    return String(data.sku || '').trim();
+  }
+
+  function getSizeImageTrialSkuForAction(action) {
+    if (action === 'home-free-size-image') {
+      return String(state.sizeImageCustomDraft && state.sizeImageCustomDraft.sku
+        || state.sizeImageCustomData && state.sizeImageCustomData.sizeImageFreeSku
+        || '__PFH_FREE_SIZE__').trim();
+    }
+    const data = state.data || (state.selectedSku ? loadData(state.selectedSku) : null);
+    return String(data && data.sku || state.selectedSku || '').trim();
+  }
+
+  async function ensureSizeImageTrialSkuAccess() {
+    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialSessionName !== findCurrentPlmUserName()) return true;
+    try {
+      const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
+      if (trialStatus.hasAccess) {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+        return true;
+      }
+      if (trialStatus.eligible && trialStatus.canUseSku) return true;
+      showToast('尺寸图免费体验已用完；升级 Pro 后可继续处理新 SKU。');
+      openProUpgradePreview(document.activeElement);
+      return false;
+    } catch (error) {
+      showToast('暂时无法核验尺寸图体验额度，请联网后重试。');
+      console.warn('VelvetFloat size image trial preflight failed:', error);
+      return false;
+    }
+  }
+
   function formatSizeImageCustomDimensionText(value, fallbackNums) {
     const text = String(value || '').trim();
     if (text) return text;
@@ -36827,6 +37154,7 @@
   async function processSizeImageFile(file, preferredType, silent) {
     await ensureCurrentTraceNameInitials();
     const data = getActiveSizeImageData();
+    if (!await ensureSizeImageTrialSkuAccess()) return false;
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
     if (!data || !data.sku || !(cartonSpec || labelSpecs.length)) {
@@ -36902,7 +37230,8 @@
             updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
           }
         }
-        recordSizeImageUsage(true);
+        const usage = await recordSizeImageUsage(true);
+        if (usage && !usage.allowed) return false;
         if (!silent) showToast('\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (workerResult.detectedType === 'carton' ? '\u7eb8\u76d2' : (workerMatchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
         return true;
       }
@@ -37005,7 +37334,8 @@
           updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
         }
       }
-      recordSizeImageUsage(true);
+      const usage = await recordSizeImageUsage(true);
+      if (usage && !usage.allowed) return false;
       if (!silent) showToast(pairedLabelLayout && !frontBackPairReady
         ? '\u5df2\u8bb0\u5f55' + (matchedLabelSpec.index === 0 ? '\u6b63\u9762' : '\u80cc\u9762') + '\u6807\u7b7e\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762'
         : '\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (detectedType === 'carton' ? '\u7eb8\u76d2' : (matchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
@@ -38060,6 +38390,26 @@ self.onmessage = async function(event) {
     const sku = getActiveSizeImageSku();
     const session = sku && state.sizeImageSessions[sku];
     const currentData = getActiveSizeImageData();
+    const trialSessionActive = state.sizeImageTrialSessionActive
+      && state.sizeImageTrialSessionName === findCurrentPlmUserName();
+    if (trialSessionActive) {
+      try {
+        const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
+        if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
+          showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
+          openProUpgradePreview(document.activeElement);
+          return;
+        }
+      } catch (error) {
+        showToast('暂时无法核验尺寸图导出权限，请联网后重试。');
+        console.warn('VelvetFloat size image export preflight failed:', error);
+        return;
+      }
+    } else if (!isFeatureAccessGranted('size-image')) {
+      showToast('请查看尺寸图体验额度或开通 Pro 后导出。');
+      openProUpgradePreview(document.activeElement);
+      return;
+    }
     const flatSpecs = getLabelSizeImageSpecs(currentData);
     if (session) migrateLegacySizeImageResult(session, flatSpecs[0]);
     const pairedLabelLayout = Boolean(session && session.labelLayout === 'front-back' && flatSpecs.length === 2
@@ -40450,19 +40800,33 @@ self.onmessage = async function(event) {
   function switchDetailViewTab(nextView, trigger) {
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
-    if (target === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
-      if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
-      else showToast('正在准备功能');
-      if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
-      return;
-    }
-    if (target === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
-      if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
-      else showToast('正在准备功能');
-      if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
-      return;
-    }
     if (target === current) return;
+    if (current === 'sizeImage') {
+      state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+    }
+    if (current === 'parameterImage') {
+      state.parameterImageTrialSessionActive = false;
+      state.parameterImageTrialSessionName = '';
+    }
+    if (target === 'sizeImage' || target === 'parameterImage') {
+      const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
+      if (!data || !data.sku) {
+        showToast('请先从左侧选择 SKU');
+        return;
+      }
+      if (target === 'sizeImage') {
+        if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image')) showProUpgradePreviewForLockedFeature(trigger);
+        else openSizeImageTrialPreview(trigger, 'home-size-image');
+        return;
+      }
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('parameter-image')) {
+        showProUpgradePreviewForLockedFeature(trigger);
+        return;
+      }
+      if (!parameterImageFeature.openEntryIntro(data, trigger)) openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), trigger);
+      return;
+    }
     const developmentTab = DESIGN_DEVELOPMENT_TABS.find((tab) => tab.id === target);
     const developmentFeature = developmentTab && productDevelopmentFeatureForView(developmentTab.view);
     if (developmentFeature && !productDevelopmentHasAccess(developmentFeature)) {
@@ -42053,7 +42417,10 @@ self.onmessage = async function(event) {
 
   // <core-app-runtime-module>
   function openSizeImageFromHome(action, trialMode) {
-    state.sizeImageTrialSessionActive = Boolean(trialMode);
+    state.parameterImageTrialSessionActive = false;
+    state.parameterImageTrialSessionName = '';
+    state.sizeImageTrialSessionActive = Boolean(trialMode && !isFeatureAccessGranted('size-image'));
+    state.sizeImageTrialSessionName = state.sizeImageTrialSessionActive ? findCurrentPlmUserName() : '';
     state.sizeImageTrialSessionConsumed = false;
     if (action === 'home-free-size-image') {
       delete state.sizeImageSessions.__PFH_FREE_SIZE__;
@@ -42083,6 +42450,27 @@ self.onmessage = async function(event) {
     renderShell();
   }
 
+  function openParameterImageFromHome(data, trialMode, trigger) {
+    const source = normalizeData(data || state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
+    if (!source || !source.sku) {
+      showToast('请先从左侧选择 SKU');
+      return false;
+    }
+    state.sizeImageTrialSessionActive = false;
+    state.sizeImageTrialSessionName = '';
+    state.parameterImageTrialSessionActive = Boolean(trialMode && !isFeatureAccessGranted('parameter-image'));
+    state.parameterImageTrialSessionName = state.parameterImageTrialSessionActive ? findCurrentPlmUserName() : '';
+    state.view = 'parameterImage';
+    state.copywritingMode = false;
+    state.skuPage = 1;
+    state.selectedSku = source.sku;
+    state.data = source;
+    parameterImageFeature.loadRules();
+    expandPanel();
+    renderShell();
+    return true;
+  }
+
   async function startSizeImageTrial(dialog) {
     if (state.sizeImageTrialLoading) return;
     if (state.sizeImageTrialUsagePending) {
@@ -42094,29 +42482,23 @@ self.onmessage = async function(event) {
     state.sizeImageTrialError = '';
     syncSizeImageTrialPreview(dialog);
     try {
-      const result = await fetchSizeImageTrialStatus();
+      const trialSku = getSizeImageTrialSkuForAction(state.sizeImageTrialAction);
+      const result = await fetchFeatureTrialStatus('size-image', trialSku);
       state.sizeImageTrialEligible = Boolean(result.eligible);
-      state.sizeImageTrialRemaining = Number(result.remaining);
+      state.sizeImageTrialHasAccess = Boolean(result.hasAccess);
+      state.sizeImageTrialCanUseSku = Boolean(result.canUseSku);
+      state.sizeImageTrialSkuKnown = Boolean(result.skuKnown);
+      state.sizeImageTrialRemaining = Number(result.remainingSkuCount);
       state.sizeImageTrialLimit = Number(result.limit) || 3;
       state.sizeImageTrialLoading = false;
       syncSizeImageTrialPreview(dialog);
 
       if (!dialog.open || dialog._pfhTrialVisit !== visit) return;
-      if (result.hasAccess) {
-        state.sizeImageAccessEnabled = true;
-        dialog.close();
-        openSizeImageFromHome(state.sizeImageTrialAction, false);
-        return;
-      }
-      if (!result.eligible || !(state.sizeImageTrialRemaining > 0)) return;
-      if (!state.sizeImageTrialRequestId) {
-        state.sizeImageTrialRequestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-      }
-
+      if (!result.hasAccess && !result.canUseSku && !(result.eligible && state.sizeImageTrialRemaining > 0)) return;
       const action = state.sizeImageTrialAction;
       dialog.close();
-      openSizeImageFromHome(action, true);
-      showToast('首次成功生成后计 1 次，当前还可体验 ' + state.sizeImageTrialRemaining + ' 次');
+      openSizeImageFromHome(action, !result.hasAccess);
+      if (!result.hasAccess) showToast('额度按不同 SKU 计算，同一 SKU 可重复导出。');
     } catch (error) {
       state.sizeImageTrialLoading = false;
       state.sizeImageTrialError = '暂时无法开始试用，请重试。';
@@ -42841,6 +43223,9 @@ self.onmessage = async function(event) {
     }
     if (action === 'home-main') {
       state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+      state.parameterImageTrialSessionActive = false;
+      state.parameterImageTrialSessionName = '';
       state.sizeImageFreeMode = false;
       state.sizeImageCustomData = null;
       state.sizeImageCustomDraft = null;
@@ -42974,11 +43359,11 @@ self.onmessage = async function(event) {
       return;
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
-      if (!isFeatureAccessGranted('size-image')) {
-        openSizeImageTrialPreview(actionTarget, action);
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image')) {
+        showProUpgradePreviewForLockedFeature(actionTarget);
         return;
       }
-      openSizeImageFromHome(action);
+      openSizeImageTrialPreview(actionTarget, action);
       return;
     }
     if (action === 'size-image-custom-open') {
@@ -43009,20 +43394,13 @@ self.onmessage = async function(event) {
       return;
     }
     if (action === 'home-parameter-image') {
-      if (!isFeatureAccessGranted('parameter-image')) {
-        if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
-        else showToast('正在准备参数图权限');
-        if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('parameter-image')) {
+        showProUpgradePreviewForLockedFeature(actionTarget);
         return;
       }
-      state.view = 'parameterImage';
-      state.copywritingMode = false;
-      state.skuPage = 1;
       if (!state.selectedSku && state.index[0]) state.selectedSku = state.index[0].sku;
-      state.data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
-      parameterImageFeature.loadRules();
-      expandPanel();
-      renderShell();
+      const data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
+      if (!parameterImageFeature.openEntryIntro(data, actionTarget)) openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), actionTarget);
       return;
     }
     if (action === 'size-image-pick') {
@@ -43446,7 +43824,14 @@ self.onmessage = async function(event) {
       return;
     }
     if (action === 'home-back') {
-      if (state.view === 'sizeImage') state.sizeImageTrialSessionActive = false;
+      if (state.view === 'sizeImage') {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+      }
+      if (state.view === 'parameterImage') {
+        state.parameterImageTrialSessionActive = false;
+        state.parameterImageTrialSessionName = '';
+      }
       if (state.view === 'sizeImage' && state.sizeImageFreeMode) {
         state.sizeImageFreeMode = false;
         state.sizeImageCustomData = null;
@@ -50627,20 +51012,32 @@ self.onmessage = async function(event) {
         for (const item of namedItems) await writeImageBlobToFileHandle(handle, item.blob);
       }));
       const failedWrite = writeResults.find((result) => result.status === 'rejected');
-      if (failedWrite) throw failedWrite.reason;
+      if (failedWrite) {
+        if (failedWrite.reason && typeof failedWrite.reason === 'object') {
+          failedWrite.reason.savedCount = writeResults.filter((result) => result.status === 'fulfilled').length;
+        }
+        throw failedWrite.reason;
+      }
       return { mode: 'folder', count: blobs.length };
     }
 
     const picker = getSaveFilePicker();
     if (!picker) return { mode: 'unsupported', count: 0 };
-    for (const item of blobs) {
-      const handle = await picker({
-        suggestedName: item.name,
-        types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
-      });
-      await writeImageBlobToFileHandle(handle, item.blob);
+    let savedCount = 0;
+    try {
+      for (const item of blobs) {
+        const handle = await picker({
+          suggestedName: item.name,
+          types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
+        });
+        await writeImageBlobToFileHandle(handle, item.blob);
+        savedCount += 1;
+      }
+    } catch (error) {
+      if (error && typeof error === 'object') error.savedCount = savedCount;
+      throw error;
     }
-    return { mode: 'files', count: blobs.length };
+    return { mode: 'files', count: savedCount };
   }
 
   async function saveExcelBlob(blob, filename, target) {
@@ -56738,32 +57135,66 @@ self.onmessage = async function(event) {
   function recordSizeImageUsage(success) {
     const name = findCurrentPlmUserName();
     if (name) cloudRequest('/usage/size-image', { method: 'POST', body: { name, success: Boolean(success) } }).catch(() => {});
-    if (success) recordSizeImageTrialSuccess();
+    return success ? recordSizeImageTrialSuccess() : Promise.resolve(null);
   }
 
-  function recordSizeImageTrialSuccess() {
-    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialSessionConsumed || state.sizeImageTrialUsagePending || !state.sizeImageTrialRequestId) return;
-    const requestId = state.sizeImageTrialRequestId;
+  async function recordSizeImageTrialSuccess() {
+    const name = findCurrentPlmUserName();
+    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialUsagePending || !name
+      || state.sizeImageTrialSessionName !== name || typeof getActiveSizeImageTrialSku !== 'function') return null;
+    const sku = getActiveSizeImageTrialSku();
+    if (!sku) return null;
     state.sizeImageTrialUsagePending = true;
-    consumeSizeImageTrial(requestId).then((response) => {
+    try {
+      const response = await recordFeatureTrialSku('size-image', sku);
       state.sizeImageTrialUsagePending = false;
       state.sizeImageTrialEligible = Boolean(response.eligible);
-      state.sizeImageTrialRemaining = Number(response.remaining);
+      state.sizeImageTrialHasAccess = Boolean(response.hasAccess);
+      state.sizeImageTrialRemaining = Number(response.remainingSkuCount);
       state.sizeImageTrialLimit = Number(response.limit) || 3;
       state.sizeImageTrialSessionConsumed = true;
       state.sizeImageTrialRequestId = '';
       if (response.bypassed) {
         state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
         state.sizeImageAccessEnabled = true;
+        state.sizeImageAccessName = name;
         return;
       }
-      showToast(response.allowed
-        ? '尺寸图已成功生成，剩余体验 ' + state.sizeImageTrialRemaining + ' 次'
-        : '本次尺寸图已生成，免费体验次数已用完；下次使用可查看 Pro 方案');
-    }).catch((error) => {
+      if (!response.allowed) {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+        const skuKey = getActiveSizeImageSku();
+        const session = skuKey && state.sizeImageSessions[skuKey];
+        if (session) {
+          session.cartonResultDataUrl = '';
+          session.labelResultDataUrl = '';
+          session.frontBackResultDataUrl = '';
+          session.flatResults = {};
+          if (state.view === 'sizeImage') renderShell();
+        }
+        showToast('尺寸图已生成，但免费额度已用完；请升级 Pro 后继续处理新 SKU。');
+      } else if (response.newSku) {
+        showToast('已体验 1 个 SKU，还可体验 ' + state.sizeImageTrialRemaining + ' 个新 SKU；同一 SKU 可重复导出。');
+      }
+      return response;
+    } catch (error) {
       state.sizeImageTrialUsagePending = false;
+      state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+      const skuKey = getActiveSizeImageSku();
+      const session = skuKey && state.sizeImageSessions[skuKey];
+      if (session) {
+        session.cartonResultDataUrl = '';
+        session.labelResultDataUrl = '';
+        session.frontBackResultDataUrl = '';
+        session.flatResults = {};
+        if (state.view === 'sizeImage') renderShell();
+      }
+      showToast('尺寸图已生成，但额度暂时无法同步；请联网后重试。');
       console.warn('VelvetFloat size image trial usage sync failed:', error);
-    });
+      throw error;
+    }
   }
 
   async function fetchSizeImageTrialStatus() {
@@ -56787,6 +57218,71 @@ self.onmessage = async function(event) {
       throw new Error('试用次数响应异常，请稍后重试');
     }
     return response;
+  }
+
+  async function hashFeatureTrialSku(feature, sku) {
+    const normalized = String(sku || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!normalized) throw new Error('SKU 不能为空');
+    const cryptoApi = typeof crypto !== 'undefined' ? crypto : null;
+    if (!cryptoApi || !cryptoApi.subtle || typeof TextEncoder !== 'function') throw new Error('当前浏览器暂不支持安全的 SKU 额度核验');
+    const digest = await cryptoApi.subtle.digest('SHA-256', new TextEncoder().encode(String(feature || '') + '|' + normalized));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function applyFeatureTrialAccessResult(feature, response) {
+    const name = findCurrentPlmUserName();
+    if (!name || !response || typeof response.hasAccess !== 'boolean') return;
+    if (feature === 'size-image') {
+      state.sizeImageAccessName = name;
+      state.sizeImageAccessEnabled = response.hasAccess;
+      state.sizeImageAccessLoading = false;
+    } else if (feature === 'parameter-image') {
+      state.parameterImageAccessName = name;
+      state.parameterImageAccessEnabled = response.hasAccess;
+      state.parameterImageAccessLoading = false;
+    }
+  }
+
+  async function fetchFeatureTrialStatus(feature, sku) {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const params = new URLSearchParams({ name, feature: String(feature || '') });
+    if (sku) params.set('skuHash', await hashFeatureTrialSku(feature, sku));
+    const response = await cloudRequestWithRetry('/usage/feature-trial?' + params.toString(), { method: 'GET' }, { attempts: 3, baseDelayMs: 700 });
+    if (!response || typeof response.eligible !== 'boolean' || typeof response.hasAccess !== 'boolean'
+      || !Number.isFinite(Number(response.remainingSkuCount))) throw new Error('试用额度响应异常，请稍后重试');
+    applyFeatureTrialAccessResult(feature, response);
+    return response;
+  }
+
+  async function mutateFeatureTrial(action, feature, skuHash, exportId) {
+    const name = findCurrentPlmUserName();
+    if (!name) throw new Error('暂时无法识别当前 PLM 用户');
+    const response = await cloudRequestWithRetry('/usage/feature-trial', {
+      method: 'POST',
+      body: { name, action, feature: String(feature || ''), skuHash, exportId: exportId || '' },
+    }, { attempts: 2, baseDelayMs: 700 });
+    if (!response || typeof response.allowed !== 'boolean') throw new Error('试用额度响应异常，请稍后重试');
+    applyFeatureTrialAccessResult(feature, response);
+    return response;
+  }
+
+  async function recordFeatureTrialSku(feature, sku) {
+    const skuHash = await hashFeatureTrialSku(feature, sku);
+    const action = feature === 'parameter-image' ? 'record-parameter-sku' : 'record-size-sku';
+    return mutateFeatureTrial(action, feature, skuHash, '');
+  }
+
+  async function reserveParameterImageTrialExport(sku) {
+    const exportId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+    const skuHash = await hashFeatureTrialSku('parameter-image', sku);
+    const response = await mutateFeatureTrial('reserve-parameter-export', 'parameter-image', skuHash, exportId);
+    return { ...response, skuHash, exportId };
+  }
+
+  async function finishParameterImageTrialExport(reservation, saved) {
+    if (!reservation || reservation.bypassed || !reservation.exportId || !reservation.skuHash) return null;
+    return mutateFeatureTrial(saved ? 'commit-parameter-export' : 'release-parameter-export', 'parameter-image', reservation.skuHash, reservation.exportId);
   }
 
   function openLoadingTipsManager() {

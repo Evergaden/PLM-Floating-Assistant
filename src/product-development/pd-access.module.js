@@ -9,6 +9,8 @@
   function isFeatureAccessGranted(feature) {
     if (isNoPermissionPreviewActive()) return false;
     const currentName = findCurrentPlmUserName();
+    if (feature === 'size-image' && state.sizeImageTrialSessionActive && state.sizeImageTrialSessionName === currentName) return true;
+    if (feature === 'parameter-image' && state.parameterImageTrialSessionActive && state.parameterImageTrialSessionName === currentName) return true;
     const plan = state.userPlanStatus;
     const featureState = ({
       'size-image': ['sizeImageAccessEnabled', 'sizeImageAccessName'],

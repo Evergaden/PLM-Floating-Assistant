@@ -838,17 +838,14 @@
 
   function detailViewTabsHtml(activeView) {
     const active = normalizeDetailViewTab(activeView || getCurrentDetailViewTab());
-    const sizeImageDisabled = !isFeatureAccessGranted('size-image');
-    const sizeImageTitle = state.sizeImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
-    const parameterImageDisabled = !isFeatureAccessGranted('parameter-image');
-    const parameterImageTitle = state.parameterImageAccessLoading ? '正在准备功能' : 'Pro 权益，点击查看升级方案';
     const integrated = state.settings.designDevelopmentTabs === true;
     const buttons = designDetailTabs().map((tab) => {
       const selected = tab.id === active;
       const locked = tab.view && productDevelopmentFeatureForView(tab.view) && !productDevelopmentHasAccess(productDevelopmentFeatureForView(tab.view));
-      const disabled = (tab.id === 'sizeImage' && sizeImageDisabled) || (tab.id === 'parameterImage' && parameterImageDisabled);
-      const permissionLocked = Boolean(locked || disabled);
-      const title = locked ? 'Pro 权益，点击查看升级方案' : tab.id === 'parameterImage' ? parameterImageTitle : sizeImageTitle;
+      const permissionPreviewLocked = isNoPermissionPreviewActive() && ((tab.id === 'sizeImage' && !isFeatureAccessGranted('size-image')) || (tab.id === 'parameterImage' && !isFeatureAccessGranted('parameter-image')));
+      const permissionLocked = Boolean(locked || permissionPreviewLocked);
+      const trialTool = tab.id === 'sizeImage' || tab.id === 'parameterImage';
+      const title = locked || permissionPreviewLocked ? 'Pro 权益，点击查看升级方案' : trialTool && !isFeatureAccessGranted(tab.id === 'sizeImage' ? 'size-image' : 'parameter-image') ? '点击查看功能说明与体验额度' : tab.label;
       const icon = tab.icon || ({ detail: 'folder', copywriting: 'batchExcel', parameterImage: 'image', sizeImage: 'tools' })[tab.id];
       return '<button type="button" role="tab" data-action="detail-view-tab" data-detail-view="' + tab.id + '" class="' + (selected ? 'is-active' : '') + (tab.view ? ' is-development' : '') + (permissionLocked ? ' is-access-locked' : '') + '" aria-label="' + escapeHtml(tab.label) + '" aria-selected="' + String(selected) + '" title="' + escapeHtml(permissionLocked ? title : tab.label) + '"' + (permissionLocked ? ' aria-disabled="true"' : '') + '>' + (integrated ? '<span class="pfh-detail-tab-icon" aria-hidden="true">' + iconHtml(icon) + '</span><span class="pfh-detail-tab-label">' + escapeHtml(tab.label) + '</span>' : escapeHtml(tab.label)) + '</button>';
     }).join('');

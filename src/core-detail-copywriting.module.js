@@ -287,19 +287,33 @@
   function switchDetailViewTab(nextView, trigger) {
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
-    if (target === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
-      if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
-      else showToast('正在准备功能');
-      if (!isNoPermissionPreviewActive()) scheduleSizeImageAccessRefresh(0);
-      return;
-    }
-    if (target === 'parameterImage' && !isFeatureAccessGranted('parameter-image')) {
-      if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(trigger);
-      else showToast('正在准备功能');
-      if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
-      return;
-    }
     if (target === current) return;
+    if (current === 'sizeImage') {
+      state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+    }
+    if (current === 'parameterImage') {
+      state.parameterImageTrialSessionActive = false;
+      state.parameterImageTrialSessionName = '';
+    }
+    if (target === 'sizeImage' || target === 'parameterImage') {
+      const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
+      if (!data || !data.sku) {
+        showToast('请先从左侧选择 SKU');
+        return;
+      }
+      if (target === 'sizeImage') {
+        if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image')) showProUpgradePreviewForLockedFeature(trigger);
+        else openSizeImageTrialPreview(trigger, 'home-size-image');
+        return;
+      }
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('parameter-image')) {
+        showProUpgradePreviewForLockedFeature(trigger);
+        return;
+      }
+      if (!parameterImageFeature.openEntryIntro(data, trigger)) openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), trigger);
+      return;
+    }
     const developmentTab = DESIGN_DEVELOPMENT_TABS.find((tab) => tab.id === target);
     const developmentFeature = developmentTab && productDevelopmentFeatureForView(developmentTab.view);
     if (developmentFeature && !productDevelopmentHasAccess(developmentFeature)) {

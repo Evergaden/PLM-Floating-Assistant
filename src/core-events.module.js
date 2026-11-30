@@ -1,5 +1,8 @@
   function openSizeImageFromHome(action, trialMode) {
-    state.sizeImageTrialSessionActive = Boolean(trialMode);
+    state.parameterImageTrialSessionActive = false;
+    state.parameterImageTrialSessionName = '';
+    state.sizeImageTrialSessionActive = Boolean(trialMode && !isFeatureAccessGranted('size-image'));
+    state.sizeImageTrialSessionName = state.sizeImageTrialSessionActive ? findCurrentPlmUserName() : '';
     state.sizeImageTrialSessionConsumed = false;
     if (action === 'home-free-size-image') {
       delete state.sizeImageSessions.__PFH_FREE_SIZE__;
@@ -29,6 +32,27 @@
     renderShell();
   }
 
+  function openParameterImageFromHome(data, trialMode, trigger) {
+    const source = normalizeData(data || state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
+    if (!source || !source.sku) {
+      showToast('请先从左侧选择 SKU');
+      return false;
+    }
+    state.sizeImageTrialSessionActive = false;
+    state.sizeImageTrialSessionName = '';
+    state.parameterImageTrialSessionActive = Boolean(trialMode && !isFeatureAccessGranted('parameter-image'));
+    state.parameterImageTrialSessionName = state.parameterImageTrialSessionActive ? findCurrentPlmUserName() : '';
+    state.view = 'parameterImage';
+    state.copywritingMode = false;
+    state.skuPage = 1;
+    state.selectedSku = source.sku;
+    state.data = source;
+    parameterImageFeature.loadRules();
+    expandPanel();
+    renderShell();
+    return true;
+  }
+
   async function startSizeImageTrial(dialog) {
     if (state.sizeImageTrialLoading) return;
     if (state.sizeImageTrialUsagePending) {
@@ -40,29 +64,23 @@
     state.sizeImageTrialError = '';
     syncSizeImageTrialPreview(dialog);
     try {
-      const result = await fetchSizeImageTrialStatus();
+      const trialSku = getSizeImageTrialSkuForAction(state.sizeImageTrialAction);
+      const result = await fetchFeatureTrialStatus('size-image', trialSku);
       state.sizeImageTrialEligible = Boolean(result.eligible);
-      state.sizeImageTrialRemaining = Number(result.remaining);
+      state.sizeImageTrialHasAccess = Boolean(result.hasAccess);
+      state.sizeImageTrialCanUseSku = Boolean(result.canUseSku);
+      state.sizeImageTrialSkuKnown = Boolean(result.skuKnown);
+      state.sizeImageTrialRemaining = Number(result.remainingSkuCount);
       state.sizeImageTrialLimit = Number(result.limit) || 3;
       state.sizeImageTrialLoading = false;
       syncSizeImageTrialPreview(dialog);
 
       if (!dialog.open || dialog._pfhTrialVisit !== visit) return;
-      if (result.hasAccess) {
-        state.sizeImageAccessEnabled = true;
-        dialog.close();
-        openSizeImageFromHome(state.sizeImageTrialAction, false);
-        return;
-      }
-      if (!result.eligible || !(state.sizeImageTrialRemaining > 0)) return;
-      if (!state.sizeImageTrialRequestId) {
-        state.sizeImageTrialRequestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-      }
-
+      if (!result.hasAccess && !result.canUseSku && !(result.eligible && state.sizeImageTrialRemaining > 0)) return;
       const action = state.sizeImageTrialAction;
       dialog.close();
-      openSizeImageFromHome(action, true);
-      showToast('首次成功生成后计 1 次，当前还可体验 ' + state.sizeImageTrialRemaining + ' 次');
+      openSizeImageFromHome(action, !result.hasAccess);
+      if (!result.hasAccess) showToast('额度按不同 SKU 计算，同一 SKU 可重复导出。');
     } catch (error) {
       state.sizeImageTrialLoading = false;
       state.sizeImageTrialError = '暂时无法开始试用，请重试。';
@@ -787,6 +805,9 @@
     }
     if (action === 'home-main') {
       state.sizeImageTrialSessionActive = false;
+      state.sizeImageTrialSessionName = '';
+      state.parameterImageTrialSessionActive = false;
+      state.parameterImageTrialSessionName = '';
       state.sizeImageFreeMode = false;
       state.sizeImageCustomData = null;
       state.sizeImageCustomDraft = null;
@@ -920,11 +941,11 @@
       return;
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
-      if (!isFeatureAccessGranted('size-image')) {
-        openSizeImageTrialPreview(actionTarget, action);
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image')) {
+        showProUpgradePreviewForLockedFeature(actionTarget);
         return;
       }
-      openSizeImageFromHome(action);
+      openSizeImageTrialPreview(actionTarget, action);
       return;
     }
     if (action === 'size-image-custom-open') {
@@ -955,20 +976,13 @@
       return;
     }
     if (action === 'home-parameter-image') {
-      if (!isFeatureAccessGranted('parameter-image')) {
-        if (isNoPermissionPreviewActive() || !state.parameterImageAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);
-        else showToast('正在准备参数图权限');
-        if (!isNoPermissionPreviewActive()) scheduleParameterImageAccessRefresh(0);
+      if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('parameter-image')) {
+        showProUpgradePreviewForLockedFeature(actionTarget);
         return;
       }
-      state.view = 'parameterImage';
-      state.copywritingMode = false;
-      state.skuPage = 1;
       if (!state.selectedSku && state.index[0]) state.selectedSku = state.index[0].sku;
-      state.data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
-      parameterImageFeature.loadRules();
-      expandPanel();
-      renderShell();
+      const data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
+      if (!parameterImageFeature.openEntryIntro(data, actionTarget)) openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), actionTarget);
       return;
     }
     if (action === 'size-image-pick') {
@@ -1392,7 +1406,14 @@
       return;
     }
     if (action === 'home-back') {
-      if (state.view === 'sizeImage') state.sizeImageTrialSessionActive = false;
+      if (state.view === 'sizeImage') {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageTrialSessionName = '';
+      }
+      if (state.view === 'parameterImage') {
+        state.parameterImageTrialSessionActive = false;
+        state.parameterImageTrialSessionName = '';
+      }
       if (state.view === 'sizeImage' && state.sizeImageFreeMode) {
         state.sizeImageFreeMode = false;
         state.sizeImageCustomData = null;

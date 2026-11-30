@@ -163,6 +163,43 @@ CREATE TABLE IF NOT EXISTS size_image_trial_usage (
   PRIMARY KEY (user_name, request_id)
 );
 
+CREATE TABLE IF NOT EXISTS feature_trial_skus (
+  user_name TEXT NOT NULL,
+  feature_key TEXT NOT NULL,
+  sku_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_name, feature_key, sku_hash)
+);
+
+CREATE TABLE IF NOT EXISTS feature_trial_export_reservations (
+  user_name TEXT NOT NULL,
+  feature_key TEXT NOT NULL,
+  sku_hash TEXT NOT NULL,
+  export_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_name, feature_key, export_id)
+);
+
+CREATE TABLE IF NOT EXISTS feature_trial_exports (
+  user_name TEXT NOT NULL,
+  feature_key TEXT NOT NULL,
+  sku_hash TEXT NOT NULL,
+  export_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_name, feature_key, export_id)
+);
+
+CREATE TABLE IF NOT EXISTS feature_trial_migrations (
+  migration_key TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_feature_trial_exports_sku
+ON feature_trial_exports(user_name, feature_key, sku_hash);
+
+CREATE INDEX IF NOT EXISTS idx_feature_trial_reservations_sku
+ON feature_trial_export_reservations(user_name, feature_key, sku_hash);
+
 -- Daily activity snapshots used by the admin operations dashboard.
 CREATE TABLE IF NOT EXISTS plm_user_activity_daily (
   activity_date TEXT NOT NULL,

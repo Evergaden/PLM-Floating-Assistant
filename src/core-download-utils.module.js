@@ -340,20 +340,32 @@
         for (const item of namedItems) await writeImageBlobToFileHandle(handle, item.blob);
       }));
       const failedWrite = writeResults.find((result) => result.status === 'rejected');
-      if (failedWrite) throw failedWrite.reason;
+      if (failedWrite) {
+        if (failedWrite.reason && typeof failedWrite.reason === 'object') {
+          failedWrite.reason.savedCount = writeResults.filter((result) => result.status === 'fulfilled').length;
+        }
+        throw failedWrite.reason;
+      }
       return { mode: 'folder', count: blobs.length };
     }
 
     const picker = getSaveFilePicker();
     if (!picker) return { mode: 'unsupported', count: 0 };
-    for (const item of blobs) {
-      const handle = await picker({
-        suggestedName: item.name,
-        types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
-      });
-      await writeImageBlobToFileHandle(handle, item.blob);
+    let savedCount = 0;
+    try {
+      for (const item of blobs) {
+        const handle = await picker({
+          suggestedName: item.name,
+          types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
+        });
+        await writeImageBlobToFileHandle(handle, item.blob);
+        savedCount += 1;
+      }
+    } catch (error) {
+      if (error && typeof error === 'object') error.savedCount = savedCount;
+      throw error;
     }
-    return { mode: 'files', count: blobs.length };
+    return { mode: 'files', count: savedCount };
   }
 
   async function saveExcelBlob(blob, filename, target) {
