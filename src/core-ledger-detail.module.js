@@ -405,20 +405,20 @@
     const source = getSkuListImageUrl(data);
     const thumbnail = source && getLedgerThumbnailUrl(source);
     const media = source ? '<button type="button" class="pfh-sku-ticket-art" data-action="sku-ticket-image-open" data-image-url="' + escapeHtml(source) + '" aria-label="查看产品效果图" aria-haspopup="dialog" title="查看产品效果图">' +
-      '<img data-local-image="' + escapeHtml(thumbnail || source) + '" data-local-image-fallback="' + escapeHtml(source) + '" alt="" decoding="async" draggable="false">' +
+      '<img data-local-image="' + escapeHtml(source) + '" data-local-image-fallback="' + escapeHtml(thumbnail || source) + '" alt="" decoding="async" draggable="false">' +
       '<span class="pfh-sku-ticket-placeholder" aria-hidden="true">' + iconHtml('image') + '</span></button>'
       : '<span class="pfh-sku-ticket-art is-empty" role="img" aria-label="暂无效果图">' + iconHtml('image') + '</span>';
-    return '<div class="pfh-sku-ticket"' + (source ? ' data-sku-ticket-motion' : '') + '><div class="pfh-sku-ticket-face">' +
+    return '<div class="pfh-sku-ticket"' + (source ? ' data-sku-ticket-motion' : '') + '><div class="pfh-sku-ticket-rock"><div class="pfh-sku-ticket-face">' + media +
       '<div class="pfh-sku-ticket-identity">' +
       '<button type="button" class="pfh-ticket-title" data-action="copy-title-meta" title="' + escapeHtml(title) + ' · ' + escapeHtml(L.copyHint) + '">' +
       (brand && name ? '<span class="pfh-sku-ticket-brand">' + escapeHtml(brand) + '</span>' : '') +
       '<strong>' + escapeHtml(name || title) + '</strong></button>' +
       '<button type="button" class="pfh-ticket-sku-badge" data-action="copy-sku" title="点击复制 ' + escapeHtml(sku) + '">' + escapeHtml(sku) + '</button></div>' +
-      media + '<span class="pfh-sku-ticket-glare" aria-hidden="true"></span></div></div>';
+      '<span class="pfh-sku-ticket-glare" aria-hidden="true"></span></div></div></div>';
   }
 
   function installSkuProductTicketMotion(panel) {
-    const motion = window.matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     let ticket = null;
     let frame = 0;
     let pointerX = 0;

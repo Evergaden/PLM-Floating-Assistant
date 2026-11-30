@@ -33,37 +33,46 @@
 
 #plm-floating-helper .pfh-sku-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: min(46%, 174px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(10px, 4cqi, 24px);
+  padding: 8px 6px 10px;
 }
 
 #plm-floating-helper .pfh-sku-ticket {
   min-width: 0;
-  perspective: 760px;
+  perspective: 560px;
+  aspect-ratio: 3 / 4;
+}
+
+#plm-floating-helper .pfh-sku-ticket-rock {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
 }
 
 #plm-floating-helper .pfh-sku-ticket-face {
   position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: stretch;
-  min-height: 124px;
+  height: 100%;
+  transform-style: preserve-3d;
   box-sizing: border-box;
-  border: 1px solid var(--pfh-theme-border);
   border-radius: 16px;
-  background: linear-gradient(125deg, var(--pfh-theme-primary-soft), var(--pfh-theme-surface) 66%);
-  color: var(--pfh-theme-text);
+  background: #423d4b;
+  box-shadow: 0 2px 0 #514a59, 0 8px 16px rgba(37, 25, 53, .21);
+  color: white;
 }
 
 #plm-floating-helper .pfh-sku-ticket-identity {
+  position: absolute;
+  inset: auto 0 0;
   z-index: 1;
   display: grid;
   align-content: end;
   justify-items: start;
-  gap: 5px;
+  gap: 2px;
   min-width: 0;
-  padding: 12px 0 9px 14px;
+  padding: 0 clamp(10px, 2.6cqi, 16px) 9px;
+  pointer-events: none;
 }
 
 #plm-floating-helper .pfh-sku-ticket .pfh-ticket-title {
@@ -76,12 +85,13 @@
   font: inherit;
   text-align: left;
   cursor: copy;
+  pointer-events: auto;
 }
 
 #plm-floating-helper .pfh-sku-ticket .pfh-ticket-title strong {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 18px;
+  font-size: clamp(15px, 3.8cqi, 21px);
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: -.02em;
@@ -95,7 +105,7 @@
   display: block;
   margin-bottom: 3px;
   overflow: hidden;
-  color: var(--pfh-theme-primary-hover);
+  color: #fff;
   font-size: 11px;
   font-weight: 400;
   line-height: 1.2;
@@ -105,13 +115,13 @@
 
 #plm-floating-helper .pfh-sku-ticket .pfh-ticket-sku-badge {
   max-width: 100%;
-  min-height: 25px;
-  padding: 0 7px;
+  min-height: 24px;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--pfh-theme-border);
-  border-radius: 7px;
-  background: var(--pfh-theme-surface);
-  color: var(--pfh-theme-primary-hover);
+  border: 0;
+  background: transparent;
+  color: white;
+  pointer-events: auto;
   font: inherit;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -121,17 +131,30 @@
 }
 
 #plm-floating-helper .pfh-sku-ticket .pfh-sku-ticket-art {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   min-width: 0;
   min-height: 0;
-  margin: 5px;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 11px;
-  background: transparent;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(145deg, #9d99a9, #534d60);
   color: var(--pfh-theme-muted);
+}
+
+#plm-floating-helper .pfh-sku-ticket-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(0deg, rgba(15, 12, 22, .93), rgba(15, 12, 22, .72) 32%, transparent 68%);
+  pointer-events: none;
 }
 
 #plm-floating-helper .pfh-sku-ticket button.pfh-sku-ticket-art {
@@ -143,8 +166,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
-  object-fit: contain;
+  object-fit: cover;
   pointer-events: none;
 }
 
@@ -165,24 +187,37 @@
   pointer-events: none;
 }
 
-@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+@keyframes pfhSkuTicketRock {
+  from { transform: rotateX(3deg) rotateY(-8deg); }
+  to { transform: rotateX(-4deg) rotateY(8deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #plm-floating-helper [data-sku-ticket-motion] .pfh-sku-ticket-rock {
+    animation: pfhSkuTicketRock 2.7s ease-in-out infinite alternate;
+  }
+
+  #plm-floating-helper [data-sku-ticket-motion]:is(:hover, :focus-within) .pfh-sku-ticket-rock {
+    animation-play-state: paused;
+  }
+
   #plm-floating-helper [data-sku-ticket-motion] .pfh-sku-ticket-face {
-    transform: rotateX(calc(var(--pfh-ticket-y, 0) * -7deg)) rotateY(calc(var(--pfh-ticket-x, 0) * 9deg));
+    transform: rotateX(calc(var(--pfh-ticket-y, 0) * -14deg)) rotateY(calc(var(--pfh-ticket-x, 0) * 16deg));
     transition: transform .3s cubic-bezier(.16, 1, .3, 1);
   }
 
-  #plm-floating-helper [data-sku-ticket-motion] :is(.pfh-sku-ticket-identity, .pfh-sku-ticket-art img) {
-    --pfh-ticket-depth: 3px;
-    transform: translate(calc(var(--pfh-ticket-x, 0) * var(--pfh-ticket-depth)), calc(var(--pfh-ticket-y, 0) * var(--pfh-ticket-depth)));
+  #plm-floating-helper [data-sku-ticket-motion] .pfh-sku-ticket-identity {
+    transform: translate3d(calc(var(--pfh-ticket-x, 0) * 3px), calc(var(--pfh-ticket-y, 0) * 3px), 17px);
     transition: transform .28s cubic-bezier(.16, 1, .3, 1);
   }
 
   #plm-floating-helper [data-sku-ticket-motion] .pfh-sku-ticket-art img {
-    --pfh-ticket-depth: 8px;
+    transform: translate(calc(var(--pfh-ticket-x, 0) * -4px), calc(var(--pfh-ticket-y, 0) * -4px)) scale(1.09);
+    transition: transform .28s cubic-bezier(.16, 1, .3, 1);
   }
 
   #plm-floating-helper [data-sku-ticket-motion] .pfh-sku-ticket-glare {
-    background: radial-gradient(ellipse at calc(50% + var(--pfh-ticket-x, 0) * 42%) calc(50% + var(--pfh-ticket-y, 0) * 45%), rgba(255, 255, 255, .27), transparent 60%);
+    background: radial-gradient(ellipse at calc(50% + var(--pfh-ticket-x, 0) * 42%) calc(38% + var(--pfh-ticket-y, 0) * 35%), rgba(255, 255, 255, .44), transparent 64%);
     opacity: var(--pfh-ticket-glare, 0);
     transition: opacity .2s ease-out;
   }
@@ -196,12 +231,21 @@
   min-width: 0;
 }
 
+#plm-floating-helper .pfh-sku-hero-rail {
+  max-width: 320px;
+  row-gap: 14px;
+}
+
 #plm-floating-helper .pfh-ticket-meta,
 #plm-floating-helper .pfh-ticket-info {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+
+#plm-floating-helper .pfh-ticket-meta {
+  flex-wrap: wrap;
 }
 
 #plm-floating-helper .pfh-ticket-meta > span,
@@ -270,6 +314,10 @@
   min-width: 0;
 }
 
+#plm-floating-helper .pfh-ticket-actions {
+  flex-wrap: wrap;
+}
+
 #plm-floating-helper .pfh-ticket-actions button {
   display: inline-flex;
   align-items: center;
@@ -322,7 +370,7 @@
   background: currentColor;
 }
 
-#plm-floating-helper .pfh-sku-hero :is(.pfh-ticket-sku-badge, .pfh-ticket-link-value, .pfh-ticket-edit-button, .pfh-ticket-more-button):is(:hover, .is-copied) {
+#plm-floating-helper .pfh-sku-hero :is(.pfh-ticket-link-value, .pfh-ticket-edit-button, .pfh-ticket-more-button):is(:hover, .is-copied) {
   border-color: var(--pfh-theme-border-strong);
   background: var(--pfh-theme-primary-soft);
   color: var(--pfh-theme-primary-hover);
@@ -333,22 +381,8 @@
   outline-offset: 1px;
 }
 
-@container pfh-sku-hero (min-width: 440px) {
-  #plm-floating-helper .pfh-sku-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(152px, 27%);
-  }
-
-  #plm-floating-helper .pfh-sku-ticket-face { min-height: 144px; }
-  #plm-floating-helper .pfh-sku-ticket-identity { padding: 14px 0 12px 16px; }
-  #plm-floating-helper .pfh-sku-ticket .pfh-ticket-title strong { font-size: 21px; }
-  #plm-floating-helper .pfh-ticket-actions { flex-wrap: wrap; }
+@container pfh-sku-hero (max-width: 380px) {
   #plm-floating-helper .pfh-ticket-actions .pfh-ticket-view-button { flex-basis: 100%; }
   #plm-floating-helper .pfh-ticket-secondary-actions { flex: 1 1 auto; }
   #plm-floating-helper .pfh-ticket-edit-button { flex: 1 1 auto; }
-}
-
-@container pfh-sku-hero (min-width: 600px) {
-  #plm-floating-helper .pfh-sku-hero { gap: 16px; }
-  #plm-floating-helper .pfh-sku-ticket-face { min-height: 156px; }
-  #plm-floating-helper .pfh-sku-ticket .pfh-ticket-title strong { font-size: 24px; }
 }
