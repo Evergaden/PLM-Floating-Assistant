@@ -872,7 +872,6 @@
     const indicator = tabs && tabs.querySelector('.pfh-detail-view-indicator');
     const activeButton = tabs && tabs.querySelector('button.is-active');
     if (!tabs || !indicator || !activeButton) return;
-    const transition = 'left .6s cubic-bezier(.25,1.2,.35,1),width .6s cubic-bezier(.25,1.2,.35,1)';
     const moveIndicator = (button) => {
       if (!button) return;
       indicator.style.setProperty('left', button.offsetLeft + 'px', 'important');
@@ -884,23 +883,14 @@
       ? tabs.querySelector('button[data-detail-view="' + previous + '"]')
       : null;
     const activeView = activeButton.getAttribute('data-detail-view');
-    if (tabs.pfhDetailTabActiveView === activeView && !previousButton) {
-      moveIndicator(activeButton);
-    } else if (previousButton) {
+    if (previousButton || tabs.pfhDetailTabActiveView !== activeView) {
       indicator.style.setProperty('transition', 'none', 'important');
-      moveIndicator(previousButton);
-      window.requestAnimationFrame(() => {
-        if (!indicator.isConnected) return;
-        indicator.style.setProperty('transition', transition, 'important');
-        moveIndicator(activeButton);
-      });
-    } else {
-      indicator.style.setProperty('transition', 'none', 'important');
-      moveIndicator(activeButton);
-      window.requestAnimationFrame(() => {
-        if (indicator.isConnected) indicator.style.setProperty('transition', transition, 'important');
-      });
+      moveIndicator(previousButton || activeButton);
+      // Commit the starting position on a newly rendered indicator before moving it.
+      void indicator.offsetWidth;
+      indicator.style.removeProperty('transition');
     }
+    if (previousButton || tabs.pfhDetailTabActiveView === activeView) moveIndicator(activeButton);
     tabs.querySelectorAll('button[data-action="detail-view-tab"]').forEach((button) => {
       if (button.pfhDetailTabPointerBound) return;
       button.pfhDetailTabPointerBound = true;

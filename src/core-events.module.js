@@ -1,3 +1,10 @@
+  function rememberToolEntryTab(nextTab) {
+    const hasSkuTabs = state.view === 'detail' || state.view === 'parameterImage'
+      || (state.view === 'sizeImage' && !state.sizeImageFreeMode);
+    const currentTab = hasSkuTabs ? getCurrentDetailViewTab() : '';
+    state.detailViewPreviousTab = currentTab === nextTab ? '' : currentTab;
+  }
+
   function openSizeImageFromHome(action, trialMode) {
     state.parameterImageTrialSessionActive = false;
     state.parameterImageTrialSessionName = '';
@@ -22,6 +29,7 @@
       renderShell();
       return;
     }
+    rememberToolEntryTab('sizeImage');
     state.sizeImageFreeMode = false;
     state.view = 'sizeImage';
     state.copywritingMode = false;
@@ -29,7 +37,6 @@
     if (!state.selectedSku && state.index[0]) state.selectedSku = state.index[0].sku;
     state.data = state.selectedSku ? normalizeData(loadData(state.selectedSku) || { sku: state.selectedSku }) : null;
     expandPanel();
-    renderShell();
   }
 
   function openParameterImageFromHome(data, trialMode, trigger) {
@@ -38,6 +45,7 @@
       showToast('请先从左侧选择 SKU');
       return false;
     }
+    rememberToolEntryTab('parameterImage');
     state.sizeImageTrialSessionActive = false;
     state.sizeImageTrialSessionName = '';
     state.parameterImageTrialSessionActive = Boolean(trialMode && !isFeatureAccessGranted('parameter-image'));
@@ -49,7 +57,6 @@
     state.data = source;
     parameterImageFeature.loadRules();
     expandPanel();
-    renderShell();
     return true;
   }
 
