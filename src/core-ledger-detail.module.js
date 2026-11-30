@@ -363,6 +363,7 @@
     if (copywritingMode) return copywritingHeroSectionHtml(displayData);
     const sku = String(data && data.sku || L.sku);
     const menuOpen = state.skuContextMenuSku === sku;
+    const title = [displayData && displayData.brand, displayData && displayData.name].filter(Boolean).join(' ') || formatTitleMeta(data) || L.noDrawer;
     const priorityText = formatSkuDetailPriority(data && data.artPriority);
     const priorityClass = /^P0.*(?:紧急|urgent)/i.test(priorityText) ? ' is-p0-urgent' : (/^P0.*(?:当日|当天|today)/i.test(priorityText) ? ' is-p0-today' : (/^P0/i.test(priorityText) ? ' is-p0-urgent' : (/^P1/i.test(priorityText) ? ' is-p1' : '')));
     const designType = String(data && data.designType || '').trim() || '未分类';
@@ -371,88 +372,33 @@
     const referenceLabel = formatSkuDetailLinkLabel(referenceUrl);
     const referenceLink = referenceUrl
       ? (/^https?:\/\//i.test(referenceUrl)
-        ? '<a class="pfh-ticket-link-value" href="' + escapeHtml(referenceUrl) + '" target="_blank" rel="noopener noreferrer" data-reference-url="' + escapeHtml(referenceUrl) + '" title="左键打开链接；右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-ticket-link-text">' + escapeHtml(referenceLabel) + '</span></a>'
-        : '<span class="pfh-ticket-link-value" data-reference-url="' + escapeHtml(referenceUrl) + '" title="右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-ticket-link-text">' + escapeHtml(referenceLabel) + '</span></span>')
+        ? '<a class="pfh-detail-link-value" href="' + escapeHtml(referenceUrl) + '" target="_blank" rel="noopener noreferrer" data-reference-url="' + escapeHtml(referenceUrl) + '" title="左键打开链接；右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-detail-link-text">' + escapeHtml(referenceLabel) + '</span></a>'
+        : '<span class="pfh-detail-link-value" data-reference-url="' + escapeHtml(referenceUrl) + '" title="右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-detail-link-text">' + escapeHtml(referenceLabel) + '</span></span>')
       : '';
-    const metaHtml = '<div class="pfh-ticket-meta">' +
+    const metaHtml = '<div class="pfh-detail-card-meta">' +
       (priorityText ? '<span class="is-priority' + priorityClass + '" title="' + escapeHtml(priorityText) + '">' + iconHtml('warning') + '<span>' + escapeHtml(priorityText) + '</span></span>' : '') +
       '<span class="is-design-type" title="' + escapeHtml(designType) + '">' + iconHtml('tag') + '<span>' + escapeHtml(designType) + '</span></span>' +
       '</div>';
     const infoHtml = developerName || referenceLink
-      ? '<div class="pfh-ticket-info">' +
-        (developerName ? '<span class="pfh-ticket-developer-value" title="' + escapeHtml(developerName) + '">' + escapeHtml(developerName) + '</span>' : '') +
+      ? '<div class="pfh-detail-card-info">' +
+        (developerName ? '<span class="pfh-detail-developer-value" title="' + escapeHtml(developerName) + '">' + escapeHtml(developerName) + '</span>' : '') +
         referenceLink +
         '</div>'
       : '';
-    const actions = '<div class="pfh-ticket-actions">' +
-      '<button type="button" class="pfh-ticket-view-button" data-action="open-detail"><span>查看详情</span><span aria-hidden="true">›</span></button>' +
-      '<div class="pfh-ticket-secondary-actions">' +
+    const actions = '<div class="' + (isWorkspaceLayoutEnabled() ? 'pfh-workspace-detail-controls' : 'pfh-title-actions') + ' pfh-detail-card-actions">' +
+      '<button type="button" class="pfh-detail-view-button pfh-title-open-detail" data-action="open-detail"><span>查看详情</span><span aria-hidden="true">›</span></button>' +
+      '<div class="pfh-detail-secondary-actions">' +
         (state.skuEditMode
-          ? '<button type="button" class="pfh-ticket-edit-button is-primary" data-action="sku-edit-save">保存校准</button><button type="button" class="pfh-ticket-more-button" data-action="sku-edit-cancel" aria-label="取消编辑">取消</button>'
-          : '<button type="button" class="pfh-ticket-edit-button" data-action="sku-edit-open" title="编辑数据" aria-label="编辑数据">' + iconHtml('edit') + '<span>编辑</span></button><button type="button" class="pfh-ticket-more-button" data-action="sku-detail-more" data-sku="' + escapeHtml(sku) + '" aria-label="更多操作" aria-expanded="' + (menuOpen ? 'true' : 'false') + '"><span class="pfh-ticket-more-dots"><i></i><i></i><i></i></span></button>') +
+          ? '<button type="button" class="pfh-detail-edit-button pfh-title-open-detail is-primary" data-action="sku-edit-save">保存校准</button><button type="button" class="pfh-detail-more-button" data-action="sku-edit-cancel" aria-label="取消编辑">取消</button>'
+          : '<button type="button" class="pfh-detail-edit-button pfh-title-open-detail" data-action="sku-edit-open" title="编辑数据" aria-label="编辑数据">' + iconHtml('edit') + '<span>编辑</span></button><button type="button" class="pfh-detail-more-button" data-action="sku-detail-more" data-sku="' + escapeHtml(sku) + '" aria-label="更多操作" aria-expanded="' + (menuOpen ? 'true' : 'false') + '"><span class="pfh-detail-more-dots"><i></i><i></i><i></i></span></button>') +
       '</div>' +
       '</div>';
-    return '<section class="pfh-section pfh-file-section pfh-sku-hero-section">' +
-      '<div class="pfh-sku-hero">' + skuProductTicketHtml(displayData, sku) +
-      '<div class="pfh-sku-hero-rail"><div class="pfh-sku-hero-meta">' + metaHtml + infoHtml + '</div>' + actions + '</div>' +
-      '</div></section>';
-  }
-
-  function skuProductTicketHtml(data, sku) {
-    const brand = String(data && data.brand || '').trim();
-    const name = String(data && data.name || '').trim();
-    const title = [brand, name].filter(Boolean).join(' ') || L.noDrawer;
-    const source = getSkuListImageUrl(data);
-    const thumbnail = source && getLedgerThumbnailUrl(source);
-    const media = source ? '<button type="button" class="pfh-sku-ticket-art" data-action="sku-ticket-image-open" data-image-url="' + escapeHtml(source) + '" aria-label="查看产品效果图" aria-haspopup="dialog" title="查看产品效果图">' +
-      '<img data-local-image="' + escapeHtml(source) + '" data-local-image-fallback="' + escapeHtml(thumbnail || source) + '" alt="" decoding="async" draggable="false">' +
-      '<span class="pfh-sku-ticket-placeholder" aria-hidden="true">' + iconHtml('image') + '</span></button>'
-      : '<span class="pfh-sku-ticket-art is-empty" role="img" aria-label="暂无效果图">' + iconHtml('image') + '</span>';
-    return '<div class="pfh-sku-ticket"' + (source ? ' data-sku-ticket-motion' : '') + '><div class="pfh-sku-ticket-rock"><div class="pfh-sku-ticket-face">' + media +
-      '<div class="pfh-sku-ticket-identity">' +
-      '<button type="button" class="pfh-ticket-title" data-action="copy-title-meta" title="' + escapeHtml(title) + ' · ' + escapeHtml(L.copyHint) + '">' +
-      (brand && name ? '<span class="pfh-sku-ticket-brand">' + escapeHtml(brand) + '</span>' : '') +
-      '<strong>' + escapeHtml(name || title) + '</strong></button>' +
-      '<button type="button" class="pfh-ticket-sku-badge" data-action="copy-sku" title="点击复制 ' + escapeHtml(sku) + '">' + escapeHtml(sku) + '</button></div>' +
-      '<span class="pfh-sku-ticket-glare" aria-hidden="true"></span></div></div></div>';
-  }
-
-  function installSkuProductTicketMotion(panel) {
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-    let ticket = null;
-    let frame = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-    const reset = () => {
-      if (!ticket) return;
-      ticket.removeAttribute('style');
-      ticket = null;
-    };
-    panel.addEventListener('pointermove', (event) => {
-      const target = event.target.closest('[data-sku-ticket-motion]');
-      if (!target || event.pointerType === 'touch' || !motion.matches) return;
-      if (ticket !== target) reset();
-      ticket = target;
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        if (!ticket || !ticket.isConnected || !motion.matches) return;
-        const rect = ticket.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = Math.min(1, Math.max(-1, (pointerX - rect.left) / rect.width * 2 - 1));
-        const y = Math.min(1, Math.max(-1, (pointerY - rect.top) / rect.height * 2 - 1));
-        ticket.style.setProperty('--pfh-ticket-x', x.toFixed(3));
-        ticket.style.setProperty('--pfh-ticket-y', y.toFixed(3));
-        ticket.style.setProperty('--pfh-ticket-glare', '1');
-      });
-    });
-    panel.addEventListener('pointerout', (event) => {
-      if (ticket && !ticket.contains(event.relatedTarget)) reset();
-    });
-    panel.addEventListener('pointercancel', reset);
-    motion.addEventListener('change', reset);
+    return '<section class="pfh-section pfh-file-section"><div class="pfh-product-hero"><div class="' + (isWorkspaceLayoutEnabled() ? 'pfh-workspace-detail-card' : 'pfh-title-meta pfh-sku-detail-card') + '">' +
+      productThumbHtml(data) +
+      '<div class="pfh-detail-card-content"><div class="pfh-detail-card-heading"><span class="pfh-detail-sku-badge" data-action="copy-sku" title="点击复制 SKU">' + iconHtml('tag') + '<span>' + escapeHtml(sku) + '</span></span><strong class="pfh-detail-product-title" data-action="copy-title-meta" title="' + escapeHtml(L.copyHint) + '">' + escapeHtml(title) + '</strong></div>' +
+      metaHtml + infoHtml + '</div>' +
+      actions +
+      '</div></div></section>';
   }
 
   function copywritingHeroSectionHtml(data) {
@@ -553,17 +499,15 @@
   }
 
   function closeInfringementImageViewer() {
-    const trigger = state.infringementImageViewer && state.infringementImageViewer.trigger;
     state.infringementImageViewer = null;
     const layer = document.getElementById(PANEL_ID + '-infringement-image-viewer');
     if (layer) layer.remove();
-    if (trigger && trigger.isConnected) trigger.focus();
   }
 
-  function openInfringementImageViewer(url, label, trigger) {
+  function openInfringementImageViewer(url, label) {
     const imageUrl = normalizeApiAssetUrl(url) || String(url || '').trim();
     if (!imageUrl) return;
-    state.infringementImageViewer = { url: imageUrl, label: String(label || '侵权图'), trigger };
+    state.infringementImageViewer = { url: imageUrl, label: String(label || '侵权图') };
     renderInfringementImageViewer(ensurePanel());
     const close = document.querySelector('#' + PANEL_ID + '-infringement-image-viewer .pfh-infringement-image-viewer-close');
     if (close) close.focus();
