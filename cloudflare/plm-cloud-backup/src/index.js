@@ -4560,14 +4560,17 @@ const ACCESS_PLAN_FEATURES = Object.freeze([
   { key: 'magic-upload', column: 'magic_upload_enabled', permission: 'magicUpload', label: '魔法上传', description: '自动匹配并批量上传' },
   { key: 'parameter-image', column: 'parameter_image_enabled', permission: 'parameterImage', label: '手动参数图', description: '导入图片，手动生成参数图' },
   { key: 'parameter-image-effect', column: 'parameter_image_effect_enabled', permission: 'parameterImageEffect', label: '效果图生成参数图', description: '使用 SKU 效果图自动去背并生成' },
-  { key: 'lulu-theme', column: 'lulu_theme_enabled', permission: 'luluTheme', label: '噜噜乐园主题', description: '应用并保存主题' },
+  { key: 'lulu-theme', column: 'lulu_theme_enabled', permission: 'luluTheme', label: '噜噜乐园主题', description: '主题内测功能，按 CBT 方案单独授权' },
   { key: 'development-review', column: DEVELOPMENT_FEATURE_COLUMNS['development-review'], permission: 'development-review', label: '产品图风险筛查', description: '生成中英文修改对照稿' },
   { key: 'development-copywriting', column: DEVELOPMENT_FEATURE_COLUMNS['development-copywriting'], permission: 'development-copywriting', label: '文案 DOCX', description: '生成可编辑的双语文案文件' },
   { key: 'development-ingredient', column: DEVELOPMENT_FEATURE_COLUMNS['development-ingredient'], permission: 'development-ingredient', label: '成分表', description: '编辑模板并导出 PDF' },
 ]);
 const ACCESS_PLAN_FEATURE_KEYS = Object.freeze(ACCESS_PLAN_FEATURES.map((feature) => feature.key));
+const ACCESS_PLAN_PRO_FEATURE_KEYS = Object.freeze(ACCESS_PLAN_FEATURES
+  .filter((feature) => !['parameter-image', 'lulu-theme'].includes(feature.key))
+  .map((feature) => feature.key));
 const ACCESS_PLAN_PRO_FEATURES = Object.freeze(ACCESS_PLAN_FEATURES
-  .filter((feature) => feature.key !== 'parameter-image')
+  .filter((feature) => !['parameter-image', 'lulu-theme'].includes(feature.key))
   .map((feature) => feature.column));
 
 function normalizeCbtFeatureKeys(value) {
@@ -4584,8 +4587,14 @@ function cbtFeatureKeysForRow(row) {
   if (row && row.cbt_features_json !== null && row.cbt_features_json !== undefined) {
     return normalizeCbtFeatureKeys(row.cbt_features_json);
   }
-  if (normalizeAccessPlanTier(row && row.plan_tier) === 'pro' && normalizeAccessPlanTier(row && row.pro_fallback_tier) === 'free') return [];
-  return Number(row && row.parameter_image_enabled) === 1 ? ['parameter-image'] : [];
+  if (normalizeAccessPlanTier(row && row.plan_tier) === 'pro') {
+    if (normalizeAccessPlanTier(row && row.pro_fallback_tier) === 'free') return [];
+    return Number(row && row.parameter_image_enabled) === 1 ? ['parameter-image'] : [];
+  }
+  return [
+    Number(row && row.parameter_image_enabled) === 1 ? 'parameter-image' : '',
+    Number(row && row.lulu_theme_enabled) === 1 ? 'lulu-theme' : '',
+  ].filter(Boolean);
 }
 
 function planPermissionsForFeatures(keys) {
@@ -4632,7 +4641,7 @@ function effectiveAccessPlan(row, now = Date.now()) {
   const effectiveTier = expired ? fallbackTier : assignedTier;
   const isPro = effectiveTier === 'pro';
   const cbtFeatureKeys = cbtFeatureKeysForRow(row);
-  const enabledFeatureKeys = isPro ? ACCESS_PLAN_FEATURE_KEYS : effectiveTier === 'cbt' ? cbtFeatureKeys : [];
+  const enabledFeatureKeys = isPro ? ACCESS_PLAN_PRO_FEATURE_KEYS : effectiveTier === 'cbt' ? cbtFeatureKeys : [];
   const daysRemaining = assignedTier === 'pro' && expiryMs !== null
     ? Math.max(0, Math.ceil((expiryMs - now) / 86400000))
     : null;
@@ -4699,8 +4708,8 @@ async function ensureFeatureAccessColumns(env) {
       }
     }
   }
-  await env.DB.prepare("UPDATE feature_access SET plan_tier = CASE WHEN size_image_enabled = 1 OR magic_upload_enabled = 1 OR parameter_image_effect_enabled = 1 OR lulu_theme_enabled = 1 OR development_review_enabled = 1 OR development_copywriting_enabled = 1 OR development_ingredient_enabled = 1 THEN 'pro' WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END, pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END WHERE plan_tier IS NULL OR plan_tier NOT IN ('free','cbt','pro')").run();
-  await env.DB.prepare("UPDATE feature_access SET pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 THEN 'cbt' ELSE 'free' END WHERE pro_fallback_tier IS NULL OR pro_fallback_tier NOT IN ('free','cbt')");
+  await env.DB.prepare("UPDATE feature_access SET plan_tier = CASE WHEN size_image_enabled = 1 OR magic_upload_enabled = 1 OR parameter_image_effect_enabled = 1 OR development_review_enabled = 1 OR development_copywriting_enabled = 1 OR development_ingredient_enabled = 1 THEN 'pro' WHEN parameter_image_enabled = 1 OR lulu_theme_enabled = 1 THEN 'cbt' ELSE 'free' END, pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 OR (lulu_theme_enabled = 1 AND size_image_enabled = 0 AND magic_upload_enabled = 0 AND parameter_image_effect_enabled = 0 AND development_review_enabled = 0 AND development_copywriting_enabled = 0 AND development_ingredient_enabled = 0) THEN 'cbt' ELSE 'free' END WHERE plan_tier IS NULL OR plan_tier NOT IN ('free','cbt','pro')").run();
+  await env.DB.prepare("UPDATE feature_access SET pro_fallback_tier = CASE WHEN parameter_image_enabled = 1 OR (plan_tier <> 'pro' AND lulu_theme_enabled = 1) OR (cbt_features_json IS NOT NULL AND cbt_features_json LIKE '%lulu-theme%') THEN 'cbt' ELSE 'free' END WHERE pro_fallback_tier IS NULL OR pro_fallback_tier NOT IN ('free','cbt')");
   featureAccessColumnsReady = true;
 }
 
@@ -7421,7 +7430,7 @@ function renderUserPlanAdminSection(users, saved) {
   const cbtFeatureOptions = ACCESS_PLAN_FEATURES.map((feature) => '<label class="user-plan-cbt-option"><input type="checkbox" value="' + htmlEscape(feature.key) + '" data-cbt-feature-option><span><b>' + htmlEscape(feature.label) + '</b><small>' + htmlEscape(feature.description) + '</small></span></label>').join('');
   return [
     '<section class="card user-plan-admin" id="users" data-user-plan-admin>',
-    '<div class="cardhead"><div><h2>使用人方案与权限</h2><div class="sub">Free 提供基础功能；CBT 可按账号勾选开放功能；Pro 包含全部付费功能。Pro 到期后恢复为所选方案的权限，不会自动续费。</div></div></div>',
+    '<div class="cardhead"><div><h2>使用人方案与权限</h2><div class="sub">Free 提供基础功能；CBT 可按账号勾选开放功能；Pro 包含付费功能。主题等内测功能按 CBT 单独授权，不属于 Pro 权益；Pro 到期后恢复为所选方案的权限，不会自动续费。</div></div></div>',
     saved === 'plan' || saved === 'cbt' ? '<p class="user-plan-saved" role="status">' + (saved === 'cbt' ? 'CBT 功能清单已更新' : '方案权限已更新') + '</p>' : '',
     '<div class="user-plan-add-wrap"><div class="user-plan-block-label">添加使用人</div>', addForm,
     '<p class="user-plan-add-help">Free 和 CBT 会立即使用各自已开放的功能。Pro 到期后按账号当前显示的恢复方案继续使用。</p></div>',

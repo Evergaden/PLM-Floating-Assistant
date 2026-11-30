@@ -32,7 +32,6 @@
     ['文案 DOCX', '可编辑的双语文案', '样例预览，试生成一份', '按商品资料生成并下载 DOCX'],
     ['魔法上传', '', '预览匹配清单，试处理 1 个 SKU', '自动匹配，批量上传并提审'],
     ['风险筛查、成分表', '', '查看样例与模板，各试用一次', '生成风险筛查对照稿和成分表 PDF'],
-    ['噜噜乐园主题', '', '预览主题', '应用并保存主题'],
   ];
   const PRO_FREE_FEATURES = [
     ['批量生成 Excel', '输入多个 SKU，分别下载或合并成表。'],
@@ -286,7 +285,9 @@
     const status = state.userPlanStatus;
     if (!dialog || !dialog.open || dialog._pfhConfettiPlayedFor === name || !name
       || state.userPlanStatusLoading || state.userPlanStatusName !== name
-      || !status || status.name !== name || String(status.tier || 'free') !== 'free'
+      || !status || status.name !== name || status.expired === true
+      || String(status.assignedTier || status.tier || 'free') !== 'free'
+      || String(status.tier || 'free') !== 'free'
       || hasSeenProUpgradeCelebration(name)) return;
     const cleanup = playProUpgradeConfetti(dialog);
     if (!cleanup) return;
@@ -414,7 +415,7 @@
       '<tbody><tr class="pfh-pro-preview-extra"><th colspan="3" scope="rowgroup">附加功能</th></tr>',
       proFeatureRowsHtml(PRO_ADDITIONAL_FEATURES) + '</tbody>',
       '</table></div>',
-      '<p class="pfh-pro-preview-access-note">已获内测授权的账号可继续手动生成参数图。使用 SKU 效果图自动生成需要 Pro。</p>',
+      '<p class="pfh-pro-preview-access-note">内测提醒：开发功能仍在内测，功能极不稳定，请谨慎使用；遇到问题请通过“提交反馈”告诉我们。噜噜乐园主题为单独内测功能，不属于 Pro 权益。已获内测授权的账号可继续手动生成参数图；使用 SKU 效果图自动生成需要 Pro。</p>',
       '<footer class="pfh-pro-preview-footer"><button type="button" data-pro-back>返回方案</button></footer></div>',
     ].join('');
     const title = dialog.querySelector('#pfh-pro-preview-title');

@@ -132,6 +132,46 @@
   padding-bottom: 14px;
 }
 
+#plm-floating-helper .pfh-product-development-beta-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #eedbb6;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #614b2b;
+}
+
+#plm-floating-helper .pfh-product-development-beta-notice strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #74511d;
+  font-size: 12px;
+}
+
+#plm-floating-helper .pfh-product-development-beta-notice p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#plm-floating-helper .pfh-product-development-beta-notice button {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #e2c990;
+  border-radius: 999px;
+  background: #fff;
+  color: #74511d;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
 @keyframes pfh-home-feature-slide-to-product {
   from { transform: translateX(0); }
   to { transform: translateX(-100%); }

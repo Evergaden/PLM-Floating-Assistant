@@ -2267,7 +2267,8 @@
     const primary = commonEntries[0] || null;
     const quickEntries = commonEntries.slice(1);
 
-    return '<div class="pfh-home-feature-page pfh-home-feature-page-product">' +
+    const betaNotice = '<aside class="pfh-product-development-beta-notice" role="note"><div><strong>开发功能内测说明</strong><p>开发功能仍在内测，功能极不稳定，请谨慎使用；遇到问题请通过“提交反馈”告诉我们。</p></div><button type="button" data-action="home-feedback">提交反馈</button></aside>';
+    return '<div class="pfh-home-feature-page pfh-home-feature-page-product">' + betaNotice +
       '<div class="pfh-home-feature-layout">' + (primary ? homeFeatureEntryHtml(primary, 'pfh-home-entry-primary') : '<div class="pfh-home-feature-empty">暂无开发入口</div>') + '<div class="pfh-home-quick-grid">' + quickEntries.map((entry) => homeFeatureEntryHtml(entry, 'pfh-home-entry-quick')).join('') + '</div></div>' +
       '<div class="pfh-home-secondary-label">其他开发功能</div><div class="pfh-home-secondary-grid">' + secondaryEntries.map((entry) => homeFeatureEntryHtml(entry, 'pfh-home-entry-secondary')).join('') + '</div>' +
       '</div>';
