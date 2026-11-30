@@ -4567,9 +4567,9 @@ const ACCESS_PLAN_FEATURES = Object.freeze([
 ]);
 const ACCESS_PLAN_FEATURE_KEYS = Object.freeze(ACCESS_PLAN_FEATURES.map((feature) => feature.key));
 const ACCESS_PLAN_PRO_FEATURE_KEYS = Object.freeze(ACCESS_PLAN_FEATURES
-  .filter((feature) => !['parameter-image', 'lulu-theme'].includes(feature.key))
+  .filter((feature) => feature.key !== 'lulu-theme')
   .map((feature) => feature.key));
-const ACCESS_PLAN_PRO_FEATURES = Object.freeze(ACCESS_PLAN_FEATURES
+const ACCESS_PLAN_LEGACY_PRO_INFERENCE_COLUMNS = Object.freeze(ACCESS_PLAN_FEATURES
   .filter((feature) => !['parameter-image', 'lulu-theme'].includes(feature.key))
   .map((feature) => feature.column));
 
@@ -4618,7 +4618,7 @@ function normalizeAccessPlanTier(value) {
 
 function inferLegacyAccessPlanTier(row) {
   if (!row) return 'free';
-  if (ACCESS_PLAN_PRO_FEATURES.some((column) => Number(row[column]) === 1)) return 'pro';
+  if (ACCESS_PLAN_LEGACY_PRO_INFERENCE_COLUMNS.some((column) => Number(row[column]) === 1)) return 'pro';
   return cbtFeatureKeysForRow(row).length ? 'cbt' : 'free';
 }
 
