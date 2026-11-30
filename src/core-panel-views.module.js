@@ -883,14 +883,14 @@
       ? tabs.querySelector('button[data-detail-view="' + previous + '"]')
       : null;
     const activeView = activeButton.getAttribute('data-detail-view');
-    if (previousButton || tabs.pfhDetailTabActiveView !== activeView) {
+    if (!tabs.pfhDetailTabActiveView) {
       indicator.style.setProperty('transition', 'none', 'important');
       moveIndicator(previousButton || activeButton);
-      // Commit the starting position on a newly rendered indicator before moving it.
+      // Mount at the starting position. Subsequent updates use the live indicator.
       void indicator.offsetWidth;
       indicator.style.removeProperty('transition');
     }
-    if (previousButton || tabs.pfhDetailTabActiveView === activeView) moveIndicator(activeButton);
+    moveIndicator(activeButton);
     tabs.querySelectorAll('button[data-action="detail-view-tab"]').forEach((button) => {
       if (button.pfhDetailTabPointerBound) return;
       button.pfhDetailTabPointerBound = true;
@@ -2162,6 +2162,34 @@
     while (current.childNodes.length > children.length) current.lastChild.remove();
   }
 
+  function replaceDetailViewSiblings(anchor, nextAnchor) {
+    const nextSiblings = Array.from(nextAnchor.parentNode.childNodes);
+    const index = nextSiblings.indexOf(nextAnchor);
+    for (const node of Array.from(anchor.parentNode.childNodes)) {
+      if (node !== anchor) node.remove();
+    }
+    anchor.before(...nextSiblings.slice(0, index));
+    anchor.after(...nextSiblings.slice(index + 1));
+  }
+
+  function replaceDetailViewKeepingTabs(detail, next) {
+    const selector = ':scope > div > .pfh-detail-view-tabs';
+    const tabs = detail.querySelector(selector);
+    const nextTabs = next.querySelector(selector);
+    if (!tabs || !nextTabs || tabs.dataset.activeView === nextTabs.dataset.activeView) return false;
+
+    const frame = tabs.parentElement;
+    const nextFrame = nextTabs.parentElement;
+    // Keep both ancestors connected so the indicator's CSS transition can continue.
+    frame.className = nextFrame.className;
+    reconcileAssistantPanelNode(tabs, nextTabs);
+    replaceDetailViewSiblings(tabs, nextTabs);
+    replaceDetailViewSiblings(frame, nextFrame);
+    frame.scrollTop = 0;
+    frame.scrollLeft = 0;
+    return true;
+  }
+
   function updateAssistantDetailMarkup(detail, html, context) {
     const sameContext = detail.pfhDetailRenderContext === context && detail.firstChild && detail.pfhDetailRenderRoot === detail.firstChild;
     if (sameContext && detail.pfhDetailRenderHtml === html) return;
@@ -2173,7 +2201,7 @@
       const next = detail.cloneNode(false);
       next.innerHTML = html;
       preserveAssistantPanelImages(detail, next);
-      detail.replaceChildren(...Array.from(next.childNodes));
+      if (!replaceDetailViewKeepingTabs(detail, next)) detail.replaceChildren(...Array.from(next.childNodes));
     }
     detail.pfhDetailRenderContext = context;
     detail.pfhDetailRenderRoot = detail.firstChild;
