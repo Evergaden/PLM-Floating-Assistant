@@ -201,6 +201,7 @@
         ensureUiFallbackSkeleton(panel);
         installLocalImageCache(panel);
         installVisibleTechnicalTextNeutralizer(panel);
+        syncPanelBrandEyes(panel);
         applyThemeToView();
         return panel;
       }
@@ -213,13 +214,22 @@
     ensureUiFallbackSkeleton(panel);
     const full = panel.querySelector('.pfh-full');
 
-    const launcherEyes = ensureLauncher().querySelector('.pfh-launcher-eyes')?.cloneNode(true);
+    const launcher = ensureLauncher();
+    const launcherEyes = launcher.querySelector('.pfh-launcher-eyes')?.cloneNode(true);
+    const launcherEyeState = launcher.pfhLauncherEyes;
+    if (launcherEyes && launcherEyeState) {
+      launcherEyes.querySelectorAll('path').forEach((path, index) => {
+        const eye = launcherEyeState.eyes[index];
+        if (eye) path.setAttribute('d', launcherEyePath(eye.open));
+      });
+    }
     const brandEyes = document.createElement('span');
     brandEyes.className = 'pfh-brand-eyes';
     brandEyes.setAttribute('aria-hidden', 'true');
     if (launcherEyes) brandEyes.appendChild(launcherEyes);
     const heading = panel.querySelector('.pfh-heading');
     heading.querySelector('strong').before(brandEyes);
+    syncLauncherEyes(brandEyes, Boolean(state.expanded));
     const search = heading.querySelector('.pfh-search');
     search.insertAdjacentHTML('afterend',
       '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>' +
@@ -487,6 +497,11 @@
       else eyes.frame = window.requestAnimationFrame(tick);
     };
     eyes.frame = window.requestAnimationFrame(tick);
+  }
+
+  function syncPanelBrandEyes(panel) {
+    const brandEyes = panel && panel.querySelector('.pfh-brand-eyes');
+    if (brandEyes) syncLauncherEyes(brandEyes, Boolean(state.expanded));
   }
 
   function ensureLauncher() {

@@ -177,6 +177,123 @@
       '<ul>' + items.join('') + '</ul>' + benefitsHtml + '</section>';
   }
 
+  function proUpgradeCelebrationKey(name) {
+    return 'plm-floating-helper:pro-upgrade-celebration:v1:' + String(name || '').trim().toLowerCase();
+  }
+
+  function hasSeenProUpgradeCelebration(name) {
+    try {
+      const key = proUpgradeCelebrationKey(name);
+      return (typeof GM_getValue === 'function' ? GM_getValue(key, false) : localStorage.getItem(key)) === true
+        || (typeof GM_getValue !== 'function' && localStorage.getItem(key) === '1');
+    } catch (_) { return false; }
+  }
+
+  function markProUpgradeCelebrationSeen(name) {
+    try {
+      const key = proUpgradeCelebrationKey(name);
+      if (typeof GM_setValue === 'function') GM_setValue(key, true);
+      else localStorage.setItem(key, '1');
+    } catch (_) {}
+  }
+
+  function playProUpgradeConfetti(dialog) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const bounds = dialog && dialog.getBoundingClientRect();
+    if (!bounds || !bounds.width || !bounds.height || !dialog.open) return null;
+    const width = bounds.width;
+    const height = bounds.height;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'pfh-pro-upgrade-confetti';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    canvas.style.left = '0px';
+    canvas.style.top = '0px';
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.scale(pixelRatio, pixelRatio);
+    dialog.appendChild(canvas);
+
+    const colors = ['#6d35e8', '#9b6bfa', '#c7a7ff', '#f6be48', '#f77f9d', '#43bfd2'];
+    const scale = Math.min(width / 620, 1.2);
+    const particles = Array.from({ length: 96 }, (_, index) => {
+      const side = index < 48 ? 0 : 1;
+      const direction = side === 0 ? 1 : -1;
+      return {
+        originX: side === 0 ? 12 : width - 12,
+        originY: height - 18,
+        delay: Math.random() * 280,
+        velocityX: direction * (.1 + Math.random() * .25) * scale,
+        velocityY: -(.48 + Math.random() * .42),
+        gravity: .00042 + Math.random() * .0001,
+        width: 3 + Math.random() * 4,
+        height: 7 + Math.random() * 8,
+        rotation: Math.random() * Math.PI,
+        spin: (Math.random() - .5) * .018,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      };
+    });
+    const startedAt = performance.now();
+    let frameId = 0;
+    const cleanup = () => {
+      window.cancelAnimationFrame(frameId);
+      canvas.remove();
+      if (dialog._pfhConfettiCleanup === cleanup) dialog._pfhConfettiCleanup = null;
+    };
+    dialog._pfhConfettiCleanup = cleanup;
+    const draw = (now) => {
+      if (!dialog.isConnected || !dialog.open) { cleanup(); return; }
+      const elapsed = now - startedAt;
+      if (elapsed >= 2200) { cleanup(); return; }
+      context.clearRect(0, 0, width, height);
+      [12, width - 12].forEach((x, index) => {
+        const age = elapsed - index * 90;
+        if (age < 0 || age > 430) return;
+        context.beginPath();
+        context.globalAlpha = Math.max(0, 1 - age / 430);
+        context.lineWidth = 2;
+        context.strokeStyle = index ? '#f6be48' : '#9b6bfa';
+        context.arc(x, height - 18, 6 + age * .045, 0, Math.PI * 2);
+        context.stroke();
+      });
+      particles.forEach((particle) => {
+        const age = elapsed - particle.delay;
+        if (age < 0) return;
+        const x = particle.originX + particle.velocityX * age;
+        const y = particle.originY + particle.velocityY * age + particle.gravity * age * age / 2;
+        context.save();
+        context.globalAlpha = Math.max(0, Math.min(1, age / 100, (2000 - age) / 520));
+        context.translate(x, y);
+        context.rotate(particle.rotation + particle.spin * age);
+        context.fillStyle = particle.color;
+        context.fillRect(-particle.width / 2, -particle.height / 2, particle.width, particle.height);
+        context.restore();
+      });
+      frameId = window.requestAnimationFrame(draw);
+    };
+    frameId = window.requestAnimationFrame(draw);
+    return cleanup;
+  }
+
+  function maybePlayProUpgradeConfetti() {
+    const panel = document.getElementById(PANEL_ID);
+    const dialog = panel && panel.querySelector('.pfh-pro-preview');
+    const name = String(findCurrentPlmUserName() || '').trim();
+    const status = state.userPlanStatus;
+    if (!dialog || !dialog.open || dialog._pfhConfettiPlayedFor === name || !name
+      || state.userPlanStatusLoading || state.userPlanStatusName !== name
+      || !status || status.name !== name || String(status.tier || 'free') !== 'free'
+      || hasSeenProUpgradeCelebration(name)) return;
+    const cleanup = playProUpgradeConfetti(dialog);
+    if (!cleanup) return;
+    dialog._pfhConfettiPlayedFor = name;
+    markProUpgradeCelebrationSeen(name);
+  }
+
   function sizeImageGuideCountKey() {
     const name = String(findCurrentPlmUserName() || '').trim().toLowerCase();
     return 'plm-floating-helper:size-image-guide-count:v1:' + (name || 'anonymous');
@@ -330,6 +447,7 @@
       event.target.closest('[data-pro-hint]')?.focus({ preventScroll: true });
     });
     dialog.addEventListener('close', () => {
+      if (dialog._pfhConfettiCleanup) dialog._pfhConfettiCleanup();
       const focusTarget = dialog._pfhFocusTarget?.isConnected ? dialog._pfhFocusTarget : panel.querySelector('.pfh-plan-badge');
       focusTarget?.focus({ preventScroll: true });
     });
@@ -345,6 +463,7 @@
     syncProPlanCards(panel);
     dialog._pfhSetView('plans');
     if (!dialog.open) dialog.showModal();
+    maybePlayProUpgradeConfetti();
     return true;
   }
 

@@ -157,6 +157,7 @@
       syncProPlanBadge(panel);
       updateProPlanStatusCard(panel);
     }
+    maybePlayProUpgradeConfetti();
     const reminderKey = String(response.name || '') + '|' + String(response.expiresAt || '') + '|' + (response.expired ? 'expired' : 'active');
     if (response.expired && state.userPlanExpiryReminderKey !== reminderKey) {
       state.userPlanExpiryReminderKey = reminderKey;
