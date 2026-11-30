@@ -1968,6 +1968,8 @@
     }
     const items = Array.from(files || []).filter(Boolean);
     if (!items.length) return;
+    const barcodeData = getActiveSizeImageData();
+    if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
     if (session) {
@@ -2810,6 +2812,78 @@ self.onmessage = async function(event) {
     context.fillRect(0, 0, width, height);
     context.drawImage(image, geometry.cropX, geometry.cropY, geometry.cropWidth, geometry.cropHeight, 0, 0, width, height);
     return hasSizeImageBarcodePixels(context.getImageData(0, 0, width, height).data, width, height);
+  }
+
+  function normalizeSizeImageBarcodeValue(value) {
+    return String(value || '').normalize('NFKC').replace(/^\](?:A0|A1|C0|C1|d2)/i, '').replace(/[\s\u00a0]+/g, '').trim().toUpperCase();
+  }
+
+  async function detectNativeSizeImageBarcodes(image) {
+    const Detector = typeof window !== 'undefined' && window.BarcodeDetector;
+    if (typeof Detector !== 'function' || typeof Detector.getSupportedFormats !== 'function') return [];
+    const supported = await Detector.getSupportedFormats();
+    const formats = ['code_128', 'code_39', 'codabar', 'ean_13', 'ean_8', 'itf', 'upc_a', 'upc_e']
+      .filter((format) => supported.includes(format));
+    if (!formats.length) return [];
+    const detector = new Detector({ formats });
+    const results = await detector.detect(image);
+    return (Array.isArray(results) ? results : []).map((item) => String(item && item.rawValue || '').trim()).filter(Boolean);
+  }
+
+  async function decodeSizeImageBarcodesWithZxing(image) {
+    const runtime = await ensureLazyExternalScript('zxing');
+    const Reader = runtime && runtime.BrowserMultiFormatOneDReader;
+    if (typeof Reader !== 'function') throw new Error('ZXing 条码解码器不可用');
+    const reader = new Reader();
+    try {
+      const result = await reader.decodeFromImageElement(image);
+      const value = result && typeof result.getText === 'function' ? result.getText() : result && result.text;
+      return value ? [String(value).trim()] : [];
+    } catch (error) {
+      const name = String(error && (error.name || error.constructor && error.constructor.name) || '');
+      if (/NotFound|Checksum|Format/i.test(name)) return [];
+      throw error;
+    } finally {
+      if (reader && typeof reader.reset === 'function') reader.reset();
+    }
+  }
+
+  async function readSizeImageBarcodes(file, expectedCode) {
+    const sourceUrl = URL.createObjectURL(file);
+    try {
+      const image = await loadSizeImageSource(sourceUrl);
+      let values = [];
+      try { values = await detectNativeSizeImageBarcodes(image); } catch (_) {}
+      const expected = normalizeSizeImageBarcodeValue(expectedCode);
+      if (!values.some((value) => normalizeSizeImageBarcodeValue(value) === expected)) {
+        try {
+          const fallbackValues = await decodeSizeImageBarcodesWithZxing(image);
+          values = values.concat(fallbackValues);
+        } catch (error) {
+          console.warn('VelvetFloat size image barcode scan unavailable:', error);
+        }
+      }
+      return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)));
+    } finally {
+      URL.revokeObjectURL(sourceUrl);
+    }
+  }
+
+  function queueSizeImageBarcodeCheck(files, productCode) {
+    const expectedCode = String(productCode || '').trim();
+    const expected = normalizeSizeImageBarcodeValue(expectedCode);
+    const images = Array.from(files || []).filter((file) => file && /\.(?:png|jpe?g)$/i.test(file.name || '')
+      && (!file.type || /^image\/(?:png|jpeg)$/i.test(file.type)));
+    if (!expected || !images.length) return;
+    Promise.all(images.map((file) => readSizeImageBarcodes(file, expectedCode).catch(() => [])))
+      .then((results) => {
+        const codes = Array.from(new Set(results.flat()));
+        const mismatches = codes.filter((value) => normalizeSizeImageBarcodeValue(value) !== expected);
+        if (!mismatches.length) return;
+        const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
+        showToast('条码与商品编码不一致：' + detected + ' ≠ ' + expectedCode + '。尺寸图已继续生成，请核对。');
+      })
+      .catch((error) => console.warn('VelvetFloat size image barcode check failed:', error));
   }
 
   function getLabelBatchNoteText(fullDate) {

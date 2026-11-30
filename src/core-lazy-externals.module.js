@@ -20,6 +20,11 @@
       global: 'pdfjsLib',
       ready: (value) => Boolean(value && typeof value.getDocument === 'function'),
     }),
+    zxing: Object.freeze({
+      url: 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js',
+      global: 'ZXingBrowser',
+      ready: (value) => Boolean(value && typeof value.BrowserMultiFormatOneDReader === 'function'),
+    }),
   });
   const lazyExternalScriptPromises = Object.create(null);
 
