@@ -530,74 +530,113 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-plan-badge {
-  position: relative;
-  isolation: isolate;
+  --pfh-crown-highlight: #ffffff;
+  --pfh-crown-midlight: #cbd3dc;
+  --pfh-crown-midtone: #929ca9;
+  --pfh-crown-shadow: #647080;
+  --pfh-crown-edge: #f7f9fc;
+  --pfh-crown-glint: rgb(255 255 255 / .78);
   grid-column: 3;
   grid-row: 1;
   display: inline-flex;
   align-items: center;
   align-self: center;
-  justify-content: center;
+  justify-content: flex-start;
   box-sizing: border-box;
-  gap: 4px;
-  min-width: 48px;
-  min-height: 28px;
-  padding: 0 9px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--pfh-theme-primary, #7c3aed) 68%, #fff);
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 11px 2px 2px;
+  border: 1px solid #c7cbd1;
   border-radius: 999px;
-  background: linear-gradient(115deg, var(--pfh-theme-primary-hover, #6d28d9), var(--pfh-theme-primary, #7c3aed) 54%, var(--pfh-theme-secondary, #a855f7));
-  color: #fff;
-  box-shadow: 0 4px 11px var(--pfh-theme-shadow, rgb(109 40 217 / .2)), inset 0 1px 0 rgb(255 255 255 / .35);
+  background: linear-gradient(145deg, #f3f4f5 0%, #d5d8dc 42%, #eceef0 62%, #d3d6da 100%);
+  color: #171a1f;
+  box-shadow: 0 1px 2px rgb(19 24 32 / .13), inset 0 1px 0 rgb(255 255 255 / .78), inset 0 -1px 0 rgb(115 121 130 / .12);
   font-family: inherit;
   font-size: 12px;
-  font-weight: var(--pfh-font-weight-control, 400);
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
 }
 
+#plm-floating-helper .pfh-plan-badge[data-pfh-plan="free"] {
+  border-color: #c7cbd1;
+  background: linear-gradient(145deg, #f3f4f5 0%, #d5d8dc 42%, #eceef0 62%, #d3d6da 100%);
+  color: #171a1f;
+}
+
+#plm-floating-helper .pfh-plan-badge[data-pfh-plan="cbt"] {
+  --pfh-crown-highlight: #fffaff;
+  --pfh-crown-midlight: #d3c8f1;
+  --pfh-crown-midtone: #9a8bc1;
+  --pfh-crown-shadow: #685a90;
+  --pfh-crown-edge: #f3edff;
+  --pfh-crown-glint: rgb(255 252 255 / .84);
+  border-color: #d3cbea;
+  background: linear-gradient(145deg, #faf8ff 0%, #e1daf1 42%, #f4f1fa 62%, #dbd4eb 100%);
+  color: #362d52;
+}
+
 #plm-floating-helper .pfh-plan-badge[data-pfh-plan="pro"] {
-  --pfh-theme-primary-hover: #6d28d9;
-  --pfh-theme-primary: #7c3aed;
-  --pfh-theme-secondary: #a855f7;
-  --pfh-theme-shadow: rgb(109 40 217 / .2);
+  --pfh-crown-highlight: #fff3c8;
+  --pfh-crown-midlight: #e7bd61;
+  --pfh-crown-midtone: #b47b24;
+  --pfh-crown-shadow: #765016;
+  --pfh-crown-edge: #fff0c5;
+  --pfh-crown-glint: rgb(255 245 208 / .88);
+  border-color: #d8cfbd;
+  background: linear-gradient(145deg, #faf7f0 0%, #e5ddcf 42%, #f2eee6 62%, #ded5c7 100%);
+  color: #191a1b;
 }
 
-#plm-floating-helper .pfh-plan-badge > :is(b, svg) {
-  position: relative;
-  z-index: 1;
-  color: inherit;
+#plm-floating-helper .pfh-plan-badge-mark {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  border: 1px solid #08090b;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #17191c 0%, #08090b 72%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 1px 1px rgb(0 0 0 / .22);
 }
 
-#plm-floating-helper .pfh-plan-badge > svg {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
+#plm-floating-helper .pfh-plan-badge-mark svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+#plm-floating-helper .pfh-plan-crown-profile {
+  fill: url(#pfh-plan-crown-metal);
+  stroke: var(--pfh-crown-edge);
+  stroke-width: .42;
+  stroke-linejoin: round;
+}
+
+#plm-floating-helper .pfh-plan-badge stop[data-crown-tone="highlight"] { stop-color: var(--pfh-crown-highlight); }
+#plm-floating-helper .pfh-plan-badge stop[data-crown-tone="midlight"] { stop-color: var(--pfh-crown-midlight); }
+#plm-floating-helper .pfh-plan-badge stop[data-crown-tone="midtone"] { stop-color: var(--pfh-crown-midtone); }
+#plm-floating-helper .pfh-plan-badge stop[data-crown-tone="shadow"] { stop-color: var(--pfh-crown-shadow); }
+
+#plm-floating-helper .pfh-plan-crown-glint,
+#plm-floating-helper .pfh-plan-crown-base {
   fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
+  stroke: var(--pfh-crown-glint);
+  stroke-width: .48;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-@keyframes pfh-plan-badge-sheen {
-  0% { transform: rotate(20deg); opacity: .15; }
-  10% { opacity: 1; }
-  58% { transform: translateX(145px) rotate(20deg); opacity: .78; }
-  68% { transform: translateX(145px) rotate(20deg); opacity: 0; }
-  100% { transform: translateX(145px) rotate(20deg); opacity: 0; }
+#plm-floating-helper .pfh-plan-badge[data-pfh-plan="pro"] .pfh-plan-badge-mark {
+  color: #efc25d;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  #plm-floating-helper .pfh-plan-badge::after {
-    content: "";
-    position: absolute;
-    inset: -9px auto -9px -31px;
-    width: 22px;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .82), transparent);
-    animation: pfh-plan-badge-sheen 2.2s cubic-bezier(.2, .65, .35, 1) infinite;
-    pointer-events: none;
-  }
+#plm-floating-helper .pfh-plan-badge > b {
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
 }
 
 #plm-floating-helper .pfh-developer-mode-card button[data-action="developer-pro-badge-preview"][aria-pressed="true"] {

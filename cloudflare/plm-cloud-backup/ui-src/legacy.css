@@ -116,45 +116,6 @@
       #plm-floating-helper .pfh-heading strong {
         flex: 0 0 auto;
       }
-      #plm-floating-helper .pfh-search {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        min-width: 150px;
-        max-width: 260px;
-        flex: 1 1 190px;
-        cursor: default;
-        user-select: text;
-      }
-      #plm-floating-helper .pfh-search-box {
-        position: relative;
-        display: block;
-        min-width: 0;
-        width: 100%;
-      }
-      #plm-floating-helper .pfh-search-clear {
-        position: absolute;
-        top: 50%;
-        right: 5px;
-        display: none;
-        width: 16px;
-        height: 16px;
-        padding: 0;
-        transform: translateY(-50%);
-        color: #64748b;
-        background: transparent;
-        border: 0;
-        border-radius: 50%;
-        font-size: 15px;
-        line-height: 15px;
-      }
-      #plm-floating-helper .pfh-search-clear.is-visible {
-        display: block;
-      }
-      #plm-floating-helper .pfh-search-clear:hover {
-        color: #1f3b67;
-        background: #edf2ff;
-      }
       #plm-floating-helper .pfh-actions {
         display: flex;
         gap: 6px;
@@ -840,45 +801,6 @@
         background: linear-gradient(135deg, #5138d8, #8b7cff);
         box-shadow: inset -4px 4px 0 rgba(159, 243, 255, .45);
       }
-      #plm-floating-helper .pfh-search {
-        max-width: 340px;
-        min-width: 250px;
-        flex: 1 1 330px;
-        gap: 0;
-      }
-      #plm-floating-helper .pfh-search-box {
-        flex: 1 1 auto;
-      }
-      #plm-floating-helper .pfh-search-box::before {
-        content: '';
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        width: 12px;
-        height: 12px;
-        transform: translateY(-50%);
-        border: 2px solid #8f9bb4;
-        border-radius: 50%;
-        pointer-events: none;
-      }
-      #plm-floating-helper .pfh-search-box::after {
-        content: '';
-        position: absolute;
-        left: 25px;
-        top: 58%;
-        width: 7px;
-        height: 2px;
-        transform: rotate(45deg);
-        background: #8f9bb4;
-        border-radius: 2px;
-        pointer-events: none;
-      }
-      #plm-floating-helper .pfh-search > button {
-        height: 32px;
-        min-width: 64px;
-        margin-left: -1px;
-        border-radius: 0 5px 5px 0;
-      }
       #plm-floating-helper .pfh-actions,
 #plm-floating-helper .pfh-toolrow {
         display: flex;
@@ -1137,29 +1059,6 @@
         min-width: 126px;
         font-size: 17px;
       }
-      #plm-floating-helper .pfh-search {
-        min-width: 360px;
-        max-width: 390px;
-        flex-basis: 390px;
-      }
-      #plm-floating-helper .pfh-search-box::before {
-        left: 14px;
-        width: 12px;
-        height: 12px;
-        border: 2px solid #8f9bb4;
-      }
-      #plm-floating-helper .pfh-search-box::after {
-        left: 25px;
-        top: 20px;
-        width: 6px;
-        height: 2px;
-        background: #8f9bb4;
-        transform: rotate(45deg);
-      }
-      #plm-floating-helper .pfh-search > button {
-        height: 34px;
-        min-width: 76px;
-      }
       #plm-floating-helper .pfh-actions,
 #plm-floating-helper .pfh-toolrow {
         gap: 14px;
@@ -1216,15 +1115,6 @@
         flex: 0 0 auto;
         align-self: center;
       }
-      #plm-floating-helper .pfh-search {
-        min-width: 170px;
-        max-width: none;
-        width: 100% !important;
-        flex: none !important;
-      }
-      #plm-floating-helper .pfh-search > button {
-        min-width: 58px !important;
-      }
       #plm-floating-helper .pfh-actions {
         flex: 0 1 auto !important;
         gap: 6px !important;
@@ -1256,19 +1146,6 @@
       }
       #plm-floating-helper .pfh-row-actions {
         justify-content: center;
-      }
-      #plm-floating-helper .pfh-search-box::before {
-        left: 14px !important;
-        width: 18px !important;
-        height: 18px !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: #8f9bb4 !important;
-        -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 1024 1024' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M446.112323 177.545051c137.567677 0.219798 252.612525 104.59798 266.162424 241.493333 13.562828 136.895354-78.778182 261.818182-213.617777 289.008485-134.852525 27.203232-268.386263-52.156768-308.945455-183.608889s25.018182-272.252121 151.738182-325.779394A267.235556 267.235556 0 0 1 446.112323 177.545051m0-62.060607c-182.794343 0-330.989899 148.195556-330.989899 330.989899s148.195556 330.989899 330.989899 330.989899 330.989899-148.195556 330.989899-330.989899-148.195556-330.989899-330.989899-330.989899z m431.321212 793.341415a30.849293 30.849293 0 0 1-21.94101-9.102223l-157.220202-157.220202c-11.752727-12.179394-11.584646-31.534545 0.37495-43.50707 11.972525-11.972525 31.327677-12.140606 43.494141-0.37495l157.220202 157.220202a31.036768 31.036768 0 0 1 6.723232 33.810101 31.004444 31.004444 0 0 1-28.651313 19.174142z'/%3E%3C/svg%3E") center / contain no-repeat;
-        mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 1024 1024' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M446.112323 177.545051c137.567677 0.219798 252.612525 104.59798 266.162424 241.493333 13.562828 136.895354-78.778182 261.818182-213.617777 289.008485-134.852525 27.203232-268.386263-52.156768-308.945455-183.608889s25.018182-272.252121 151.738182-325.779394A267.235556 267.235556 0 0 1 446.112323 177.545051m0-62.060607c-182.794343 0-330.989899 148.195556-330.989899 330.989899s148.195556 330.989899 330.989899 330.989899 330.989899-148.195556 330.989899-330.989899-148.195556-330.989899-330.989899-330.989899z m431.321212 793.341415a30.849293 30.849293 0 0 1-21.94101-9.102223l-157.220202-157.220202c-11.752727-12.179394-11.584646-31.534545 0.37495-43.50707 11.972525-11.972525 31.327677-12.140606 43.494141-0.37495l157.220202 157.220202a31.036768 31.036768 0 0 1 6.723232 33.810101 31.004444 31.004444 0 0 1-28.651313 19.174142z'/%3E%3C/svg%3E") center / contain no-repeat;
-      }
-      #plm-floating-helper .pfh-search-box::after {
-        display: none !important;
       }
       #plm-floating-helper .pfh-list::-webkit-scrollbar,
 #plm-floating-helper .pfh-sku-scroll::-webkit-scrollbar,
@@ -1526,10 +1403,6 @@
         border-radius: 0;
         transform: translateY(-50%);
         font-size: 17px;
-      }
-#plm-floating-helper .pfh-search > button {
-        height: 36px;
-        border-radius: 0 12px 12px 0;
       }
       #plm-floating-helper .pfh-excel-controls > button[data-action="excel-generate"],
 #plm-floating-helper .pfh-tutorial-actions button:first-child {

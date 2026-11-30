@@ -213,7 +213,7 @@
     const full = panel.querySelector('.pfh-full');
 
     panel.querySelector('.pfh-heading').insertAdjacentHTML('afterbegin', '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>');
-    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.2 10.8 10.7 3.3a1.55 1.55 0 0 1 2.2 0l.1.1a1.55 1.55 0 0 1 0 2.2l-7.5 7.5"></path><path d="m9.7 4.3 2 2"></path><path d="m2.4 13.7 3.4-.8-2.6-2.6-.8 3.4Z"></path></svg><b></b></button>');
+    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '"><span class="pfh-plan-badge-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><defs><linearGradient id="pfh-plan-crown-metal" x1="0" y1="0" x2="1" y2="1"><stop data-crown-tone="highlight" offset="0%"></stop><stop data-crown-tone="midlight" offset="32%"></stop><stop data-crown-tone="midtone" offset="58%"></stop><stop data-crown-tone="shadow" offset="100%"></stop></linearGradient></defs><path class="pfh-plan-crown-profile" d="m2.3 5.1 3.1 2.3L8 2.7l2.6 4.7 3.1-2.3-1 8.1H3.3l-1-8.1Z"></path><path class="pfh-plan-crown-glint" d="m2.8 5.7 2.7 2L8 3.5l2.5 4.2 2.7-2"></path><path class="pfh-plan-crown-base" d="M3.7 11.8h8.6"></path></svg></span><b></b></button>');
     syncProPlanBadge(panel);
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
@@ -221,8 +221,9 @@
     panel.querySelector('.pfh-search-clear').textContent = '\u00d7';
     panel.querySelector('.pfh-search-clear').title = L.clearSearch;
     panel.querySelector('.pfh-search-clear').setAttribute('aria-label', L.clearSearch);
-    panel.querySelector('[data-action="search"]').innerHTML = '<span class="pfh-btn-text">' + escapeHtml(L.search) + '</span>';
-    panel.querySelector('[data-action="search"]').classList.add('is-primary');
+    panel.querySelector('[data-action="search"]').innerHTML = '<svg class="pfh-search-submit-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13"></path><path d="m12 6 6 6-6 6"></path></svg>';
+    panel.querySelector('[data-action="search"]').classList.add('is-primary', 'pfh-search-submit');
+    panel.querySelector('[data-action="search"]').setAttribute('aria-label', L.search);
     panel.querySelector('[data-action="search"]').title = TOOLTIP.search;
     panel.querySelector('[data-action="about"]').innerHTML = iconHtml('settings') + '<span>\u8bbe\u7f6e</span><i class="pfh-settings-notice-dot" aria-hidden="true"></i>';
     panel.querySelector('[data-action="about"]').removeAttribute('title');

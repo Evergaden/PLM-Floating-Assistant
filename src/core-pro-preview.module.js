@@ -60,10 +60,11 @@
     const status = state.userPlanStatus;
     const tier = previewPro ? 'pro' : String(status && status.tier || 'free');
     const label = tier === 'cbt' ? 'CBT' : tier === 'pro' ? 'Pro' : 'Free';
+    const planName = tier === 'pro' ? 'Pro' : tier === 'cbt' ? 'CBT 内测' : 'Free';
     const expiry = status && status.expiresAt ? formatProPlanExpiryDate(status.expiresAt) : '';
     badge.dataset.pfhPlan = tier;
-    badge.setAttribute('aria-label', label + (tier === 'pro' && expiry ? '，有效至 ' + expiry : '') + '，查看套餐对比');
-    badge.title = tier === 'pro' && expiry ? 'Pro 有效至 ' + expiry : label + ' 方案 · 查看权益与期限';
+    badge.setAttribute('aria-label', planName + (tier === 'pro' && expiry ? '，有效至 ' + expiry : '') + '，查看套餐对比');
+    badge.title = tier === 'pro' && expiry ? 'Pro 有效至 ' + expiry : planName + ' 方案 · 查看权益与期限';
     badge.querySelector('b').textContent = label;
   }
 
