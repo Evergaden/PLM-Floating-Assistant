@@ -292,6 +292,19 @@ dialog.pfh-parameter-effect-intro, dialog.pfh-parameter-effect-intro * { font-we
 .pfh-effect-intro-cache-icon svg { display: block; width: 17px; height: 17px; }
 .pfh-effect-intro-cache-title { color: #24645d; font-size: 11px; }
 .pfh-effect-intro-cache p { margin: 3px 0 0; color: #577b79; font-size: 10px; line-height: 1.5; }
+.pfh-size-image-artwork-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(34%, 116px);
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #ece8f7;
+  border-radius: 13px;
+  background: #fbfaff;
+}
+.pfh-size-image-artwork-example p { margin: 4px 0 0; color: #68647b; font-size: 11px; line-height: 1.55; }
+.pfh-size-image-artwork-example img { display: block; width: 100%; height: auto; border-radius: 7px; }
 .pfh-effect-intro-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .pfh-effect-intro-status { display: inline-flex; align-items: center; gap: 7px; color: #687086; font-size: 11px; }
 .pfh-effect-intro-status i { width: 8px; height: 8px; border-radius: 50%; background: #8e98ac; }

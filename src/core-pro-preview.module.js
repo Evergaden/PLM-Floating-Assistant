@@ -478,16 +478,17 @@
     dialog.setAttribute('aria-labelledby', 'pfh-size-image-trial-title');
     dialog.innerHTML = featureIntroHtml({
       titleId: 'pfh-size-image-trial-title',
-      title: '尺寸图工具使用说明',
-      description: '把包装图稿生成带尺寸标注的 JPG。可从 SKU 读取尺寸，也可手动输入。',
+      title: '从包装图稿，快速生成尺寸图',
+      description: '导入包装平面展开图，读取 SKU 规格或手动填写尺寸，再生成带标注的 JPG。',
       icon: 'box',
       chip: '浮绒自研 · SKU / 自由尺寸',
       steps: [
         ['选 SKU 或填尺寸', '从 SKU 读取纸盒和标签规格，或进入自由尺寸手动填写。'],
-        ['放入包装图稿', '上传、拖入或粘贴。纸盒用透明 PNG，标签和印刷可用 PNG 或 JPG。'],
+        ['导入平面展开图', '先从设计软件导出包装平面稿，再上传、拖入或粘贴。'],
         ['生成并检查标注', '确认图稿类型和尺寸，生成后检查标注，需要时另存为 JPG。'],
       ],
-      detailHtml: '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
+      detailHtml: sizeImageArtworkExampleHtml() +
+        '<aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true">' + iconHtml('image') +
         '</span><div><span class="pfh-effect-intro-cache-title">目前支持生成</span><p>纸盒刀模、普通标签、软管标签、印刷版面、印刷袋版面。支持多页分别匹配尺寸及导出，也可把正反标签合成并排尺寸图。</p></div></aside>',
       statusHtml: '<span class="pfh-effect-intro-status is-loading" data-size-image-trial-status role="status"><i aria-hidden="true"></i><span>正在读取当前方案与 SKU 额度…</span></span>',
       actionsHtml: '<button type="button" class="pfh-effect-intro-primary" data-action="size-image-trial-start" disabled>正在确认…</button>' +

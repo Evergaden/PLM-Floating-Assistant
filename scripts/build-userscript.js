@@ -71,6 +71,7 @@ const modules = [
       path.join(root, 'src', 'core-drawer-scan.module.js'),
       path.join(root, 'src', 'core-plm-api.module.js'),
       path.join(root, 'src', 'core-material-parse.module.js'),
+      path.join(root, 'src', 'core-size-image-artwork-example.module.js'),
       path.join(root, 'src', 'core-pro-preview.module.js'),
       path.join(root, 'src', 'core-panel-views.module.js'),
       path.join(root, 'src', 'core-magic-upload.module.js'),
