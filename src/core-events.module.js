@@ -552,6 +552,7 @@
         ['plm-floating-helper:parameter-effect-intro-seen:v1:' + userName, false],
         ['plm-floating-helper:parameter-entry-intro-count:v1:' + userName, 0],
         ['plm-floating-helper:size-image-guide-count:v1:' + userName, 0],
+        [productDevelopmentCopywritingIntroCountKey(userName), 0],
       ];
       try {
         resetValues.forEach(([key, fallback]) => {
@@ -559,7 +560,7 @@
           else if (typeof GM_setValue === 'function') GM_setValue(key, fallback);
           else localStorage.removeItem(key);
         });
-        showToast('已重置当前账号的尺寸图与参数图说明显示次数；试用额度和权限未变');
+        showToast('已重置当前账号的尺寸图、参数图和编辑文案说明显示次数');
       } catch (error) {
         showToast('说明次数重置失败，请检查用户脚本存储权限');
       }
@@ -847,14 +848,7 @@
       return;
     }
     if (action === 'home-feedback') {
-      state.view = 'feedback';
-      state.copywritingMode = false;
-      state.detailReturnView = '';
-      state.detailReturnScroll = null;
-      expandPanel();
-      renderShell();
-      const name = findCurrentPlmUserName();
-      if (!name || state.feedbackLoadedName !== name) loadFeedbackHistory();
+      openFeedbackView();
       return;
     }
     if (action === 'feedback-submit') {

@@ -4,7 +4,7 @@
     return homeViewHtml(statusText);
   }
 
-  function productDevelopmentHandleAction(action, actionTarget) {
+  function productDevelopmentHandleAction(action, actionTarget, introConfirmed = false) {
     if (action === 'product-development-placeholder' || (action === 'product-development-task-tab' && actionTarget && actionTarget.getAttribute('data-product-development-tab') === 'placeholder')) {
       showProductDevelopmentPlaceholderDialog(actionTarget);
       return true;
@@ -15,7 +15,7 @@
       const permissionTrigger = actionTarget || document.activeElement;
       refreshProductDevelopmentAccess({ force: true }).then(() => {
         if (findCurrentPlmUserName() !== name) return;
-        if (productDevelopmentHasAccess(accessFeature)) productDevelopmentHandleAction(action, actionTarget);
+        if (productDevelopmentHasAccess(accessFeature)) productDevelopmentHandleAction(action, actionTarget, introConfirmed);
         else showProUpgradePreviewForLockedFeature(permissionTrigger);
       }).catch(() => showToast('权限检查失败，请稍后重试'));
       return true;
@@ -26,6 +26,12 @@
       'product-development-ingredient-open': 'ingredient',
       'product-development-pricing-open': 'pricing',
     };
+    const openingCopywriting = workspaceViews[action] === 'copywriting' || (action === 'product-development-task-tab'
+      && actionTarget?.getAttribute('data-product-development-tab') === 'copywriting'
+      && normalizeProductDevelopmentTaskTab(state.productDevelopmentTaskView) !== 'copywriting');
+    if (openingCopywriting && !introConfirmed && openProductDevelopmentCopywritingIntro(() => {
+      productDevelopmentHandleAction(action, actionTarget, true);
+    })) return true;
     if (workspaceViews[action] && state.view !== 'productDevelopmentTasks') {
       openProductDevelopmentTaskWorkspace(workspaceViews[action]);
       return true;

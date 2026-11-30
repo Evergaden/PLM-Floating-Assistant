@@ -284,10 +284,24 @@
     }
   }
 
-  function switchDetailViewTab(nextView, trigger) {
+  function switchDetailViewTab(nextView, trigger, introConfirmed = false) {
     const target = normalizeDetailViewTab(nextView);
     const current = getCurrentDetailViewTab();
     if (target === current) return;
+    const developmentTab = DESIGN_DEVELOPMENT_TABS.find((tab) => tab.id === target);
+    const developmentFeature = developmentTab && productDevelopmentFeatureForView(developmentTab.view);
+    if (developmentFeature && !productDevelopmentHasAccess(developmentFeature)) {
+      showProUpgradePreviewForLockedFeature(trigger || document.activeElement);
+      return;
+    }
+    const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
+    if (!data || !data.sku) {
+      showToast('请先从左侧选择 SKU');
+      return;
+    }
+    if (developmentTab?.view === 'copywriting' && !introConfirmed && openProductDevelopmentCopywritingIntro(() => {
+      switchDetailViewTab(target, trigger, true);
+    })) return;
     if (current === 'sizeImage') {
       state.sizeImageTrialSessionActive = false;
       state.sizeImageTrialSessionName = '';
@@ -297,11 +311,6 @@
       state.parameterImageTrialSessionName = '';
     }
     if (target === 'sizeImage' || target === 'parameterImage') {
-      const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
-      if (!data || !data.sku) {
-        showToast('请先从左侧选择 SKU');
-        return;
-      }
       if (target === 'sizeImage') {
         if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image')) showProUpgradePreviewForLockedFeature(trigger);
         else openSizeImageTrialPreview(trigger, 'home-size-image');
@@ -312,17 +321,6 @@
         return;
       }
       if (!parameterImageFeature.openEntryIntro(data, trigger)) openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), trigger);
-      return;
-    }
-    const developmentTab = DESIGN_DEVELOPMENT_TABS.find((tab) => tab.id === target);
-    const developmentFeature = developmentTab && productDevelopmentFeatureForView(developmentTab.view);
-    if (developmentFeature && !productDevelopmentHasAccess(developmentFeature)) {
-      showProUpgradePreviewForLockedFeature(document.activeElement);
-      return;
-    }
-    const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
-    if (!data || !data.sku) {
-      showToast('请先从左侧选择 SKU');
       return;
     }
     state.detailViewPreviousTab = current;

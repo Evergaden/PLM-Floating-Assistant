@@ -91,6 +91,7 @@
     }
     #plm-floating-helper.preview-root * { box-sizing: border-box; }
     .preview-stage [hidden], .preview-pane[hidden] { display: none !important; }
+    .preview-pane dialog.pfh-parameter-effect-intro { position: relative; margin: 0; }
     .preview-stage.is-development { min-height: 420px; background: linear-gradient(135deg, #f6f4fb, #edf4f8); }
     .preview-stage.is-development::before { background: rgba(255,255,255,.14); }
     .preview-stage.is-development .preview-context { opacity: .52; }
@@ -115,7 +116,7 @@
         <h1>浮绒 · 功能说明卡片</h1>
         <p>卡片结构与脚本一致；切换分类查看说明，切换 Free / Pro 查看对应权限状态。</p>
       </div>
-      <span class="preview-version">用户脚本 3.1.47 · 云端样式 2.5.410</span>
+      <span class="preview-version">用户脚本 3.1.49 · 云端样式 2.5.410</span>
     </header>
 
     <div class="preview-toolbar">
@@ -123,6 +124,7 @@
         <button type="button" data-category="size" aria-pressed="true">尺寸图工具</button>
         <button type="button" data-category="parameter-manual" aria-pressed="false">参数图 · 手动标注</button>
         <button type="button" data-category="parameter-effect" aria-pressed="false">参数图 · 效果图生成</button>
+        <button type="button" data-category="development-copywriting" aria-pressed="false">开发 · 编辑文案</button>
         <button type="button" data-category="development" aria-pressed="false">开发功能提示</button>
       </nav>
       <div class="preview-plan-switch" aria-label="权限状态预览">
@@ -212,6 +214,10 @@
           </div>
         </section>
 
+        <section class="preview-pane" data-preview-card="development-copywriting" hidden>
+          <dialog open class="pfh-parameter-effect-intro" aria-labelledby="pfh-development-copywriting-intro-title" data-preview-copywriting-intro></dialog>
+        </section>
+
         <section class="preview-pane" data-preview-card="development" hidden>
           <div class="preview-dev-surface">
             <h2>开发功能主页中的提示卡 · 实际为页面内卡片，不是弹窗</h2>
@@ -227,10 +233,17 @@
     <p class="preview-footnote">切换 Free / Pro 可查看卡片在不同权限下的显示。</p>
   </main>
   <script src="../src/core-size-image-artwork-example.module.js"></script>
+  <script src="../src/icon-assets.module.js"></script>
+  <script src="../src/parameter-image.module.js"></script>
+  <script src="../src/product-development/pd-copywriting-intro.module.js"></script>
   <script>
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
     (() => {
       const stage = document.querySelector('.preview-stage');
       stage.querySelector('[data-size-image-artwork-example]').outerHTML = sizeImageArtworkExampleHtml();
+      stage.querySelector('[data-preview-copywriting-intro]').innerHTML = productDevelopmentCopywritingIntroHtml();
       let currentPlan = 'free';
       function setCategory(category) {
         document.querySelectorAll('[data-category]').forEach((button) => {

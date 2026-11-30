@@ -1743,7 +1743,7 @@
       + '<p class="pfh-developer-description">预览会把尺寸图、参数图、魔法上传、噜噜主题和开发工作区权限都显示为未开通；仅影响本地界面，不改账号或服务端权限。</p>'
       + '<div class="pfh-about-actions"><button type="button" data-action="developer-permission-preview" aria-pressed="' + String(Boolean(state.productDevelopmentPermissionPreview)) + '">' + (state.productDevelopmentPermissionPreview ? '退出无权限预览' : '预览无权限用户页面') + '</button>'
       + '<button type="button" data-action="developer-pro-badge-preview" aria-pressed="' + String(state.proBadgePreview) + '">预览 Pro 徽章</button>'
-      + '<button type="button" data-action="developer-intro-count-reset" title="重置当前账号的尺寸图和参数图说明卡记录，不影响试用额度或权限">重置说明显示次数</button>'
+      + '<button type="button" data-action="developer-intro-count-reset" title="重置当前账号的尺寸图、参数图和编辑文案说明卡记录">重置说明显示次数</button>'
       + '<button type="button" data-action="developer-network-demo">网络波动动画演示</button>'
       + '<button type="button" data-action="developer-network-check">真实通信检测</button>'
       + '<button type="button" data-action="developer-insights-toggle">' + (state.developerInsightsOpen ? '收起数据洞察' : '查看数据洞察') + '</button>'
@@ -2957,6 +2957,16 @@
     if (/content too long/i.test(message)) return '反馈内容不能超过 2000 字。';
     if (/too many submissions/i.test(message)) return '提交过于频繁，请稍后再试。';
     return message;
+  }
+
+  function openFeedbackView() {
+    state.view = 'feedback';
+    state.copywritingMode = false;
+    state.detailReturnView = '';
+    state.detailReturnScroll = null;
+    expandPanel();
+    const name = findCurrentPlmUserName();
+    if (!name || state.feedbackLoadedName !== name) loadFeedbackHistory();
   }
 
   async function loadFeedbackHistory(showState = true) {
