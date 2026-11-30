@@ -541,6 +541,25 @@
       state.settingsPage = 'runtime';
       renderShell(); return;
     }
+    if (action === 'developer-intro-count-reset' && state.developerInsightsUnlocked && state.developerToolsOpen) {
+      const userName = String(findCurrentPlmUserName() || '').trim().toLowerCase() || 'anonymous';
+      const resetValues = [
+        ['plm-floating-helper:parameter-effect-intro-seen:v1:' + userName, false],
+        ['plm-floating-helper:parameter-entry-intro-count:v1:' + userName, 0],
+        ['plm-floating-helper:size-image-guide-count:v1:' + userName, 0],
+      ];
+      try {
+        resetValues.forEach(([key, fallback]) => {
+          if (typeof GM_deleteValue === 'function') GM_deleteValue(key);
+          else if (typeof GM_setValue === 'function') GM_setValue(key, fallback);
+          else localStorage.removeItem(key);
+        });
+        showToast('已重置当前账号的尺寸图与参数图说明显示次数；试用额度和权限未变');
+      } catch (error) {
+        showToast('说明次数重置失败，请检查用户脚本存储权限');
+      }
+      return;
+    }
     if (action === 'developer-permission-preview' && state.developerInsightsUnlocked) {
       if (state.productDevelopmentPermissionPreview) state.productDevelopmentPermissionPreview = false;
       else if (state.developerToolsOpen) state.productDevelopmentPermissionPreview = true;
