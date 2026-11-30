@@ -744,6 +744,10 @@
       renderShell();
       return;
     }
+    if (action === 'sku-ticket-image-open') {
+      openInfringementImageViewer(actionTarget.getAttribute('data-image-url'), '产品效果图', actionTarget);
+      return;
+    }
     if (action === 'copy-title-meta') {
       copyText(formatTitleMeta(resolveProductDevelopmentSkuIdentity(state.data)));
       showToast(L.copied);

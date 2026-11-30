@@ -586,7 +586,6 @@
 #plm-floating-helper .pfh-home-card .pfh-icon-tools svg *,
 #plm-floating-helper .pfh-home-card .pfh-icon-tools svg rect{fill:none;stroke:currentColor;stroke-width:inherit;}
       #plm-floating-helper[data-pfh-theme] .pfh-detail-card-meta .pfh-icon{color:var(--pfh-theme-primary);}
-      #plm-floating-helper[data-pfh-theme] .pfh-detail-link-value .pfh-icon{color:var(--pfh-theme-primary);}
       #plm-floating-helper .pfh-list-head > button[data-action="home-back"]{display:grid;place-items:center;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;margin:0;padding:0;flex:0 0 30px;border:0;border-radius:0;background:transparent;color:var(--pfh-theme-primary,#6d35e8);box-shadow:none;cursor:pointer;transition:color .18s ease;}
       #plm-floating-helper .pfh-list-head > button[data-action="home-back"]:hover:not(:disabled){border-color:transparent;background:transparent;color:var(--pfh-theme-primary-hover,#5422c9);box-shadow:none;}
       #plm-floating-helper .pfh-list-head > button[data-action="home-back"]:focus-visible{outline:2px solid var(--pfh-theme-primary-soft,rgba(109,53,232,.22));outline-offset:3px;}
@@ -641,10 +640,6 @@
         color:#8165ce;
       }
       #plm-floating-helper .pfh-detail-card-meta .pfh-icon svg{width:14px;height:14px;}
-      #plm-floating-helper .pfh-detail-link-value .pfh-icon{display:inline-flex;flex:0 0 16px;width:16px;height:16px;min-width:16px;padding:0;border:0;background:transparent;color:#8165ce;}
-      #plm-floating-helper .pfh-detail-link-value .pfh-icon svg{width:16px;height:16px;}
-      #plm-floating-helper .pfh-detail-edit-button .pfh-icon{display:inline-flex;width:17px;height:17px;min-width:17px;padding:0;border:0;background:transparent;color:currentColor;}
-      #plm-floating-helper .pfh-detail-edit-button .pfh-icon svg{width:17px;height:17px;}
       @media(max-width:430px){
         #plm-floating-helper .pfh-detail-card-meta .pfh-icon{width:13px;height:13px;min-width:13px;}
         #plm-floating-helper .pfh-detail-card-meta .pfh-icon svg{width:13px;height:13px;}
@@ -654,10 +649,6 @@
       #plm-floating-helper.is-narrow-panel .pfh-detail-sku-badge .pfh-icon svg{width:15px;height:15px;}
       #plm-floating-helper.is-narrow-panel .pfh-detail-card-meta .pfh-icon{width:13px;height:13px;min-width:13px;}
       #plm-floating-helper.is-narrow-panel .pfh-detail-card-meta .pfh-icon svg{width:13px;height:13px;}
-      #plm-floating-helper.is-narrow-panel .pfh-detail-link-value .pfh-icon{width:14px;height:14px;min-width:14px;}
-      #plm-floating-helper.is-narrow-panel .pfh-detail-link-value .pfh-icon svg{width:14px;height:14px;}
-      #plm-floating-helper.is-narrow-panel .pfh-detail-edit-button .pfh-icon{width:15px;height:15px;min-width:15px;}
-      #plm-floating-helper.is-narrow-panel .pfh-detail-edit-button .pfh-icon svg{width:15px;height:15px;}
       }
       #plm-floating-helper[data-pfh-theme] .pfh-infringement-history-button .pfh-icon{width:14px;height:14px;min-width:14px;padding:0;border:0;background:transparent;color:inherit;}
       #plm-floating-helper[data-pfh-theme] .pfh-infringement-history-button .pfh-icon svg{width:14px;height:14px;fill:none;stroke:currentColor;}

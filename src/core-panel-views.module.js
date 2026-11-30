@@ -287,6 +287,7 @@
     panel.addEventListener('drop', handlePanelDrop);
     panel.querySelector('.pfh-import-file').addEventListener('change', handleImportFile);
     installCustomSelectController(panel);
+    installSkuProductTicketMotion(panel);
     installVisibleTechnicalTextNeutralizer(panel);
     makeDraggable(panel, panel.querySelector('.pfh-header'));
     makeSplitterDraggable(panel, panel.querySelector('.pfh-splitter'));
@@ -2136,7 +2137,7 @@
     }
     for (const attr of Array.from(current.attributes)) {
       if (current === document.activeElement && attr.name === 'value') continue;
-      if (attr.name === 'style' && (current.pfhSkuViewPointerBound || current.pfhDetailTabPointerBound || current.classList.contains('pfh-sku-view-indicator') || current.classList.contains('pfh-detail-view-indicator'))) continue;
+      if (attr.name === 'style' && (current.pfhSkuViewPointerBound || current.pfhDetailTabPointerBound || current.matches('.pfh-sku-view-indicator, .pfh-detail-view-indicator, .pfh-sku-ticket'))) continue;
       if (!next.hasAttribute(attr.name)) current.removeAttribute(attr.name);
     }
     for (const attr of Array.from(next.attributes)) {

@@ -1557,7 +1557,7 @@
   }
 
   function handlePanelContextMenu(event) {
-    const detailLink = event.target && event.target.closest && event.target.closest('.pfh-detail-link-value[data-reference-url]');
+    const detailLink = event.target && event.target.closest && event.target.closest('.pfh-ticket-link-value[data-reference-url]');
     if (detailLink) {
       event.preventDefault();
       event.stopPropagation();

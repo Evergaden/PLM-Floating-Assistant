@@ -15,9 +15,6 @@
   font-weight: var(--pfh-detail-weight-heading);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-detail-developer-value,
-#plm-floating-helper[data-view="detail"] .pfh-detail-edit-button,
-#plm-floating-helper[data-view="detail"] .pfh-detail-more-button,
 #plm-floating-helper[data-view="detail"] .pfh-info-grid .pfh-row-actions button,
 #plm-floating-helper[data-view="detail"] .pfh-info-grid .pfh-row.is-inline-editing [data-action="confirm-tail-seal"],
 #plm-floating-helper[data-view="detail"] .pfh-sku-data-log-trigger,
@@ -28,14 +25,7 @@
   font-weight: var(--pfh-detail-weight-title);
 }
 
-#plm-floating-helper[data-view="detail"] .pfh-detail-view-button,
-#plm-floating-helper[data-view="detail"] .pfh-detail-view-button > span:last-child {
-  font-weight: var(--pfh-detail-weight-body);
-}
 
-#plm-floating-helper[data-view="detail"] .pfh-detail-view-button.is-active {
-  font-weight: var(--pfh-detail-weight-title);
-}
 
 /* Copywriting is long-form content; only its block identity is emphasized. */
 
