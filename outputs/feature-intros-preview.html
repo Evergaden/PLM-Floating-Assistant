@@ -69,13 +69,6 @@
       background-size: 36px 36px;
       content: "";
     }
-    .preview-stage .pfh-effect-intro-hero h2 {
-      color: #fff;
-      font-size: 22px;
-      font-weight: 400;
-      line-height: 1.3;
-      letter-spacing: -.02em;
-    }
     .preview-context { position: absolute; inset: 24px; z-index: -2; display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; opacity: .42; }
     .preview-context-card { min-height: 80px; border: 1px solid rgba(255,255,255,.72); border-radius: 16px; background: rgba(255,255,255,.66); }
     .preview-context-card:nth-child(2) { min-height: 210px; }
@@ -146,12 +139,12 @@
         <div class="preview-context-card"></div>
       </div>
         <section class="preview-pane" data-preview-card="size">
-          <div class="pfh-parameter-effect-intro" role="dialog" aria-label="尺寸图工具使用说明">
+          <div class="pfh-parameter-effect-intro" role="dialog" aria-labelledby="pfh-size-image-trial-title">
             <section class="pfh-effect-intro-card" role="document">
               <header class="pfh-effect-intro-hero">
                 <button type="button" class="pfh-modal-close pfh-effect-intro-close" aria-label="关闭介绍"><svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg></button>
                 <div class="pfh-effect-intro-hero-icon" aria-hidden="true"><span class="pfh-icon pfh-icon-box"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg></span></div>
-                <h2>尺寸图工具使用说明</h2>
+                <h2 id="pfh-size-image-trial-title">从包装图稿，快速生成尺寸图</h2>
                 <p>把包装图稿生成带尺寸标注的 JPG。可从 SKU 读取尺寸，也可手动输入。</p>
                 <span class="pfh-effect-intro-hero-chip">浮绒自研 · SKU / 自由尺寸</span>
               </header>
@@ -171,12 +164,12 @@
         </section>
 
         <section class="preview-pane" data-preview-card="parameter-manual" hidden>
-          <div class="pfh-parameter-effect-intro" role="dialog" aria-label="参数图工具使用说明">
+          <div class="pfh-parameter-effect-intro" role="dialog" aria-labelledby="pfh-parameter-entry-intro-title">
             <section class="pfh-effect-intro-card" role="document">
               <header class="pfh-effect-intro-hero">
                 <button type="button" class="pfh-modal-close pfh-effect-intro-close" aria-label="关闭介绍"><svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg></button>
                 <div class="pfh-effect-intro-hero-icon" aria-hidden="true"><span class="pfh-icon pfh-icon-image"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"></path></svg></span></div>
-                <h2>参数图工具使用说明</h2>
+                <h2 id="pfh-parameter-entry-intro-title">从商品图片，手动生成参数图</h2>
                 <p>导入当前 SKU 的商品图片，生成产品尺寸图与英文参数图；尺寸线可手动调整。</p>
                 <span class="pfh-effect-intro-hero-chip">手动标注 · 双图导出</span>
               </header>
