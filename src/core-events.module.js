@@ -895,10 +895,7 @@
     }
     if (action === 'home-size-image' || action === 'home-free-size-image') {
       if (!isFeatureAccessGranted('size-image')) {
-        if (state.sizeImageAccessLoading) {
-          showToast('正在准备尺寸图权限');
-          scheduleSizeImageAccessRefresh(0);
-        } else openSizeImageTrialPreview(actionTarget, action);
+        openSizeImageTrialPreview(actionTarget, action);
         return;
       }
       openSizeImageFromHome(action);
@@ -1686,10 +1683,7 @@
       state.detailViewPreviousTab = '';
       if (currentTab === 'sizeImage' || currentTab === 'parameterImage') {
         if (currentTab === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
-          if (state.sizeImageAccessLoading) {
-            showToast('正在准备尺寸图权限');
-            scheduleSizeImageAccessRefresh(0);
-          } else openSizeImageTrialPreview(skuButton, 'home-size-image');
+          openSizeImageTrialPreview(skuButton, 'home-size-image');
           return;
         }
         state.view = currentTab;
