@@ -707,16 +707,18 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   --pfh-crown-glint: rgb(255 255 255 / .78);
   grid-column: 3;
   grid-row: 1;
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 30px auto;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   align-self: center;
-  justify-content: flex-start;
   justify-self: start;
   box-sizing: border-box;
-  gap: 6px;
+  gap: 0;
   min-width: 0;
-  min-height: 32px;
-  padding: 2px 11px 2px 2px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid #c7cbd1;
   border-radius: 999px;
   background: linear-gradient(145deg, #f3f4f5 0%, #d5d8dc 42%, #eceef0 62%, #d3d6da 100%);
@@ -724,7 +726,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   box-shadow: 0 1px 2px rgb(19 24 32 / .13), inset 0 1px 0 rgb(255 255 255 / .78), inset 0 -1px 0 rgb(115 121 130 / .12);
   font-family: inherit;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: var(--pfh-font-weight-control, 400);
   line-height: 1;
   cursor: pointer;
 }
@@ -761,15 +763,14 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 
 #plm-floating-helper .pfh-plan-badge-mark {
   display: grid;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 100%;
+  height: 100%;
   place-items: center;
-  border: 1px solid #08090b;
-  border-radius: 6px;
+  border: 0;
+  border-radius: 0;
   background: linear-gradient(145deg, #17191c 0%, #08090b 72%);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 1px 1px rgb(0 0 0 / .22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
 }
 
 #plm-floating-helper .pfh-plan-badge-mark svg {
@@ -804,6 +805,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-plan-badge > b {
+  padding-inline: 9px;
   color: inherit;
   font: inherit;
   white-space: nowrap;

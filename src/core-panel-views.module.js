@@ -176,6 +176,7 @@
 
   function ensurePanel() {
     ensureCloudUiModuleStyle(PANEL_ID + '-pro-preview-style', ['modules/pro-preview.css']);
+    ensureCloudUiModuleStyle(PANEL_ID + '-my-profile-style', ['modules/my-profile.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-home-collection-style', ['modules/home-collection.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-detail-history-style', ['modules/data-log-trigger.css']);
     ensureLucianPreviewStyles();

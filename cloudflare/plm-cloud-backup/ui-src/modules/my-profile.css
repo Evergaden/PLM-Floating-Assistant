@@ -36,15 +36,17 @@
   border-radius: 16px;
   background: var(--pfh-theme-surface);
   color: var(--pfh-theme-text);
+  font-weight: 400;
   box-shadow: 0 12px 32px rgba(25, 21, 40, .12);
   transform-origin: 18px 0;
 }
+.pfh-my-layer .pfh-my-dialog :where(*) { font-weight: inherit; }
 .pfh-my-layer .pfh-my-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 0; }
-.pfh-my-layer .pfh-my-header > strong { font-size: 13px; font-weight: 700; }
+.pfh-my-layer .pfh-my-header > strong { font-size: 13px; font-weight: inherit; }
 .pfh-my-layer .pfh-my-body { padding: 20px; }
 .pfh-my-layer .pfh-my-identity { display: flex; gap: 14px; align-items: center; }
 .pfh-my-layer .pfh-my-portrait { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; background: var(--pfh-theme-primary-soft); color: var(--pfh-theme-primary); font-size: 22px; overflow: hidden; }
-.pfh-my-layer .pfh-my-identity h3 { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.pfh-my-layer .pfh-my-identity h3 { margin: 0; font-size: 19px; line-height: 1.4; font-weight: inherit; overflow-wrap: anywhere; }
 .pfh-my-layer .pfh-my-identity p { margin: 4px 0 0; color: var(--pfh-theme-muted); font-size: 11px; }
 .pfh-my-layer .pfh-my-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 12px 0 0; padding: 8px 10px; border: 1px solid var(--pfh-theme-border); border-radius: 12px; background: var(--pfh-theme-primary-soft); color: var(--pfh-theme-text); font-size: 11px; line-height: 1.5; font-weight: 400; }
 .pfh-my-layer .pfh-my-plan-label { color: var(--pfh-theme-muted); }
@@ -54,8 +56,14 @@
 .pfh-my-layer .pfh-my-usage { display: grid; gap: 4px; margin: 18px 0 22px; color: var(--pfh-theme-muted); font-size: 11px; }
 .pfh-my-layer .pfh-my-usage small { font-size: 10px; }
 .pfh-my-layer .pfh-my-tasks > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.pfh-my-layer .pfh-my-tasks > header strong { font-size: 13px; font-weight: 700; }
+.pfh-my-layer .pfh-my-tasks > header strong { font-size: 13px; font-weight: inherit; }
 .pfh-my-layer .pfh-my-tasks > header span { font-size: 10px; color: var(--pfh-theme-muted); }
+.pfh-my-layer .pfh-task-empty {
+  padding: 6px 0 2px;
+  color: var(--pfh-theme-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .pfh-my-layer .pfh-my-task { display: grid; grid-template-columns: 20px minmax(0, 1fr) 36px; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; color: var(--pfh-theme-text); text-align: left; cursor: pointer; box-shadow: none; }
 .pfh-my-layer .pfh-my-task:last-child { border-bottom: 0; }
 .pfh-my-layer .pfh-my-task strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; }
