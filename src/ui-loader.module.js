@@ -1,4 +1,5 @@
   const UI_STYLE_ID = 'pfh-ui-styles';
+  const PRIVACY_GATE_STYLE_ID = 'pfh-privacy-gate-styles';
   const cloudUiModuleStyles = new Map();
   // Normal installs load versioned cloud CSS. Layout previews carry a snapshot for use before publication.
   let uiFallbackNoticeTimer = 0;
@@ -252,6 +253,21 @@
     refreshCloudUiModuleStyle(style, paths, hosted ? hosted.textContent : '');
   }
 
+  function ensurePrivacyGateFallbackStyle() {
+    const css = extractUiSourceModule(getMigratedUiFallbackText(), 'modules/privacy-consent.css');
+    if (!css) return false;
+    let style = document.getElementById(PRIVACY_GATE_STYLE_ID);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = PRIVACY_GATE_STYLE_ID;
+      document.documentElement.appendChild(style);
+    }
+    if (style.textContent !== css) style.textContent = css;
+    style.dataset.source = 'bundled-privacy-consent';
+    style.dataset.version = SCRIPT_VERSION;
+    return true;
+  }
+
   function setUiStyleText(cssText, source) {
     const text = String(cssText || '');
     if (!text.trim()) return false;
@@ -365,4 +381,5 @@
     }
     applyThemeToView();
     setThemeResourceStyle();
+    ensurePrivacyGateFallbackStyle();
   }

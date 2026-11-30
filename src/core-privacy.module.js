@@ -39,11 +39,6 @@
       else localStorage.setItem(PRIVACY_CONSENT_KEY, JSON.stringify(record));
       privacyConsentRecord = record;
       privacyConsentLoaded = true;
-      const aiCheckbox = document.getElementById(PANEL_ID)?.querySelector('[data-privacy-ai-consent-check]');
-      if (aiCheckbox && aiCheckbox.checked && !savePrivacyAiConsent()) {
-        removePrivacyConsent();
-        return false;
-      }
       return true;
     } catch (_) {
       return false;
@@ -106,13 +101,13 @@
         '<p class="pfh-privacy-settings-footnote">本机清理会刷新 PLM 页面，并再次显示协议；不会删除已上传到 PLM 的文件或云端备份。</p>' +
       '</section>';
     }
-    return '<section class="pfh-privacy-dialog" role="dialog" aria-modal="true" aria-labelledby="pfh-privacy-title">' +
-      '<header><div><span>首次使用确认 · ' + PRIVACY_POLICY_VERSION + '</span><h2 id="pfh-privacy-title">浮绒隐私协议</h2></div><span class="pfh-privacy-lock" aria-hidden="true">隐私与数据</span></header>' +
-      '<div class="pfh-privacy-scroll">' + privacyPolicyHtml() + '</div>' +
-      '<div class="pfh-privacy-consent-foot"><label><input type="checkbox" data-privacy-consent-check><span>我已阅读并同意《浮绒隐私协议》</span></label>' +
-        '<label class="pfh-privacy-ai-consent"><input type="checkbox" data-privacy-ai-consent-check><span>我另行同意：主动使用 AI 时，将本次选定的文字或图片发送给浮绒云端及当时配置的模型服务商处理（可能包括境外服务）。不勾选不影响其他功能；首次使用 AI 时仍可单独确认。</span></label>' +
-        '<div class="pfh-privacy-actions"><button type="button" class="is-primary" data-action="privacy-consent-accept" disabled>同意并继续</button><button type="button" data-action="privacy-open-cleanup">不同意，前往设置清空数据</button></div>' +
-      '</div>' +
+    return '<section class="pfh-privacy-dialog pfh-privacy-welcome" role="dialog" aria-modal="true" aria-labelledby="pfh-privacy-title">' +
+      '<header><h2 id="pfh-privacy-title">欢迎使用浮绒</h2><span class="pfh-privacy-version">隐私授权 · ' + PRIVACY_POLICY_VERSION + '</span></header>' +
+      '<p>浮绒只在 PLM 相关页面运行，帮助你整理商品资料、生成图表和推进工作。</p>' +
+      '<p class="pfh-privacy-welcome-note">使用前需要同意隐私协议。你可以先查看协议，也可以直接确认；无需先阅读完整协议。</p>' +
+      '<button type="button" class="pfh-privacy-view-link" data-action="privacy-view-policy">查看隐私协议</button>' +
+      '<label class="pfh-privacy-welcome-consent"><input type="checkbox" data-privacy-consent-check><span>我同意《浮绒隐私协议》</span></label>' +
+      '<div class="pfh-privacy-welcome-actions"><button type="button" class="is-primary" data-action="privacy-consent-accept" disabled>同意并进入</button><button type="button" data-action="privacy-welcome-close">想一想，关闭浮绒</button></div>' +
     '</section>';
   }
 
@@ -152,8 +147,7 @@
 
   function handlePrivacyConsentChange(event) {
     const input = event && event.target;
-    if (!input || !input.matches || !input.matches('[data-privacy-consent-check], [data-privacy-ai-consent-check]')) return false;
-    if (input.matches('[data-privacy-ai-consent-check]')) return true;
+    if (!input || !input.matches || !input.matches('[data-privacy-consent-check]')) return false;
     const accept = ensurePanel().querySelector('[data-action="privacy-consent-accept"]');
     if (accept) accept.disabled = !input.checked;
     return true;
@@ -255,7 +249,9 @@
   }
 
   async function handlePrivacyConsentAction(action) {
-    if (action === 'privacy-open-cleanup') {
+    if (action === 'privacy-open-cleanup' || action === 'privacy-policy-open-cleanup') {
+      const policyDialog = ensurePanel().querySelector('.pfh-privacy-policy-dialog[open]');
+      if (policyDialog) policyDialog.close();
       privacyConsentSettingsOnly = true;
       renderShell();
       return true;
@@ -265,12 +261,22 @@
       renderShell();
       return true;
     }
-    if (action === 'privacy-view-policy' && hasCurrentPrivacyConsent()) {
+    if (action === 'privacy-welcome-close') {
+      collapsePanel(true);
+      return true;
+    }
+    if (action === 'privacy-view-policy') {
       const panel = ensurePanel();
       const dialog = document.createElement('dialog');
       dialog.className = 'pfh-privacy-policy-dialog';
-      dialog.setAttribute('aria-label', '浮绒隐私协议');
-      dialog.innerHTML = '<header><h2>浮绒隐私协议</h2><button type="button" data-action="privacy-policy-close" aria-label="关闭">关闭</button></header><div class="pfh-privacy-scroll">' + privacyPolicyHtml() + '</div>';
+      dialog.setAttribute('aria-labelledby', 'pfh-privacy-policy-title');
+      const showCleanup = isPrivacyConsentRequired();
+      dialog.innerHTML = '<header><h2 id="pfh-privacy-policy-title">浮绒隐私协议</h2><button type="button" data-action="privacy-policy-close" aria-label="关闭">关闭</button></header>' +
+        '<div class="pfh-privacy-scroll">' + privacyPolicyHtml() + '</div>' +
+        '<footer class="pfh-privacy-policy-actions">' +
+          (showCleanup ? '<button type="button" data-action="privacy-policy-open-cleanup">前往设置清空数据</button>' : '') +
+          '<button type="button" class="is-primary" data-action="privacy-policy-close">' + (showCleanup ? '返回欢迎页' : '完成') + '</button>' +
+        '</footer>';
       panel.appendChild(dialog);
       dialog.addEventListener('click', (event) => {
         if (event.target.closest('[data-action="privacy-policy-close"]')) dialog.close();
@@ -324,13 +330,14 @@
 
   function handlePrivacyConsentKeydown(event) {
     if (!isPrivacyConsentRequired()) return false;
+    const panel = document.getElementById(PANEL_ID);
+    if (panel && panel.querySelector('.pfh-privacy-policy-dialog[open]')) return false;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
       return true;
     }
     if (event.key === 'Tab') {
-      const panel = document.getElementById(PANEL_ID);
       const candidates = panel ? Array.from(panel.querySelectorAll('.pfh-privacy-dialog button:not(:disabled), .pfh-privacy-dialog input:not(:disabled), .pfh-privacy-dialog [tabindex="0"]')).filter((item) => item.offsetParent !== null) : [];
       if (!candidates.length) return true;
       const first = candidates[0];

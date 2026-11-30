@@ -75,10 +75,10 @@
     const privacyTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const privacyAction = privacyTarget && privacyTarget.getAttribute('data-action') || '';
     if (isPrivacyConsentRequired()) {
-      if (event.target && event.target.closest && event.target.closest('.pfh-privacy-consent-foot label')) return;
+      if (event.target && event.target.closest && event.target.closest('.pfh-privacy-consent-foot label, .pfh-privacy-welcome-consent')) return;
       if (privacyAction === 'panel-close') {
         // Closing the panel is allowed; opening it again always returns to this gate.
-      } else if (['privacy-open-cleanup', 'privacy-return-consent', 'privacy-consent-accept', 'privacy-clear-local'].includes(privacyAction)) {
+      } else if (['privacy-open-cleanup', 'privacy-policy-open-cleanup', 'privacy-return-consent', 'privacy-consent-accept', 'privacy-welcome-close', 'privacy-view-policy', 'privacy-policy-close', 'privacy-clear-local'].includes(privacyAction)) {
         handlePrivacyConsentAction(privacyAction, privacyTarget);
         return;
       } else {
@@ -87,7 +87,7 @@
         return;
       }
     }
-    if (['privacy-view-policy', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
+    if (['privacy-view-policy', 'privacy-policy-close', 'privacy-policy-open-cleanup', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
       handlePrivacyConsentAction(privacyAction, privacyTarget);
       return;
     }
