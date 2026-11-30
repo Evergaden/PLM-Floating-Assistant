@@ -115,6 +115,33 @@
     if (!panel) return;
     const status = panel.querySelector('.pfh-pro-preview [data-pro-plan-status]');
     if (status) status.outerHTML = proPlanStatusHtml();
+    syncProPlanCards(panel);
+  }
+
+  function proPlanCtaLabel(planId) {
+    const status = state.userPlanStatus;
+    const loading = !status || state.userPlanStatusLoading || status.name !== state.userPlanStatusName;
+    if (loading) return '正在读取方案…';
+    const tier = String(status.tier || 'free');
+    if (tier === planId) return '当前方案';
+    if (planId === 'free' && tier === 'pro') return 'Pro 已包含 Free 基础功能';
+    if (planId === 'free' && tier === 'cbt') return 'Free 基础功能';
+    return planId === 'pro' ? '开通 Pro · 暂未开放' : 'Free 基础功能';
+  }
+
+  function syncProPlanCards(panel) {
+    const status = state.userPlanStatus;
+    const loading = !status || state.userPlanStatusLoading || status.name !== state.userPlanStatusName;
+    if (!panel) return;
+    panel.querySelectorAll('.pfh-pro-preview .pfh-pro-plan').forEach((card) => {
+      const planId = String(card.dataset.plan || 'free');
+      const current = !loading && String(status.tier || 'free') === planId;
+      card.dataset.currentPlan = current ? 'true' : 'false';
+      const button = card.querySelector('.pfh-pro-plan-cta');
+      if (!button) return;
+      button.textContent = proPlanCtaLabel(planId);
+      button.disabled = true;
+    });
   }
 
   function proFeatureRowsHtml(features) {
@@ -146,7 +173,7 @@
       '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
       '<p class="pfh-pro-preview-price"><span class="pfh-pro-plan-currency">¥</span>' +
       '<span class="pfh-pro-plan-amount">' + price + '</span><span>／月</span></p>' +
-      '<button type="button" class="pfh-pro-plan-cta" disabled>' + (paid ? '开通 Pro · 暂未开放' : '当前方案') + '</button>' +
+      '<button type="button" class="pfh-pro-plan-cta" disabled>' + escapeHtml(proPlanCtaLabel(planId)) + '</button>' +
       '<ul>' + items.join('') + '</ul>' + benefitsHtml + '</section>';
   }
 
@@ -303,6 +330,7 @@
     if (!panel || !panel.isConnected) return false;
     const dialog = ensureProUpgradeDialog(panel);
     if (!dialog.contains(trigger)) dialog._pfhFocusTarget = trigger;
+    syncProPlanCards(panel);
     dialog._pfhSetView('plans');
     if (!dialog.open) dialog.showModal();
     return true;

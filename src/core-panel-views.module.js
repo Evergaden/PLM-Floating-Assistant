@@ -611,7 +611,7 @@
   }
 
   function taskEmptyStateHtml(title, detail) {
-    return '<div class="pfh-task-empty"><img data-local-image="' + escapeHtml(CLOUD_BACKUP_API_BASE + '/assets/export-icons/task-empty-glass-v1.png') + '" alt="" width="52" height="52" decoding="async"><strong>' + escapeHtml(title) + '</strong>' + (detail ? '<p>' + escapeHtml(detail) + '</p>' : '') + '</div>';
+    return '<div class="pfh-task-empty"><strong>' + escapeHtml(title) + '</strong>' + (detail ? '<p>' + escapeHtml(detail) + '</p>' : '') + '</div>';
   }
 
   function profileCompanionDays(at, now = Date.now()) {
@@ -642,6 +642,27 @@
     }
   }
 
+  function myProfileSubscriptionHtml() {
+    const status = state.userPlanStatus;
+    if (!status || state.userPlanStatusLoading) {
+      return '<div class="pfh-my-plan" data-state="loading"><span class="pfh-my-plan-label">订阅方案</span><span class="pfh-my-plan-copy">正在读取到期时间…</span></div>';
+    }
+    const tier = String(status.tier || 'free');
+    const tierLabel = tier === 'pro' ? 'Pro' : tier === 'cbt' ? 'CBT 内测' : 'Free';
+    const expiry = formatProPlanExpiryDate(status.expiresAt);
+    const daysRemaining = Number(status.daysRemaining);
+    const hasDaysRemaining = status.daysRemaining !== null && status.daysRemaining !== undefined && Number.isFinite(daysRemaining);
+    let copy = tier === 'free' ? '基础功能免费使用' : '按账号开放功能';
+    let stateLabel = tier;
+    if (status.expired) {
+      stateLabel = 'expired';
+      copy = 'Pro 已于 ' + (expiry || '到期') + ' 到期';
+    } else if (tier === 'pro') {
+      copy = expiry ? '有效至 ' + expiry + (hasDaysRemaining ? ' · 剩余 ' + daysRemaining + ' 天' : '') : '已开通，未设置到期时间';
+    }
+    return '<div class="pfh-my-plan" data-state="' + escapeHtml(stateLabel) + '"><span class="pfh-my-plan-label">订阅方案</span><span class="pfh-my-plan-tier">' + escapeHtml(tierLabel) + '</span><span class="pfh-my-plan-copy">' + escapeHtml(copy) + '</span></div>';
+  }
+
   function myProfileBodyHtml(name, usage) {
     const tasks = profileTaskItems();
     const recorded = usage ? new Date(usage.recordedAtMs).toLocaleDateString('zh-CN') : '';
@@ -651,6 +672,7 @@
       ? '<span>助手已陪伴你 <b>' + days + '</b> 天</span><small>从' + (origin.firstBackupExact ? '首次备份' : '最早可查备份') + '算起 · ' + escapeHtml(new Date(origin.firstBackupAt).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })) + '</small>'
       : '<span>' + (myProfile.backupLoading ? '正在读取备份时间…' : origin && origin.failed ? '暂时无法读取备份时间' : '还没有云备份记录') + '</span>' + (recorded ? '<small>本机记录始于 ' + escapeHtml(recorded) + '</small>' : '');
     return '<div class="pfh-my-identity"><span class="pfh-my-portrait" aria-hidden="true">' + escapeHtml(name ? Array.from(name)[0] : '我') + '</span><div><h3>' + escapeHtml(name || '暂未识别用户') + '</h3><p>我的 PLM 工作空间</p></div></div>'
+      + myProfileSubscriptionHtml()
       + '<div class="pfh-my-usage">' + usageHtml + '</div>'
       + '<section class="pfh-my-tasks"><header><strong>任务动态</strong><span>' + (tasks.length ? '最近 ' + tasks.length + ' 项' : '') + '</span></header>'
       + (tasks.length ? tasks.map((task) => '<button type="button" class="pfh-my-task" data-tone="' + escapeHtml(task.tone || 'waiting') + '" data-action="' + escapeHtml(task.action) + '"><span>' + iconHtml(task.icon) + '</span><div><strong>' + escapeHtml(task.title) + '</strong><small>' + escapeHtml(task.status) + '</small><progress max="100" value="' + task.progress + '" aria-label="' + escapeHtml(task.title + '进度') + '"></progress></div><em>' + task.progress + '%</em></button>').join('') : taskEmptyStateHtml('暂时没有进行中的任务')) + '</section>';

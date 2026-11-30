@@ -46,6 +46,11 @@
 .pfh-my-layer .pfh-my-portrait { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; background: var(--pfh-theme-primary-soft); color: var(--pfh-theme-primary); font-size: 22px; overflow: hidden; }
 .pfh-my-layer .pfh-my-identity h3 { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
 .pfh-my-layer .pfh-my-identity p { margin: 4px 0 0; color: var(--pfh-theme-muted); font-size: 11px; }
+.pfh-my-layer .pfh-my-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 12px 0 0; padding: 8px 10px; border: 1px solid var(--pfh-theme-border); border-radius: 12px; background: var(--pfh-theme-primary-soft); color: var(--pfh-theme-text); font-size: 11px; line-height: 1.5; font-weight: 400; }
+.pfh-my-layer .pfh-my-plan-label { color: var(--pfh-theme-muted); }
+.pfh-my-layer .pfh-my-plan-tier { padding: 1px 7px; border-radius: 999px; background: var(--pfh-theme-surface); color: var(--pfh-theme-primary); font-size: 10px; }
+.pfh-my-layer .pfh-my-plan-copy { color: var(--pfh-theme-text); }
+.pfh-my-layer .pfh-my-plan[data-state="expired"] .pfh-my-plan-copy { color: #a64939; }
 .pfh-my-layer .pfh-my-usage { display: grid; gap: 4px; margin: 18px 0 22px; color: var(--pfh-theme-muted); font-size: 11px; }
 .pfh-my-layer .pfh-my-usage small { font-size: 10px; }
 .pfh-my-layer .pfh-my-tasks > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
