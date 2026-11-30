@@ -248,7 +248,7 @@
       '<button type="button" data-action="size-image-trial-refresh" hidden>重试读取</button>',
       '<button type="button" data-action="size-image-trial-upgrade">去升级 Pro</button>',
       '</div>',
-      '<p class="pfh-size-image-trial-footnote">点击开始体验时计 1 次；单次使用可生成并导出当前尺寸图任务中的多个图稿。</p>',
+      '<p class="pfh-size-image-trial-footnote">首次成功生成后才计 1 次；生成失败或没有生成不会扣次数。本轮可继续处理当前尺寸图任务。</p>',
       '</section>',
     ].join('');
     const title = dialog.querySelector('#pfh-pro-preview-title');

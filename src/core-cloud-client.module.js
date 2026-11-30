@@ -357,8 +357,33 @@
 
   function recordSizeImageUsage(success) {
     const name = findCurrentPlmUserName();
-    if (!name) return;
-    cloudRequest('/usage/size-image', { method: 'POST', body: { name, success: Boolean(success) } }).catch(() => {});
+    if (name) cloudRequest('/usage/size-image', { method: 'POST', body: { name, success: Boolean(success) } }).catch(() => {});
+    if (success) recordSizeImageTrialSuccess();
+  }
+
+  function recordSizeImageTrialSuccess() {
+    if (!state.sizeImageTrialSessionActive || state.sizeImageTrialSessionConsumed || state.sizeImageTrialUsagePending || !state.sizeImageTrialRequestId) return;
+    const requestId = state.sizeImageTrialRequestId;
+    state.sizeImageTrialUsagePending = true;
+    consumeSizeImageTrial(requestId).then((response) => {
+      state.sizeImageTrialUsagePending = false;
+      state.sizeImageTrialEligible = Boolean(response.eligible);
+      state.sizeImageTrialRemaining = Number(response.remaining);
+      state.sizeImageTrialLimit = Number(response.limit) || 3;
+      state.sizeImageTrialSessionConsumed = true;
+      state.sizeImageTrialRequestId = '';
+      if (response.bypassed) {
+        state.sizeImageTrialSessionActive = false;
+        state.sizeImageAccessEnabled = true;
+        return;
+      }
+      showToast(response.allowed
+        ? '尺寸图已成功生成，剩余体验 ' + state.sizeImageTrialRemaining + ' 次'
+        : '本次尺寸图已生成，免费体验次数已用完；下次使用可查看 Pro 方案');
+    }).catch((error) => {
+      state.sizeImageTrialUsagePending = false;
+      console.warn('VelvetFloat size image trial usage sync failed:', error);
+    });
   }
 
   async function fetchSizeImageTrialStatus() {
@@ -374,10 +399,10 @@
   async function consumeSizeImageTrial(requestId) {
     const name = findCurrentPlmUserName();
     if (!name) throw new Error('暂时无法识别当前 PLM 用户');
-    const response = await cloudRequest('/usage/size-image/trial', {
+    const response = await cloudRequestWithRetry('/usage/size-image/trial', {
       method: 'POST',
       body: { name, requestId: String(requestId || '').slice(0, 100) },
-    });
+    }, { attempts: 2, baseDelayMs: 700 });
     if (!response || typeof response.allowed !== 'boolean' || !Number.isFinite(Number(response.remaining))) {
       throw new Error('试用次数响应异常，请稍后重试');
     }

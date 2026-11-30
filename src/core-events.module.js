@@ -1,4 +1,6 @@
-  function openSizeImageFromHome(action) {
+  function openSizeImageFromHome(action, trialMode) {
+    state.sizeImageTrialSessionActive = Boolean(trialMode);
+    state.sizeImageTrialSessionConsumed = false;
     if (action === 'home-free-size-image') {
       delete state.sizeImageSessions.__PFH_FREE_SIZE__;
       state.sizeImageFreeMode = true;
@@ -29,28 +31,38 @@
 
   async function startSizeImageTrial() {
     if (state.sizeImageTrialLoading) return;
+    if (state.sizeImageTrialUsagePending) {
+      showToast('正在同步上次体验次数，请稍后再试');
+      return;
+    }
     const panel = ensurePanel();
     const dialog = panel.querySelector('.pfh-pro-preview');
     state.sizeImageTrialLoading = true;
     state.sizeImageTrialError = '';
-    if (!state.sizeImageTrialRequestId) {
-      state.sizeImageTrialRequestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-    }
     syncSizeImageTrialPreview(dialog);
     try {
-      const result = await consumeSizeImageTrial(state.sizeImageTrialRequestId);
+      const result = await fetchSizeImageTrialStatus();
       state.sizeImageTrialEligible = Boolean(result.eligible);
       state.sizeImageTrialRemaining = Number(result.remaining);
       state.sizeImageTrialLimit = Number(result.limit) || 3;
       state.sizeImageTrialLoading = false;
-      state.sizeImageTrialRequestId = '';
       syncSizeImageTrialPreview(dialog);
-      if (!result.allowed) return;
+
+      if (result.hasAccess) {
+        state.sizeImageAccessEnabled = true;
+        if (dialog && dialog.open) dialog.close();
+        openSizeImageFromHome(state.sizeImageTrialAction, false);
+        return;
+      }
+      if (!result.eligible || !(state.sizeImageTrialRemaining > 0)) return;
+      if (!state.sizeImageTrialRequestId) {
+        state.sizeImageTrialRequestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+      }
 
       const action = state.sizeImageTrialAction;
       if (dialog && dialog.open) dialog.close();
-      openSizeImageFromHome(action);
-      if (!result.bypassed) showToast('尺寸图试用已开始，剩余 ' + state.sizeImageTrialRemaining + ' 次');
+      openSizeImageFromHome(action, true);
+      showToast('首次成功生成后计 1 次，当前还可体验 ' + state.sizeImageTrialRemaining + ' 次');
     } catch (error) {
       state.sizeImageTrialLoading = false;
       state.sizeImageTrialError = '暂时无法开始试用，请重试。';
@@ -761,6 +773,7 @@
       return;
     }
     if (action === 'home-main') {
+      state.sizeImageTrialSessionActive = false;
       state.sizeImageFreeMode = false;
       state.sizeImageCustomData = null;
       state.sizeImageCustomDraft = null;
@@ -1366,6 +1379,7 @@
       return;
     }
     if (action === 'home-back') {
+      if (state.view === 'sizeImage') state.sizeImageTrialSessionActive = false;
       if (state.view === 'sizeImage' && state.sizeImageFreeMode) {
         state.sizeImageFreeMode = false;
         state.sizeImageCustomData = null;
