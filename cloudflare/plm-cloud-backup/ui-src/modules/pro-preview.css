@@ -508,8 +508,8 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 
 #plm-floating-helper .pfh-header:has(.pfh-plan-badge) {
   display: grid;
-  grid-template-columns: var(--pfh-plan-header-columns, 34px auto auto minmax(0, 1fr) auto);
-  grid-template-rows: auto;
+  grid-template-columns: var(--pfh-plan-header-columns, minmax(20px, 24px) auto minmax(120px, 1fr) 34px auto auto auto);
+  grid-template-rows: var(--pfh-plan-header-rows, auto);
   align-items: center;
   gap: 6px clamp(5px, 1vw, 9px);
 }
@@ -523,8 +523,20 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   align-self: center;
 }
 
-#plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-my-avatar {
+#plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-brand-eyes {
+  display: grid;
   grid-column: 1;
+  grid-row: 1;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  color: var(--pfh-theme-primary);
+}
+#plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-brand-eyes svg { display: block; width: 21px; height: 19px; }
+
+#plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-my-avatar {
+  grid-column: 4;
+  grid-row: 1;
   justify-self: start;
 }
 
@@ -542,15 +554,27 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-search {
-  grid-column: var(--pfh-plan-search-column, 4);
-  grid-row: var(--pfh-plan-search-row, 1);
+  grid-column: 3;
+  grid-row: 1;
   justify-self: stretch;
   min-width: 0;
   max-width: none;
 }
 
+#plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-header-user-name {
+  grid-column: 5;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pfh-theme-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-actions {
-  grid-column: var(--pfh-plan-actions-column, 5);
+  grid-column: 7;
+  grid-row: 1;
 }
 
 #plm-floating-helper .pfh-plan-badge {
@@ -560,7 +584,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   --pfh-crown-shadow: #647080;
   --pfh-crown-edge: #f7f9fc;
   --pfh-crown-glint: rgb(255 255 255 / .78);
-  grid-column: 3;
+  grid-column: 6;
   grid-row: 1;
   display: inline-grid;
   grid-template-columns: 30px auto;
@@ -679,9 +703,25 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   }
 
   #plm-floating-helper .pfh-full:has(.pfh-plan-badge) {
-    --pfh-plan-header-columns: 34px auto auto minmax(0, 1fr);
-    --pfh-plan-actions-column: 4;
-    --pfh-plan-search-column: 1 / -1;
-    --pfh-plan-search-row: 2;
+    --pfh-plan-header-columns: 20px auto 34px minmax(0, 1fr) auto auto;
+    --pfh-plan-header-rows: auto auto;
+    --pfh-plan-actions-column: 6;
+  }
+
+  #plm-floating-helper .pfh-full:has(.pfh-plan-badge) .pfh-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  #plm-floating-helper .pfh-full:has(.pfh-plan-badge) .pfh-header-user-name {
+    grid-column: 4;
+  }
+
+  #plm-floating-helper .pfh-full:has(.pfh-plan-badge) .pfh-plan-badge {
+    grid-column: 5;
+  }
+
+  #plm-floating-helper .pfh-full:has(.pfh-plan-badge) .pfh-actions {
+    grid-column: var(--pfh-plan-actions-column, 6);
   }
 }

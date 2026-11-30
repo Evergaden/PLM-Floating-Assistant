@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026-11-30.12",
+  "dataVersion": "2026-11-30.13",
   "minimumClientVersion": "2.5.105",
   "assets": {
     "runtimeData": {
@@ -44,9 +44,9 @@
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.405.css",
-      "bytes": 885003,
-      "sha256": "44d5166885df08d1ecb087ef4b4d04a35bf137d1a7b26d56222f2281012c3ba1"
+      "path": "v15/ui-2.5.406.css",
+      "bytes": 886007,
+      "sha256": "92ef02f1b8d95cb4d861a8cb12eac15862313577528185c64329861560ccea1b"
     },
     "uiStyleVersions": {
       "2.5.108": {
@@ -1233,6 +1233,11 @@
         "path": "v15/ui-2.5.405.css",
         "bytes": 885003,
         "sha256": "44d5166885df08d1ecb087ef4b4d04a35bf137d1a7b26d56222f2281012c3ba1"
+      },
+      "2.5.406": {
+        "path": "v15/ui-2.5.406.css",
+        "bytes": 886007,
+        "sha256": "92ef02f1b8d95cb4d861a8cb12eac15862313577528185c64329861560ccea1b"
       }
     }
   }

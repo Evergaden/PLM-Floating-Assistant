@@ -213,8 +213,19 @@
     ensureUiFallbackSkeleton(panel);
     const full = panel.querySelector('.pfh-full');
 
-    panel.querySelector('.pfh-heading').insertAdjacentHTML('afterbegin', '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>');
-    panel.querySelector('.pfh-heading strong').insertAdjacentHTML('afterend', '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '"><span class="pfh-plan-badge-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><defs><linearGradient id="pfh-plan-crown-metal" x1="0" y1="0" x2="1" y2="1"><stop data-crown-tone="highlight" offset="0%"></stop><stop data-crown-tone="midlight" offset="32%"></stop><stop data-crown-tone="midtone" offset="58%"></stop><stop data-crown-tone="shadow" offset="100%"></stop></linearGradient></defs><path class="pfh-plan-crown-profile" d="m2.3 5.1 3.1 2.3L8 2.7l2.6 4.7 3.1-2.3-1 8.1H3.3l-1-8.1Z"></path><path class="pfh-plan-crown-glint" d="m2.8 5.7 2.7 2L8 3.5l2.5 4.2 2.7-2"></path><path class="pfh-plan-crown-base" d="M3.7 11.8h8.6"></path></svg></span><b></b></button>');
+    const launcherEyes = ensureLauncher().querySelector('.pfh-launcher-eyes')?.cloneNode(true);
+    const brandEyes = document.createElement('span');
+    brandEyes.className = 'pfh-brand-eyes';
+    brandEyes.setAttribute('aria-hidden', 'true');
+    if (launcherEyes) brandEyes.appendChild(launcherEyes);
+    const heading = panel.querySelector('.pfh-heading');
+    heading.querySelector('strong').before(brandEyes);
+    const search = heading.querySelector('.pfh-search');
+    search.insertAdjacentHTML('afterend',
+      '<button type="button" class="pfh-my-avatar" data-action="my-profile-toggle" aria-label="我的" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">我</span></button>' +
+      '<span class="pfh-header-user-name">用户</span>' +
+      '<button type="button" class="pfh-plan-badge" data-action="pro-upgrade-preview" aria-haspopup="dialog" title="查看 Free 与 Pro 权益' + (WORKSPACE_PREVIEW ? ' · 布局验证版' : '') + '"><span class="pfh-plan-badge-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><defs><linearGradient id="pfh-plan-crown-metal" x1="0" y1="0" x2="1" y2="1"><stop data-crown-tone="highlight" offset="0%"></stop><stop data-crown-tone="midlight" offset="32%"></stop><stop data-crown-tone="midtone" offset="58%"></stop><stop data-crown-tone="shadow" offset="100%"></stop></linearGradient></defs><path class="pfh-plan-crown-profile" d="m2.3 5.1 3.1 2.3L8 2.7l2.6 4.7 3.1-2.3-1 8.1H3.3l-1-8.1Z"></path><path class="pfh-plan-crown-glint" d="m2.8 5.7 2.7 2L8 3.5l2.5 4.2 2.7-2"></path><path class="pfh-plan-crown-base" d="M3.7 11.8h8.6"></path></svg></span><b></b></button>'
+    );
     syncProPlanBadge(panel);
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
@@ -735,6 +746,8 @@
   function renderMyProfile(panel) {
     if (!panel) return;
     const name = findCurrentPlmUserName();
+    const headerName = panel.querySelector('.pfh-header-user-name');
+    if (headerName) headerName.textContent = name || '用户';
     const usage = profileUsageRecord(name);
     if (myProfile.backupKey && myProfile.backupKey !== name + '\n' + getCloudBackupKey()) {
       myProfile.backupKey = '';
