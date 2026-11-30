@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>浮绒功能说明卡片预览</title>
+  <link rel="stylesheet" href="../cloudflare/plm-cloud-backup/static/assets/v15/ui-2.5.409.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: #f4f2fa; }
+    body {
+      margin: 0;
+      color: #29243b;
+      background:
+        radial-gradient(circle at 9% 8%, rgba(121, 84, 224, .11), transparent 31rem),
+        radial-gradient(circle at 96% 16%, rgba(46, 184, 194, .09), transparent 28rem),
+        #f7f6fb;
+      font: 400 14px/1.5 "MiSans", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .preview-shell { width: min(1120px, calc(100% - 40px)); margin: 32px auto; }
+    .preview-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .preview-heading h1 { margin: 0; color: #29243b; font-size: 24px; font-weight: 400; letter-spacing: -.025em; }
+    .preview-heading p { margin: 5px 0 0; color: #77738a; font-size: 12px; }
+    .preview-version { flex: 0 0 auto; padding: 7px 11px; border: 1px solid #e7e1f1; border-radius: 999px; background: rgba(255,255,255,.72); color: #77738a; font-size: 11px; }
+    .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .preview-categories, .preview-plan-switch { display: flex; align-items: center; gap: 7px; }
+    .preview-categories { flex-wrap: wrap; }
+    .preview-categories button, .preview-plan-switch button {
+      min-height: 34px;
+      padding: 0 13px;
+      border: 1px solid #e2dcef;
+      border-radius: 999px;
+      background: rgba(255,255,255,.78);
+      color: #686279;
+      font-size: 12px;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .preview-categories button:hover, .preview-plan-switch button:hover { border-color: #bca9ed; color: #5d2eae; }
+    .preview-categories button[aria-pressed="true"], .preview-plan-switch button[aria-pressed="true"] { border-color: #7540dc; background: #7540dc; color: #fff; box-shadow: 0 5px 13px rgba(117,64,220,.18); }
+    .preview-plan-switch { flex: 0 0 auto; }
+    .preview-plan-switch > span { color: #878298; font-size: 11px; }
+    .preview-stage {
+      position: relative;
+      display: grid;
+      min-height: 680px;
+      place-items: center;
+      overflow: hidden;
+      padding: 30px;
+      border: 1px solid #e4deef;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #eeebf7, #e9eff8 55%, #f2edf8);
+      box-shadow: 0 18px 48px rgba(45, 34, 72, .08);
+      isolation: isolate;
+    }
+    .preview-stage::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: rgba(28, 18, 44, .38);
+      content: "";
+    }
+    .preview-stage::after {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,.38) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.38) 1px, transparent 1px);
+      background-size: 36px 36px;
+      content: "";
+    }
+    .preview-context { position: absolute; inset: 24px; z-index: -2; display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; opacity: .42; }
+    .preview-context-card { min-height: 80px; border: 1px solid rgba(255,255,255,.72); border-radius: 16px; background: rgba(255,255,255,.66); }
+    .preview-context-card:nth-child(2) { min-height: 210px; }
+    .preview-context-card:nth-child(3) { grid-column: 1 / -1; }
+    #plm-floating-helper.preview-root {
+      position: relative !important;
+      inset: auto !important;
+      z-index: 1 !important;
+      width: 100% !important;
+      max-width: 760px;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #28233a;
+      font: 400 14px/1.5 "MiSans", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #plm-floating-helper.preview-root * { box-sizing: border-box; }
+    .preview-pane[hidden] { display: none !important; }
+    .preview-stage.is-development { min-height: 420px; background: linear-gradient(135deg, #f6f4fb, #edf4f8); }
+    .preview-stage.is-development::before { background: rgba(255,255,255,.14); }
+    .preview-stage.is-development .preview-context { opacity: .52; }
+    .preview-stage.is-development #plm-floating-helper { max-width: 780px; }
+    .preview-dev-surface { padding: 25px; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: rgba(255,255,255,.9); box-shadow: 0 18px 50px rgba(40,30,65,.13); }
+    .preview-dev-surface h2 { margin: 0 0 16px; color: #77738a; font-size: 13px; font-weight: 400; }
+    .preview-dev-placeholder { height: 68px; margin-top: 12px; border: 1px solid #ece8f4; border-radius: 13px; background: linear-gradient(90deg, #fff, #faf9fd); }
+    @media (max-width: 680px) {
+      .preview-shell { width: calc(100% - 20px); margin: 18px auto; }
+      .preview-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+      .preview-toolbar { align-items: flex-start; flex-direction: column; }
+      .preview-stage { min-height: 640px; padding: 12px; }
+      .preview-context { inset: 12px; }
+      .preview-dev-surface { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-shell">
+    <header class="preview-heading">
+      <div>
+        <h1>浮绒 · 功能说明卡片</h1>
+        <p>卡片结构与脚本一致；切换分类查看说明，切换 Free / Pro 查看对应权限状态。</p>
+      </div>
+      <span class="preview-version">用户脚本 3.1.45 · 云端样式 2.5.409</span>
+    </header>
+
+    <div class="preview-toolbar">
+      <nav class="preview-categories" aria-label="说明卡分类">
+        <button type="button" data-category="size" aria-pressed="true">尺寸图工具</button>
+        <button type="button" data-category="parameter-manual" aria-pressed="false">参数图 · 手动标注</button>
+        <button type="button" data-category="parameter-effect" aria-pressed="false">参数图 · 效果图生成</button>
+        <button type="button" data-category="development" aria-pressed="false">开发功能提示</button>
+      </nav>
+      <div class="preview-plan-switch" aria-label="权限状态预览">
+        <span>状态</span>
+        <button type="button" data-preview-plan="free" aria-pressed="true">Free</button>
+        <button type="button" data-preview-plan="pro" aria-pressed="false">Pro</button>
+      </div>
+    </div>
+
+    <section class="preview-stage" data-stage-category="size" aria-label="说明卡预览画布">
+      <div class="preview-context" aria-hidden="true">
+        <div class="preview-context-card"></div>
+        <div class="preview-context-card"></div>
+        <div class="preview-context-card"></div>
+      </div>
+      <div id="plm-floating-helper" class="preview-root">
+        <section class="preview-pane" data-preview-card="size">
+          <div class="pfh-parameter-effect-intro" role="dialog" aria-label="尺寸图工具使用说明">
+            <section class="pfh-effect-intro-card" role="document">
+              <header class="pfh-effect-intro-hero">
+                <button type="button" class="pfh-modal-close pfh-effect-intro-close" aria-label="关闭介绍"><svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg></button>
+                <div class="pfh-effect-intro-hero-icon" aria-hidden="true"><span class="pfh-icon pfh-icon-box"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg></span></div>
+                <h2>尺寸图工具使用说明</h2>
+                <p>把包装图稿生成带尺寸标注的 JPG。可从 SKU 读取尺寸，也可手动输入。</p>
+                <span class="pfh-effect-intro-hero-chip">浮绒自研 · SKU / 自由尺寸</span>
+              </header>
+              <div class="pfh-effect-intro-body">
+                <div class="pfh-effect-intro-steps">
+                  <article><span class="pfh-effect-intro-step-number is-violet">01</span><span class="pfh-effect-intro-step-title">选 SKU 或填尺寸</span><span class="pfh-effect-intro-step-copy">从 SKU 读取纸盒和标签规格，或进入自由尺寸手动填写。</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-cyan">02</span><span class="pfh-effect-intro-step-title">放入包装图稿</span><span class="pfh-effect-intro-step-copy">上传、拖入或粘贴。纸盒用透明 PNG，标签和印刷可用 PNG 或 JPG。</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-coral">03</span><span class="pfh-effect-intro-step-title">生成并检查标注</span><span class="pfh-effect-intro-step-copy">确认图稿类型和尺寸，生成后检查标注，需要时另存为 JPG。</span></article>
+                </div>
+                <aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"></path></svg></span><div><span class="pfh-effect-intro-cache-title">目前支持生成</span><p>纸盒刀模、普通标签、软管标签、印刷版面、印刷袋版面。支持多页分别匹配尺寸及导出，也可把正反标签合成并排尺寸图。</p></div></aside>
+                <footer class="pfh-effect-intro-footer"><span class="pfh-effect-intro-status is-ready"><i aria-hidden="true"></i><span data-plan-copy="free">还可体验 3 个新 SKU；同一 SKU 后续可重复导出。</span><span data-plan-copy="pro" hidden>当前账号已开通尺寸图权限，可直接进入使用。</span></span><div class="pfh-effect-intro-actions"><button type="button" class="pfh-effect-intro-secondary">稍后</button><button type="button" class="pfh-effect-intro-primary" data-plan-action="free">开始体验</button><button type="button" class="pfh-effect-intro-primary" data-plan-action="pro" hidden>进入尺寸图</button></div></footer>
+                <small class="pfh-effect-intro-pro-note" data-plan-note="free">Free 体验按不同 SKU 计算：首次成功生成计入 1 个 SKU，同一 SKU 可重复生成和导出；生成失败不计入。</small>
+                <small class="pfh-effect-intro-pro-note" data-plan-note="pro" hidden>按 SKU 或自由尺寸制作，生成后可检查并导出 JPG。</small>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="preview-pane" data-preview-card="parameter-manual" hidden>
+          <div class="pfh-parameter-effect-intro" role="dialog" aria-label="参数图工具使用说明">
+            <section class="pfh-effect-intro-card" role="document">
+              <header class="pfh-effect-intro-hero">
+                <button type="button" class="pfh-modal-close pfh-effect-intro-close" aria-label="关闭介绍"><svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg></button>
+                <div class="pfh-effect-intro-hero-icon" aria-hidden="true"><span class="pfh-icon pfh-icon-image"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"></path></svg></span></div>
+                <h2>参数图工具使用说明</h2>
+                <p>导入当前 SKU 的商品图片，生成产品尺寸图与英文参数图；尺寸线可手动调整。</p>
+                <span class="pfh-effect-intro-hero-chip">手动标注 · 双图导出</span>
+              </header>
+              <div class="pfh-effect-intro-body">
+                <div class="pfh-effect-intro-steps">
+                  <article><span class="pfh-effect-intro-step-number is-violet">01</span><span class="pfh-effect-intro-step-title">选择 SKU</span><span class="pfh-effect-intro-step-copy">从左侧 SKU 列表选择要处理的商品。</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-cyan">02</span><span class="pfh-effect-intro-step-title">导入商品图</span><span class="pfh-effect-intro-step-copy">上传、拖入或粘贴清晰的产品图片；也可在有权限时读取 SKU 效果图。</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-coral">03</span><span class="pfh-effect-intro-step-title">检查并保存</span><span class="pfh-effect-intro-step-copy">确认尺寸线和英文信息，再保存两张 JPG。</span></article>
+                </div>
+                <aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"></path></svg></span><div><span class="pfh-effect-intro-cache-title">参数图包含</span><p>产品尺寸图与英文参数图；SKU 效果图自动去背生成按账号权限开放。</p></div></aside>
+                <footer class="pfh-effect-intro-footer"><span class="pfh-effect-intro-status is-ready"><i aria-hidden="true"></i><span data-plan-copy="free">还可体验 3 个 SKU；每个 SKU 最多成功导出 3 次。</span><span data-plan-copy="pro" hidden>已开通参数图权限，可继续手动生成。</span></span><div class="pfh-effect-intro-actions"><button type="button" class="pfh-effect-intro-secondary">稍后</button><button type="button" class="pfh-effect-intro-primary" data-plan-action="free">开始体验</button><button type="button" class="pfh-effect-intro-primary" data-plan-action="pro" hidden>进入参数图</button></div></footer>
+                <small class="pfh-effect-intro-pro-note" data-plan-note="free">一次保存会导出产品尺寸图和英文参数图两张 JPG；取消或保存失败不扣次数。</small>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="preview-pane" data-preview-card="parameter-effect" hidden>
+          <div class="pfh-parameter-effect-intro" role="dialog" aria-label="从 SKU 效果图生成参数图">
+            <section class="pfh-effect-intro-card" role="document">
+              <header class="pfh-effect-intro-hero">
+                <button type="button" class="pfh-modal-close pfh-effect-intro-close" aria-label="关闭介绍"><svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg></button>
+                <div class="pfh-effect-intro-hero-icon" aria-hidden="true"><span class="pfh-icon pfh-icon-wand-sparkles"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg></span></div>
+                <h2>从 SKU 效果图，快速生成参数图</h2>
+                <p>自动读取当前商品图、智能去背，一次生成产品尺寸图和英文参数图。</p>
+                <span class="pfh-effect-intro-hero-chip">AI 去背 · 参数图一键生成</span>
+              </header>
+              <div class="pfh-effect-intro-body">
+                <div class="pfh-effect-intro-steps">
+                  <article><span class="pfh-effect-intro-step-number is-violet">01</span><span class="pfh-effect-intro-step-title">自动读取</span><span class="pfh-effect-intro-step-copy">获取当前 SKU 效果图</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-cyan">02</span><span class="pfh-effect-intro-step-title">智能去背</span><span class="pfh-effect-intro-step-copy">识别并保留产品主体</span></article>
+                  <article><span class="pfh-effect-intro-step-number is-coral">03</span><span class="pfh-effect-intro-step-title">生成双图</span><span class="pfh-effect-intro-step-copy">尺寸图 + 英文参数图</span></article>
+                </div>
+                <aside class="pfh-effect-intro-cache"><span class="pfh-effect-intro-cache-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg></span><div><span class="pfh-effect-intro-cache-title">相同图片，下次更快</span><p>效果图未变化时会复用已缓存的抠图结果；图片更新后自动重新处理。</p></div></aside>
+                <footer class="pfh-effect-intro-footer"><span class="pfh-effect-intro-status is-pro" data-effect-status="free"><i aria-hidden="true"></i><span>Pro 功能</span></span><span class="pfh-effect-intro-status is-ready" data-effect-status="pro" hidden><i aria-hidden="true"></i><span>已开通</span></span><div class="pfh-effect-intro-actions"><button type="button" class="pfh-effect-intro-secondary">稍后</button><button type="button" class="pfh-effect-intro-primary is-upgrade" data-plan-action="free">请升级 Pro</button><button type="button" class="pfh-effect-intro-primary" data-plan-action="pro" hidden>去试试</button></div></footer>
+                <small class="pfh-effect-intro-pro-note" data-effect-price>Pro 权益预览 · ¥9.9 / 月</small>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="preview-pane" data-preview-card="development" hidden>
+          <div class="preview-dev-surface">
+            <h2>开发功能主页中的提示卡 · 实际为页面内卡片，不是弹窗</h2>
+            <aside class="pfh-product-development-beta-notice" role="note"><div><strong>开发功能内测说明</strong><p>开发功能仍在内测，功能极不稳定，请谨慎使用；遇到问题请通过“提交反馈”告诉我们。</p></div><button type="button">提交反馈</button></aside>
+            <div class="preview-dev-placeholder" aria-hidden="true"></div>
+            <div class="preview-dev-placeholder" aria-hidden="true"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <p class="preview-footnote">卡片样式引用脚本当前发布的 UI 2.5.409；Free / Pro 按钮仅切换权限状态预览，不会执行试用、升级或反馈操作。</p>
+  </main>
+  <script>
+    (() => {
+      const root = document.querySelector('#plm-floating-helper.preview-root');
+      const stage = document.querySelector('.preview-stage');
+      let currentPlan = 'free';
+      function setCategory(category) {
+        document.querySelectorAll('[data-category]').forEach((button) => {
+          const active = button.dataset.category === category;
+          button.setAttribute('aria-pressed', String(active));
+        });
+        document.querySelectorAll('[data-preview-card]').forEach((pane) => {
+          pane.hidden = pane.dataset.previewCard !== category;
+        });
+        stage.dataset.stageCategory = category;
+        stage.classList.toggle('is-development', category === 'development');
+      }
+      function setPlan(plan) {
+        currentPlan = plan === 'pro' ? 'pro' : 'free';
+        document.querySelectorAll('[data-preview-plan]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.previewPlan === currentPlan));
+        });
+        root.querySelectorAll('[data-plan-copy]').forEach((node) => { node.hidden = node.dataset.planCopy !== currentPlan; });
+        root.querySelectorAll('[data-plan-action]').forEach((node) => { node.hidden = node.dataset.planAction !== currentPlan; });
+        root.querySelectorAll('[data-plan-note]').forEach((node) => { node.hidden = node.dataset.planNote !== currentPlan; });
+        root.querySelectorAll('[data-effect-status]').forEach((node) => { node.hidden = node.dataset.effectStatus !== currentPlan; });
+        const price = root.querySelector('[data-effect-price]');
+        if (price) price.hidden = currentPlan !== 'free';
+      }
+      document.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => setCategory(button.dataset.category)));
+      document.querySelectorAll('[data-preview-plan]').forEach((button) => button.addEventListener('click', () => setPlan(button.dataset.previewPlan)));
+      setCategory('size');
+      setPlan('free');
+    })();
+  </script>
+</body>
+</html>
