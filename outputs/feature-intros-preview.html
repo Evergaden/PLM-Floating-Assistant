@@ -90,7 +90,7 @@
       font: 400 14px/1.5 "MiSans", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     #plm-floating-helper.preview-root * { box-sizing: border-box; }
-    .preview-pane[hidden] { display: none !important; }
+    .preview-stage [hidden], .preview-pane[hidden] { display: none !important; }
     .preview-stage.is-development { min-height: 420px; background: linear-gradient(135deg, #f6f4fb, #edf4f8); }
     .preview-stage.is-development::before { background: rgba(255,255,255,.14); }
     .preview-stage.is-development .preview-context { opacity: .52; }
@@ -138,7 +138,6 @@
         <div class="preview-context-card"></div>
         <div class="preview-context-card"></div>
       </div>
-      <div id="plm-floating-helper" class="preview-root">
         <section class="preview-pane" data-preview-card="size">
           <div class="pfh-parameter-effect-intro" role="dialog" aria-label="尺寸图工具使用说明">
             <section class="pfh-effect-intro-card" role="document">
@@ -215,19 +214,19 @@
         <section class="preview-pane" data-preview-card="development" hidden>
           <div class="preview-dev-surface">
             <h2>开发功能主页中的提示卡 · 实际为页面内卡片，不是弹窗</h2>
-            <aside class="pfh-product-development-beta-notice" role="note"><div><strong>开发功能内测说明</strong><p>开发功能仍在内测，功能极不稳定，请谨慎使用；遇到问题请通过“提交反馈”告诉我们。</p></div><button type="button">提交反馈</button></aside>
-            <div class="preview-dev-placeholder" aria-hidden="true"></div>
-            <div class="preview-dev-placeholder" aria-hidden="true"></div>
+            <div id="plm-floating-helper" class="preview-root">
+              <aside class="pfh-product-development-beta-notice" role="note"><div><strong>开发功能内测说明</strong><p>开发功能仍在内测，功能极不稳定，请谨慎使用；遇到问题请通过“提交反馈”告诉我们。</p></div><button type="button">提交反馈</button></aside>
+              <div class="preview-dev-placeholder" aria-hidden="true"></div>
+              <div class="preview-dev-placeholder" aria-hidden="true"></div>
+            </div>
           </div>
         </section>
-      </div>
     </section>
 
     <p class="preview-footnote">卡片样式引用脚本当前发布的 UI 2.5.409；Free / Pro 按钮仅切换权限状态预览，不会执行试用、升级或反馈操作。</p>
   </main>
   <script>
     (() => {
-      const root = document.querySelector('#plm-floating-helper.preview-root');
       const stage = document.querySelector('.preview-stage');
       let currentPlan = 'free';
       function setCategory(category) {
@@ -246,11 +245,11 @@
         document.querySelectorAll('[data-preview-plan]').forEach((button) => {
           button.setAttribute('aria-pressed', String(button.dataset.previewPlan === currentPlan));
         });
-        root.querySelectorAll('[data-plan-copy]').forEach((node) => { node.hidden = node.dataset.planCopy !== currentPlan; });
-        root.querySelectorAll('[data-plan-action]').forEach((node) => { node.hidden = node.dataset.planAction !== currentPlan; });
-        root.querySelectorAll('[data-plan-note]').forEach((node) => { node.hidden = node.dataset.planNote !== currentPlan; });
-        root.querySelectorAll('[data-effect-status]').forEach((node) => { node.hidden = node.dataset.effectStatus !== currentPlan; });
-        const price = root.querySelector('[data-effect-price]');
+        stage.querySelectorAll('[data-plan-copy]').forEach((node) => { node.hidden = node.dataset.planCopy !== currentPlan; });
+        stage.querySelectorAll('[data-plan-action]').forEach((node) => { node.hidden = node.dataset.planAction !== currentPlan; });
+        stage.querySelectorAll('[data-plan-note]').forEach((node) => { node.hidden = node.dataset.planNote !== currentPlan; });
+        stage.querySelectorAll('[data-effect-status]').forEach((node) => { node.hidden = node.dataset.effectStatus !== currentPlan; });
+        const price = stage.querySelector('[data-effect-price]');
         if (price) price.hidden = currentPlan !== 'free';
       }
       document.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => setCategory(button.dataset.category)));
