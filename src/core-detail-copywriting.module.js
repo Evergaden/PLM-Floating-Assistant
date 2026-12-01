@@ -1395,8 +1395,9 @@
     if (!distributedBy && !address) return [];
     const sections = [];
     if (distributedBy) sections.push({ key: 'distributedBy', label: 'DISTRIBUTED BY', text: 'DISTRIBUTED BY: ' + distributedBy });
-    if (address && has24CountryTranslations) sections.push({ key: 'address', label: 'ADDRESS', text: 'ADDRESS: ' + address });
+    if (address) sections.push({ key: 'address', label: 'ADDRESS', text: 'ADDRESS: ' + address });
     [['EU REP', 'euRep', info.eu_rep], ['UK REP', 'ukRep', info.uk_rep], ['US REP', 'usRep', info.us_rep]].forEach(([label, key, rep]) => {
+      if (!has24CountryTranslations) return;
       if (!rep || !cleanComplianceValue(rep.company)) return;
       const lines = [cleanComplianceValue(rep.company), cleanComplianceValue(rep.address), cleanComplianceValue(rep.contact), cleanComplianceValue(rep.phone), cleanComplianceValue(rep.postal_code)].filter(Boolean);
       if (lines.length) sections.push({ key, label, text: label + '\n' + lines.join('\n') });
@@ -1408,10 +1409,11 @@
     const record = normalizeCopywritingRecord(data && data.copywriting);
     if (!record) return null;
     const has24CountryTranslations = record.sections.some((section) => section.key === 'functions' && String(section.text || '').trim());
+    const representativeKeys = new Set(['euRep', 'ukRep', 'usRep']);
     const storedSections = has24CountryTranslations
       ? record.sections
-      : record.sections.filter((section) => section.key !== 'address');
-    const addressWasHidden = storedSections.length !== record.sections.length;
+      : record.sections.filter((section) => !representativeKeys.has(section.key));
+    const representativesWereHidden = storedSections.length !== record.sections.length;
     const existingKeys = new Set(storedSections.map((section) => section.key));
     const complianceSections = formatBrandComplianceSections(data, has24CountryTranslations)
       .filter((section) => section && section.key && !existingKeys.has(section.key));
@@ -1421,19 +1423,19 @@
       ? record.missingSections.filter((label) => label !== '净含量')
       : record.missingSections;
     if (netSection && net.warning && !missingSections.includes(net.warning)) missingSections.push(net.warning);
-    if (!netSection && !complianceSections.length && !addressWasHidden && missingSections.length === record.missingSections.length) return record;
+    if (!netSection && !complianceSections.length && !representativesWereHidden && missingSections.length === record.missingSections.length) return record;
     const sections = storedSections.slice();
     if (netSection) {
       const insertBefore = sections.findIndex(({ key }) => ['origin', 'shelfLife', 'distributedBy', 'address', 'euRep', 'ukRep', 'usRep'].includes(key));
       sections.splice(insertBefore < 0 ? sections.length : insertBefore, 0, netSection);
     }
-    const fullTextWithoutHiddenAddress = addressWasHidden
-      ? record.sections.filter((section) => section.key === 'address').reduce((text, section) => text.replace(section.text, ''), record.fullText)
+    const fullTextWithoutRepresentatives = representativesWereHidden
+      ? record.sections.filter((section) => representativeKeys.has(section.key)).reduce((text, section) => text.replace(section.text, ''), record.fullText)
       : record.fullText;
     return normalizeCopywritingRecord({
       ...record,
       sections: sections.concat(complianceSections),
-      fullText: [fullTextWithoutHiddenAddress, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
+      fullText: [fullTextWithoutRepresentatives, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
       missingSections,
     });
   }

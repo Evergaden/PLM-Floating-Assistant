@@ -9,7 +9,12 @@ const end = source.indexOf('\n  async function hashCopywritingBuffer(', start);
 assert(start >= 0 && end > start, 'copywriting section parser functions must exist');
 
 const context = vm.createContext({
-  BRAND_COMPLIANCE_DATA: [{ brand: 'TEST BRAND', distributed_by: 'Test Importer', address: 'Test Street' }],
+  BRAND_COMPLIANCE_DATA: [{
+    brand: 'TEST BRAND', distributed_by: 'Test Importer', address: 'Test Street',
+    eu_rep: { company: 'EU Agent', address: 'EU Street' },
+    uk_rep: { company: 'UK Agent', address: 'UK Street' },
+    us_rep: { company: 'US Agent', address: 'US Street' },
+  }],
   L: { unknown: '未知' },
   cleanCopywritingLine: (value) => String(value || '').replace(/[ \t]+/g, ' ').trim(),
   trimNumber: (value) => String(value),
@@ -36,14 +41,17 @@ assert.equal(parsed.sections.find((section) => section.key === 'activeIngredient
 assert.equal(parsed.sections.find((section) => section.key === 'inactiveIngredients').text,
   'INACTIVE INGREDIENTS：\nSODIUM PALMATE、STEARIC ACID、GLYCERIN、1,2-HEXANEDIOL、DISODIUM EDTA');
 assert.equal(parsed.sections.some((section) => section.key === 'ingredients'), false);
-assert.equal(parsed.sections.some((section) => section.key === 'address'), false,
-  'brand address must be omitted when 24-country translation content is absent');
+assert.equal(parsed.sections.some((section) => section.key === 'address'), true,
+  'distributor address must remain when 24-country translation content is absent');
+assert.equal(parsed.sections.some((section) => ['euRep', 'ukRep', 'usRep'].includes(section.key)), false,
+  'regional representatives must be omitted when 24-country translation content is absent');
 assert.equal(parsed.sections.find((section) => section.key === 'netContent').text, '30ML/ 1 FL.OZ');
 
 const translated = context.buildMainstreamCopywriting({ rows: [
   [['24国语言功效内容'], ['United States; Canada; Australia'], ['美国; 加拿大; 澳大利亚']],
 ]}, { brand: 'TEST BRAND' });
 assert.equal(translated.sections.some((section) => section.key === 'address'), true,
-  'brand address remains available when 24-country translation content exists');
+  'distributor address remains available when translations exist');
+assert.equal(translated.sections.filter((section) => ['euRep', 'ukRep', 'usRep'].includes(section.key)).map((section) => section.key).join(','), 'euRep,ukRep,usRep');
 
 console.log('Copywriting DOCX sections: active/inactive ingredients, net content, and conditional address passed');

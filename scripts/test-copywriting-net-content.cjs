@@ -11,7 +11,14 @@ const ctx = vm.createContext({
   L: { unknown: '未知' },
   normalizeCopywritingCompatibilityCharacters: (value) => value,
   normalizeIngredientLocantHyphens: (value) => value,
-  formatBrandComplianceSections: (_data, has24CountryTranslations) => has24CountryTranslations ? [{ key: 'address', label: 'ADDRESS', text: 'ADDRESS: Test Street' }] : [],
+  formatBrandComplianceSections: (_data, has24CountryTranslations) => [
+    { key: 'address', label: 'ADDRESS', text: 'ADDRESS: Test Street' },
+    ...(has24CountryTranslations ? [
+      { key: 'euRep', label: 'EU REP', text: 'EU REP\nEU Agent' },
+      { key: 'ukRep', label: 'UK REP', text: 'UK REP\nUK Agent' },
+      { key: 'usRep', label: 'US REP', text: 'US REP\nUS Agent' },
+    ] : []),
+  ],
   normalizeCopywritingRecord: (record) => record ? { ...record } : null,
 });
 vm.runInContext(source.slice(start, end), ctx);
@@ -29,15 +36,19 @@ const cached = {
     { key: 'productName', label: '产品名称', text: 'Test product' },
     { key: 'origin', label: '原产国', text: 'MADE IN CHINA' },
     { key: 'address', label: 'ADDRESS', text: 'ADDRESS: Test Street' },
+    { key: 'euRep', label: 'EU REP', text: 'EU REP\nEU Agent' },
+    { key: 'ukRep', label: 'UK REP', text: 'UK REP\nUK Agent' },
+    { key: 'usRep', label: 'US REP', text: 'US REP\nUS Agent' },
   ],
-  fullText: 'PRODUCT NAME: Test product\nMADE IN CHINA\nADDRESS: Test Street',
+  fullText: 'PRODUCT NAME: Test product\nMADE IN CHINA\nADDRESS: Test Street\nEU REP\nEU Agent\nUK REP\nUK Agent\nUS REP\nUS Agent',
   missingSections: ['净含量', '警告语'],
 };
 const corrected = ctx.getCopywritingDisplayRecord({ netContent: '30g', copywriting: cached });
-assert.equal(corrected.sections.map((section) => section.key).join(','), 'productName,netContent,origin');
+assert.equal(corrected.sections.map((section) => section.key).join(','), 'productName,netContent,origin,address');
 assert.equal(corrected.sections[1].text, '30G/ 1.06 OZ');
 assert.match(corrected.fullText, /30G\/ 1\.06 OZ/);
-assert.doesNotMatch(corrected.fullText, /ADDRESS: Test Street/);
+assert.match(corrected.fullText, /ADDRESS: Test Street/);
+assert.doesNotMatch(corrected.fullText, /EU REP|UK REP|US REP/);
 assert.equal(corrected.missingSections.join(','), '警告语');
 assert.deepEqual(cached.missingSections, ['净含量', '警告语']);
 assert.match(ctx.getCopywritingDisplayRecord({ copywriting: cached }).missingSections.join(','), /净含量/);
@@ -45,7 +56,8 @@ assert.equal(ctx.getCopywritingDisplayRecord({ netContent: '30g' }), null);
 const translated = ctx.getCopywritingDisplayRecord({
   copywriting: { ...cached, sections: [...cached.sections, { key: 'functions', label: '24国语言功效内容', text: 'Translations present' }] },
 });
-assert.equal(translated.sections.some((section) => section.key === 'address'), true, 'Show the address when 24-country translations exist');
+assert.equal(translated.sections.some((section) => section.key === 'address'), true, 'Always show the distributor address');
+assert.deepEqual(translated.sections.filter((section) => ['euRep', 'ukRep', 'usRep'].includes(section.key)).map((section) => section.key), ['euRep', 'ukRep', 'usRep'], 'Show representatives when 24-country translations exist');
 assert.match(translated.fullText, /ADDRESS: Test Street/);
 const including = { key: 'netContent', label: '净含量', text: 'INCLUDING: 3 rolls and 1 pouch' };
 const explicit = ctx.getCopywritingDisplayRecord({
