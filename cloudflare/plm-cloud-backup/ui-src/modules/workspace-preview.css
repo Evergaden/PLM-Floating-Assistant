@@ -15,7 +15,7 @@
   min-height: 0;
   padding: 12px 0;
   box-sizing: border-box;
-  background: rgba(255,255,255,.72);
+  background: var(--pfh-night-surface, rgba(255,255,255,.72));
   border: 1px solid var(--pfh-theme-border, #e8e2ff);
   border-radius: 16px;
   overflow-y: auto;
@@ -167,7 +167,7 @@
   width: 78px;
   height: 78px;
   margin: 0;
-  background: #fff;
+  background: var(--pfh-night-surface, #fff);
 }
 #plm-floating-helper[data-workspace-preview] .pfh-workspace-thumb img {
   object-fit: contain;

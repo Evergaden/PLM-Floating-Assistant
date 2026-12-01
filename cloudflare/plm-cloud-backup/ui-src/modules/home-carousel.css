@@ -313,7 +313,7 @@
   min-width:44px;
   min-height:27px;
   padding:4px 9px;
-  color:#5549d9;
+  color:var(--pfh-night-accent, #5549d9);
   background:color-mix(in srgb,#5b50e9 12%,var(--pfh-theme-surface));
   border:1px solid var(--pfh-theme-border-strong);
   border-radius:8px;

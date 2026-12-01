@@ -52,7 +52,7 @@
 .pfh-my-layer .pfh-my-plan-label { color: var(--pfh-theme-muted); }
 .pfh-my-layer .pfh-my-plan-tier { padding: 1px 7px; border-radius: 999px; background: var(--pfh-theme-surface); color: var(--pfh-theme-primary); font-size: 10px; }
 .pfh-my-layer .pfh-my-plan-copy { color: var(--pfh-theme-text); }
-.pfh-my-layer .pfh-my-plan[data-state="expired"] .pfh-my-plan-copy { color: #a64939; }
+.pfh-my-layer .pfh-my-plan[data-state="expired"] .pfh-my-plan-copy { color: var(--pfh-night-error, #a64939); }
 .pfh-my-layer .pfh-my-usage { display: grid; gap: 4px; margin: 18px 0 22px; color: var(--pfh-theme-muted); font-size: 11px; }
 .pfh-my-layer .pfh-my-usage small { font-size: 10px; }
 .pfh-my-layer .pfh-my-tasks > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -70,7 +70,7 @@
 .pfh-my-layer .pfh-my-task small { display: block; margin: 3px 0 6px; color: var(--pfh-theme-muted); font-size: 10px; overflow-wrap: anywhere; }
 .pfh-my-layer .pfh-my-task em { font-size: 10px; font-style: normal; color: var(--pfh-theme-primary); }
 .pfh-my-layer .pfh-my-task > span { color: var(--pfh-theme-primary); }
-.pfh-my-layer .pfh-my-task[data-tone="error"] em { color: #c84747; }
+.pfh-my-layer .pfh-my-task[data-tone="error"] em { color: var(--pfh-night-error, #c84747); }
 .pfh-my-layer .pfh-my-task progress { display: block; width: 100%; height: 4px; border: 0; border-radius: 4px; overflow: hidden; appearance: none; background: var(--pfh-theme-border); accent-color: var(--pfh-theme-primary); }
 .pfh-my-layer .pfh-my-task progress::-webkit-progress-bar { background: var(--pfh-theme-border); }
 .pfh-my-layer .pfh-my-task progress::-webkit-progress-value { background: var(--pfh-theme-primary); }

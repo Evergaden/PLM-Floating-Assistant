@@ -102,7 +102,10 @@ context.showToast = () => {};
 const themeTargets = new Map(['panel', 'launcher', 'panel-upload-progress', 'panel-parameter-editor-overlay'].map((id) => [
   id, { dataset: {}, style: { setProperty(name, value) { this[name] = value; } } },
 ]));
-context.document = { getElementById: (id) => themeTargets.get(id) };
+const portal = { dataset: {}, classList: { add() {} }, style: { setProperty(name, value) { this[name] = value; } } };
+context.document = { getElementById: (id) => themeTargets.get(id), querySelectorAll: () => [portal] };
+context.applyThemeToPortal(portal);
+assert.equal(portal.dataset.pfhTheme, 'default');
 context.state.settings = context.loadSettings();
 assert.equal(context.state.settings.theme, 'default', 'new installs start with the default theme');
 context.state.settingsPage = 'general';
@@ -127,6 +130,8 @@ for (const target of themeTargets.values()) {
   assert.equal(target.dataset.pfhTheme, 'night');
   assert.equal(target.style['--pfh-theme-surface'], '#1c1d29');
 }
+assert.equal(portal.dataset.pfhTheme, 'night');
+assert.equal(portal.style['--pfh-theme-text'], '#eeedf7');
 context.renderAbout({ querySelector: () => detail });
 assert.match(detail.innerHTML, /data-action="theme-select" data-theme-id="night" aria-pressed="true"/);
 context.selectPanelTheme(themeButtons[0]);
@@ -135,4 +140,5 @@ for (const target of themeTargets.values()) {
   assert.equal(target.dataset.pfhTheme, 'default');
   assert.equal(target.style['--pfh-theme-surface'], '#ffffff');
 }
+assert.equal(portal.dataset.pfhTheme, 'default');
 console.log('Settings categories, stable navigation, developer visibility, and theme switching verified.');

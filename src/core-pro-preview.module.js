@@ -514,6 +514,7 @@
         dialog._pfhFocusTarget.focus({ preventScroll: true });
       }
     });
+    applyThemeToPortal(dialog);
     document.body.appendChild(dialog);
     return dialog;
   }

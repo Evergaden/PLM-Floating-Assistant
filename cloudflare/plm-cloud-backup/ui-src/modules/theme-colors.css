@@ -1,5 +1,6 @@
 /* Semantic theme surfaces: keep secondary controls and cards light in every skin. */
-#plm-floating-helper[data-pfh-theme] {
+#plm-floating-helper[data-pfh-theme],
+.pfh-theme-portal[data-pfh-theme] {
   --pfh-theme-control-surface: color-mix(
     in srgb,
     var(--pfh-theme-surface) 94%,
@@ -15,6 +16,10 @@
     var(--pfh-theme-primary-soft) 46%,
     var(--pfh-theme-surface) 54%
   );
+}
+
+.pfh-theme-portal {
+  --pfh-theme-shadow-soft: color-mix(in srgb, var(--pfh-theme-primary) 12%, transparent);
 }
 
 /* Generic theme controls stay below component-owned segmented buttons and indicators. */

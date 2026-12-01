@@ -118,19 +118,6 @@
     return html;
   }
 
-  function copyCustomSelectTheme(panel, layer) {
-    if (!panel || !layer) return;
-    const style = getComputedStyle(panel);
-    [
-      '--pfh-theme-surface', '--pfh-theme-control-surface', '--pfh-theme-text', '--pfh-theme-muted',
-      '--pfh-theme-border', '--pfh-theme-border-strong', '--pfh-theme-primary', '--pfh-theme-primary-hover',
-      '--pfh-theme-primary-soft', '--pfh-theme-shadow-soft',
-    ].forEach((name) => {
-      const value = style.getPropertyValue(name);
-      if (value) layer.style.setProperty(name, value);
-    });
-  }
-
   function chooseCustomSelectOption(index) {
     const current = customSelectState;
     if (!current || !current.select.isConnected) return;
@@ -157,7 +144,7 @@
     layer.innerHTML = '<section class="pfh-custom-select-menu" role="listbox" aria-label="' + escapeHtml(label) + '"><header><strong>' + escapeHtml(label) + '</strong><small>' + optionCount + ' 项</small></header>' +
       (searchable ? '<label class="pfh-custom-select-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 4.2 4.2"></path></svg><input type="search" autocomplete="off" placeholder="搜索选项" aria-label="搜索' + escapeHtml(label) + '"></label>' : '') +
       '<div class="pfh-custom-select-options">' + buildCustomSelectOptions(select) + '<div class="pfh-custom-select-empty" hidden>没有匹配选项</div></div></section>';
-    copyCustomSelectTheme(panel, layer);
+    applyThemeToPortal(layer);
     document.documentElement.appendChild(layer);
     const menu = layer.querySelector('.pfh-custom-select-menu');
     customSelectState = { select, layer, menu };

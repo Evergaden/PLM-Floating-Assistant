@@ -207,13 +207,13 @@
 }
 
 .pfh-custom-select-option.is-selected {
-  background: linear-gradient(135deg, var(--pfh-theme-primary, #6d35e8), var(--pfh-theme-primary-hover, #5422c9));
+  background: linear-gradient(135deg, var(--pfh-night-action, var(--pfh-theme-primary, #6d35e8)), var(--pfh-night-action-hover, var(--pfh-theme-primary-hover, #5422c9)));
   color: #fff;
 }
 
 .pfh-custom-select-option.is-selected:hover,
 .pfh-custom-select-option.is-selected:focus-visible {
-  background: linear-gradient(135deg, var(--pfh-theme-primary-hover, #5422c9), var(--pfh-theme-primary, #6d35e8));
+  background: linear-gradient(135deg, var(--pfh-night-action-hover, var(--pfh-theme-primary-hover, #5422c9)), var(--pfh-night-action, var(--pfh-theme-primary, #6d35e8)));
   color: #fff;
 }
 

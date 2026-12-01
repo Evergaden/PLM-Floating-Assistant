@@ -302,8 +302,8 @@
     return THEME_BY_ID[normalizeThemeId(configuredId)] || THEME_BY_ID[DEFAULT_THEME_ID];
   }
 
-  function applyThemeToView() {
-    const theme = getActiveTheme();
+  function applyThemeToElement(element, theme = getActiveTheme()) {
+    if (!element) return;
     const variables = {
       '--pfh-theme-primary': theme.primary,
       '--pfh-theme-primary-hover': theme.primaryHover,
@@ -319,11 +319,20 @@
       '--pfh-theme-muted': theme.muted,
       '--pfh-theme-header': theme.header,
     };
-    [document.getElementById(PANEL_ID), document.getElementById(LAUNCHER_ID), document.getElementById(PANEL_ID + '-upload-progress'), document.getElementById(PANEL_ID + '-parameter-editor-overlay')].forEach((element) => {
-      if (!element) return;
-      element.dataset.pfhTheme = theme.id;
-      Object.keys(variables).forEach((key) => element.style.setProperty(key, variables[key]));
-    });
+    element.dataset.pfhTheme = theme.id;
+    for (const [name, value] of Object.entries(variables)) element.style.setProperty(name, value);
+  }
+
+  function applyThemeToPortal(element) {
+    element.classList.add('pfh-theme-portal');
+    applyThemeToElement(element);
+  }
+
+  function applyThemeToView() {
+    const theme = getActiveTheme();
+    const roots = [PANEL_ID, LAUNCHER_ID, PANEL_ID + '-upload-progress', PANEL_ID + '-parameter-editor-overlay'];
+    roots.forEach((id) => applyThemeToElement(document.getElementById(id), theme));
+    document.querySelectorAll('.pfh-theme-portal').forEach((element) => applyThemeToElement(element, theme));
   }
 
   function selectPanelTheme(button) {

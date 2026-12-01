@@ -2576,6 +2576,7 @@
         dialog.remove();
         if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
       }, { once: true });
+      applyThemeToPortal(dialog);
       document.body.appendChild(dialog);
       dialog.showModal();
       refreshParameterEntryIntro(dialog, data, trigger);
@@ -2625,6 +2626,7 @@
         dialog.remove();
         if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
       }, { once: true });
+      applyThemeToPortal(dialog);
       document.body.appendChild(dialog);
       dialog.showModal();
       if (accessNow() && !loadingNow()) markEffectIntroSeen();

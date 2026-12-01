@@ -1992,7 +1992,7 @@
 #plm-floating-helper .pfh-cloud-backup,
 #plm-floating-helper .pfh-about-note {
         border-color: rgba(211, 204, 255, .30);
-        background-color: rgba(255,255,255,.52);
+        background-color: var(--pfh-night-raised, rgba(255,255,255,.52));
         border-radius: 12px;
       }
       #plm-floating-helper .pfh-main {
@@ -2002,7 +2002,7 @@
       #plm-floating-helper .pfh-list,
 #plm-floating-helper .pfh-detail {
         border: 1px solid rgba(211,204,255,.34) !important;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.82) !important;
+        box-shadow: inset 0 1px 0 var(--pfh-night-highlight,rgba(255,255,255,.82)) !important;
       }
       #plm-floating-helper .pfh-section,
 #plm-floating-helper .pfh-file-section,
@@ -2048,8 +2048,8 @@
       }
       #plm-floating-helper .pfh-row-actions button,
 #plm-floating-helper .pfh-note button {
-        background: rgba(255,255,255,.74) !important;
-        border: 1px solid rgba(211,204,255,.44) !important;
+        background: var(--pfh-night-control, rgba(255,255,255,.74)) !important;
+        border: 1px solid var(--pfh-night-border, rgba(211,204,255,.44)) !important;
         box-shadow: none !important;
       }
       #plm-floating-helper .pfh-note {
@@ -2464,23 +2464,23 @@
         text-align: left !important;
         min-height: 44px !important;
         padding: 8px 13px !important;
-        border: 1px solid rgba(211, 204, 255, .34) !important;
+        border: 1px solid var(--pfh-night-border, rgba(211, 204, 255, .34)) !important;
         border-radius: 14px !important;
-        background: rgba(255,255,255,.62) !important;
+        background: var(--pfh-night-raised, rgba(255,255,255,.62)) !important;
         cursor: pointer !important;
         transition: border-color .22s ease, background .22s ease, box-shadow .22s ease !important;
       }
       #plm-floating-helper .pfh-info-grid .pfh-row.is-copied {
-        border-color: rgba(75, 222, 128, .72) !important;
-        background: rgba(240, 253, 244, .86) !important;
-        box-shadow: 0 0 0 3px rgba(75, 222, 128, .16), inset 0 1px 0 rgba(255,255,255,.94) !important;
+        border-color: var(--pfh-night-success, rgba(75, 222, 128, .72)) !important;
+        background: var(--pfh-night-success-bg, rgba(240, 253, 244, .86)) !important;
+        box-shadow: 0 0 0 3px rgba(75, 222, 128, .16), inset 0 1px 0 var(--pfh-night-highlight, rgba(255,255,255,.94)) !important;
       }
       #plm-floating-helper .pfh-info-grid .pfh-label {
         grid-column: 1 / -1 !important;
         display: block !important;
         width: 100% !important;
         min-width: 0 !important;
-        color: #8f98a8 !important;
+        color: var(--pfh-night-muted, #8f98a8) !important;
         font-size: 11px !important;
         line-height: 1.2 !important;
         text-align: left !important;
@@ -2497,15 +2497,11 @@
         align-self: end !important;
         justify-self: start !important;
         min-width: 0 !important;
-        color: #171a22 !important;
+        color: var(--pfh-night-text, #171a22) !important;
         font-size: 13px !important;
         line-height: 1.18 !important;
         text-align: left !important;
         overflow-wrap: anywhere !important;
-      }
-      #plm-floating-helper .pfh-info-grid .pfh-row.is-carton-dim .pfh-value,
-#plm-floating-helper .pfh-info-grid .pfh-row.is-product-dim .pfh-value {
-        color: #171a22 !important;
       }
       #plm-floating-helper .pfh-info-grid .pfh-row-actions {
         grid-column: 2 / 3 !important;
@@ -2524,10 +2520,10 @@
         min-height: 26px !important;
         padding: 0 10px !important;
         border-radius: 999px !important;
-        color: #6d35e8 !important;
+        color: var(--pfh-night-accent, #6d35e8) !important;
         font-size: 12px !important;
-        background: rgba(255,255,255,.78) !important;
-        border: 1px solid rgba(211,204,255,.50) !important;
+        background: var(--pfh-night-control, rgba(255,255,255,.78)) !important;
+        border: 1px solid var(--pfh-night-border, rgba(211,204,255,.50)) !important;
       }
       #plm-floating-helper .pfh-info-grid .pfh-inline-edit {
         width: 100% !important;
@@ -2561,8 +2557,8 @@
         padding: 0 10px !important;
         border: 1px solid rgba(124,58,237,.32) !important;
         border-radius: 8px !important;
-        background: rgba(255,255,255,.92) !important;
-        color: #6d35e8 !important;
+        background: var(--pfh-night-control, rgba(255,255,255,.92)) !important;
+        color: var(--pfh-night-accent, #6d35e8) !important;
         font-size: 12px !important;
         white-space: nowrap !important;
       }
@@ -4462,7 +4458,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
       color:var(--pfh-theme-text)!important;
       background:var(--pfh-theme-surface)!important;
       border-color:var(--pfh-theme-border)!important;
-      box-shadow:0 22px 70px var(--pfh-theme-shadow),inset 0 1px 0 rgba(255,255,255,.86)!important;
+      box-shadow:0 22px 70px var(--pfh-theme-shadow),inset 0 1px 0 var(--pfh-night-highlight,rgba(255,255,255,.86))!important;
     }
     #plm-floating-helper[data-pfh-theme] .pfh-main,
 #plm-floating-helper[data-pfh-theme] .pfh-list,
@@ -4558,10 +4554,10 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
     #plm-floating-helper[data-pfh-theme] .pfh-parameter-editor-product-progress{background:var(--pfh-theme-secondary-soft)!important;color:var(--pfh-theme-secondary)!important;}
     #plm-floating-helper[data-pfh-theme] :where([style*="#7c3aed"],[style*="#6d35e8"],[style*="#0891b2"],[style*="#6541ce"],[style*="#6030cf"]){color:var(--pfh-theme-primary)!important;border-color:var(--pfh-theme-border)!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-api-status{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important;flex:0 1 auto!important;color:var(--pfh-theme-primary)!important;font-size:11px!important;white-space:nowrap!important;}
-    #plm-floating-helper[data-pfh-theme] .pfh-api-status.is-error{color:#b42318!important;}
+    #plm-floating-helper[data-pfh-theme] .pfh-api-status.is-error{color:var(--pfh-night-error,#b42318)!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-api-spinner{display:inline-block!important;flex:0 0 auto!important;width:12px!important;height:12px!important;border:2px solid var(--pfh-theme-primary-soft)!important;border-top-color:var(--pfh-theme-primary)!important;border-radius:50%!important;animation:pfh-api-status-spin .8s linear infinite!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-api-status.is-success .pfh-api-status-icon{color:var(--pfh-theme-primary)!important;}
-    #plm-floating-helper[data-pfh-theme] .pfh-api-status.is-error .pfh-api-status-icon{color:#b42318!important;}
+    #plm-floating-helper[data-pfh-theme] .pfh-api-status.is-error .pfh-api-status-icon{color:var(--pfh-night-error,#b42318)!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-note{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important;min-height:42px!important;height:42px!important;padding-top:6px!important;padding-bottom:6px!important;overflow:hidden!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-note-source{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-note .pfh-api-status{flex:0 1 190px!important;max-width:32%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.2!important;}
@@ -4584,7 +4580,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
     #plm-floating-helper[data-pfh-theme] .pfh-beta-badge{align-self:center!important;border:1px solid var(--pfh-theme-border-strong)!important;background:linear-gradient(135deg,var(--pfh-theme-primary),var(--pfh-theme-primary-hover))!important;color:#fff!important;box-shadow:0 4px 10px var(--pfh-theme-shadow-soft)!important;}
     #plm-floating-helper[data-pfh-theme="default"] .pfh-beta-badge{background:linear-gradient(135deg,#7c3aed,#a855f7)!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-home-card{grid-template-rows:42px auto auto auto 1fr!important;}
-    #plm-floating-helper[data-pfh-theme] .pfh-notification-layer{background:color-mix(in srgb,var(--pfh-theme-text) 20%,transparent)!important;}
+    #plm-floating-helper[data-pfh-theme] .pfh-notification-layer{background:var(--pfh-night-scrim,color-mix(in srgb,var(--pfh-theme-text) 20%,transparent))!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-notification-dialog{border-color:var(--pfh-theme-border)!important;background:var(--pfh-theme-surface)!important;box-shadow:0 24px 70px var(--pfh-theme-shadow)!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-notification-dialog > header{border-color:var(--pfh-theme-border)!important;background:linear-gradient(135deg,var(--pfh-theme-header),var(--pfh-theme-surface))!important;}
     #plm-floating-helper[data-pfh-theme] .pfh-notification-dialog h3{color:var(--pfh-theme-text)!important;}
@@ -5174,7 +5170,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
 #plm-floating-helper .pfh-sku-data-log-changes{display:grid!important;gap:7px!important;padding:10px 12px!important;}
 #plm-floating-helper .pfh-sku-data-log-change{display:grid!important;grid-template-columns:76px minmax(0,1fr) auto minmax(0,1fr)!important;gap:7px!important;align-items:start!important;min-width:0!important;font-size:10px!important;line-height:1.45!important;}
 #plm-floating-helper .pfh-sku-data-log-change>span{color:var(--pfh-theme-muted)!important;}
-#plm-floating-helper .pfh-sku-data-log-change del{color:#a15d63!important;text-decoration:none!important;overflow-wrap:anywhere!important;}
+#plm-floating-helper .pfh-sku-data-log-change del{color:var(--pfh-night-error,#a15d63)!important;text-decoration:none!important;overflow-wrap:anywhere!important;}
 #plm-floating-helper .pfh-sku-data-log-change i{color:var(--pfh-theme-muted)!important;font-style:normal!important;}
 #plm-floating-helper .pfh-sku-data-log-change ins{color:var(--pfh-theme-primary-hover)!important;text-decoration:none!important;overflow-wrap:anywhere!important;}
 #plm-floating-helper .pfh-sku-data-log-empty{padding:46px 16px!important;color:var(--pfh-theme-muted)!important;font-size:11px!important;text-align:center!important;}
@@ -5191,11 +5187,6 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   68%{opacity:1;transform:translateY(-3px) scale(1.002)}
   100%{opacity:1;transform:none}
 }
-
-/* Keep the reserved processing row collapsed until a live notice is mounted. */
-
-/* Keep the workbench overflow control above card hit areas and make the whole target clickable. */
-
 
 /* UI 2.5.207: simplify the package-upload overview into one progress card. */
 
@@ -5321,12 +5312,3 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   z-index:70!important;
   overflow:visible!important;
 }
-
-
-/* UI 2.5.213: detail typography consumes semantic weights instead of competing literals. */
-
-/* UI 2.5.211: make magic-upload supporting text genuinely regular. */
-
-/* UI 2.5.212: keep the SKU detail data blocks lighter outside magic upload. */
-
-/* UI 2.5.245: unify back-button hit areas and hover lift. */

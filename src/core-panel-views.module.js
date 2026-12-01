@@ -782,10 +782,7 @@
       layer.className = 'pfh-my-layer';
       layer.innerHTML = '<section class="pfh-my-dialog" role="dialog" aria-label="我的"><header class="pfh-my-header"><strong>我的</strong><button type="button" data-action="my-profile-close" aria-label="关闭我的">×</button></header><div class="pfh-my-body"></div></section>';
       const panelStyle = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(panel) : null;
-      ['--pfh-theme-border', '--pfh-theme-muted', '--pfh-theme-primary', '--pfh-theme-primary-soft', '--pfh-theme-surface', '--pfh-theme-text'].forEach((property) => {
-        const value = panelStyle && panelStyle.getPropertyValue(property).trim();
-        if (value) layer.style.setProperty(property, value);
-      });
+      applyThemeToPortal(layer);
       if (panelStyle && panelStyle.fontFamily) layer.style.fontFamily = panelStyle.fontFamily;
       // Keep the profile beside the max-z panel; a body stacking context can bury body portals.
       document.documentElement.appendChild(layer);
@@ -1183,8 +1180,8 @@
       notice = document.createElement('div');
       notice.className = 'pfh-permission-preview-banner';
       notice.setAttribute('role', 'status');
-      notice.style.cssText = 'display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;min-height:34px;padding:5px 12px;border-bottom:1px solid rgba(234,145,67,.24);background:rgba(255,247,237,.96);color:#9a4c16;font:inherit;font-size:11px;font-weight:600;line-height:1.4;';
-      notice.innerHTML = '<span>无权限预览中 · 仅本地模拟</span><button type="button" data-action="developer-permission-preview" aria-pressed="true" style="flex:0 0 auto;padding:3px 9px;border:1px solid rgba(194,101,34,.3);border-radius:999px;background:#fff;color:#9a4c16;font:inherit;cursor:pointer">退出预览</button>';
+      notice.style.cssText = 'display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;min-height:34px;padding:5px 12px;border-bottom:1px solid rgba(234,145,67,.24);background:var(--pfh-night-warning-bg,rgba(255,247,237,.96));color:var(--pfh-night-warning,#9a4c16);font:inherit;font-size:11px;font-weight:600;line-height:1.4;';
+      notice.innerHTML = '<span>无权限预览中 · 仅本地模拟</span><button type="button" data-action="developer-permission-preview" aria-pressed="true" style="flex:0 0 auto;padding:3px 9px;border:1px solid rgba(194,101,34,.3);border-radius:999px;background:var(--pfh-night-control,#fff);color:var(--pfh-night-warning,#9a4c16);font:inherit;cursor:pointer">退出预览</button>';
       full.insertBefore(notice, main);
     }
   }
@@ -3106,7 +3103,7 @@
     const meta = ['脚本 v' + SCRIPT_VERSION, '页面 ' + (context.pagePath || '当前页面'), 'SKU ' + (context.sku || '未选择')].join(' · ');
     return '<div class="pfh-detail-scroll"><section class="pfh-mini-tool-page pfh-feedback-page">' +
       '<div class="pfh-mini-tool-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div><small>FEEDBACK</small><h2>意见反馈</h2><p>告诉我们你遇到的问题或希望改进的地方。</p></div></div>' +
-      '<div class="pfh-mini-tool-card pfh-feedback-submit-card"><label>反馈类型</label><select class="pfh-feedback-type">' + typeOptions + '</select><label>反馈内容</label><textarea class="pfh-feedback-content" maxlength="2000" placeholder="请描述你的建议、问题或数据错误，最多 2000 字">' + escapeHtml(content) + '</textarea><div class="pfh-feedback-meta" style="margin-top:8px;font-size:12px;color:var(--pfh-theme-muted,#7d728f);line-height:1.5">提交时自动附带：' + escapeHtml(meta) + '</div><div class="pfh-mini-tool-actions"><span class="pfh-feedback-count" style="margin-right:auto;color:var(--pfh-theme-muted,#7d728f)">' + count + '/2000</span><button type="button" data-action="feedback-refresh"' + (state.feedbackLoading ? ' disabled' : '') + '>' + (state.feedbackLoading ? '刷新中…' : '刷新历史') + '</button><button type="button" data-action="feedback-submit"' + (!currentName || state.feedbackSubmitting ? ' disabled' : '') + '>' + (state.feedbackSubmitting ? '提交中…' : '提交反馈') + '</button></div>' + (state.feedbackError ? '<p class="pfh-feedback-error" role="alert" style="margin:10px 0 0;color:#b42318;line-height:1.5">' + escapeHtml(state.feedbackError) + '</p>' : '') + '</div>' +
+      '<div class="pfh-mini-tool-card pfh-feedback-submit-card"><label>反馈类型</label><select class="pfh-feedback-type">' + typeOptions + '</select><label>反馈内容</label><textarea class="pfh-feedback-content" maxlength="2000" placeholder="请描述你的建议、问题或数据错误，最多 2000 字">' + escapeHtml(content) + '</textarea><div class="pfh-feedback-meta" style="margin-top:8px;font-size:12px;color:var(--pfh-theme-muted,#7d728f);line-height:1.5">提交时自动附带：' + escapeHtml(meta) + '</div><div class="pfh-mini-tool-actions"><span class="pfh-feedback-count" style="margin-right:auto;color:var(--pfh-theme-muted,#7d728f)">' + count + '/2000</span><button type="button" data-action="feedback-refresh"' + (state.feedbackLoading ? ' disabled' : '') + '>' + (state.feedbackLoading ? '刷新中…' : '刷新历史') + '</button><button type="button" data-action="feedback-submit"' + (!currentName || state.feedbackSubmitting ? ' disabled' : '') + '>' + (state.feedbackSubmitting ? '提交中…' : '提交反馈') + '</button></div>' + (state.feedbackError ? '<p class="pfh-feedback-error" role="alert" style="margin:10px 0 0;color:var(--pfh-night-error,#b42318);line-height:1.5">' + escapeHtml(state.feedbackError) + '</p>' : '') + '</div>' +
       '<div class="pfh-mini-tool-card pfh-feedback-history-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>HISTORY</small><h3 style="margin:4px 0 0">我的反馈</h3></div><span style="font-size:12px;color:var(--pfh-theme-muted,#7d728f)">最近 50 条</span></div><div class="pfh-feedback-list">' + (items || '<div style="padding:18px 0;color:var(--pfh-theme-muted,#7d728f)">' + (state.feedbackLoading ? '正在加载反馈历史…' : (currentName ? '暂无反馈记录' : '登录后可查看反馈记录')) + '</div>') + '</div></div>' +
       '</section></div>';
   }

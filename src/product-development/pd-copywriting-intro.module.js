@@ -49,6 +49,7 @@
       if (feedbackButton) openFeedbackView();
     });
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    applyThemeToPortal(dialog);
     document.body.appendChild(dialog);
     dialog.showModal();
     try {

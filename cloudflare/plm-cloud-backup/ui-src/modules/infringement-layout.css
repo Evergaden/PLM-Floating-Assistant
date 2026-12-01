@@ -94,7 +94,7 @@
   margin:0;
   overflow:auto;
   scrollbar-color:auto;
-  color:#182235;
+  color:var(--pfh-night-text, #182235);
   background:transparent;
   font:400 11px/1.65 Arial,"Microsoft YaHei",sans-serif;
   text-shadow:0 1px 2px rgb(255 255 255 / .85);

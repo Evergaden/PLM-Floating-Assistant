@@ -89,10 +89,10 @@
   font-size:9px;
   white-space:nowrap;
 }
-#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-done{color:#16803c;}
-#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-error{color:#c2410c;}
-#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-running{color:#5b21b6;}
-#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-pending{color:#9a6700;}
+#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-done{color:var(--pfh-night-success, #16803c);}
+#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-error{color:var(--pfh-night-error, #c2410c);}
+#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-running{color:var(--pfh-night-accent, #5b21b6);}
+#plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-status.is-pending{color:var(--pfh-night-warning, #9a6700);}
 #plm-floating-helper[data-view="tools"] .pfh-toy-copywriting-batch-row button{
   flex:0 0 auto;
   width:24px;

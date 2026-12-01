@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.416",
+  "version": "2.5.417",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
       "path": "legacy.css",
       "mode": "legacy",
-      "maxBytes": 227988,
-      "maxImportant": 1593,
+      "maxBytes": 227829,
+      "maxImportant": 1592,
       "forbidSelectorFragments": [
         ".pfh-toast",
         ".pfh-note-toast",
@@ -248,9 +248,9 @@
   ],
   "experimentalSources": [],
   "budgets": {
-    "important": 1593,
+    "important": 1592,
     "supersededImportantDeclarations": 0,
-    "duplicateSelectors": 439,
+    "duplicateSelectors": 437,
     "conflictingSelectors": 407
   }
 }

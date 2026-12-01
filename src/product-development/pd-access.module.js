@@ -110,6 +110,7 @@
     dialog.innerHTML = '<img src="' + PRODUCT_DEVELOPMENT_PERMISSION_ART + '" alt="派蒙抬手提示" width="160" height="160"><strong id="pfh-development-permission-title">派蒙提示</strong><p>前面的区域，以后再来探索吧</p><form method="dialog"><button autofocus>知道啦</button></form>';
     dialog.addEventListener('close', () => { dialog.remove(); if (previousFocus && previousFocus.isConnected) previousFocus.focus(); }, { once: true });
     dialog.addEventListener('click', (event) => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+    applyThemeToPortal(dialog);
     document.body.appendChild(dialog);
     dialog.showModal();
   }

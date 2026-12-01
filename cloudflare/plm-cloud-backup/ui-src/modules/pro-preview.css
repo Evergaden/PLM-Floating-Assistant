@@ -1,9 +1,9 @@
 #plm-floating-helper .pfh-pro-preview {
-  --preview-ink: #241b36;
-  --preview-muted: #655970;
-  --preview-accent: #5d2eae;
-  --preview-line: #e8e1f0;
-  --preview-tint: #f6f0ff;
+  --preview-ink: var(--pfh-night-text, #241b36);
+  --preview-muted: var(--pfh-night-muted, #655970);
+  --preview-accent: var(--pfh-night-accent, #5d2eae);
+  --preview-line: var(--pfh-night-border, #e8e1f0);
+  --preview-tint: var(--pfh-night-accent-soft, #f6f0ff);
   box-sizing: border-box;
   width: min(680px, calc(100vw - 24px));
   max-width: none;
@@ -12,10 +12,10 @@
   padding: clamp(14px, 4vw, 28px);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #bcaad6 #fbf9fe;
+  scrollbar-color: var(--pfh-night-border-strong, #bcaad6) var(--pfh-night-surface, #fbf9fe);
   border: 1px solid var(--preview-line);
   border-radius: 20px;
-  background: #fff;
+  background: var(--pfh-night-surface, #fff);
   box-shadow: 0 24px 64px rgb(42 27 65 / .2);
   color: var(--preview-ink);
   font-family: inherit;
@@ -45,29 +45,29 @@
   gap: 4px 9px;
   margin: -11px 0 19px;
   padding: 9px 11px;
-  border: 1px solid #e8e1f0;
+  border: 1px solid var(--pfh-night-border, #e8e1f0);
   border-radius: 10px;
-  background: #fbf9fd;
-  color: #655970;
+  background: var(--pfh-night-raised, #fbf9fd);
+  color: var(--pfh-night-muted, #655970);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .pfh-pro-plan-status-tier {
   flex: 0 0 auto;
-  color: #241b36;
+  color: var(--pfh-night-text, #241b36);
 }
 
 .pfh-pro-plan-status.is-expiring {
-  border-color: #ecd5a6;
-  background: #fff9ec;
-  color: #795a1c;
+  border-color: var(--pfh-night-border, #ecd5a6);
+  background: var(--pfh-night-raised, #fff9ec);
+  color: var(--pfh-night-warning, #795a1c);
 }
 
 .pfh-pro-plan-status.is-expired {
-  border-color: #e8d6c8;
-  background: #fdf7f3;
-  color: #76563d;
+  border-color: var(--pfh-night-border, #e8d6c8);
+  background: var(--pfh-night-raised, #fdf7f3);
+  color: var(--pfh-night-warning, #76563d);
 }
 
 #plm-floating-helper .pfh-pro-preview :is(h2, h3, p, form) {
@@ -111,10 +111,10 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close,
   max-width: 34px;
   max-height: 34px;
   padding: 0;
-  border: 1px solid #e8e1f0;
+  border: 1px solid var(--pfh-night-border, #e8e1f0);
   border-radius: 10px;
-  background: #fff;
-  color: #655970;
+  background: var(--pfh-night-surface, #fff);
+  color: var(--pfh-night-muted, #655970);
   font: inherit;
   font-size: 0;
   line-height: 1;
@@ -127,9 +127,9 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close,
 #plm-floating-helper-parameter-editor-overlay .pfh-modal-close:hover,
 dialog.pfh-parameter-effect-intro .pfh-modal-close:hover,
 .pfh-modal-close:hover {
-  border-color: #d8cce8;
-  background: #f6f0ff;
-  color: #5d2eae;
+  border-color: var(--pfh-night-border, #d8cce8);
+  background: var(--pfh-night-raised, #f6f0ff);
+  color: var(--pfh-night-accent, #5d2eae);
 }
 
 #plm-floating-helper [class] .pfh-modal-close .pfh-modal-close-icon,
@@ -166,22 +166,22 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-pro-plan {
-  --pfh-plan-accent: #594da1;
-  --pfh-plan-mark: #e3ddfb;
+  --pfh-plan-accent: var(--pfh-night-accent, #594da1);
+  --pfh-plan-mark: var(--pfh-night-accent-soft, #e3ddfb);
   box-sizing: border-box;
   min-width: 0;
   min-block-size: var(--pfh-plan-card-height, clamp(416px, calc(100dvh - 154px), 448px));
   padding: clamp(17px, 3.5vw, 26px);
-  border: 1px solid #dfe4f8;
+  border: 1px solid var(--pfh-night-border, #dfe4f8);
   border-radius: 20px;
-  background: linear-gradient(166deg, #e8ecff 0, #f5f6ff 132px, #fff 258px);
+  background: linear-gradient(166deg, var(--pfh-night-accent-soft, #e8ecff) 0, var(--pfh-night-raised, #f5f6ff) 132px, var(--pfh-night-surface, #fff) 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan[data-plan="pro"] {
-  --pfh-plan-accent: #855717;
-  --pfh-plan-mark: #fae5bf;
-  border-color: #f0dfc4;
-  background: linear-gradient(166deg, #fff3dc 0, #fffaf0 132px, #fff 258px);
+  --pfh-plan-accent: var(--pfh-night-warning, #855717);
+  --pfh-plan-mark: var(--pfh-night-warning-bg, #fae5bf);
+  border-color: var(--pfh-night-border, #f0dfc4);
+  background: linear-gradient(166deg, var(--pfh-night-warning-bg, #fff3dc) 0, var(--pfh-night-raised, #fffaf0) 132px, var(--pfh-night-surface, #fff) 258px);
 }
 
 #plm-floating-helper .pfh-pro-plan-mark {
@@ -235,7 +235,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 
 #plm-floating-helper .pfh-pro-plan .pfh-pro-plan-summary {
   margin-top: 5px;
-  color: #5f5468;
+  color: var(--pfh-night-muted, #5f5468);
   font-size: 13px;
 }
 
@@ -264,7 +264,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   padding: 6px 8px;
   border: 1px solid var(--preview-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--pfh-night-surface, #fff);
   color: var(--preview-muted);
   font: inherit;
   font-size: 14px;
@@ -334,8 +334,8 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 #plm-floating-helper .pfh-pro-trial-note > span:first-child {
   padding: 2px 7px;
   border-radius: 999px;
-  background: #f6f2ff;
-  color: #756687;
+  background: var(--pfh-night-surface, #f6f2ff);
+  color: var(--pfh-night-muted, #756687);
 }
 
 #plm-floating-helper .pfh-pro-plan li > .pfh-icon {
@@ -420,7 +420,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 
 #plm-floating-helper .pfh-pro-preview-comparison thead th {
   padding-block: 10px;
-  background: #fbf9fd;
+  background: var(--pfh-night-raised, #fbf9fd);
   color: var(--preview-ink);
   vertical-align: bottom;
 }
@@ -450,7 +450,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-pro-preview-comparison thead th:nth-child(3) {
-  background: #eee3fd;
+  background: var(--pfh-night-raised, #eee3fd);
   color: var(--preview-accent);
 }
 
@@ -471,18 +471,18 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-pro-preview-comparison tbody td:last-child {
-  color: #432772;
+  color: var(--pfh-night-accent, #432772);
 }
 
 #plm-floating-helper .pfh-pro-preview-main tr:first-child th {
-  background: #fbf8ff;
+  background: var(--pfh-night-surface, #fbf8ff);
   color: var(--preview-accent);
   font-size: 15px;
 }
 
 #plm-floating-helper .pfh-pro-preview-extra th {
   padding-block: 5px;
-  background: #fbf9fd;
+  background: var(--pfh-night-surface, #fbf9fd);
   color: var(--preview-muted);
   font-size: 11px;
 }
@@ -702,9 +702,9 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 }
 
 #plm-floating-helper .pfh-developer-mode-card button[data-action="developer-pro-badge-preview"][aria-pressed="true"] {
-  border-color: #bca3f5;
-  background: #f0e8ff;
-  color: #6028be;
+  border-color: var(--pfh-night-border, #bca3f5);
+  background: var(--pfh-night-accent-soft, #f0e8ff);
+  color: var(--pfh-night-accent, #6028be);
 }
 
 @media (max-width: 480px) {

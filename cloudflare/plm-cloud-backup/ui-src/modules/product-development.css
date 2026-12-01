@@ -10,10 +10,10 @@
   width: min(360px, calc(100vw - 32px));
   box-sizing: border-box;
   padding: 24px;
-  border: 1px solid #e7e1fb;
+  border: 1px solid var(--pfh-night-border, #e7e1fb);
   border-radius: 24px;
-  background: #fbfaff;
-  color: #261f3d;
+  background: var(--pfh-night-surface, #fbfaff);
+  color: var(--pfh-night-text, #261f3d);
   text-align: center;
   font-family: "Microsoft YaHei", sans-serif;
   box-shadow: 0 24px 64px #261f3d33;
@@ -140,16 +140,16 @@
   gap: 12px;
   margin: 0 0 12px;
   padding: 12px 14px;
-  border: 1px solid #eedbb6;
+  border: 1px solid var(--pfh-night-border, #eedbb6);
   border-radius: 14px;
-  background: #fffaf0;
-  color: #614b2b;
+  background: var(--pfh-night-surface, #fffaf0);
+  color: var(--pfh-night-warning, #614b2b);
 }
 
 #plm-floating-helper .pfh-product-development-beta-notice strong {
   display: block;
   margin-bottom: 3px;
-  color: #74511d;
+  color: var(--pfh-night-warning, #74511d);
   font-size: 12px;
 }
 
@@ -163,10 +163,10 @@
   flex: 0 0 auto;
   min-height: 30px;
   padding: 0 11px;
-  border: 1px solid #e2c990;
+  border: 1px solid var(--pfh-night-border, #e2c990);
   border-radius: 999px;
-  background: #fff;
-  color: #74511d;
+  background: var(--pfh-night-raised, #fff);
+  color: var(--pfh-night-warning, #74511d);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -737,7 +737,7 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 10px;
-  color: #278567;
+  color: var(--pfh-night-success, #278567);
   font-size: 9px;
 }
 
@@ -783,7 +783,7 @@
   width: 13px;
   height: 13px;
   flex: 0 0 13px;
-  color: #38a983;
+  color: var(--pfh-night-success, #38a983);
 }
 
 #plm-floating-helper .pfh-product-development-review-action > button {
@@ -860,7 +860,7 @@
   border: 1px solid var(--pfh-theme-border);
   border-radius: 14px;
   background: var(--pfh-theme-surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 0 var(--pfh-night-highlight, rgba(255, 255, 255, .72));
 }
 
 #plm-floating-helper .pfh-product-development-review-source-icon {
@@ -947,8 +947,8 @@
 }
 
 #plm-floating-helper .pfh-product-development-error {
-  background: #fff1f2;
-  color: #b42318;
+  background: var(--pfh-night-surface, #fff1f2);
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-review-results {
@@ -1134,7 +1134,7 @@
   overflow: auto;
   padding: 2px;
   border-radius: 10px;
-  background: #f6f8fb;
+  background: var(--pfh-night-raised, #f6f8fb);
 }
 
 #plm-floating-helper .pfh-product-development-preview img {
@@ -1335,7 +1335,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 4px;
-  border-bottom: 2px solid #c4b5fd;
+  border-bottom: 2px solid var(--pfh-night-border, #c4b5fd);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1347,7 +1347,7 @@
 }
 
 #plm-floating-helper .pfh-product-development-review-col.is-original-col .pfh-product-development-review-col-head {
-  border-bottom-color: #93b4f5;
+  border-bottom-color: var(--pfh-night-border, #93b4f5);
 }
 
 #plm-floating-helper .pfh-product-development-review-col.is-revised-col .pfh-product-development-review-col-head {
@@ -1389,15 +1389,15 @@
   min-width: 22px;
   padding: 1px 4px;
   border-radius: 6px;
-  background: #eef1f6;
-  color: #53647d;
+  background: var(--pfh-night-raised, #eef1f6);
+  color: var(--pfh-night-muted, #53647d);
   font-size: 9px;
   text-align: center;
 }
 
 #plm-floating-helper .pfh-product-development-review-line.is-risk .pfh-product-development-review-line-head b {
-  background: #fee2e2;
-  color: #b42318;
+  background: var(--pfh-night-error-bg, #fee2e2);
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-review-line-head button {
@@ -1416,12 +1416,12 @@
 }
 
 #plm-floating-helper .pfh-product-development-review-line-head button:hover {
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-review-line-note {
   margin: 0;
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
   font-size: 9px;
   line-height: 1.5;
 }
@@ -1491,7 +1491,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--pfh-theme-border);
-  border-left: 3px solid #cbd5e1;
+  border-left: 3px solid var(--pfh-night-border, #cbd5e1);
   border-radius: 12px;
   background: var(--pfh-theme-control-surface);
 }
@@ -1510,8 +1510,8 @@
   flex: 0 0 28px;
   place-items: center;
   border-radius: 7px;
-  background: #e8eef7;
-  color: #52637d;
+  background: var(--pfh-night-raised, #e8eef7);
+  color: var(--pfh-night-muted, #52637d);
   font-size: 10px;
 }
 
@@ -1531,7 +1531,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
   font: inherit;
   font-size: 16px;
   line-height: 1;
@@ -2072,7 +2072,7 @@
 }
 
 #plm-floating-helper .pfh-product-development-one-shot-validation.is-valid strong {
-  color: #278567;
+  color: var(--pfh-night-success, #278567);
 }
 
 #plm-floating-helper .pfh-product-development-one-shot-validation.is-invalid {
@@ -2081,7 +2081,7 @@
 }
 
 #plm-floating-helper .pfh-product-development-one-shot-validation.is-invalid strong {
-  color: #b23e53;
+  color: var(--pfh-night-error, #b23e53);
 }
 
 #plm-floating-helper .pfh-product-development-check-field {
@@ -2105,8 +2105,8 @@
   padding: 11px;
   border: 1px solid var(--pfh-theme-border-strong);
   border-radius: 12px;
-  background: #fff;
-  color: #111827;
+  background: var(--pfh-night-surface, #fff);
+  color: var(--pfh-night-text, #111827);
 }
 
 #plm-floating-helper .pfh-product-development-one-shot-preview > strong {
@@ -2116,7 +2116,7 @@
 
 #plm-floating-helper .pfh-product-development-one-shot-preview > span,
 #plm-floating-helper .pfh-product-development-one-shot-preview > small {
-  color: #68758a;
+  color: var(--pfh-night-muted, #68758a);
   font-size: 9px;
   line-height: 1.45;
 }
@@ -2131,7 +2131,7 @@
 #plm-floating-helper .pfh-product-development-one-shot-preview th,
 #plm-floating-helper .pfh-product-development-one-shot-preview td {
   padding: 5px 4px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--pfh-night-border, #e5e7eb);
   text-align: left;
   vertical-align: top;
 }
@@ -2362,8 +2362,8 @@
   padding: 8px 9px;
   border: 1px solid rgba(239, 68, 68, .24);
   border-radius: 9px;
-  background: #fff7f7;
-  color: #9f2f3f;
+  background: var(--pfh-night-surface, #fff7f7);
+  color: var(--pfh-night-error, #9f2f3f);
   font-size: 9px;
   line-height: 1.45;
 }
@@ -2373,8 +2373,8 @@
 }
 
 #plm-floating-helper .pfh-product-development-review-editor-row.is-clear .pfh-product-development-review-editor-head b {
-  background: #dcf5e8;
-  color: #24734b;
+  background: var(--pfh-night-success-bg, #dcf5e8);
+  color: var(--pfh-night-success, #24734b);
 }
 
 #plm-floating-helper .pfh-product-development-review-editor-row.is-risk {
@@ -2408,7 +2408,7 @@
 }
 
 #plm-floating-helper .pfh-product-development-review-options > small {
-  color: #9f2f3f;
+  color: var(--pfh-night-error, #9f2f3f);
   font-size: 9px;
 }
 
@@ -2453,26 +2453,26 @@
 
 .pfh-product-development-review-editor-legend i.is-original,
 .pfh-product-development-review-editor-columns-head i.is-original {
-  background: #eaf2ff;
-  color: #395f98;
+  background: var(--pfh-night-raised, #eaf2ff);
+  color: var(--pfh-night-info, #395f98);
 }
 
 .pfh-product-development-review-editor-legend i.is-rewrite,
 .pfh-product-development-review-editor-columns-head i.is-rewrite {
-  background: #f0eaff;
-  color: #6f4ba2;
+  background: var(--pfh-night-raised, #f0eaff);
+  color: var(--pfh-night-accent, #6f4ba2);
 }
 
 .pfh-product-development-review-editor-legend i.is-translation,
 .pfh-product-development-review-editor-columns-head i.is-translation {
-  background: #e4f8f5;
-  color: #147d77;
+  background: var(--pfh-night-teal-bg, #e4f8f5);
+  color: var(--pfh-night-teal, #147d77);
 }
 
 .pfh-product-development-review-editor-columns-head {
   padding: 0 8px 4px;
   border-bottom: 1px solid var(--pfh-theme-border);
-  color: #53647d;
+  color: var(--pfh-night-muted, #53647d);
   font-size: 9px;
   font-weight: 700;
 }
@@ -2484,34 +2484,34 @@
 }
 
 #plm-floating-helper .pfh-product-development-review-input.is-original {
-  border-color: #c8d8f1;
-  background: #f4f8ff;
-  color: #2f415b;
+  border-color: var(--pfh-night-border, #c8d8f1);
+  background: var(--pfh-night-raised, #f4f8ff);
+  color: var(--pfh-night-muted, #2f415b);
 }
 
 #plm-floating-helper .pfh-product-development-review-input.is-rewrite {
-  border-color: #d9c9f0;
-  background: #fbf8ff;
-  color: #5f3e8d;
+  border-color: var(--pfh-night-border, #d9c9f0);
+  background: var(--pfh-night-raised, #fbf8ff);
+  color: var(--pfh-night-accent, #5f3e8d);
 }
 
 #plm-floating-helper .pfh-product-development-review-input.is-translation {
-  border-color: #b9e5dc;
-  background: #f1fbf9;
-  color: #14736f;
+  border-color: var(--pfh-night-border, #b9e5dc);
+  background: var(--pfh-night-raised, #f1fbf9);
+  color: var(--pfh-night-teal, #14736f);
 }
 
 #plm-floating-helper .pfh-product-development-review-editor-row.is-risk .pfh-product-development-review-editor-head b {
-  background: #fee2e2;
-  color: #b42318;
+  background: var(--pfh-night-error-bg, #fee2e2);
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-review-risk-badge {
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-review-clear-badge {
-  color: #24734b;
+  color: var(--pfh-night-success, #24734b);
 }
 
 #plm-floating-helper .pfh-product-development-review-risk-detail {
@@ -2521,15 +2521,15 @@
   padding: 5px 7px;
   border: 1px solid rgba(239, 68, 68, .2);
   border-radius: 7px;
-  background: #fff5f5;
-  color: #8f3641;
+  background: var(--pfh-night-surface, #fff5f5);
+  color: var(--pfh-night-error, #8f3641);
   font-size: 9px;
   line-height: 1.35;
 }
 
 #plm-floating-helper .pfh-product-development-review-risk-detail strong {
   flex: 0 0 auto;
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
   font-size: 9px;
 }
 
@@ -2540,18 +2540,18 @@
 
 #plm-floating-helper .pfh-product-development-review-option {
   padding: 4px 6px;
-  border: 1px solid #e0d7f4;
+  border: 1px solid var(--pfh-night-border, #e0d7f4);
   border-radius: 7px;
-  background: #fcfaff;
+  background: var(--pfh-night-raised, #fcfaff);
   line-height: 1.35;
 }
 
 #plm-floating-helper .pfh-product-development-review-option > span {
-  color: #654397;
+  color: var(--pfh-night-accent, #654397);
 }
 
 #plm-floating-helper .pfh-product-development-review-option > em {
-  color: #147d77;
+  color: var(--pfh-night-teal, #147d77);
   font-style: normal;
 }
 
@@ -2807,7 +2807,7 @@
 
 #plm-floating-helper .pfh-product-development-form-field.is-missing input {
   border-style: dashed;
-  background: #fffaf4;
+  background: var(--pfh-night-raised, #fffaf4);
   color: var(--pfh-theme-muted);
   font-style: normal;
 }
@@ -2884,7 +2884,7 @@
 #plm-floating-helper .pfh-product-development-file-row strong {
   max-width: 66%;
   overflow: hidden;
-  color: #a23b46;
+  color: var(--pfh-night-error, #a23b46);
   font-size: 9px;
   font-weight: 400;
   text-align: right;
@@ -3208,7 +3208,7 @@
 }
 
 #plm-floating-helper .pfh-product-development-product-binding em.is-missing {
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-binding-grid {
@@ -3277,7 +3277,7 @@
 #plm-floating-helper .pfh-product-development-material-save-status.is-dirty,
 #plm-floating-helper .pfh-product-development-material-save-status.is-error,
 #plm-floating-helper .pfh-product-development-material-plm-status.is-error {
-  color: #b42318;
+  color: var(--pfh-night-error, #b42318);
 }
 
 #plm-floating-helper .pfh-product-development-material-plm-status {
