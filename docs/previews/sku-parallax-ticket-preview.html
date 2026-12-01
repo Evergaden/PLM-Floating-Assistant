@@ -509,7 +509,7 @@
       .showcase-notes { gap: 18px; width: min(100%, 420px); justify-self: center; }
       .effect-intro h3 { font-size: 19px; }
     }
-    @media (hover: none), (prefers-reduced-motion: reduce) {
+    @media (prefers-reduced-motion: reduce) {
       .ticket, .ticket-photo, .ticket-shade { transition: none; }
       .ticket { transform: none !important; }
       .ticket-photo, .ticket-shade, .ticket-copy { transform: none !important; }
@@ -579,7 +579,7 @@
         <div class="effect-head">
           <div>
             <h2>产品效果图</h2>
-            <p>信息随产品图一起展示，悬停可感受轻微视差</p>
+            <p>信息随产品图一起展示，悬停或拖动可感受轻微视差</p>
           </div>
           <span class="ratio-lock">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="12" height="14" rx="2"/><path d="M6 5h6M6 13h6"/></svg>
@@ -612,7 +612,7 @@
               <p>产品效果图铺满票卡，图像与文字分层移动。品牌、产品名和 SKU 固定在图片下方的信息区，浏览时仍清晰可读。</p>
             </div>
             <div class="effect-control-row">
-              <div class="control-label"><strong>轻微视差</strong><span>鼠标移动时预览层次</span></div>
+              <div class="control-label"><strong>轻微视差</strong><span>鼠标移动或触控拖动时调整</span></div>
               <button class="toggle" id="parallax-toggle" type="button" aria-label="切换轻微视差" aria-pressed="true"></button>
             </div>
             <div class="info-summary">
@@ -639,47 +639,104 @@
       const toggle = document.getElementById('parallax-toggle');
       const reset = document.getElementById('reset-view');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      let enabled = true;
+      const idlePoses = [
+        { rx: '1.6deg', ry: '-2.1deg', px: '-5px', py: '2px', cx: '1px', cy: '-1px', gx: '32%', gy: '24%' },
+        { rx: '-1.4deg', ry: '2.2deg', px: '5px', py: '-2px', cx: '-1px', cy: '1px', gx: '72%', gy: '34%' },
+        { rx: '0.8deg', ry: '1.2deg', px: '2px', py: '1px', cx: '1px', cy: '0px', gx: '54%', gy: '15%' },
+      ];
+      let enabled = toggle.getAttribute('aria-pressed') === 'true';
+      let pointerActive = false;
+      let idleTimer = 0;
+      let idleIndex = 0;
+      const clearIdle = () => {
+        if (idleTimer) window.clearTimeout(idleTimer);
+        idleTimer = 0;
+      };
+      const applyPose = (pose) => {
+        ticket.style.setProperty('--rx', pose.rx);
+        ticket.style.setProperty('--ry', pose.ry);
+        ticket.style.setProperty('--photo-x', pose.px);
+        ticket.style.setProperty('--photo-y', pose.py);
+        ticket.style.setProperty('--shade-x', pose.sx || '0px');
+        ticket.style.setProperty('--shade-y', pose.sy || '0px');
+        ticket.style.setProperty('--copy-x', pose.cx);
+        ticket.style.setProperty('--copy-y', pose.cy);
+        ticket.style.setProperty('--glint-x', pose.gx);
+        ticket.style.setProperty('--glint-y', pose.gy);
+      };
+      const centeredPose = { rx: '0deg', ry: '0deg', px: '0px', py: '0px', sx: '0px', sy: '0px', cx: '0px', cy: '0px', gx: '50%', gy: '10%' };
       const setCentered = () => {
-        ticket.style.setProperty('--rx', '0deg');
-        ticket.style.setProperty('--ry', '0deg');
-        ticket.style.setProperty('--photo-x', '0px');
-        ticket.style.setProperty('--photo-y', '0px');
-        ticket.style.setProperty('--shade-x', '0px');
-        ticket.style.setProperty('--shade-y', '0px');
-        ticket.style.setProperty('--copy-x', '0px');
-        ticket.style.setProperty('--copy-y', '0px');
-        ticket.style.setProperty('--glint-x', '50%');
-        ticket.style.setProperty('--glint-y', '10%');
+        applyPose(centeredPose);
         ticket.classList.remove('is-tilting');
       };
+      const scheduleIdle = (delay = 900) => {
+        clearIdle();
+        if (!enabled || reducedMotion.matches || pointerActive) return;
+        idleTimer = window.setTimeout(() => {
+          if (!enabled || reducedMotion.matches || pointerActive) return;
+          applyPose(idlePoses[idleIndex % idlePoses.length]);
+          idleIndex += 1;
+          ticket.classList.add('is-tilting');
+          scheduleIdle(1900);
+        }, delay);
+      };
       ticket.addEventListener('pointermove', (event) => {
-        if (!enabled || reducedMotion.matches || event.pointerType !== 'mouse') return;
+        if (!enabled || reducedMotion.matches) return;
+        if (event.pointerType === 'touch' && event.buttons === 0) return;
+        pointerActive = true;
+        clearIdle();
         const rect = ticket.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
         const dx = (x - .5) * 22;
         const dy = (y - .5) * 22;
-        ticket.style.setProperty('--rx', ((.5 - y) * 5.5).toFixed(2) + 'deg');
-        ticket.style.setProperty('--ry', ((x - .5) * 7).toFixed(2) + 'deg');
-        ticket.style.setProperty('--photo-x', (-dx * .8).toFixed(2) + 'px');
-        ticket.style.setProperty('--photo-y', (-dy * .8).toFixed(2) + 'px');
-        ticket.style.setProperty('--shade-x', (dx * .12).toFixed(2) + 'px');
-        ticket.style.setProperty('--shade-y', (dy * .12).toFixed(2) + 'px');
-        ticket.style.setProperty('--copy-x', (dx * .18).toFixed(2) + 'px');
-        ticket.style.setProperty('--copy-y', (dy * .18).toFixed(2) + 'px');
-        ticket.style.setProperty('--glint-x', (x * 100).toFixed(1) + '%');
-        ticket.style.setProperty('--glint-y', (y * 100).toFixed(1) + '%');
+        applyPose({
+          rx: ((.5 - y) * 5.5).toFixed(2) + 'deg',
+          ry: ((x - .5) * 7).toFixed(2) + 'deg',
+          px: (-dx * .8).toFixed(2) + 'px', py: (-dy * .8).toFixed(2) + 'px',
+          sx: (dx * .12).toFixed(2) + 'px', sy: (dy * .12).toFixed(2) + 'px',
+          cx: (dx * .18).toFixed(2) + 'px', cy: (dy * .18).toFixed(2) + 'px',
+          gx: (x * 100).toFixed(1) + '%', gy: (y * 100).toFixed(1) + '%',
+        });
         ticket.classList.add('is-tilting');
       });
-      ticket.addEventListener('pointerleave', setCentered);
+      ticket.addEventListener('pointerleave', () => {
+        pointerActive = false;
+        setCentered();
+        scheduleIdle(650);
+      });
+      const releaseTouchPointer = (event) => {
+        if (event.pointerType !== 'touch') return;
+        pointerActive = false;
+        setCentered();
+        scheduleIdle(650);
+      };
+      ticket.addEventListener('pointerup', releaseTouchPointer);
+      ticket.addEventListener('pointercancel', releaseTouchPointer);
       toggle.addEventListener('click', () => {
         enabled = toggle.getAttribute('aria-pressed') !== 'true';
         toggle.setAttribute('aria-pressed', String(enabled));
-        if (!enabled) setCentered();
+        if (!enabled) {
+          clearIdle();
+          setCentered();
+        } else {
+          scheduleIdle(350);
+        }
       });
-      reset.addEventListener('click', setCentered);
-      reducedMotion.addEventListener?.('change', setCentered);
+      reset.addEventListener('click', () => {
+        pointerActive = false;
+        setCentered();
+        scheduleIdle(1900);
+      });
+      reducedMotion.addEventListener?.('change', () => {
+        if (reducedMotion.matches) {
+          clearIdle();
+          setCentered();
+        } else {
+          scheduleIdle(350);
+        }
+      });
+      scheduleIdle(700);
     })();
   </script>
 </body>
