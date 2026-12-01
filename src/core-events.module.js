@@ -930,6 +930,10 @@
       openPlmCopywritingFileReview(actionTarget);
       return;
     }
+    if (action === 'copywriting-download-file') {
+      downloadCurrentCopywritingFile();
+      return;
+    }
     if (action === 'copywriting-ack') {
       acknowledgeCopywritingUpdate();
       return;

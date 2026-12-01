@@ -20,8 +20,12 @@
       }
       #plm-floating-helper .pfh-copywriting-primary-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        flex: 0 0 auto;
+        justify-content: flex-end;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
         gap: 6px;
       }
       #plm-floating-helper[data-pfh-theme] .pfh-copywriting-barcode-action {
@@ -94,7 +98,7 @@
         min-width: 0;
       }
       #plm-floating-helper .pfh-copywriting-hero-controls button,
-      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action {
+      #plm-floating-helper .pfh-copywriting-primary-actions :is(.pfh-copywriting-review-action, .pfh-copywriting-download-action) {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -112,11 +116,11 @@
         white-space: nowrap;
         cursor: pointer;
       }
-      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action {
+      #plm-floating-helper .pfh-copywriting-primary-actions :is(.pfh-copywriting-review-action, .pfh-copywriting-download-action) {
         --pfh-copywriting-action-height: 36px;
       }
       #plm-floating-helper .pfh-copywriting-hero-controls button:hover:not(:disabled),
-      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action:hover:not(:disabled) {
+      #plm-floating-helper .pfh-copywriting-primary-actions :is(.pfh-copywriting-review-action, .pfh-copywriting-download-action):hover:not(:disabled) {
         border-color: var(--pfh-theme-border-strong, #bca9ff);
         background: var(--pfh-theme-primary-soft, #f3efff);
       }
@@ -124,7 +128,7 @@
         cursor: wait;
         opacity: .56;
       }
-      #plm-floating-helper .pfh-copywriting-primary-actions .pfh-copywriting-review-action:disabled {
+      #plm-floating-helper .pfh-copywriting-primary-actions :is(.pfh-copywriting-review-action, .pfh-copywriting-download-action):disabled {
         cursor: not-allowed;
         opacity: .56;
       }

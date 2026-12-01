@@ -418,12 +418,16 @@
       : '';
     const reviewAction = '<button type="button" class="pfh-copywriting-review-action" data-action="copywriting-file-review"'
       + (reviewUnavailable ? ' disabled title="' + escapeHtml(reviewUnavailable) + '"' : '') + '>文件审核</button>';
+    const downloadAction = '<button type="button" class="pfh-copywriting-download-action" data-action="copywriting-download-file"'
+      + (!record || !record.fullText || state.copywritingFileDownloading ? ' disabled' : '')
+      + ' title="' + escapeHtml(record && record.fileName || '下载当前 SKU 的 Word 文案') + '">'
+      + (state.copywritingFileDownloading ? '正在下载…' : '下载文案文件') + '</button>';
     return '<section class="pfh-section pfh-file-section pfh-copywriting-hero-section">'
       + '<header class="pfh-parameter-hero pfh-copywriting-parameter-hero">'
       + '<div class="pfh-copywriting-identity-row">' + heroThumb
       + '<div class="pfh-parameter-hero-copy"><h3 title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</h3>'
       + '<p title="' + escapeHtml(subtitle) + '">' + escapeHtml(subtitle) + '</p></div>'
-      + '<div class="pfh-copywriting-primary-actions">' + barcodeAction + reviewAction + '</div></div>'
+      + '<div class="pfh-copywriting-primary-actions">' + barcodeAction + downloadAction + reviewAction + '</div></div>'
       + copywritingHeroControlsHtml(record) + '</header></section>';
   }
 

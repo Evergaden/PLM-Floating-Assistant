@@ -58,6 +58,59 @@
     }
   }
 
+  async function downloadCurrentCopywritingFile() {
+    if (state.copywritingFileDownloading) return;
+    const sku = String(state.selectedSku || state.data && state.data.sku || '').trim();
+    const data = normalizeData(loadData(sku) || state.data || { sku });
+    const record = normalizeCopywritingRecord(data.copywriting);
+    if (!sku || !record || !record.fullText) {
+      showToast('当前 SKU 还没有可下载的文案文件');
+      return;
+    }
+
+    state.copywritingFileDownloading = true;
+    if (state.view === 'detail' && state.copywritingMode) renderShell();
+    let fileName = record.fileName;
+    try {
+      let source = null;
+      try {
+        const file = await fetchApiCopywritingFile(data, { force: true });
+        if (file && file.found) {
+          fileName = file.fileName || fileName;
+          source = { url: file.url, arrayBuffer: null };
+        }
+      } catch (error) {
+        addLog('warn', '产品文案文件下载：API 定位失败，改用页面附件', sku + ' | ' + formatErrorMessage(error));
+      }
+
+      if (!source) {
+        const drawer = getProjectDrawerForSku(sku);
+        const item = findProductCopywritingItem(drawer);
+        const file = findProductCopywritingFile(item, sku);
+        if (file) {
+          fileName = file.fileName || fileName;
+          source = await withCopywritingTimeout(resolveCopywritingDocumentSource(file.card, fileName), 12000, 'Word 文件下载定位');
+        }
+      }
+      if (!source || (!source.url && !source.arrayBuffer)) throw new Error('未找到当前 SKU 的 Word 文案附件，请先重新获取文案');
+
+      const arrayBuffer = source.arrayBuffer || await withCopywritingTimeout(downloadCopywritingDocument(source.url), 18000, 'Word 文件下载');
+      if (!isCopywritingDocxBuffer(arrayBuffer)) throw new Error('下载内容不是有效的 Word 文案文件');
+      const safeFileName = sanitizeDownloadFileName(fileName || ('产品文案_' + sku + '.docx'));
+      downloadBlob(new Blob([arrayBuffer], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }), safeFileName);
+      showToast('已下载文案文件：' + safeFileName);
+    } catch (error) {
+      const message = formatErrorMessage(error) || '文案文件下载失败';
+      addLog('error', '产品文案文件下载失败', sku + ' | ' + message);
+      showToast('文案文件下载失败：' + message);
+    } finally {
+      state.copywritingFileDownloading = false;
+      if (state.view === 'detail' && state.copywritingMode && String(state.selectedSku || '') === sku) renderShell();
+    }
+  }
+
   function copywritingVisibleSignature(data) {
     const value = getCopywritingDisplayRecord(data);
     if (!value) return '';
