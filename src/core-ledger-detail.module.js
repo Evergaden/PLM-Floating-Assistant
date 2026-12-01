@@ -2463,6 +2463,132 @@
     });
   }
 
+  const HOME_PLM_TASK_COUNT_ENDPOINT = '/api/ChemicalNew/GetCount?page=1&pageSize=20';
+  const HOME_PLM_TASK_COUNTS = [
+    { field: 'dev_task', tabId: '14010400', label: '开发任务', icon: 'box' },
+    { field: 'design_task', tabId: '14010800', label: '设计任务', icon: 'edit' },
+    { field: 'task_first_audit', tabId: '14011300', label: '合规审核', icon: 'taskPlan' },
+  ];
+  const homePlmTaskCounts = {
+    values: null, checkedAt: 0, failed: false, revision: 0,
+    pending: false, nextAt: 0, timer: 0, nav: null, observer: null, eventsBound: false,
+  };
+
+  function parseHomePlmTaskCount(value) {
+    if (!/^\d+$/.test(String(value ?? '').trim())) return null;
+    const count = Number(value);
+    return Number.isSafeInteger(count) ? count : null;
+  }
+
+  function homePlmTaskCountsHtml() {
+    return '<section class="pfh-home-task-counts" aria-label="PLM 任务数量"><dl class="pfh-home-task-grid">' +
+      HOME_PLM_TASK_COUNTS.map(({ field, label, icon }) =>
+        '<div class="pfh-home-task-card"><dt>' + iconHtml(icon) + '<span>' + label + '</span></dt>' +
+        '<dd data-home-task-count="' + field + '">—</dd></div>').join('') +
+      '</dl><p class="pfh-home-task-sync" data-home-task-sync role="status"></p></section>';
+  }
+
+  function updateHomePlmTaskCounts(row) {
+    HOME_PLM_TASK_COUNTS.forEach(({ field }, index) => {
+      const node = row.querySelector('[data-home-task-count="' + field + '"]');
+      const count = homePlmTaskCounts.values?.[index];
+      const text = count == null ? '—' : count.toLocaleString('zh-CN');
+      if (node.textContent !== text) node.textContent = text;
+    });
+    const status = row.querySelector('[data-home-task-sync]');
+    const lastSync = homePlmTaskCounts.checkedAt
+      ? new Date(homePlmTaskCounts.checkedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' }) : '';
+    let note = lastSync ? '同步于 ' + lastSync : '正在同步 PLM…';
+    if (location.hostname !== 'plm.westmonth.com') note = '登录 PLM 后同步';
+    else if (navigator.onLine === false) note = lastSync ? '离线 · 上次同步 ' + lastSync : '离线 · 等待同步';
+    else if (homePlmTaskCounts.failed) note = lastSync ? '同步中断 · 上次同步 ' + lastSync : '暂未同步 · 正在重试';
+    if (status.textContent !== note) status.textContent = note;
+  }
+
+  function getHomePlmTaskCountsRow() {
+    if (state.view !== 'home') return null;
+    return document.getElementById(PANEL_ID)?.querySelector('.pfh-home-task-counts') || null;
+  }
+
+  function applyHomePlmTaskCounts(values) {
+    Object.assign(homePlmTaskCounts, { values, checkedAt: Date.now(), failed: false, revision: homePlmTaskCounts.revision + 1 });
+    const row = getHomePlmTaskCountsRow();
+    if (row) updateHomePlmTaskCounts(row);
+  }
+
+  function observeHomePlmTaskBadges(active) {
+    const nav = active && location.pathname === '/projectManagementChemicalNew'
+      ? document.querySelector('[role="tab"][id$="-tab-14010400"]')?.closest('.ant-tabs-nav, [role="tablist"]') || null : null;
+    if (nav === homePlmTaskCounts.nav) return;
+    homePlmTaskCounts.observer?.disconnect();
+    homePlmTaskCounts.observer = null;
+    homePlmTaskCounts.nav = nav;
+    if (!nav) return;
+    const read = () => HOME_PLM_TASK_COUNTS.map(({ tabId }) => {
+      const badge = nav.querySelector('[role="tab"][id$="-tab-' + tabId + '"] .ant-badge-count');
+      return parseHomePlmTaskCount(badge?.getAttribute('title') || badge?.textContent);
+    });
+    let previous = read();
+    const observer = new MutationObserver(() => {
+      if (document.hidden || !state.expanded || !getHomePlmTaskCountsRow() || location.pathname !== '/projectManagementChemicalNew') return;
+      const values = read();
+      const changed = values.map((count, index) => count !== null && count !== previous[index]);
+      if (!changed.some(Boolean)) return;
+      // PLM may update individual badges while the other rendered values still lag the API.
+      const merged = homePlmTaskCounts.values
+        ? values.map((count, index) => changed[index] ? count : homePlmTaskCounts.values[index]) : values;
+      if (merged.some((count) => count === null)) return;
+      previous = values.map((count, index) => count ?? previous[index]);
+      applyHomePlmTaskCounts(merged);
+    });
+    observer.observe(nav, { attributes: true, attributeFilter: ['title'], childList: true, characterData: true, subtree: true });
+    homePlmTaskCounts.observer = observer;
+  }
+
+  async function syncHomePlmTaskCounts() {
+    const sync = homePlmTaskCounts;
+    window.clearTimeout(sync.timer);
+    sync.timer = 0;
+    const row = getHomePlmTaskCountsRow();
+    if (row) updateHomePlmTaskCounts(row);
+    const active = Boolean(row && state.expanded && !document.hidden && location.hostname === 'plm.westmonth.com' && hasCurrentPrivacyConsent());
+    observeHomePlmTaskBadges(active);
+    if (!active || navigator.onLine === false || sync.pending) return;
+    const waitMs = sync.nextAt - Date.now();
+    if (waitMs > 0) {
+      sync.timer = window.setTimeout(syncHomePlmTaskCounts, waitMs);
+      return;
+    }
+    sync.pending = true;
+    const revision = sync.revision;
+    try {
+      const response = await fetchPlmJson(HOME_PLM_TASK_COUNT_ENDPOINT, { singleAttempt: true, cache: 'no-store' });
+      const values = HOME_PLM_TASK_COUNTS.map(({ field }) => parseHomePlmTaskCount(response?.data?.[field]));
+      if (response?.success !== true || values.some((count) => count === null)) throw new Error('PLM 任务数量暂不可用');
+      // Keep a badge change that arrived while this GET was in flight.
+      if (sync.revision === revision) applyHomePlmTaskCounts(values);
+    } catch (_) {
+      if (sync.revision === revision) sync.failed = true;
+    } finally {
+      sync.pending = false;
+      sync.nextAt = Date.now() + (sync.failed ? 60000 : 30000);
+      syncHomePlmTaskCounts();
+    }
+  }
+
+  function setupHomePlmTaskCounts() {
+    if (!homePlmTaskCounts.eventsBound && location.hostname === 'plm.westmonth.com' && hasCurrentPrivacyConsent()) {
+      homePlmTaskCounts.eventsBound = true;
+      document.addEventListener('visibilitychange', syncHomePlmTaskCounts);
+      window.addEventListener('online', () => {
+        homePlmTaskCounts.nextAt = 0;
+        syncHomePlmTaskCounts();
+      });
+      window.addEventListener('offline', syncHomePlmTaskCounts);
+    }
+    syncHomePlmTaskCounts();
+  }
+
   function homeViewHtml(statusText) {
     if (state.workMode === 'product-development' && state.productDevelopmentView !== 'home') return productDevelopmentViewHtml(statusText);
     const period = 7;
@@ -2506,6 +2632,7 @@
     return '<div class="pfh-detail-scroll pfh-home-scroll"><section class="pfh-home-dashboard">' +
       '<header class="pfh-home-welcome"><div class="pfh-home-welcome-main"><div class="pfh-home-clock-block"><span class="pfh-home-clock-date">' + escapeHtml(dateText) + '</span><time class="pfh-home-clock" role="timer" aria-label="汕头时间">' + escapeHtml(homeClockText()) + '</time></div><div class="pfh-home-welcome-copy"><h2><span class="pfh-home-greeting-title">' + escapeHtml(greeting.title) + '</span></h2><p><span class="pfh-home-goal">' + escapeHtml(status) + '</span></p></div></div>' + modeSwitch + '</header>' +
       cloudRecoveryNoticeHtml() +
+      (state.view === 'home' ? homePlmTaskCountsHtml() : '') +
       '<div class="pfh-home-analytics">' +
         '<article class="pfh-home-metric"><small>今日新分配</small><div><strong>' + stats.today + '</strong><span>个任务</span></div><p class="pfh-home-compare' + compareClass + '"><b>' + escapeHtml(compareBadge) + '</b><span>' + escapeHtml(compareText) + '</span></p><footer><span><small>昨日</small><b>' + stats.yesterday + '</b></span><span><small>今日已定稿</small><b>' + stats.finalizedToday + '</b></span><span><small>完成率</small><b>' + (stats.today ? stats.completionRate + '%' : '--') + '</b></span></footer></article>' +
         '<div class="pfh-home-carousel"><div class="pfh-home-carousel-viewport"><div class="pfh-home-carousel-track">' + carouselSlides + '</div></div><nav class="pfh-home-carousel-nav" aria-label="主页模块切换"><span class="pfh-home-carousel-indicator" aria-hidden="true"></span>' + carouselModules.map((module, index) => '<button type="button" aria-label="' + escapeHtml(module.label) + '" aria-pressed="' + String(index === state.homeCarouselIndex) + '"></button>').join('') + '</nav></div>' +

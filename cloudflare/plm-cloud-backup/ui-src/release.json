@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.418",
+  "version": "2.5.419",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -122,6 +122,10 @@
     },
     {
       "path": "modules/home-carousel.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/home-task-counts.css",
       "mode": "module"
     },
     {

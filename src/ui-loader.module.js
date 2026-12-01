@@ -274,10 +274,10 @@
   function setUiStyleText(cssText, source) {
     let text = String(cssText || '');
     if (!text.trim()) return false;
-    const nightModule = 'modules/night-theme.css';
-    if (!extractUiSourceModule(text, nightModule)) {
-      const fallback = extractUiSourceModule(getMigratedUiFallbackText(), nightModule);
-      if (fallback) text += '\n/* source: ' + nightModule + ' (module) */\n' + fallback;
+    for (const path of ['modules/night-theme.css', 'modules/home-task-counts.css']) {
+      if (extractUiSourceModule(text, path)) continue;
+      const fallback = extractUiSourceModule(getMigratedUiFallbackText(), path);
+      if (fallback) text += '\n/* source: ' + path + ' (module) */\n' + fallback;
     }
     let style = document.getElementById(UI_STYLE_ID);
     if (!style) {

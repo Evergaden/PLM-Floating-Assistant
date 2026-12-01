@@ -1097,6 +1097,7 @@
       restorePanelScroll(panel, scrollSnapshot);
       return;
     }
+    if (homePlmTaskCounts.nav || homePlmTaskCounts.timer) syncHomePlmTaskCounts();
     if (state.view === 'upload' || state.view === 'magicUpload') {
       const list = panel.querySelector('.pfh-list');
       if (list) list.innerHTML = '';
@@ -2909,6 +2910,7 @@
     if (list) list.innerHTML = '';
     detail.classList.remove('is-loading');
     detail.innerHTML = homeViewHtml(statusText);
+    setupHomePlmTaskCounts();
     if (state.workMode === 'product-development' && typeof productDevelopmentMountReviewEditorOverlay === 'function') productDevelopmentMountReviewEditorOverlay(panel);
     setupHomeChartInteraction(detail);
     setupHomeCarousel(detail);

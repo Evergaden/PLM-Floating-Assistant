@@ -1,0 +1,64 @@
+#plm-floating-helper .pfh-home-task-counts {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+#plm-floating-helper .pfh-home-task-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.6cqw, var(--pfh-space-field, 12px));
+  margin: 0;
+}
+
+#plm-floating-helper .pfh-home-task-card {
+  display: grid;
+  gap: clamp(6px, 1.4cqw, 8px);
+  min-width: 0;
+  padding: clamp(6px, 1.8cqw, 10px);
+  border: 1px solid var(--pfh-theme-border);
+  border-radius: 14px;
+  background: var(--pfh-theme-surface);
+}
+
+#plm-floating-helper .pfh-home-task-card dt {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1cqw, 6px);
+  min-width: 0;
+  padding-inline: clamp(0px, calc(1cqw - 3px), 2px);
+  color: color-mix(in srgb, var(--pfh-theme-text) 75%, var(--pfh-theme-muted));
+  font-size: clamp(12px, 3.5cqw, 13px);
+  line-height: 1.35;
+}
+
+#plm-floating-helper .pfh-home-task-card dt .pfh-icon {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  color: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper[data-view="home"] .pfh-home-task-card dd {
+  margin: 0;
+  padding: 6px clamp(6px, 1.8cqw, 10px);
+  border-radius: 9px;
+  background: var(--pfh-theme-surface-alt);
+  color: var(--pfh-theme-text);
+  font-size: clamp(20px, 5cqw, 24px);
+  font-weight: var(--pfh-home-weight-heading, 700);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#plm-floating-helper .pfh-home-task-sync {
+  min-height: 1.4em;
+  margin: 0;
+  padding-inline-end: 2px;
+  color: color-mix(in srgb, var(--pfh-theme-text) 75%, var(--pfh-theme-muted));
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: end;
+}

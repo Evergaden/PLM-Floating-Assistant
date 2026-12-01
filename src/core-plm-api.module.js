@@ -1504,6 +1504,7 @@
         const response = await fetch(url, {
           credentials: 'include',
           headers,
+          cache: options?.cache,
           signal: controller ? controller.signal : undefined,
         });
         if (!response.ok) {
