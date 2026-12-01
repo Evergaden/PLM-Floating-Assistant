@@ -2113,10 +2113,17 @@
       const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1600, 1600); return { canvas, ctx };
     }
 
+    function applyParameterImageWatermark(canvas) {
+      if (!canvas || typeof context.applyTraceWatermark !== 'function') {
+        throw new Error('参数图水印未就绪，请刷新浮绒后重试。');
+      }
+      context.applyTraceWatermark(canvas);
+    }
+
     function generateProductImage(image, analysis, session) {
       const { canvas, ctx } = baseCanvas();
       drawProductModule(ctx, image, analysis, session, { x: 380, y: 230, width: 840, height: 1080 });
-      if (context.applyTraceWatermark) context.applyTraceWatermark(canvas);
+      applyParameterImageWatermark(canvas);
       return canvas.toDataURL('image/jpeg', .96);
     }
 
@@ -2251,7 +2258,7 @@
       const configuredScale = Number(session.dimensionOutput && session.dimensionOutput.englishDimensionScale);
       const rightArea = { x: 960, y: 300, width: 470, height: 1040, clipLeft: 815, dimensionScale: Number.isFinite(configuredScale) ? configuredScale : .72 };
       drawProductModule(ctx, image, analysis, session, rightArea);
-      if (context.applyTraceWatermark) context.applyTraceWatermark(canvas);
+      applyParameterImageWatermark(canvas);
       return canvas.toDataURL('image/jpeg', .96);
     }
 
