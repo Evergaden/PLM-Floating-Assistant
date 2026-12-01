@@ -511,8 +511,6 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .ticket, .ticket-photo, .ticket-shade { transition: none; }
-      .ticket { transform: none !important; }
-      .ticket-photo, .ticket-shade, .ticket-copy { transform: none !important; }
       .ticket-glint { display: none; }
     }
   </style>
@@ -681,7 +679,7 @@
         }, delay);
       };
       ticket.addEventListener('pointermove', (event) => {
-        if (!enabled || reducedMotion.matches) return;
+        if (!enabled) return;
         if (event.pointerType === 'touch' && event.buttons === 0) return;
         pointerActive = true;
         clearIdle();
