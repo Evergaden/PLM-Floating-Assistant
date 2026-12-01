@@ -78,7 +78,9 @@
     try {
       let source = null;
       try {
-        const file = await fetchApiCopywritingFile(data, { force: true });
+        // Reuse the attachment URL resolved while this SKU's copy was loaded.
+        // The API helper refreshes that cache after its 30-minute TTL.
+        const file = await fetchApiCopywritingFile(data);
         if (file && file.found) {
           fileName = file.fileName || fileName;
           source = { url: file.url, arrayBuffer: null };
@@ -1319,8 +1321,9 @@
     add('functionsHeading', '24国语言功效标题', functionsHeading, false);
     const functionLines = find(/^24国语言功效内容/).map((line) => line.replace(/;\s*$/, '').trim()).filter(Boolean);
     add('functions', '24国语言功效内容', functionLines.join(';  '), false);
-    const ingredientLines = find(/^(?:成分表|成分活性非活性成分)/);
-    const ingredientChineseLines = find(/^(?:成分表|成分活性非活性成分)/, 'chinese');
+    const has24CountryTranslations = functionLines.length > 0;
+    const ingredientLines = find(/^(?:成分表|成分活性[\/／、]?非活性成分)/);
+    const ingredientChineseLines = find(/^(?:成分表|成分活性[\/／、]?非活性成分)/, 'chinese');
     const ingredientEnglish = cleanCopywritingIngredientValue(ingredientLines, 'english');
     const ingredientChinese = cleanCopywritingIngredientValue(ingredientChineseLines, 'chinese');
     const ingredientSplit = hasSplitCopywritingIngredients(ingredientLines, ingredientChineseLines);
@@ -1360,7 +1363,7 @@
     add('origin', '原产国', originLines.join('\n'));
     const shelfLines = find(/^保质期$/);
     add('shelfLife', '保质期', shelfLines.join('\n'));
-    formatBrandComplianceSections(data).forEach((section) => add(section.key, section.label, section.text));
+    formatBrandComplianceSections(data, has24CountryTranslations).forEach((section) => add(section.key, section.label, section.text));
     return {
       sections,
       fullText: (wordFullText || sections.map((section) => section.text).join('\n')).slice(0, 50000),
@@ -1384,7 +1387,7 @@
     return String(value || '').replace(/\u00a0/g, ' ').replace(/\r/g, '').split('\n').map((line) => line.trim()).filter(Boolean).join('\n').trim();
   }
 
-  function formatBrandComplianceSections(data) {
+  function formatBrandComplianceSections(data, has24CountryTranslations) {
     const info = findBrandCompliance(data);
     if (!info) return [];
     const distributedBy = cleanComplianceValue(info.distributed_by);
@@ -1392,7 +1395,7 @@
     if (!distributedBy && !address) return [];
     const sections = [];
     if (distributedBy) sections.push({ key: 'distributedBy', label: 'DISTRIBUTED BY', text: 'DISTRIBUTED BY: ' + distributedBy });
-    if (address) sections.push({ key: 'address', label: 'ADDRESS', text: 'ADDRESS: ' + address });
+    if (address && has24CountryTranslations) sections.push({ key: 'address', label: 'ADDRESS', text: 'ADDRESS: ' + address });
     [['EU REP', 'euRep', info.eu_rep], ['UK REP', 'ukRep', info.uk_rep], ['US REP', 'usRep', info.us_rep]].forEach(([label, key, rep]) => {
       if (!rep || !cleanComplianceValue(rep.company)) return;
       const lines = [cleanComplianceValue(rep.company), cleanComplianceValue(rep.address), cleanComplianceValue(rep.contact), cleanComplianceValue(rep.phone), cleanComplianceValue(rep.postal_code)].filter(Boolean);
@@ -1404,8 +1407,13 @@
   function getCopywritingDisplayRecord(data) {
     const record = normalizeCopywritingRecord(data && data.copywriting);
     if (!record) return null;
-    const existingKeys = new Set(record.sections.map((section) => section.key));
-    const complianceSections = formatBrandComplianceSections(data)
+    const has24CountryTranslations = record.sections.some((section) => section.key === 'functions' && String(section.text || '').trim());
+    const storedSections = has24CountryTranslations
+      ? record.sections
+      : record.sections.filter((section) => section.key !== 'address');
+    const addressWasHidden = storedSections.length !== record.sections.length;
+    const existingKeys = new Set(storedSections.map((section) => section.key));
+    const complianceSections = formatBrandComplianceSections(data, has24CountryTranslations)
       .filter((section) => section && section.key && !existingKeys.has(section.key));
     const net = record.fullText && !existingKeys.has('netContent') ? formatCopywritingNetContent(data.netContent) : null;
     const netSection = net?.text ? { key: 'netContent', label: '净含量', text: net.text } : null;
@@ -1413,16 +1421,19 @@
       ? record.missingSections.filter((label) => label !== '净含量')
       : record.missingSections;
     if (netSection && net.warning && !missingSections.includes(net.warning)) missingSections.push(net.warning);
-    if (!netSection && !complianceSections.length && missingSections.length === record.missingSections.length) return record;
-    const sections = record.sections.slice();
+    if (!netSection && !complianceSections.length && !addressWasHidden && missingSections.length === record.missingSections.length) return record;
+    const sections = storedSections.slice();
     if (netSection) {
       const insertBefore = sections.findIndex(({ key }) => ['origin', 'shelfLife', 'distributedBy', 'address', 'euRep', 'ukRep', 'usRep'].includes(key));
       sections.splice(insertBefore < 0 ? sections.length : insertBefore, 0, netSection);
     }
+    const fullTextWithoutHiddenAddress = addressWasHidden
+      ? record.sections.filter((section) => section.key === 'address').reduce((text, section) => text.replace(section.text, ''), record.fullText)
+      : record.fullText;
     return normalizeCopywritingRecord({
       ...record,
       sections: sections.concat(complianceSections),
-      fullText: [record.fullText, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
+      fullText: [fullTextWithoutHiddenAddress, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
       missingSections,
     });
   }
@@ -1472,6 +1483,7 @@
     const amount = Number(match[1]);
     const unit = match[2].toUpperCase();
     if (!Number.isFinite(amount)) return { text, warning: '净含量单位无法换算' };
+    if (unit === 'ML' && amount === 30) return { text: trimNumber(amount) + 'ML/ 1 FL.OZ', warning: '' };
     const imperial = unit === 'G' ? amount / 28.349523125 : amount / 29.5735295625;
     return { text: trimNumber(amount) + unit + '/ ' + imperial.toFixed(2) + (unit === 'G' ? ' OZ' : ' FL.OZ'), warning: '' };
   }

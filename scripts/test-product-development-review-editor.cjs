@@ -9,6 +9,7 @@ for (const name of ['pd-foundation', 'pd-task-views', 'pd-review-copywriting']) 
 const original = 'Brand*\nNET: 50ml / 1.7 fl.oz';
 assert.equal(context.productDevelopmentFormatReviewNetContent('60g'), '60G/ 2.12 OZ');
 assert.equal(context.productDevelopmentFormatReviewNetContent('100ml'), '100ML/ 3.38 FL.OZ');
+assert.equal(context.productDevelopmentFormatReviewNetContent('30ml'), '30ML/ 1 FL.OZ');
 assert.equal(context.productDevelopmentFormatReviewNetContent('0g'), '');
 assert.equal(context.productDevelopmentFormatReviewNetContent('-60g'), '');
 assert.equal(context.productDevelopmentFormatReviewNetContent('60kg'), '');

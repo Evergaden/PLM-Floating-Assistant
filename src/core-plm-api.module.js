@@ -943,8 +943,10 @@
   async function fetchApiCopywritingFile(data, options) {
     const sku = String(data && data.sku || '').trim();
     if (!sku) return null;
-    if (options && options.force) delete apiCopywritingFileCache[sku];
+    const cached = apiCopywritingFileCache[sku];
+    if ((options && options.force) || (cached && !cached.promise && Number(cached.expiresAt || 0) <= Date.now())) delete apiCopywritingFileCache[sku];
     if (!apiCopywritingFileCache[sku]) {
+      const entry = { promise: null, value: null, expiresAt: 0 };
       const request = (async () => {
         addLog('info', '产品文案：开始读取产品关联', sku);
         const productPayload = await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
@@ -995,14 +997,26 @@
           source: 'plm-api',
         };
       })();
-      const task = request.finally(() => {
-        // Keep this cache only for concurrent callers.  A later 30-minute
-        // refresh must query the current attachment metadata again.
-        if (apiCopywritingFileCache[sku] === task) delete apiCopywritingFileCache[sku];
+      const task = request.then((result) => {
+        if (apiCopywritingFileCache[sku] === entry) {
+          if (result && result.found) {
+            entry.value = result;
+            entry.expiresAt = Date.now() + COPYWRITING_CHECK_WINDOW_MS;
+          } else {
+            delete apiCopywritingFileCache[sku];
+          }
+          entry.promise = null;
+        }
+        return result;
+      }, (error) => {
+        if (apiCopywritingFileCache[sku] === entry) delete apiCopywritingFileCache[sku];
+        throw error;
       });
-      apiCopywritingFileCache[sku] = task;
+      entry.promise = task;
+      apiCopywritingFileCache[sku] = entry;
     }
-    return apiCopywritingFileCache[sku];
+    const entry = apiCopywritingFileCache[sku];
+    return entry.promise || Promise.resolve(entry.value);
   }
 
   function getApiMaterialCode(item) {

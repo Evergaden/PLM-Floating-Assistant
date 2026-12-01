@@ -200,7 +200,9 @@
     if (!match || !Number.isFinite(Number(match[1])) || Number(match[1]) <= 0) return '';
     const amount = Number(match[1]);
     const volume = match[2].toLowerCase() === 'ml';
-    return amount + (volume ? 'ML/ ' : 'G/ ') + (amount / (volume ? 29.5735295625 : 28.349523125)).toFixed(2) + (volume ? ' FL.OZ' : ' OZ');
+    if (volume && amount === 30) return amount + 'ML/ 1 FL.OZ';
+    const imperial = volume ? amount / 29.5735295625 : amount / 28.349523125;
+    return amount + (volume ? 'ML/ ' : 'G/ ') + imperial.toFixed(2) + (volume ? ' FL.OZ' : ' OZ');
   }
 
   function productDevelopmentTranslateReviewItem(result, item) {
