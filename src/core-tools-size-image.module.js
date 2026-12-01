@@ -2451,9 +2451,14 @@
     context.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
   }
 
-  function drawPrintedBagSealDimension(context, artX, artY, drawScale) {
-    const sealWidth = Math.max(24, 0.5 * drawScale);
-    const lineY = artY - 58;
+  function drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale) {
+    const sideSealWidth = Math.max(24, 0.5 * drawScale);
+    const sideSealLineY = artY - 58;
+    const topSealHeight = 1.5 * drawScale;
+    const zipperHeight = 1.2 * drawScale;
+    const dimensionX = artX + artWidth + 58;
+    const topSealEnd = artY + topSealHeight;
+    const zipperEnd = topSealEnd + zipperHeight;
     const tick = 28;
     context.save();
     context.strokeStyle = '#ee1410';
@@ -2462,10 +2467,16 @@
     context.font = '66px "Microsoft YaHei", "PingFang SC", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'top';
-    context.fillText('\u5c01\u8fb90.5cm', Math.max(100, artX - 190), lineY - 106);
-    drawSizeImageLine(context, artX, lineY, artX + sealWidth, lineY);
-    drawSizeImageLine(context, artX, lineY - tick, artX, lineY + tick);
-    drawSizeImageLine(context, artX + sealWidth, lineY - tick, artX + sealWidth, lineY + tick);
+    context.fillText('\u5c01\u8fb90.5cm', Math.max(100, artX - 190), sideSealLineY - 106);
+    drawSizeImageLine(context, artX, sideSealLineY, artX + sideSealWidth, sideSealLineY);
+    drawSizeImageLine(context, artX, sideSealLineY - 28, artX, sideSealLineY + 28);
+    drawSizeImageLine(context, artX + sideSealWidth, sideSealLineY - 28, artX + sideSealWidth, sideSealLineY + 28);
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    drawSizeImageLine(context, dimensionX, artY, dimensionX, zipperEnd);
+    [artY, topSealEnd, zipperEnd].forEach((y) => drawSizeImageLine(context, dimensionX - tick, y, dimensionX + tick, y));
+    context.fillText('\u4e0a\u5c011.5cm', dimensionX + 36, artY + topSealHeight / 2);
+    context.fillText('\u62c9\u94fe1.2cm', dimensionX + 36, topSealEnd + zipperHeight / 2);
     context.restore();
   }
 
@@ -2521,7 +2532,7 @@
     const artHeight = spec.height * drawScale;
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
-    if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, drawScale);
+    if (spec.kind === 'print' && spec.printedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
     const cornerRadius = spec.kind === 'label' && includeRoundArc ? Math.min(18, Math.max(6, drawScale * 0.08)) : 0;
     context.save();
     context.beginPath();
