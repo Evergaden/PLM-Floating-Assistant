@@ -334,6 +334,7 @@
       guide.setAttribute('role', 'status');
       guide.setAttribute('aria-live', 'polite');
       guide.innerHTML = '<strong>浮绒按钮可以移动</strong><span>按住按钮拖到顺手的位置，移动一次后提示就会消失。</span>';
+      applyThemeToPortal(guide);
       document.documentElement.appendChild(guide);
       guide.pfhPositionHandler = () => positionLauncherMoveGuide(launcher, guide);
       window.addEventListener('resize', guide.pfhPositionHandler);

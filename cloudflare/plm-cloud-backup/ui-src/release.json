@@ -1,20 +1,23 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.417",
+  "version": "2.5.418",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
       "path": "legacy.css",
       "mode": "legacy",
-      "maxBytes": 227829,
-      "maxImportant": 1592,
+      "maxBytes": 218026,
+      "maxImportant": 1577,
       "forbidSelectorFragments": [
         ".pfh-toast",
         ".pfh-note-toast",
         ".pfh-sku-data-log-trigger",
         ".pfh-detail-view-tabs",
         ".pfh-detail-view-indicator",
+        ".pfh-size-image-hero",
+        ".pfh-size-image-controls",
+        ".pfh-size-image-drop",
         ".pfh-sku-view-switch",
         ".pfh-sku-view-indicator",
         ".pfh-magic-",
@@ -248,7 +251,7 @@
   ],
   "experimentalSources": [],
   "budgets": {
-    "important": 1592,
+    "important": 1577,
     "supersededImportantDeclarations": 0,
     "duplicateSelectors": 437,
     "conflictingSelectors": 407

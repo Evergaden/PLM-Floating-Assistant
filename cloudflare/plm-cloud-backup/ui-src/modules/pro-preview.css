@@ -555,6 +555,7 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
   justify-self: start;
   min-width: 0;
   padding-left: 0;
+  color: var(--pfh-night-text, #16163a);
 }
 
 #plm-floating-helper .pfh-header:has(.pfh-plan-badge) .pfh-heading strong::before,

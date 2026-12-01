@@ -27,18 +27,18 @@
   padding: 2px 76px 2px 44px;
   border: 1px solid var(--pfh-theme-border, rgba(171, 160, 231, .34));
   border-radius: 999px;
-  background: rgba(255, 255, 255, .82);
-  color: #334155;
+  background: var(--pfh-night-raised, rgba(255, 255, 255, .82));
+  color: var(--pfh-night-text, #334155);
   font: inherit;
   font-size: 12px;
   line-height: 1.4;
   outline: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92), 0 2px 7px rgba(30, 41, 59, .05);
+  box-shadow: inset 0 1px 0 var(--pfh-night-highlight, rgba(255, 255, 255, .92)), 0 2px 7px rgba(30, 41, 59, .05);
   transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 
 #plm-floating-helper .pfh-search-input::placeholder {
-  color: #7a89a5;
+  color: var(--pfh-night-muted, #7a89a5);
   opacity: 1;
 }
 
@@ -94,14 +94,14 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #748096;
+  color: var(--pfh-night-muted, #748096);
   font-size: 15px;
   line-height: 18px;
   cursor: pointer;
 }
 
 #plm-floating-helper .pfh-search-clear.is-visible { display: grid; place-items: center; }
-#plm-floating-helper .pfh-search-clear:hover { background: #edf1f7; color: #26364d; }
+#plm-floating-helper .pfh-search-clear:hover { background: var(--pfh-night-raised, #edf1f7); color: var(--pfh-night-text, #26364d); }
 
 #plm-floating-helper .pfh-search > button.pfh-search-submit.is-primary {
   position: absolute;
