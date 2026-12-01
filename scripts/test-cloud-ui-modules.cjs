@@ -40,6 +40,12 @@ assert(filter.textContent.includes('.pfh-sku-filter'), 'offline snapshot supplie
 const oldText = filter.textContent;
 context.setUiStyleText('/* older cached stylesheet without module markers */', 'cache');
 assert.equal(filter.textContent, oldText, 'old cache retains the snapshot');
+const nightPath = 'modules/night-theme.css';
+const nightCss = context.extractUiSourceModule(hostedCss, nightPath);
+assert(nightCss.includes('color-scheme: dark'));
+assert.equal(context.extractUiSourceModule(nodes.get('hosted').textContent, nightPath), nightCss, 'stale stylesheets get the bundled night palette');
+context.setUiStyleText(hostedCss, 'cloud');
+assert.equal(nodes.get('hosted').textContent, hostedCss, 'current stylesheets do not receive a second copy of the night palette');
 context.setUiStyleText('/* source: ' + modulePath + ' (module) */\n.test-cloud { color: red; }\n\n/* source: modules/other.css (module) */\n.other{}', 'cloud');
 assert.equal(filter.textContent, '.test-cloud { color: red; }', 'cloud module replaces fallback without consuming following modules');
 context.ensureCloudUiModuleStyle('filter', [modulePath]);

@@ -1,0 +1,301 @@
+/* The theme attribute is set on assistant surfaces that belong to the userscript. */
+#plm-floating-helper[data-pfh-theme="night"],
+#plm-floating-helper-launcher[data-pfh-theme="night"],
+#plm-floating-helper-upload-progress[data-pfh-theme="night"],
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] {
+  color-scheme: dark;
+  --pfh-theme-card: var(--pfh-theme-surface-alt);
+  --pfh-theme-soft: var(--pfh-theme-primary-soft);
+  --pfh-theme-text-muted: var(--pfh-theme-muted);
+  --pfh-night-text: var(--pfh-theme-text);
+  --pfh-night-focus: var(--pfh-theme-primary);
+  --pfh-night-action: #6848bf;
+  --pfh-night-action-hover: #7051c6;
+  --pfh-night-success: #8bdbaf;
+  --pfh-night-success-bg: #1d3831;
+  --pfh-night-warning: #f1c981;
+  --pfh-night-warning-bg: #3c3025;
+  --pfh-night-error: #ffb4bb;
+  --pfh-night-error-bg: #3e2836;
+  --pfh-night-shadow: rgb(5 6 14 / .55);
+  accent-color: var(--pfh-theme-primary);
+  scrollbar-color: var(--pfh-theme-border-strong) transparent;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] {
+  --pfh-theme-swatch-hover: var(--pfh-theme-primary-soft);
+}
+
+#plm-floating-helper .pfh-theme-option[data-theme-id="night"] .pfh-theme-option-swatch {
+  background: linear-gradient(135deg, #1c1d29 50%, #6848bf 50%, #302747);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] ::selection,
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] ::selection {
+  color: var(--pfh-theme-text);
+  background: #523b81;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(input, textarea)::placeholder,
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(input, textarea)::placeholder {
+  color: var(--pfh-theme-muted);
+  opacity: 1;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(button, input, select, textarea, a[href]):focus-visible,
+#plm-floating-helper-launcher[data-pfh-theme="night"]:focus-visible,
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--pfh-night-focus);
+  outline-offset: 2px;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(.pfh-sk-line, .pfh-sk-block) {
+  background-image: linear-gradient(105deg, #2b2c40 25%, #383851 43%, #2b2c40 61%);
+}
+
+/* Filled actions have white labels and use a deeper violet than text links. */
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-product-title-copy > span[data-action="copy-sku"],
+  [data-action="excel-generate"],
+  [data-action="parameter-image-save"].is-primary,
+  [data-action="upload-start"],
+  [data-action="toy-label-queue-add"],
+  [data-action="first-run-tutorial-done"],
+  .pfh-beta-badge,
+  .pfh-detail-view-button,
+  .pfh-ledger-tab-indicator,
+  .pfh-ledger-actions button:is(.is-primary, .is-active),
+  .pfh-ledger-file-actions button.is-done,
+  .pfh-notification-action,
+  .pfh-notification-badge,
+  .pfh-notification-dialog > nav em,
+  .pfh-search-submit.is-primary,
+  .pfh-set-hero-badge,
+  .pfh-sku-view-indicator,
+  .pfh-xr-btn
+) {
+  --pfh-theme-primary: var(--pfh-night-action);
+  --pfh-theme-primary-hover: var(--pfh-night-action-hover);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-home-chart-line {
+  stroke: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-home-chart-canvas svg > line {
+  stroke: var(--pfh-theme-border);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-home-compare.is-up b {
+  background: var(--pfh-night-success-bg);
+  color: var(--pfh-night-success);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-home-compare.is-down b {
+  background: var(--pfh-night-warning-bg);
+  color: var(--pfh-night-warning);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-notification-layer {
+  --pfh-theme-text: #05060e;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-notification-layer > * {
+  --pfh-theme-text: var(--pfh-night-text);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-waterfall-card,
+  .pfh-sku-context-menu,
+  .pfh-ledger-overflow-menu,
+  .pfh-ledger-time-card,
+  .pfh-ledger-ai-image-dialog,
+  .pfh-ledger-ai-image-thumb,
+  .pfh-ledger-ai-image-item,
+  .pfh-log-row,
+  .pfh-search-clear:hover
+) {
+  border-color: var(--pfh-theme-border);
+  background: var(--pfh-theme-surface);
+  color: var(--pfh-theme-text);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-waterfall-card:not(.is-active):hover,
+  .pfh-ledger-ai-image-thumb:hover,
+  .pfh-ledger-ai-image-item:hover
+) {
+  border-color: var(--pfh-theme-border-strong);
+  background: var(--pfh-theme-surface-alt);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-waterfall-card.is-active,
+  .pfh-ledger-ai-image-thumb.is-selected,
+  .pfh-ledger-ai-image-item.is-retouched,
+  .pfh-ledger-overflow-menu button.is-active,
+  .pfh-ledger-ai-image-dialog nav button.is-active
+) {
+  border-color: var(--pfh-theme-primary);
+  background: var(--pfh-theme-primary-soft);
+  color: var(--pfh-theme-primary-hover);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-sku-waterfall-card.is-pinned:not(.is-active) {
+  border-color: var(--pfh-night-warning);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-waterfall-meta em, .pfh-ledger-link, .pfh-ledger-month, .pfh-ledger-month-label,
+  .pfh-ledger-performance strong, .pfh-ledger-merge-groups summary, .pfh-ledger-merge-group b
+) {
+  color: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-waterfall-thumb, .pfh-ledger-ai-image-preview-stage, .pfh-ledger-ai-image-thumb-media,
+  .pfh-ledger-performance, .pfh-ledger-performance-scores, .pfh-ledger-merge-group:hover
+) {
+  border-color: var(--pfh-theme-border);
+  background: var(--pfh-theme-surface-alt);
+  color: var(--pfh-theme-muted);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-log-row p, .pfh-ledger-hero h3, .pfh-ledger-time-head b,
+  .pfh-ledger-ai-image-dialog > header h3, .pfh-ledger-ai-image-thumb-copy strong,
+  .pfh-ledger-ai-image-sidebar-head strong, .pfh-ledger-ai-image-preview-heading strong,
+  .pfh-ledger-ai-image-name, .pfh-sku-context-menu button:not(.is-danger), .pfh-ledger-overflow-menu button
+) {
+  color: var(--pfh-theme-text);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-log-row span, .pfh-log-row b, .pfh-ledger-main small, .pfh-ledger-main em, .pfh-ledger-hero p,
+  .pfh-ledger-hero-actions > span, .pfh-ledger-day h4, .pfh-ledger-day h4 span, .pfh-ledger-assignment,
+  .pfh-ledger-empty, .pfh-ledger-time-fields label, .pfh-ledger-time-head span, .pfh-ledger-time-clock i,
+  .pfh-ledger-performance small, .pfh-ledger-merge-group span, .pfh-ledger-ai-image-status,
+  .pfh-ledger-ai-image-dialog > footer, .pfh-ledger-ai-image-thumb-copy small, .pfh-ledger-ai-image-prompt
+) {
+  color: var(--pfh-theme-muted);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-log-row.is-success, .pfh-ledger-status.is-done, .pfh-ledger-artwork.is-ai-success,
+  .pfh-parameter-status:not(.is-error)
+) {
+  border-color: #416854;
+  background: var(--pfh-night-success-bg);
+  color: var(--pfh-night-success);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-ledger-tags .is-design-type, .pfh-ledger-tags .is-priority.is-p1,
+  .pfh-ledger-artwork:is(.is-doing, .is-ai-running, .is-ai-needs-copywriting),
+  .pfh-ledger-ai-image-thumb.is-retouch-task, .pfh-ledger-ai-image-item.is-retouch-task,
+  .pfh-ledger-ai-image-item.is-retouch-task .pfh-ledger-ai-image-variant
+) {
+  border-color: #6c5438;
+  background: var(--pfh-night-warning-bg);
+  color: var(--pfh-night-warning);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-log-row.is-error, .pfh-ledger-status.is-error, .pfh-ledger-tags .is-priority.is-p0,
+  .pfh-ledger-artwork:is(.is-ai-error, .is-ai-task-error, .is-ai-result-missing), .pfh-parameter-status.is-error
+) {
+  border-color: #744254;
+  background: var(--pfh-night-error-bg);
+  color: var(--pfh-night-error);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-sku-context-menu button.is-danger, .pfh-ledger-ai-image-status.is-error
+) {
+  color: var(--pfh-night-error);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-ledger-time-card, .pfh-ledger-overflow-menu, .pfh-sku-context-menu, .pfh-ledger-ai-image-dialog
+) {
+  box-shadow: 0 14px 36px var(--pfh-night-shadow);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] :is(
+  .pfh-ledger-ai-image-dialog button:not(.is-active), .pfh-ledger-ai-image-variant,
+  .pfh-ledger-fullscreen-toggle, .pfh-ledger-time-actions button:not(.is-primary),
+  .pfh-ledger-time-presets button, .pfh-ledger-toolbar .pfh-ledger-performance-merge
+) {
+  border-color: var(--pfh-theme-border);
+  background: var(--pfh-theme-control-surface);
+  color: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] > .pfh-toast.is-error {
+  border-color: #744254;
+  background: var(--pfh-night-error-bg);
+  color: var(--pfh-night-error);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] > .pfh-toast.is-error::before {
+  background: #593245;
+  color: var(--pfh-night-error);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-head h3 {
+  color: var(--pfh-theme-text);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(
+  .pfh-parameter-editor-head span, .pfh-parameter-editor-foot, .pfh-parameter-editor-status
+) {
+  color: var(--pfh-theme-muted);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(
+  .pfh-parameter-editor-foot b, .pfh-parameter-editor-diagnostics summary
+) {
+  color: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-status.is-error {
+  color: var(--pfh-night-error);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-diagnostics,
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-stage.is-loading::after {
+  border-color: var(--pfh-theme-border);
+  background: var(--pfh-theme-surface-alt);
+  color: var(--pfh-theme-text);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(
+  .pfh-parameter-editor-stage, .pfh-parameter-editor-diagnostics pre
+) {
+  border-color: var(--pfh-theme-border);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(
+  .pfh-parameter-editor-tools, .pfh-parameter-editor-head
+) button:not(.pfh-parameter-editor-apply) {
+  border-color: var(--pfh-theme-border);
+  background: var(--pfh-theme-surface-alt);
+  color: var(--pfh-theme-primary);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] :is(
+  .pfh-parameter-editor-tools, .pfh-parameter-editor-head
+) button:not(.pfh-parameter-editor-apply):is(.is-active, :hover:not(:disabled)) {
+  border-color: var(--pfh-theme-border-strong);
+  background: var(--pfh-theme-primary-soft);
+  color: var(--pfh-theme-primary-hover);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-apply {
+  border-color: var(--pfh-night-action-hover);
+  background: var(--pfh-night-action);
+}
+
+#plm-floating-helper-parameter-editor-overlay[data-pfh-theme="night"] .pfh-parameter-editor-apply:hover:not(:disabled) {
+  background: var(--pfh-night-action-hover);
+}

@@ -732,8 +732,10 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image.source || image, padding, padding, width, height);
       const scale = editorScale(image);
-      drawEditorLines(ctx, session, 'box', getActiveTheme().primary, true, scale, padding, padding);
-      drawEditorLines(ctx, session, 'product', getActiveTheme().secondary, true, scale, padding, padding);
+      const theme = getActiveTheme();
+      const annotationTheme = theme.id === NIGHT_THEME_ID ? THEME_BY_ID[DEFAULT_THEME_ID] : theme;
+      drawEditorLines(ctx, session, 'box', annotationTheme.primary, true, scale, padding, padding);
+      drawEditorLines(ctx, session, 'product', annotationTheme.secondary, true, scale, padding, padding);
       const fit = fitEditorCanvas(canvas);
       const drawKey = [width, height, padding, image.sourceKind || 'image'].join('x');
       if (session.editorLastDrawKey !== drawKey) {

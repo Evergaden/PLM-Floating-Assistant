@@ -503,11 +503,7 @@
       return;
     }
     if (action === 'theme-select') {
-      state.settings.theme = normalizeThemeId(actionTarget.getAttribute('data-theme-id'));
-      saveSettings(state.settings);
-      applyThemeToView();
-      renderShell();
-      showToast('\u4e3b\u9898\u5df2\u5207\u6362\u4e3a ' + getActiveTheme().name);
+      selectPanelTheme(actionTarget);
       return;
     }
     if (action === 'pixel-room-overtime') {

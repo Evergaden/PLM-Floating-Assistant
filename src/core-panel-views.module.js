@@ -1665,16 +1665,17 @@
       '<button type="button" data-action="barcode-output-directory-clear"' + (state.barcodeOutputDirectoryName ? '' : ' disabled') + '>清除位置</button></div>' +
       '<p class="pfh-about-note">指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。</p>';
     const barcodeDirectoryCard = settingsCardHtml('条码保存位置', '仅本机', barcodeDirectoryBody);
+    const activeTheme = getActiveTheme();
     const themeOptions = THEME_OPTIONS.map((theme) => {
-      const selected = normalizeThemeId(state.settings.theme) === theme.id;
+      const selected = activeTheme.id === theme.id;
       const isLulu = theme.id === 'lulu';
       const action = isLulu ? 'theme-resource-enable' : 'theme-select';
       const luluLocked = isLulu && (isNoPermissionPreviewActive() || !state.luluThemeAccessLoading && !isFeatureAccessGranted('lulu-theme'));
       const optionClass = 'pfh-theme-option' + (isLulu ? ' pfh-theme-option-lulu' : '') + (selected ? ' is-selected' : '') + (luluLocked ? ' is-disabled' : '');
       const resourceHint = isLulu ? '<small class="pfh-theme-option-download">' + escapeHtml(state.luluThemeAccessLoading ? '正在检查权限…' : (luluLocked ? '暂未开放' : '点击启用 · 在线加载皮肤')) + '</small>' : '';
-      return '<button type="button" class="' + optionClass + '" data-action="' + action + '" data-theme-id="' + escapeHtml(theme.id) + '" aria-pressed="' + String(selected) + '"' + (luluLocked ? ' aria-disabled="true" title="噜噜乐园主题暂未开放"' : '') + ' style="--pfh-theme-option-primary:' + escapeHtml(theme.primary) + ';--pfh-theme-option-secondary:' + escapeHtml(theme.secondary) + ';--pfh-theme-option-soft:' + escapeHtml(theme.primarySoft) + (luluLocked ? ';opacity:.48;cursor:not-allowed' : '') + '"><span class="pfh-theme-option-swatch"></span><span class="pfh-theme-option-label">' + escapeHtml(theme.name) + '</span>' + resourceHint + '</button>';
+      return '<button type="button" class="' + optionClass + '" data-action="' + action + '" data-theme-id="' + escapeHtml(theme.id) + '" aria-pressed="' + String(selected) + '"' + (luluLocked ? ' aria-disabled="true" title="噜噜乐园主题暂未开放"' : '') + ' style="--pfh-theme-option-primary:' + escapeHtml(theme.primary) + ';--pfh-theme-option-secondary:' + escapeHtml(theme.secondary) + ';--pfh-theme-option-soft:var(--pfh-theme-swatch-hover,' + escapeHtml(theme.primarySoft) + ')' + (luluLocked ? ';opacity:.48;cursor:not-allowed' : '') + '"><span class="pfh-theme-option-swatch" aria-hidden="true"></span><span class="pfh-theme-option-label">' + escapeHtml(theme.name) + '</span>' + resourceHint + '</button>';
     }).join('');
-    const themeBody = '<div class="pfh-settings-card pfh-theme-settings-card"><div class="pfh-settings-card-head"><strong>主题颜色</strong><span>' + escapeHtml(getActiveTheme().name) + '</span></div><div class="pfh-about-note">普通色卡直接切换；点击噜噜乐园会切换暖黄配色并按需加载皮肤彩蛋。</div><div class="pfh-theme-grid">' + themeOptions + '</div></div>' + pixelRoomSettingsHtml();
+    const themeBody = '<div class="pfh-settings-card pfh-theme-settings-card"><div class="pfh-settings-card-head"><strong>主题</strong><span data-active-theme-name>' + escapeHtml(activeTheme.name) + '</span></div><div class="pfh-theme-grid">' + themeOptions + '</div></div>' + pixelRoomSettingsHtml();
     const cacheBody = '<div class="pfh-about-actions"><button type="button" data-action="export-cache">' + escapeHtml(L.exportCache) + '</button><button type="button" data-action="import-cache">' + escapeHtml(L.importCache) + '</button></div>';
     const heroHtml = '<header class="pfh-set-hero">' +
       '<span class="pfh-set-hero-badge">' + CORE_ICON_ASSETS.settings + '</span>' +

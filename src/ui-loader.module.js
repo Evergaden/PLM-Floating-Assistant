@@ -35,8 +35,8 @@
     #${PANEL_ID} .pfh-sk-metric{display:flex;flex-direction:column;gap:15px}
     #${PANEL_ID} .pfh-sk-chart{display:flex;flex-direction:column;gap:14px}
     #${PANEL_ID} .pfh-sk-chart-body{height:108px;margin-top:auto}
-    #${PANEL_ID} .pfh-sk-chart-body svg{display:block;width:100%;height:100%;fill:none;stroke:#e9e7f1;stroke-width:2;vector-effect:non-scaling-stroke}
-    #${PANEL_ID} .pfh-sk-chart-body path{stroke:#dcd6ee;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    #${PANEL_ID} .pfh-sk-chart-body svg{display:block;width:100%;height:100%;fill:none;stroke:var(--pfh-theme-border,#e9e7f1);stroke-width:2;vector-effect:non-scaling-stroke}
+    #${PANEL_ID} .pfh-sk-chart-body path{stroke:var(--pfh-theme-border-strong,#dcd6ee);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
     #${PANEL_ID} .pfh-sk-section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
     #${PANEL_ID} .pfh-sk-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     #${PANEL_ID} .pfh-sk-feature{min-height:150px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--pfh-theme-border,#e0e5f2);border-radius:15px;background:var(--pfh-theme-surface,#fff)}
@@ -47,9 +47,9 @@
     }
     #${PANEL_ID} .pfh-sk-line{border-radius:6px}
     #${PANEL_ID} .pfh-sk-search{flex:1}
-    #${PANEL_ID} .pfh-sk-status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border:1px solid #ded8f1;border-radius:999px;background:#fff;box-shadow:0 5px 18px rgba(43,35,79,.08);color:#66578f;font-size:12px;line-height:1.4;text-align:center;white-space:nowrap}
+    #${PANEL_ID} .pfh-sk-status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border:1px solid var(--pfh-theme-border,#ded8f1);border-radius:999px;background:var(--pfh-theme-surface,#fff);box-shadow:0 5px 18px rgba(43,35,79,.08);color:var(--pfh-theme-muted,#66578f);font-size:12px;line-height:1.4;text-align:center;white-space:nowrap}
     #${PANEL_ID} .pfh-sk-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#9b7ee7;vertical-align:1px}
-    #${LAUNCHER_ID}{position:fixed;z-index:2147483647;display:inline-flex;width:86px;height:34px;align-items:center;justify-content:center;gap:5px;border:1px solid #d8deea;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(35,25,70,.14);color:#5b2bc4;cursor:pointer;font:600 13px/1 "Microsoft YaHei",sans-serif}
+    #${LAUNCHER_ID}{position:fixed;z-index:2147483647;display:inline-flex;width:86px;height:34px;align-items:center;justify-content:center;gap:5px;border:1px solid var(--pfh-theme-border,#d8deea);border-radius:10px;background:var(--pfh-theme-surface,#fff);box-shadow:0 8px 24px rgba(35,25,70,.14);color:var(--pfh-theme-primary-hover,#5b2bc4);cursor:pointer;font:600 13px/1 "Microsoft YaHei",sans-serif}
     #${LAUNCHER_ID} svg{width:16px;height:16px;flex:none;fill:currentColor}
     @keyframes pfh-ui-skeleton-sweep{from{background-position:100% 0}to{background-position:-100% 0}}
     @container (max-width:620px){
@@ -70,6 +70,9 @@
       min-height: 74px !important;
       border-color: #edc47e !important;
       background: linear-gradient(135deg, #fff8d9, #ffe8bd) !important;
+    }
+    #${PANEL_ID}[data-pfh-theme="night"] .pfh-theme-option-lulu .pfh-theme-option-label {
+      color: #5b4634;
     }
     #${PANEL_ID}[data-pfh-theme] .pfh-theme-option-lulu:hover {
       border-color: #dfa052 !important;
@@ -269,8 +272,13 @@
   }
 
   function setUiStyleText(cssText, source) {
-    const text = String(cssText || '');
+    let text = String(cssText || '');
     if (!text.trim()) return false;
+    const nightModule = 'modules/night-theme.css';
+    if (!extractUiSourceModule(text, nightModule)) {
+      const fallback = extractUiSourceModule(getMigratedUiFallbackText(), nightModule);
+      if (fallback) text += '\n/* source: ' + nightModule + ' (module) */\n' + fallback;
+    }
     let style = document.getElementById(UI_STYLE_ID);
     if (!style) {
       style = document.createElement('style');
@@ -316,6 +324,27 @@
       element.dataset.pfhTheme = theme.id;
       Object.keys(variables).forEach((key) => element.style.setProperty(key, variables[key]));
     });
+  }
+
+  function selectPanelTheme(button) {
+    const id = normalizeThemeId(button.getAttribute('data-theme-id'));
+    if (id === getActiveTheme().id) return;
+    state.settings.theme = id;
+    saveSettings(state.settings);
+    applyThemeToView();
+
+    const theme = getActiveTheme();
+    const card = button.closest('.pfh-theme-settings-card');
+    if (card) {
+      card.querySelectorAll('.pfh-theme-option').forEach((option) => {
+        const selected = option.getAttribute('data-theme-id') === theme.id;
+        option.classList.toggle('is-selected', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      });
+      const name = card.querySelector('[data-active-theme-name]');
+      if (name) name.textContent = theme.name;
+    }
+    showToast('主题已切换为 ' + theme.name);
   }
 
   async function loadLuluThemeResource() {

@@ -125,12 +125,14 @@
     return groups;
   }
   const DEFAULT_THEME_ID = 'default';
+  const NIGHT_THEME_ID = 'night';
   const THEME_SKIN_VERSION = 2;
   const LULU_THEME_RESOURCE_PATH = '/assets/v9/plm-lulu-theme.user.js';
   const LULU_THEME_RESOURCE_VERSION = '1.8.0';
   const THEME_OPTIONS = Object.freeze([
     { id: 'lulu', name: '噜噜乐园', primary: '#f39a3d', primaryHover: '#d97722', primarySoft: '#fff2d7', secondary: '#e4c641', secondarySoft: '#fff9d8', page: '#fffaf0', surface: '#fffef9', surfaceAlt: '#fff7e7', border: '#f0d8ad', borderStrong: '#e8b76b', text: '#5b4634', muted: '#9a8064', header: '#fff3cf' },
     { id: 'default', name: '默认', primary: '#7c3aed', primaryHover: '#5b21b6', primarySoft: '#f3efff', secondary: '#0891b2', secondarySoft: '#e8f7fa', page: '#fafbff', surface: '#ffffff', surfaceAlt: '#f7f8fc', border: '#d8deea', borderStrong: '#b9a8ed', text: '#1f2937', muted: '#64748b', header: '#f5f7fb' },
+    { id: NIGHT_THEME_ID, name: '黑夜模式', primary: '#bdaaff', primaryHover: '#d7cbff', primarySoft: '#302747', secondary: '#83d0cf', secondarySoft: '#1d373b', page: '#14151e', surface: '#1c1d29', surfaceAlt: '#232535', border: '#383b52', borderStrong: '#666380', text: '#eeedf7', muted: '#acaec5', header: '#202131' },
     { id: 'gold', name: '金黄色', primary: '#d8bd78', primaryHover: '#a78d4f', primarySoft: '#fff9e7', secondary: '#c5a976', secondarySoft: '#fff7e8', page: '#fffdf8', surface: '#fffefa', surfaceAlt: '#fffbf0', border: '#eee5ca', borderStrong: '#ddc98f', text: '#665a3f', muted: '#9e9273', header: '#fff8df' },
     { id: 'light-orange', name: '浅橙色', primary: '#e3a276', primaryHover: '#b87850', primarySoft: '#fff4ed', secondary: '#d9b07d', secondarySoft: '#fff7eb', page: '#fffdfb', surface: '#ffffff', surfaceAlt: '#fff9f4', border: '#f0dfd1', borderStrong: '#e5bfa6', text: '#6c574b', muted: '#a08b7f', header: '#fff4eb' },
     { id: 'brick-red', name: '砖红色', primary: '#c68c82', primaryHover: '#a4665d', primarySoft: '#fff2ef', secondary: '#c38383', secondarySoft: '#fff0f0', page: '#fffdfc', surface: '#ffffff', surfaceAlt: '#fff8f7', border: '#eedbd8', borderStrong: '#dfb8b0', text: '#664b49', muted: '#9c807d', header: '#ffefec' },
