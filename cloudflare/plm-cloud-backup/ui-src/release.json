@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.416",
+  "version": "2.5.415",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -87,10 +87,6 @@
     },
     {
       "path": "modules/sku-detail-layout.css",
-      "mode": "module"
-    },
-    {
-      "path": "modules/product-ticket.css",
       "mode": "module"
     },
     {
