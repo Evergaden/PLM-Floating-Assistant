@@ -288,26 +288,53 @@
     }
     .ticket-stage {
       display: grid;
-      place-items: center;
-      perspective: 1100px;
+      justify-items: center;
     }
+    .ticket-surface { width: min(100%, 350px); aspect-ratio: 0.74; perspective: 900px; touch-action: pan-y; }
     .ticket {
       position: relative;
       display: block;
-      width: min(100%, 350px);
-      aspect-ratio: 0.74;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, .4);
+      width: 100%;
+      height: 100%;
+      border: 0;
       border-radius: 27px;
-      background: #132b2d;
-      box-shadow: 0 28px 48px rgba(16, 31, 36, .23), 0 8px 20px rgba(36, 41, 71, .12);
-      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      background: transparent;
       transform-style: preserve-3d;
-      transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s cubic-bezier(.16, 1, .3, 1);
       will-change: transform;
-      isolation: isolate;
+      cursor: pointer;
+      outline: none;
     }
-    .ticket.is-tilting { box-shadow: 0 34px 58px rgba(16, 31, 36, .27), 0 12px 26px rgba(36, 41, 71, .14); }
+    .ticket:focus-visible { outline: 3px solid rgba(103, 52, 223, .55); outline-offset: 5px; border-radius: 30px; }
+    .ticket-side {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .42);
+      border-radius: inherit;
+      background: #132b2d;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: 0 28px 48px rgba(16, 31, 36, .23), 0 8px 20px rgba(36, 41, 71, .12);
+    }
+    .ticket-back {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 19px;
+      padding: 25px;
+      background: #132b2d;
+      color: #fff;
+      transform: rotateY(180deg);
+    }
+    .back-kicker { color: #f0cf94; font-family: "Segoe UI", sans-serif; font-size: 10px; font-weight: 720; letter-spacing: .14em; text-transform: uppercase; }
+    .ticket-back h3 { margin: 0; font-size: 25px; font-weight: 760; line-height: 1.2; letter-spacing: -.04em; }
+    .back-rows { display: grid; }
+    .back-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .22); font-size: 11px; }
+    .back-row span { color: rgba(255, 255, 255, .68); }
+    .back-row b { color: #fff; font-size: 11px; font-weight: 650; text-align: right; }
+    .back-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .back-pill { padding: 5px 8px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 999px; color: #fff; font-size: 9px; font-weight: 620; }
+    .back-hint { margin-top: auto; color: rgba(255, 255, 255, .56); font-size: 10px; text-align: center; }
     .ticket-photo {
       position: absolute;
       inset: -4%;
@@ -315,30 +342,30 @@
       height: 108%;
       object-fit: cover;
       object-position: 50% 46%;
-      transform: translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 26px) scale(1.04);
-      transition: transform .55s cubic-bezier(.16, 1, .3, 1);
-      z-index: -2;
+      transform: scale(1.04);
+      will-change: transform;
+      z-index: 0;
     }
     .ticket-shade {
       position: absolute;
       inset: 0;
-      z-index: -1;
+      z-index: 1;
       background: linear-gradient(180deg, rgba(6, 21, 25, .04) 28%, rgba(5, 17, 19, .2) 49%, rgba(4, 14, 17, .88) 100%);
-      transform: translate3d(var(--shade-x, 0px), var(--shade-y, 0px), 14px);
-      transition: transform .55s cubic-bezier(.16, 1, .3, 1);
+      will-change: transform;
     }
     .ticket-glint {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      z-index: 3;
       pointer-events: none;
-      opacity: .5;
-      background: radial-gradient(ellipse at var(--glint-x, 50%) var(--glint-y, 10%), rgba(255, 255, 255, .3), transparent 44%);
+      opacity: var(--glare-opacity, .25);
+      background: radial-gradient(240px circle at var(--glare-x, 50%) var(--glare-y, 30%), rgba(255, 255, 255, .22), transparent 60%);
       mix-blend-mode: screen;
-      transition: background-position .2s ease;
+      will-change: opacity, background;
     }
     .ticket-topline {
       position: absolute;
+      z-index: 2;
       top: 19px;
       left: 20px;
       right: 20px;
@@ -351,7 +378,7 @@
       font-weight: 720;
       letter-spacing: .14em;
       text-transform: uppercase;
-      transform: translateZ(38px);
+      will-change: transform;
     }
     .ticket-mark { display: inline-flex; align-items: center; gap: 7px; }
     .ticket-mark::before { width: 6px; height: 6px; border-radius: 50%; background: #f2c77a; content: ""; box-shadow: 0 0 12px rgba(242, 199, 122, .75); }
@@ -361,8 +388,9 @@
       right: 23px;
       bottom: 22px;
       left: 23px;
+      z-index: 2;
       color: #fff;
-      transform: translate3d(var(--copy-x, 0px), var(--copy-y, 0px), 48px);
+      will-change: transform;
     }
     .ticket-brand {
       margin: 0 0 9px;
@@ -407,6 +435,7 @@
       color: #82899b;
       font-size: 11px;
     }
+    .ticket-photo, .ticket-shade, .ticket-topline, .ticket-copy { pointer-events: none; }
     .showcase-notes { display: grid; align-content: center; gap: 24px; max-width: 390px; }
     .effect-intro h3 { margin: 0; font-size: 22px; font-weight: 760; letter-spacing: -.04em; }
     .effect-intro p { margin: 9px 0 0; color: #6e778d; font-size: 13px; line-height: 1.75; }
@@ -501,7 +530,9 @@
       .effect-head p { font-size: 11px; }
       .ratio-lock { align-self: flex-start; padding: 6px 8px; font-size: 10px; }
       .showcase { grid-template-columns: minmax(0,1fr); gap: 22px; min-height: 0; padding: 18px 14px; border-radius: 15px; }
-      .ticket { width: min(100%, 340px); border-radius: 24px; }
+      .ticket-surface { width: min(100%, 340px); }
+      .ticket-side { border-radius: 24px; }
+      .ticket-back { padding: 22px; }
       .ticket-caption { width: min(100%, 340px); }
       .ticket-topline { top: 16px; left: 17px; right: 17px; font-size: 9px; }
       .ticket-copy { right: 18px; bottom: 19px; left: 18px; }
@@ -510,7 +541,6 @@
       .effect-intro h3 { font-size: 19px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .ticket, .ticket-photo, .ticket-shade { transition: none; }
       .ticket-glint { display: none; }
     }
   </style>
@@ -577,7 +607,7 @@
         <div class="effect-head">
           <div>
             <h2>产品效果图</h2>
-            <p>信息随产品图一起展示，悬停或拖动可感受轻微视差</p>
+            <p>悬停或拖动查看纵深，点击卡片翻面查看产品信息</p>
           </div>
           <span class="ratio-lock">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="12" height="14" rx="2"/><path d="M6 5h6M6 13h6"/></svg>
@@ -587,27 +617,42 @@
 
         <section class="showcase" aria-label="视差票卡效果预览">
           <div class="ticket-stage">
-            <article class="ticket" id="ticket" aria-label="AMZ 肌肉滋养护理霜，SKU00066223">
-              <img class="ticket-photo" src="assets/sku-parallax-ticket-product.png" alt="深绿色背景上的护肤霜罐与外盒">
-              <span class="ticket-shade" aria-hidden="true"></span>
-              <span class="ticket-glint" aria-hidden="true"></span>
-              <div class="ticket-topline" aria-hidden="true">
-                <span class="ticket-mark">PRODUCT CARD</span>
-                <span class="ticket-tag">DETAIL 01</span>
-              </div>
-              <div class="ticket-copy">
-                <p class="ticket-brand">AMZ</p>
-                <h3>肌肉滋养<br>护理霜</h3>
-                <div class="ticket-footer"><span>SKU</span><span>SKU00066223</span></div>
-              </div>
-            </article>
-            <div class="ticket-caption"><span>效果图卡片</span><span>悬停 · 轻微倾斜</span></div>
+            <div class="ticket-surface" id="ticket-stage">
+              <article class="ticket" id="ticket" role="button" tabindex="0" aria-pressed="false" aria-label="AMZ 肌肉滋养护理霜，SKU00066223。按 Enter 翻面">
+                <div class="ticket-side ticket-front">
+                  <img class="ticket-photo" data-depth="0.25" src="assets/sku-parallax-ticket-product.png" alt="深绿色背景上的护肤霜罐与外盒">
+                  <span class="ticket-shade" data-depth="0.45" aria-hidden="true"></span>
+                  <div class="ticket-topline" data-depth="0.62" aria-hidden="true">
+                    <span class="ticket-mark">PRODUCT CARD</span>
+                    <span class="ticket-tag">DETAIL 01</span>
+                  </div>
+                  <div class="ticket-copy" data-depth="0.9">
+                    <p class="ticket-brand">AMZ</p>
+                    <h3>肌肉滋养<br>护理霜</h3>
+                    <div class="ticket-footer"><span>SKU</span><span>SKU00066223</span></div>
+                  </div>
+                  <span class="ticket-glint" id="ticket-glare" aria-hidden="true"></span>
+                </div>
+                <div class="ticket-side ticket-back" aria-hidden="true">
+                  <span class="back-kicker">PRODUCT IDENTITY</span>
+                  <h3>肌肉滋养护理霜</h3>
+                  <div class="back-rows">
+                    <div class="back-row"><span>品牌</span><b>AMZ</b></div>
+                    <div class="back-row"><span>产品编码</span><b>SKU00066223</b></div>
+                    <div class="back-row"><span>开发人员</span><b>黄佳俊</b></div>
+                  </div>
+                  <div class="back-pills"><span class="back-pill">P0 · 当天出</span><span class="back-pill">无 Logo</span></div>
+                  <span class="back-hint">点击卡片翻回效果图</span>
+                </div>
+              </article>
+            </div>
+            <div class="ticket-caption"><span>效果图卡片</span><span>悬停 · 分层视差 · 点击翻面</span></div>
           </div>
 
           <aside class="showcase-notes" aria-label="预览控制与产品信息">
             <div class="effect-intro">
               <h3>视差票卡</h3>
-              <p>产品效果图铺满票卡，图像与文字分层移动。品牌、产品名和 SKU 固定在图片下方的信息区，浏览时仍清晰可读。</p>
+              <p>图像、文字和高光按不同深度跟随指针；无操作时轻缓浮动。点击卡片可翻到产品信息面，保持同一张票卡比例。</p>
             </div>
             <div class="effect-control-row">
               <div class="control-label"><strong>轻微视差</strong><span>鼠标移动或触控拖动时调整</span></div>
@@ -633,108 +678,142 @@
 
   <script>
     (() => {
+      const stage = document.getElementById('ticket-stage');
       const ticket = document.getElementById('ticket');
+      const front = ticket.querySelector('.ticket-front');
+      const back = ticket.querySelector('.ticket-back');
+      const glare = document.getElementById('ticket-glare');
+      const layers = Array.from(ticket.querySelectorAll('[data-depth]')).map((element) => ({
+        element,
+        depth: Number(element.dataset.depth) || 0,
+        isPhoto: element.classList.contains('ticket-photo'),
+      }));
       const toggle = document.getElementById('parallax-toggle');
       const reset = document.getElementById('reset-view');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const idlePoses = [
-        { rx: '1.6deg', ry: '-2.1deg', px: '-5px', py: '2px', cx: '1px', cy: '-1px', gx: '32%', gy: '24%' },
-        { rx: '-1.4deg', ry: '2.2deg', px: '5px', py: '-2px', cx: '-1px', cy: '1px', gx: '72%', gy: '34%' },
-        { rx: '0.8deg', ry: '1.2deg', px: '2px', py: '1px', cx: '1px', cy: '0px', gx: '54%', gy: '15%' },
-      ];
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const spring = (value, stiffness, damping) => ({ x: value, velocity: 0, target: value, stiffness, damping, baseDamping: damping });
+      const flipSpring = '--ticket-flip';
+      const flipValues = getComputedStyle(document.documentElement).getPropertyValue(flipSpring).trim().split(/\s+/).map(Number);
+      const tiltLimit = 14;
+      const parallaxDepth = 12;
+      const rotationX = spring(0, 220, 18);
+      const rotationY = spring(0, 220, 18);
+      const flipRotation = spring(0, flipValues[0] || 170, flipValues[1] || 15);
+      const glareOpacity = spring(0.25, 300, 26);
+      const lift = spring(1, 300, 18);
+      const springs = [rotationX, rotationY, flipRotation, glareOpacity, lift];
       let enabled = toggle.getAttribute('aria-pressed') === 'true';
-      let pointerActive = false;
-      let idleTimer = 0;
-      let idleIndex = 0;
-      const clearIdle = () => {
-        if (idleTimer) window.clearTimeout(idleTimer);
-        idleTimer = 0;
+      let hovering = false;
+      let flipped = false;
+      let normalizedX = 0;
+      let normalizedY = 0;
+      let glareX = 50;
+      let glareY = 30;
+      let clock = 0;
+      let resetUntil = 0;
+      let lastFrame = performance.now();
+
+      const step = (state, delta) => {
+        state.damping = reducedMotion.matches ? 2 * Math.sqrt(state.stiffness) : state.baseDamping;
+        const acceleration = -state.stiffness * (state.x - state.target) - state.damping * state.velocity;
+        state.velocity += acceleration * delta;
+        state.x += state.velocity * delta;
       };
-      const applyPose = (pose) => {
-        ticket.style.setProperty('--rx', pose.rx);
-        ticket.style.setProperty('--ry', pose.ry);
-        ticket.style.setProperty('--photo-x', pose.px);
-        ticket.style.setProperty('--photo-y', pose.py);
-        ticket.style.setProperty('--shade-x', pose.sx || '0px');
-        ticket.style.setProperty('--shade-y', pose.sy || '0px');
-        ticket.style.setProperty('--copy-x', pose.cx);
-        ticket.style.setProperty('--copy-y', pose.cy);
-        ticket.style.setProperty('--glint-x', pose.gx);
-        ticket.style.setProperty('--glint-y', pose.gy);
+      const flip = () => {
+        flipped = !flipped;
+        flipRotation.target = flipped ? 180 : 0;
+        lift.velocity += 1.5;
+        ticket.setAttribute('aria-pressed', String(flipped));
+        ticket.setAttribute('aria-label', flipped
+          ? 'AMZ 肌肉滋养护理霜产品信息。按 Enter 翻回效果图'
+          : 'AMZ 肌肉滋养护理霜，SKU00066223。按 Enter 翻面');
+        front.setAttribute('aria-hidden', String(flipped));
+        back.setAttribute('aria-hidden', String(!flipped));
       };
-      const centeredPose = { rx: '0deg', ry: '0deg', px: '0px', py: '0px', sx: '0px', sy: '0px', cx: '0px', cy: '0px', gx: '50%', gy: '10%' };
-      const setCentered = () => {
-        applyPose(centeredPose);
-        ticket.classList.remove('is-tilting');
-      };
-      const scheduleIdle = (delay = 900) => {
-        clearIdle();
-        if (!enabled || reducedMotion.matches || pointerActive) return;
-        idleTimer = window.setTimeout(() => {
-          if (!enabled || reducedMotion.matches || pointerActive) return;
-          applyPose(idlePoses[idleIndex % idlePoses.length]);
-          idleIndex += 1;
-          ticket.classList.add('is-tilting');
-          scheduleIdle(1900);
-        }, delay);
-      };
+
       ticket.addEventListener('pointermove', (event) => {
         if (!enabled) return;
         if (event.pointerType === 'touch' && event.buttons === 0) return;
-        pointerActive = true;
-        clearIdle();
-        const rect = ticket.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        const dx = (x - .5) * 22;
-        const dy = (y - .5) * 22;
-        applyPose({
-          rx: ((.5 - y) * 5.5).toFixed(2) + 'deg',
-          ry: ((x - .5) * 7).toFixed(2) + 'deg',
-          px: (-dx * .8).toFixed(2) + 'px', py: (-dy * .8).toFixed(2) + 'px',
-          sx: (dx * .12).toFixed(2) + 'px', sy: (dy * .12).toFixed(2) + 'px',
-          cx: (dx * .18).toFixed(2) + 'px', cy: (dy * .18).toFixed(2) + 'px',
-          gx: (x * 100).toFixed(1) + '%', gy: (y * 100).toFixed(1) + '%',
-        });
-        ticket.classList.add('is-tilting');
+        const bounds = stage.getBoundingClientRect();
+        normalizedX = clamp(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -1, 1);
+        normalizedY = clamp(((event.clientY - bounds.top) / bounds.height) * 2 - 1, -1, 1);
+        glareX = (normalizedX + 1) * 50;
+        glareY = (normalizedY + 1) * 50;
+        hovering = true;
       });
-      ticket.addEventListener('pointerleave', () => {
-        pointerActive = false;
-        setCentered();
-        scheduleIdle(650);
+      stage.addEventListener('pointerleave', () => { hovering = false; });
+      stage.addEventListener('pointercancel', () => { hovering = false; lift.target = 1; });
+      stage.addEventListener('pointerdown', () => { lift.target = 0.97; });
+      window.addEventListener('pointerup', () => { lift.target = 1; });
+      ticket.addEventListener('click', flip);
+      ticket.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          flip();
+        }
       });
-      const releaseTouchPointer = (event) => {
-        if (event.pointerType !== 'touch') return;
-        pointerActive = false;
-        setCentered();
-        scheduleIdle(650);
-      };
-      ticket.addEventListener('pointerup', releaseTouchPointer);
-      ticket.addEventListener('pointercancel', releaseTouchPointer);
       toggle.addEventListener('click', () => {
         enabled = toggle.getAttribute('aria-pressed') !== 'true';
         toggle.setAttribute('aria-pressed', String(enabled));
         if (!enabled) {
-          clearIdle();
-          setCentered();
-        } else {
-          scheduleIdle(350);
+          hovering = false;
+          rotationX.target = 0;
+          rotationY.target = 0;
+          glareOpacity.target = 0;
         }
       });
       reset.addEventListener('click', () => {
-        pointerActive = false;
-        setCentered();
-        scheduleIdle(1900);
+        hovering = false;
+        rotationX.target = 0;
+        rotationY.target = 0;
+        glareOpacity.target = 0.25;
+        resetUntil = clock + 1.5;
       });
-      reducedMotion.addEventListener?.('change', () => {
-        if (reducedMotion.matches) {
-          clearIdle();
-          setCentered();
+
+      const render = () => {
+        const offsetX = rotationY.x / tiltLimit;
+        const offsetY = -rotationX.x / tiltLimit;
+        ticket.style.transform = 'rotateX(' + rotationX.x + 'deg) rotateY(' + (rotationY.x + flipRotation.x) + 'deg) scale(' + lift.x + ')';
+        layers.forEach((layer) => {
+          const x = offsetX * parallaxDepth * layer.depth;
+          const y = offsetY * parallaxDepth * layer.depth;
+          layer.element.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)' + (layer.isPhoto ? ' scale(1.04)' : '');
+        });
+        glare.style.setProperty('--glare-opacity', clamp(glareOpacity.x, 0, 1));
+        glare.style.setProperty('--glare-x', (hovering ? glareX : 50 + offsetX * 30) + '%');
+        glare.style.setProperty('--glare-y', (hovering ? glareY : 30 + offsetY * 30) + '%');
+      };
+      const animate = (now) => {
+        const delta = Math.min((now - lastFrame) / 1000, 1 / 30);
+        lastFrame = now;
+        clock += delta;
+        if (!enabled) {
+          rotationX.target = 0;
+          rotationY.target = 0;
+          glareOpacity.target = 0;
+        } else if (hovering) {
+          rotationX.target = -normalizedY * tiltLimit;
+          rotationY.target = normalizedX * tiltLimit;
+          glareOpacity.target = 1;
+        } else if (reducedMotion.matches) {
+          rotationX.target = 0;
+          rotationY.target = 0;
+          glareOpacity.target = 0;
+        } else if (clock < resetUntil) {
+          rotationX.target = 0;
+          rotationY.target = 0;
+          glareOpacity.target = 0.25;
         } else {
-          scheduleIdle(350);
+          rotationX.target = Math.sin(clock * 0.9) * 4;
+          rotationY.target = Math.cos(clock * 0.7) * 7;
+          glareOpacity.target = 0.25;
         }
-      });
-      scheduleIdle(700);
+        for (let index = 0; index < 4; index += 1) springs.forEach((state) => step(state, delta / 4));
+        render();
+        requestAnimationFrame(animate);
+      };
+      requestAnimationFrame(animate);
     })();
   </script>
 </body>
