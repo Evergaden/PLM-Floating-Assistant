@@ -88,6 +88,38 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   await context.confirmPendingSizeImageMatch('pending1');
   assert.equal(calls.length, count);
 
+  const layoutContext = vm.createContext({});
+  vm.runInContext(extract('supportsFrontBackLabelLayout') + '\n' + extract('isFrontBackLabelLayout'), layoutContext);
+  const singleLabelSpec = [{ key: 'flat-0', kind: 'label', width: 3.5, height: 3.5, printedBag: false }];
+  assert.equal(layoutContext.supportsFrontBackLabelLayout(singleLabelSpec), true, 'one label size supports two uploaded faces');
+  assert.equal(layoutContext.supportsFrontBackLabelLayout([{ ...singleLabelSpec[0], kind: 'print' }]), true, 'one print size can also pair two faces');
+  assert.equal(layoutContext.isFrontBackLabelLayout({ labelLayout: 'front-back' }, singleLabelSpec), true);
+  assert.equal(layoutContext.supportsFrontBackLabelLayout([singleLabelSpec[0], singleLabelSpec[0], singleLabelSpec[0]]), false);
+  const pairedDraws = [];
+  const pairedContext = vm.createContext({
+    SIZE_IMAGE_BASE_RESOLUTION: 3000, SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000, 4500, 6000],
+    URL: { createObjectURL: (file) => 'blob:' + file.name, revokeObjectURL() {} },
+    createSizeImageCanvas: (width, height) => ({ width, height, getContext: () => ({ fillRect() {} }) }),
+    isFrontBackLabelLayout: (session, specs) => session.labelLayout === 'front-back' && specs.length === 1,
+    loadSizeImageSource: async (url) => ({ url, naturalWidth: 350, naturalHeight: 350 }),
+    analyzeLabelSizeImageGeometry: (_image, spec) => ({ specKey: spec.key }),
+    getSizeImageSpec: () => null, detectSizeImageBarcode: () => false,
+    isTransparentSizeImageLabel: () => false,
+    generateLabelSizeImageJpeg: (_image, _geometry, spec, _data, _remark, _arc, _batch, _custom, options) => {
+      pairedDraws.push({ key: spec.key, offset: options.panelOffsetX, shared: options.sharedCanvas, skipWatermark: options.skipTraceWatermark });
+    },
+    exportSizeImageCanvas: (canvas) => canvas.width + 'x' + canvas.height,
+  });
+  vm.runInContext(extract('generateFrontBackLabelSizeImageJpeg', true), pairedContext);
+  const pairedOutput = await pairedContext.generateFrontBackLabelSizeImageJpeg(singleLabelSpec, {}, {
+    labelLayout: 'front-back', flatFiles: {},
+    frontBackLabelFiles: { front: { name: 'front.png' }, back: { name: 'back.png' } },
+    includeRemark: true, includeRoundArc: true, includeBatchNumber: true, labelRemarkTexts: {},
+  }, { outputResolution: 3000 });
+  assert.equal(pairedOutput, '6000x3000', 'one dimension renders two panels on one wide canvas');
+  assert.deepEqual(pairedDraws.map((item) => item.offset), [0, 3000]);
+  assert(pairedDraws.every((item) => item.key === 'flat-0' && item.shared && item.skipWatermark));
+
   const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });
   vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
   const rendererContext = vm.createContext({

@@ -2327,7 +2327,7 @@
       const sku = getActiveSizeImageSku();
       if (!sku) return;
       const session = ensureSizeImageSession(sku);
-      const nextLayout = event.target.value === 'front-back' ? 'front-back' : 'single';
+      const nextLayout = event.target.checked ? 'front-back' : 'single';
       if (session.labelLayout === nextLayout) return;
       session.labelLayout = nextLayout;
       session.flatResults = {};

@@ -1455,7 +1455,7 @@
     const cartonDimension = cartonSpec ? [cartonSpec.length, cartonSpec.width, cartonSpec.height].concat(cartonSpec.extraWidths || []).map(formatSizeImageNumber).join(' \u00d7 ') + ' cm' : '';
     const labelDimensions = labelSpecs.map((spec) => (spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e') + ' ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm');
     const dimensionText = [cartonDimension ? '\u7eb8\u76d2 ' + cartonDimension : ''].concat(labelDimensions).filter(Boolean).join(' / ') || '\u5c3a\u5bf8\u4e0d\u53ef\u7528';
-    const pairedLabelLayout = labelSpecs.length === 2 && labelSpecs.every((spec) => spec.kind === 'label' && !spec.printedBag);
+    const pairedLabelLayout = supportsFrontBackLabelLayout(labelSpecs);
     const pairedLabelActive = pairedLabelLayout && session.labelLayout === 'front-back';
     const flatResultCount = labelSpecs.filter((spec) => session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length;
     const flatOutputCount = pairedLabelActive ? Number(Boolean(session.frontBackResultDataUrl)) : flatResultCount;
@@ -1507,8 +1507,10 @@
       '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div class="pfh-size-image-controls">' +
         (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
         '<div class="pfh-size-image-remark-editor"><span>\u6807\u9898\u5907\u6ce8</span><div>' + remarkInputs + '</div></div>' +
-        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6807\u7b7e\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label>' + (pairedLabelLayout ? '<label><input type="radio" class="pfh-size-image-label-layout-input" name="pfh-size-image-label-layout" value="single"' + (pairedLabelActive ? '' : ' checked') + (busy ? ' disabled' : '') + '><span>\u5206\u5f00\u751f\u6210</span></label><label><input type="radio" class="pfh-size-image-label-layout-input" name="pfh-size-image-label-layout" value="front-back"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807\u7b7e\u5e76\u6392</span></label>' : '') + '</div>' +
-        (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">\u524d\u540e\u5404\u4e0a\u4f20\u4e00\u5f20\u6807\u7b7e\u56fe\uff1b\u5c3a\u5bf8\u76f8\u540c\u65f6\uff0c\u5728\u5339\u914d\u9879\u4e2d\u5206\u522b\u9009\u62e9\u6b63\u9762\u548c\u80cc\u9762\u3002</small>' : '') +
+        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6807\u7b7e\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label>' + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807\u5e76\u6392</span></label>' : '') + '</div>' +
+        (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">' + (labelSpecs.length === 1
+          ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u56fe\uff0c\u6587\u4ef6\u5217\u8868\u7b2c1\u5f20\u4f5c\u4e3a\u6b63\u9762\uff0c\u7b2c2\u5f20\u4f5c\u4e3a\u80cc\u9762\u3002'
+          : '\u524d\u540e\u5404\u4e0a\u4f20\u4e00\u5f20\u6807\u7b7e\u56fe\uff1b\u5c3a\u5bf8\u76f8\u540c\u65f6\uff0c\u5728\u5339\u914d\u9879\u4e2d\u5206\u522b\u9009\u62e9\u6b63\u9762\u548c\u80cc\u9762\u3002') + '</small>' : '') +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
         '<div class="pfh-size-image-actions"><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
@@ -1528,6 +1530,7 @@
     if (typeof state.sizeImageSessions[sku].includeBatchNumber !== 'boolean') state.sizeImageSessions[sku].includeBatchNumber = true;
     if (state.sizeImageSessions[sku].labelLayout !== 'front-back') state.sizeImageSessions[sku].labelLayout = 'single';
     if (typeof state.sizeImageSessions[sku].frontBackResultDataUrl !== 'string') state.sizeImageSessions[sku].frontBackResultDataUrl = '';
+    if (!state.sizeImageSessions[sku].frontBackLabelFiles || typeof state.sizeImageSessions[sku].frontBackLabelFiles !== 'object') state.sizeImageSessions[sku].frontBackLabelFiles = {};
     if (!state.sizeImageSessions[sku].flatResults || typeof state.sizeImageSessions[sku].flatResults !== 'object') state.sizeImageSessions[sku].flatResults = {};
     if (!state.sizeImageSessions[sku].flatFiles || typeof state.sizeImageSessions[sku].flatFiles !== 'object') state.sizeImageSessions[sku].flatFiles = {};
     if (!state.sizeImageSessions[sku].labelRemarkTexts || typeof state.sizeImageSessions[sku].labelRemarkTexts !== 'object') state.sizeImageSessions[sku].labelRemarkTexts = {};
@@ -1538,7 +1541,7 @@
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
     if (!session.pendingLabelMatches.length) return '';
     const showPairSides = session.labelLayout === 'front-back' && labelSpecs.length === 2
-      && labelSpecs.every((spec) => spec && spec.kind === 'label' && !spec.printedBag);
+      && labelSpecs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag);
     const cartonOption = cartonSpec ? '<option value="carton">纸盒 ' + escapeHtml([cartonSpec.length, cartonSpec.width, cartonSpec.height].map(formatSizeImageNumber).join(' × ')) + ' cm</option>' : '';
     const flatOptions = labelSpecs.map((spec) => {
       const side = showPairSides ? (spec.index === 0 ? '正面标签 ' : '背面标签 ') : '';
@@ -1662,10 +1665,14 @@
     return getLabelSizeImageSpecs(data)[0] || null;
   }
 
+  function supportsFrontBackLabelLayout(specs) {
+    return Array.isArray(specs) && (specs.length === 1 || specs.length === 2)
+      && specs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag);
+  }
+
   function isFrontBackLabelLayout(session, specs) {
     return Boolean(session && session.labelLayout === 'front-back'
-      && Array.isArray(specs) && specs.length === 2
-      && specs.every((spec) => spec && spec.kind === 'label' && !spec.printedBag));
+      && supportsFrontBackLabelLayout(specs));
   }
 
   function isDoubleSidedPrintedBagSizeImage(spec, geometry) {
@@ -1902,6 +1909,8 @@
         session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
+      } else if (pairedLabelLayout && labelSpecs.length === 1) {
+        throw new Error('\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe');
       } else if (pairedLabelLayout) {
         session.flatFiles[matchedLabelSpec.key] = file;
         session.flatResults[matchedLabelSpec.key] = { dataUrl: '', kind: matchedLabelSpec.kind, code: matchedLabelSpec.code };
@@ -1947,13 +1956,13 @@
       }
       const usage = await recordSizeImageUsage(true);
       if (usage && !usage.allowed) return false;
-      if (!silent) showToast(pairedLabelLayout && !frontBackPairReady
+      if (!silent) showToast(pairedLabelLayout && detectedType === 'label' && !frontBackPairReady
         ? '\u5df2\u8bb0\u5f55' + (matchedLabelSpec.index === 0 ? '\u6b63\u9762' : '\u80cc\u9762') + '\u6807\u7b7e\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762'
         : '\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (detectedType === 'carton' ? '\u7eb8\u76d2' : (matchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
       return true;
     } catch (error) {
       session.error = formatSizeImageError(error);
-      recordSizeImageUsage(false);
+      await recordSizeImageUsage(false);
       return false;
     } finally {
       URL.revokeObjectURL(sourceUrl);
@@ -2001,6 +2010,59 @@
     }
   }
 
+  async function processSingleSpecFrontBackLabelFiles(files, options) {
+    const items = Array.from(files || []).filter(Boolean);
+    if (items.length !== 2) {
+      showToast('\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe\uff1b\u7eb8\u76d2\u8bf7\u53e6\u884c\u4e0a\u4f20');
+      return false;
+    }
+    const invalidFile = items.find((file) => !/\.(?:png|jpe?g)$/i.test(file.name || '') || (file.type && !/^image\/(?:png|jpeg)$/.test(file.type)));
+    if (invalidFile) {
+      showToast('\u8bf7\u9009\u62e9 PNG \u6216 JPG \u6807\u7b7e\u56fe');
+      return false;
+    }
+    const data = getActiveSizeImageData();
+    if (!await ensureSizeImageTrialSkuAccess()) return false;
+    const specs = getLabelSizeImageSpecs(data);
+    const sku = getActiveSizeImageSku();
+    const session = sku && ensureSizeImageSession(sku);
+    if (!session || !isFrontBackLabelLayout(session, specs) || specs.length !== 1) return false;
+    if (isTransparentSizeImageLabel(data, specs[0])) {
+      session.includeRoundArc = false;
+      session.includeBatchNumber = false;
+    }
+    state.sizeImageBusySku = sku;
+    session.error = '';
+    session.fileName = items.map((file) => file.name).join(' / ');
+    session.frontBackLabelFiles = { front: items[0], back: items[1] };
+    session.frontBackResultDataUrl = '';
+    session.processingStep = '\u6b63\u5728\u8bfb\u53d6\u6b63\u9762\u548c\u80cc\u9762\u6807\u7b7e...';
+    if (state.view === 'sizeImage') renderShell();
+    await yieldSizeImageUi();
+    let generated = false;
+    try {
+      const outputSettings = getSizeImageExportSettings();
+      await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
+      session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(specs, data, session, outputSettings);
+      if (!session.frontBackResultDataUrl) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
+      generated = true;
+      if (!data.isCustomSizeImage) updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
+      const usage = await recordSizeImageUsage(true);
+      if (usage && !usage.allowed) return false;
+      showToast('\u5df2\u751f\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe');
+    } catch (error) {
+      session.error = formatSizeImageError(error);
+      await recordSizeImageUsage(false);
+      showToast(session.error);
+    } finally {
+      if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
+      session.processingStep = '';
+      if (state.view === 'sizeImage') renderShell();
+    }
+    if (generated && options && options.focusSave) focusGeneratedAssetSaveButton('size-image-save-all', 'sizeImage');
+    return generated;
+  }
+
   async function processSizeImageFiles(files, options) {
     if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
       showToast('请先填写有效尺寸');
@@ -2012,6 +2074,11 @@
     if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
+    const labelSpecs = getLabelSizeImageSpecs(getActiveSizeImageData());
+    if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1) {
+      await processSingleSpecFrontBackLabelFiles(items, options);
+      return;
+    }
     if (session) {
       state.sizeImageBusySku = sku;
       session.error = '';
@@ -2523,20 +2590,25 @@
   }
 
   async function generateFrontBackLabelSizeImageJpeg(specs, data, session, renderOptions) {
-    if (!Array.isArray(specs) || specs.length !== 2 || !isFrontBackLabelLayout(session, specs)) return '';
+    if (!isFrontBackLabelLayout(session, specs)) return '';
+    const singleSpecPair = specs.length === 1;
+    const panelSpecs = singleSpecPair ? [specs[0], specs[0]] : specs;
+    const panelFiles = singleSpecPair
+      ? [session.frontBackLabelFiles.front, session.frontBackLabelFiles.back]
+      : panelSpecs.map((spec) => session.flatFiles[spec.key]);
+    if (panelFiles.some((file) => !file)) return '';
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const canvas = createSizeImageCanvas(outputResolution * 2, outputResolution);
     const context = canvas.getContext('2d');
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
-    for (let index = 0; index < specs.length; index += 1) {
-      const spec = specs[index];
-      const file = session.flatFiles[spec.key];
-      if (!file) return '';
+    for (let index = 0; index < panelSpecs.length; index += 1) {
+      const spec = panelSpecs[index];
+      const file = panelFiles[index];
       const sourceUrl = URL.createObjectURL(file);
       try {
         const image = await loadSizeImageSource(sourceUrl);
-        const geometry = analyzeLabelSizeImageGeometry(image, spec, true);
+        const geometry = analyzeLabelSizeImageGeometry(image, spec, !singleSpecPair);
         if (!getSizeImageSpec(data) && spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
         const transparent = isTransparentSizeImageLabel(data, spec);
         generateLabelSizeImageJpeg(
@@ -3023,8 +3095,9 @@ self.onmessage = async function(event) {
     }
     const flatSpecs = getLabelSizeImageSpecs(currentData);
     if (session) migrateLegacySizeImageResult(session, flatSpecs[0]);
-    const pairedLabelLayout = Boolean(session && session.labelLayout === 'front-back' && flatSpecs.length === 2
-      && flatSpecs.every((spec) => spec && spec.kind === 'label' && !spec.printedBag));
+    const pairedLabelLayout = Boolean(session && session.labelLayout === 'front-back'
+      && (flatSpecs.length === 1 || flatSpecs.length === 2)
+      && flatSpecs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag));
     const pairedLabel = pairedLabelLayout && session.frontBackResultDataUrl
       ? [{
         name: sanitizeDownloadFileName('\u524d\u540e\u6807\u7b7e' + (currentData.sizeImageNoSku ? '\u5c3a\u5bf8\u56fe' : (currentData.sizeImageFreeSku || sku)) + '.jpg'),
@@ -3100,16 +3173,22 @@ self.onmessage = async function(event) {
     const data = getActiveSizeImageData();
     const flatSpecs = getLabelSizeImageSpecs(data);
     migrateLegacySizeImageResult(session, flatSpecs[0]);
+    const pairedSingleSpec = isFrontBackLabelLayout(session, flatSpecs) && flatSpecs.length === 1;
+    const frontBackFiles = session.frontBackLabelFiles || {};
+    const hasFrontBackFiles = pairedSingleSpec && frontBackFiles.front && frontBackFiles.back;
     const sources = [
       getSizeImageSpec(data) && session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
-      ...flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null),
+      ...(pairedSingleSpec ? [] : flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)),
     ].filter(Boolean);
-    if (!sources.length) {
-      showToast('\u8bf7\u5148\u5bfc\u5165\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u56fe\u7247');
+    if (!sources.length && !hasFrontBackFiles) {
+      showToast(pairedSingleSpec
+        ? '\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe'
+        : '\u8bf7\u5148\u5bfc\u5165\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u56fe\u7247');
       return;
     }
     state.sizeImageBusySku = sku;
     session.error = '';
+    if (pairedSingleSpec) session.frontBackResultDataUrl = '';
     session.processingStep = '\u6b63\u5728\u6309\u6700\u65b0\u9009\u9879\u91cd\u65b0\u751f\u6210...';
     if (state.view === 'sizeImage') renderShell();
     await yieldSizeImageUi();
@@ -3118,6 +3197,15 @@ self.onmessage = async function(event) {
       for (const source of sources) {
         await processSizeImageFile(source.file, source.type, true);
         if (session.error) errors.push(session.error);
+      }
+      if (hasFrontBackFiles) {
+        try {
+          await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
+          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(flatSpecs, data, session, getSizeImageExportSettings());
+          if (!session.frontBackResultDataUrl) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
+        } catch (error) {
+          errors.push(formatSizeImageError(error));
+        }
       }
       session.error = errors.join('\n');
       if (!errors.length) showToast('\u5df2\u6309\u6700\u65b0\u9009\u9879\u91cd\u65b0\u751f\u6210\u5c3a\u5bf8\u56fe');

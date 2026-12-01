@@ -229,7 +229,10 @@
 
   function sanitizeLedgerRecords(records) {
     const normalized = (Array.isArray(records) ? records : []).slice(0, 1200).map((item) => ({
-      date: normalizeLedgerDate(item.date) || getTodayKey(),
+      // The workbench displays non-finalized tasks by designAssignedAt. Keep
+      // storage identity aligned with that date so a later manual/API upsert
+      // cannot create a second card for the same visible assignment.
+      date: parseLedgerDateFromText(item.designAssignedAt) || normalizeLedgerDate(item.date) || getTodayKey(),
       sku: String(item.sku || '').slice(0, 80),
       brand: cleanName(item.brand || '').slice(0, 120),
       name: cleanName(item.name || '').slice(0, 220),
@@ -756,7 +759,7 @@
       }
       const months = new Map();
       items.forEach((item) => {
-        const month = getMonthKeyFromDateKey(item.date);
+        const month = getMonthKeyFromDateKey(getLedgerDesignDate(item));
         if (!months.has(month)) months.set(month, []);
         months.get(month).push(item);
       });
@@ -830,14 +833,14 @@
     const opts = options || {};
     if (!opts.skipStorageSync) syncDailyLedgerBeforeMutation();
     const assignedDate = parseLedgerDateFromText(data.designAssignedAt);
-    const dateKey = normalizeLedgerDate(opts.date) || assignedDate || getTodayKey();
+    const dateKey = assignedDate || normalizeLedgerDate(opts.date) || getTodayKey();
     if (opts.requireCurrentMonth && assignedDate && getMonthKeyFromDateKey(dateKey) !== getMonthKeyFromDateKey(getTodayKey())) return null;
     const nowText = new Date().toLocaleString();
     const nowMs = Date.now();
     const sku = data.sku;
     const dateMonth = getMonthKeyFromDateKey(dateKey);
     if (!opts.allowTrashRestore && isLedgerRecordTrashed(sku, dateKey)) return null;
-    const existingInMonth = (state.ledgerRecords || []).find((item) => getLedgerSkuKey(item.sku) === getLedgerSkuKey(sku) && getMonthKeyFromDateKey(item.date) === dateMonth);
+    const existingInMonth = (state.ledgerRecords || []).find((item) => getLedgerSkuKey(item.sku) === getLedgerSkuKey(sku) && getMonthKeyFromDateKey(getLedgerDesignDate(item)) === dateMonth);
     const finalizedExisting = (opts.status === '待定稿' || opts.status === undefined)
       ? (state.ledgerRecords || []).filter((item) => getLedgerSkuKey(item.sku) === getLedgerSkuKey(sku) && isLedgerFinalizedRecord(item)).sort((a, b) => getLedgerRecordFinalizedMs(b) - getLedgerRecordFinalizedMs(a))[0]
       : null;
@@ -906,7 +909,7 @@
     };
     const reconciled = reconcileLedgerFileCompletion(next);
     if (opts.skipUnchanged && existing && !hasMeaningfulLedgerRecordChange(existing, reconciled)) return existing;
-    state.ledgerRecords = [reconciled].concat((state.ledgerRecords || []).filter((item) => !(getLedgerSkuKey(item.sku) === getLedgerSkuKey(sku) && getMonthKeyFromDateKey(item.date) === dateMonth))).slice(0, 1200);
+    state.ledgerRecords = [reconciled].concat((state.ledgerRecords || []).filter((item) => !(getLedgerSkuKey(item.sku) === getLedgerSkuKey(sku) && getMonthKeyFromDateKey(getLedgerDesignDate(item)) === dateMonth))).slice(0, 1200);
     if (!opts.deferSave) saveDailyLedger();
     return reconciled;
   }
