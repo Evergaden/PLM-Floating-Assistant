@@ -323,6 +323,7 @@
         copywritingViewHtml(state.data),
         '</div>',
       ].join(''), String(state.data.sku || '') + '|copywriting');
+      setupProductParallaxTicketMotion(panel);
       return;
     }
     state.copywritingModeSku = '';
@@ -332,6 +333,7 @@
       detailViewTabsHtml('detail'),
       productHeroSectionHtml(state.data, false),
       '<div class="pfh-detail-scroll pfh-sku-detail-content">',
+      productParallaxTicketSectionHtml(state.data),
       materialDimensionUnitAlertHtml(state.data),
       skuDataChangeAlertHtml(state.data),
       '<section class="pfh-section pfh-sku-info-section">',
@@ -356,6 +358,7 @@
       '</div></div>',
       '<div class="pfh-note"><span class="pfh-note-source">' + escapeHtml(state.data.updatedAt ? (L.updatedAt + ': ' + state.data.updatedAt) : '') + '</span>' + apiReadStatusHtml() + '<span class="pfh-note-toast" aria-live="polite"></span>' + skuDataLogTriggerHtml(state.data) + '<button type="button" data-action="refresh" title="' + escapeHtml(TOOLTIP.refresh) + '">' + iconHtml('refresh') + '</button></div>',
     ].join(''), String(state.data.sku || '') + '|detail');
+    setupProductParallaxTicketMotion(panel);
   }
 
   function productHeroSectionHtml(data, copywritingMode) {
@@ -375,9 +378,9 @@
         ? '<a class="pfh-detail-link-value" href="' + escapeHtml(referenceUrl) + '" target="_blank" rel="noopener noreferrer" data-reference-url="' + escapeHtml(referenceUrl) + '" title="左键打开链接；右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-detail-link-text">' + escapeHtml(referenceLabel) + '</span></a>'
         : '<span class="pfh-detail-link-value" data-reference-url="' + escapeHtml(referenceUrl) + '" title="右键复制链接：' + escapeHtml(referenceUrl) + '">' + iconHtml('link') + '<span class="pfh-detail-link-text">' + escapeHtml(referenceLabel) + '</span></span>')
       : '';
-    const metaHtml = '<div class="pfh-detail-card-meta">' +
-      (priorityText ? '<span class="is-priority' + priorityClass + '" title="' + escapeHtml(priorityText) + '">' + iconHtml('warning') + '<span>' + escapeHtml(priorityText) + '</span></span>' : '') +
-      '<span class="is-design-type" title="' + escapeHtml(designType) + '">' + iconHtml('tag') + '<span>' + escapeHtml(designType) + '</span></span>' +
+    const metaHtml = '<div class="pfh-detail-card-meta-compact">' +
+      (priorityText ? '<span class="pfh-detail-chip is-priority' + priorityClass + '" title="' + escapeHtml(priorityText) + '">' + iconHtml('warning') + '<span>' + escapeHtml(priorityText) + '</span></span>' : '') +
+      '<span class="pfh-detail-chip is-design-type" title="' + escapeHtml(designType) + '">' + iconHtml('tag') + '<span>' + escapeHtml(designType) + '</span></span>' +
       '</div>';
     const infoHtml = developerName || referenceLink
       ? '<div class="pfh-detail-card-info">' +
@@ -399,6 +402,239 @@
       metaHtml + infoHtml + '</div>' +
       actions +
       '</div></div></section>';
+  }
+
+  function productParallaxTicketSectionHtml(data) {
+    const displayData = resolveProductDevelopmentSkuIdentity(data);
+    const imageUrl = String(getSkuListImageUrl(data) || '').trim();
+    if (!imageUrl) return '';
+    const sku = String(data && data.sku || L.sku).trim().toUpperCase();
+    const brand = String(displayData && displayData.brand || '').trim();
+    const productName = String(displayData && displayData.name || '').trim() || L.noDrawer;
+    const productLabel = [brand, productName].filter(Boolean).join(' ') || sku;
+    const priority = formatSkuDetailPriority(data && data.artPriority);
+    const designType = String(data && data.designType || '').trim() || '未分类';
+    const developer = extractDeveloperName(data && (data.developerName || data.developerText || '')) || '未分配';
+    const priorityClass = /^P0.*(?:紧急|urgent)/i.test(priority) ? ' is-p0-urgent' : (/^P0.*(?:当日|当天|today)/i.test(priority) ? ' is-p0-today' : (/^P0/i.test(priority) ? ' is-p0-urgent' : (/^P1/i.test(priority) ? ' is-p1' : '')));
+    return '<section class="pfh-product-ticket-section" aria-label="产品效果图">' +
+      '<div class="pfh-product-ticket-stage">' +
+        '<div class="pfh-product-ticket" role="button" tabindex="0" aria-pressed="false" data-sku="' + escapeHtml(sku) + '" data-product-label="' + escapeHtml(productLabel) + '" aria-label="' + escapeHtml(productLabel + '，' + sku + '。按 Enter 翻面') + '">' +
+          '<div class="pfh-product-ticket-face pfh-product-ticket-front">' +
+            '<img class="pfh-product-ticket-image" data-local-image="' + escapeHtml(imageUrl) + '" data-local-image-fallback="' + escapeHtml(imageUrl) + '" data-depth="0.25" alt="' + escapeHtml(productLabel) + ' 效果图" decoding="async">' +
+            '<span class="pfh-product-ticket-image-fallback" aria-hidden="true">' + iconHtml('image') + '</span>' +
+            '<span class="pfh-product-ticket-shade" data-depth="0.45" aria-hidden="true"></span>' +
+            '<div class="pfh-product-ticket-topline" data-depth="0.62" aria-hidden="true"><span>PRODUCT CARD</span><span>DETAIL 01</span></div>' +
+            '<div class="pfh-product-ticket-copy" data-depth="0.9">' +
+              (brand ? '<span class="pfh-product-ticket-brand">' + escapeHtml(brand) + '</span>' : '') +
+              '<strong>' + escapeHtml(productName) + '</strong>' +
+              '<span class="pfh-product-ticket-code"><span>SKU</span><b>' + escapeHtml(sku) + '</b></span>' +
+            '</div>' +
+            '<span class="pfh-product-ticket-glare" aria-hidden="true"></span>' +
+          '</div>' +
+          '<div class="pfh-product-ticket-face pfh-product-ticket-back" aria-hidden="true">' +
+            '<span class="pfh-product-ticket-back-kicker">PRODUCT IDENTITY</span>' +
+            '<strong class="pfh-product-ticket-back-name">' + escapeHtml(productName) + '</strong>' +
+            '<div class="pfh-product-ticket-back-rows">' +
+              '<div><span>品牌</span><b>' + escapeHtml(brand || '未填写') + '</b></div>' +
+              '<div><span>产品编码</span><b>' + escapeHtml(sku) + '</b></div>' +
+              '<div><span>开发人员</span><b>' + escapeHtml(developer) + '</b></div>' +
+            '</div>' +
+            '<div class="pfh-product-ticket-back-tags">' +
+              (priority ? '<span class="is-priority' + priorityClass + '">' + escapeHtml(priority) + '</span>' : '') +
+              '<span>' + escapeHtml(designType) + '</span>' +
+            '</div>' +
+            '<span class="pfh-product-ticket-back-hint">点击卡片翻回效果图</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pfh-product-ticket-caption"><span>产品效果图</span><span>悬停 · 分层视差 · 点击翻面</span></div>' +
+      '</section>';
+  }
+
+  const productTicketMotionRuntime = { ticket: null, sku: '', raf: 0, lastFrame: 0, motion: null };
+
+  function createProductTicketSpring(value, stiffness, damping) {
+    return { x: value, velocity: 0, target: value, stiffness, damping, baseDamping: damping };
+  }
+
+  function resetProductTicketMotion(motion, sku) {
+    motion.sku = sku;
+    motion.hovering = false;
+    motion.flipped = false;
+    motion.normalizedX = 0;
+    motion.normalizedY = 0;
+    motion.glareX = 50;
+    motion.glareY = 30;
+    motion.clock = 0;
+    motion.resetUntil = 0;
+    motion.rotationX.x = 0;
+    motion.rotationX.velocity = 0;
+    motion.rotationX.target = 0;
+    motion.rotationY.x = 0;
+    motion.rotationY.velocity = 0;
+    motion.rotationY.target = 0;
+    motion.flipRotation.x = 0;
+    motion.flipRotation.velocity = 0;
+    motion.flipRotation.target = 0;
+    motion.glareOpacity.x = 0.25;
+    motion.glareOpacity.velocity = 0;
+    motion.glareOpacity.target = 0.25;
+    motion.lift.x = 1;
+    motion.lift.velocity = 0;
+    motion.lift.target = 1;
+    motion.ticket.setAttribute('aria-pressed', 'false');
+    motion.ticket.setAttribute('aria-label', motion.ticket.dataset.productLabel + '，' + sku + '。按 Enter 翻面');
+    motion.front.setAttribute('aria-hidden', 'false');
+    motion.back.setAttribute('aria-hidden', 'true');
+    motion.ticket.classList.remove('is-image-error');
+  }
+
+  function productTicketMotionFlip(motion) {
+    if (productTicketMotionRuntime.motion !== motion) return;
+    motion.flipped = !motion.flipped;
+    motion.flipRotation.target = motion.flipped ? 180 : 0;
+    motion.lift.velocity += 1.5;
+    motion.ticket.setAttribute('aria-pressed', String(motion.flipped));
+    motion.ticket.setAttribute('aria-label', motion.flipped
+      ? motion.ticket.dataset.productLabel + ' 产品信息。按 Enter 翻回效果图'
+      : motion.ticket.dataset.productLabel + '，' + motion.sku + '。按 Enter 翻面');
+    motion.front.setAttribute('aria-hidden', String(motion.flipped));
+    motion.back.setAttribute('aria-hidden', String(!motion.flipped));
+  }
+
+  function stepProductTicketSpring(spring, delta, reducedMotion) {
+    spring.damping = reducedMotion ? 2 * Math.sqrt(spring.stiffness) : spring.baseDamping;
+    const acceleration = -spring.stiffness * (spring.x - spring.target) - spring.damping * spring.velocity;
+    spring.velocity += acceleration * delta;
+    spring.x += spring.velocity * delta;
+  }
+
+  function animateProductParallaxTicket(now) {
+    productTicketMotionRuntime.raf = 0;
+    const motion = productTicketMotionRuntime.motion;
+    if (!motion || !motion.ticket.isConnected) {
+      productTicketMotionRuntime.ticket = null;
+      productTicketMotionRuntime.motion = null;
+      return;
+    }
+    const delta = Math.min((now - productTicketMotionRuntime.lastFrame) / 1000, 1 / 30);
+    productTicketMotionRuntime.lastFrame = now;
+    motion.clock += delta;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.hidden || reducedMotion) {
+      motion.rotationX.target = 0;
+      motion.rotationY.target = 0;
+      motion.glareOpacity.target = 0;
+    } else if (motion.hovering) {
+      motion.rotationX.target = -motion.normalizedY * 14;
+      motion.rotationY.target = motion.normalizedX * 14;
+      motion.glareOpacity.target = 1;
+    } else if (motion.clock < motion.resetUntil) {
+      motion.rotationX.target = 0;
+      motion.rotationY.target = 0;
+      motion.glareOpacity.target = 0.25;
+    } else {
+      motion.rotationX.target = Math.sin(motion.clock * 0.9) * 4;
+      motion.rotationY.target = Math.cos(motion.clock * 0.7) * 7;
+      motion.glareOpacity.target = 0.25;
+    }
+    for (let index = 0; index < 4; index += 1) {
+      [motion.rotationX, motion.rotationY, motion.flipRotation, motion.glareOpacity, motion.lift].forEach((spring) => stepProductTicketSpring(spring, delta / 4, reducedMotion));
+    }
+    const offsetX = motion.rotationY.x / 14;
+    const offsetY = -motion.rotationX.x / 14;
+    motion.ticket.style.transform = 'rotateX(' + motion.rotationX.x + 'deg) rotateY(' + (motion.rotationY.x + motion.flipRotation.x) + 'deg) scale(' + motion.lift.x + ')';
+    motion.layers.forEach((layer) => {
+      const x = offsetX * 12 * layer.depth;
+      const y = offsetY * 12 * layer.depth;
+      layer.element.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)' + (layer.isImage ? ' scale(1.04)' : '');
+    });
+    motion.glare.style.setProperty('--pfh-ticket-glare-opacity', Math.max(0, Math.min(1, motion.glareOpacity.x)));
+    motion.glare.style.setProperty('--pfh-ticket-glare-x', (motion.hovering ? motion.glareX : 50 + offsetX * 30) + '%');
+    motion.glare.style.setProperty('--pfh-ticket-glare-y', (motion.hovering ? motion.glareY : 30 + offsetY * 30) + '%');
+    productTicketMotionRuntime.raf = window.requestAnimationFrame(animateProductParallaxTicket);
+  }
+
+  function setupProductParallaxTicketMotion(panel) {
+    const ticket = panel && panel.querySelector('.pfh-product-ticket');
+    if (!ticket) {
+      if (productTicketMotionRuntime.raf) window.cancelAnimationFrame(productTicketMotionRuntime.raf);
+      productTicketMotionRuntime.raf = 0;
+      productTicketMotionRuntime.ticket = null;
+      productTicketMotionRuntime.motion = null;
+      return;
+    }
+    const sku = String(ticket.getAttribute('data-sku') || '');
+    const image = ticket.querySelector('.pfh-product-ticket-image');
+    if (image && !image.pfhProductTicketFallbackBound) {
+      image.pfhProductTicketFallbackBound = true;
+      image.addEventListener('error', () => ticket.classList.add('is-image-error'));
+      image.addEventListener('load', () => ticket.classList.remove('is-image-error'));
+      if (image.complete && !image.naturalWidth) ticket.classList.add('is-image-error');
+    }
+    let motion = productTicketMotionRuntime.motion;
+    if (!motion || motion.ticket !== ticket) {
+      const stage = ticket.closest('.pfh-product-ticket-stage');
+      motion = {
+        ticket,
+        stage,
+        sku,
+        front: ticket.querySelector('.pfh-product-ticket-front'),
+        back: ticket.querySelector('.pfh-product-ticket-back'),
+        glare: ticket.querySelector('.pfh-product-ticket-glare'),
+        layers: Array.from(ticket.querySelectorAll('[data-depth]')).map((element) => ({ element, depth: Number(element.getAttribute('data-depth')) || 0, isImage: element.classList.contains('pfh-product-ticket-image') })),
+        rotationX: createProductTicketSpring(0, 220, 18),
+        rotationY: createProductTicketSpring(0, 220, 18),
+        flipRotation: createProductTicketSpring(0, 170, 15),
+        glareOpacity: createProductTicketSpring(0.25, 300, 26),
+        lift: createProductTicketSpring(1, 300, 18),
+        hovering: false,
+        flipped: false,
+        normalizedX: 0,
+        normalizedY: 0,
+        glareX: 50,
+        glareY: 30,
+        clock: 0,
+        resetUntil: 0,
+      };
+      productTicketMotionRuntime.ticket = ticket;
+      productTicketMotionRuntime.motion = motion;
+      if (stage) {
+        stage.addEventListener('pointermove', (event) => {
+          if (productTicketMotionRuntime.motion !== motion) return;
+          if (event.pointerType === 'touch' && event.buttons === 0) return;
+          const bounds = stage.getBoundingClientRect();
+          motion.normalizedX = Math.max(-1, Math.min(1, ((event.clientX - bounds.left) / bounds.width) * 2 - 1));
+          motion.normalizedY = Math.max(-1, Math.min(1, ((event.clientY - bounds.top) / bounds.height) * 2 - 1));
+          motion.glareX = (motion.normalizedX + 1) * 50;
+          motion.glareY = (motion.normalizedY + 1) * 50;
+          motion.hovering = true;
+        });
+        stage.addEventListener('pointerleave', () => { motion.hovering = false; motion.lift.target = 1; });
+        stage.addEventListener('pointercancel', () => { motion.hovering = false; motion.lift.target = 1; });
+        stage.addEventListener('pointerdown', () => { motion.lift.target = 0.97; });
+        stage.addEventListener('pointerup', () => { motion.lift.target = 1; });
+      }
+      ticket.addEventListener('click', () => productTicketMotionFlip(motion));
+      ticket.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        productTicketMotionFlip(motion);
+      });
+    } else if (motion.sku !== sku) {
+      resetProductTicketMotion(motion, sku);
+    }
+    motion.layers = Array.from(ticket.querySelectorAll('[data-depth]')).map((element) => ({ element, depth: Number(element.getAttribute('data-depth')) || 0, isImage: element.classList.contains('pfh-product-ticket-image') }));
+    ticket.setAttribute('aria-pressed', String(motion.flipped));
+    ticket.setAttribute('aria-label', motion.flipped
+      ? ticket.dataset.productLabel + ' 产品信息。按 Enter 翻回效果图'
+      : ticket.dataset.productLabel + '，' + sku + '。按 Enter 翻面');
+    motion.front.setAttribute('aria-hidden', String(motion.flipped));
+    motion.back.setAttribute('aria-hidden', String(!motion.flipped));
+    if (!productTicketMotionRuntime.raf) {
+      productTicketMotionRuntime.lastFrame = performance.now();
+      productTicketMotionRuntime.raf = window.requestAnimationFrame(animateProductParallaxTicket);
+    }
   }
 
   function copywritingHeroSectionHtml(data) {
