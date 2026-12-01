@@ -42,13 +42,17 @@
       const parsedDocument = await withCopywritingTimeout(parseCopywritingDocxRows(arrayBuffer), 20000, 'API Word 表格解析');
       const built = buildMainstreamCopywriting(parsedDocument, workingData);
       if (!built.sections.length) throw new Error('后台 Word 中未识别到主流版文案字段');
-      const nextRecord = buildCopywritingRecord(fileName, fileTimestamp, fileHash, built, cached);
-      const next = mergeCopywritingCacheIntoData(workingData, nextRecord);
+      // Product details may refresh while the Word file is downloading and parsing.
+      // Rebase this async save on the latest SKU record to avoid restoring a stale snapshot.
+      const latestData = normalizeData(loadData(normalizedSku) || workingData);
+      const latestCached = normalizeCopywritingRecord(latestData.copywriting) || cached;
+      const nextRecord = buildCopywritingRecord(fileName, fileTimestamp, fileHash, built, latestCached);
+      const next = mergeCopywritingCacheIntoData(latestData, nextRecord);
       saveData(normalizedSku, next);
-      const updated = Boolean(cached && cached.fullText && nextRecord.updatePending && (
-        nextRecord.fileHash !== cached.fileHash
-        || nextRecord.fileName !== cached.fileName
-        || nextRecord.fullText !== cached.fullText
+      const updated = Boolean(latestCached && latestCached.fullText && nextRecord.updatePending && (
+        nextRecord.fileHash !== latestCached.fileHash
+        || nextRecord.fileName !== latestCached.fileName
+        || nextRecord.fullText !== latestCached.fullText
       ));
       addLog('info', updated ? '产品文案：检测到更新' : '产品文案：读取成功', normalizedSku + ' | ' + fileName + ' | ' + built.sections.length + '段');
       return { handled: true, data: next, updated, file };
@@ -305,14 +309,23 @@
       if (!isSelectedRequest()) return;
       const built = buildMainstreamCopywriting(parsedDocument, workingData);
       if (!built.sections.length) throw new Error('Word 中未识别到主流版文案字段');
-      const next = buildCopywritingRecord(file.fileName, fileTimestamp, fileHash, built, cached);
-      saveData(sku, mergeCopywritingCacheIntoData(workingData, next));
+      // PLM fields can refresh while the Word file is downloading and parsing.
+      // Keep those newer fields and apply the parsed copywriting to the latest record.
+      const latestData = normalizeData(loadData(sku) || workingData);
+      const latestRecord = normalizeCopywritingRecord(latestData.copywriting) || cached;
+      if (!force && latestRecord && latestRecord.fileTimestamp && fileTimestamp && fileTimestamp < latestRecord.fileTimestamp) {
+        addLog('info', '产品文案：读取期间缓存已更新，保留较新版本', sku + ' | ' + file.fileName);
+        return latestData;
+      }
+      const next = buildCopywritingRecord(file.fileName, fileTimestamp, fileHash, built, latestRecord);
+      const latestWithCopywriting = mergeCopywritingCacheIntoData(latestData, next);
+      saveData(sku, latestWithCopywriting);
       state.copywritingStatus = '';
       state.copywritingError = '';
-      const updated = Boolean(cached && cached.fullText && next.updatePending && (
-        next.fileHash !== cached.fileHash
-        || next.fileName !== cached.fileName
-        || next.fullText !== cached.fullText
+      const updated = Boolean(latestRecord && latestRecord.fullText && next.updatePending && (
+        next.fileHash !== latestRecord.fileHash
+        || next.fileName !== latestRecord.fileName
+        || next.fullText !== latestRecord.fullText
       ));
       addLog('info', updated ? '产品文案：检测到更新' : '产品文案：读取成功', file.fileName + ' ' + built.sections.length + '段');
       showToast(updated ? '文案已更新，差异已高亮' : '文案读取成功');
@@ -1585,12 +1598,14 @@
   function markCopywritingCheckedAt(data, record, checkedAtMs) {
     const cached = normalizeCopywritingRecord(record);
     if (!data || !data.sku || !cached || !cached.fullText) return normalizeData(data || {});
+    const latestData = normalizeData(loadData(data.sku) || data);
+    const latestRecord = normalizeCopywritingRecord(latestData.copywriting) || cached;
     const checkedAt = Number(checkedAtMs) || Date.now();
-    if (cached.lastCheckedAtMs && checkedAt - cached.lastCheckedAtMs < 1000) return normalizeData(data);
-    const nextRecord = normalizeCopywritingRecord({ ...cached, lastCheckedAtMs: checkedAt });
-    const next = mergeCopywritingCacheIntoData(data, nextRecord);
+    if (latestRecord.lastCheckedAtMs && checkedAt - latestRecord.lastCheckedAtMs < 1000) return latestData;
+    const nextRecord = normalizeCopywritingRecord({ ...latestRecord, lastCheckedAtMs: checkedAt });
+    const next = mergeCopywritingCacheIntoData(latestData, nextRecord);
     saveData(data.sku, next, { suppressChangeTracking: true });
-    return next;
+    return normalizeData(loadData(data.sku) || next);
   }
 
   function mergeCopywritingCacheIntoData(data, record) {
