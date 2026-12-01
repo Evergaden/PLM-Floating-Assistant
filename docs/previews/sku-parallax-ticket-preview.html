@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PLM 产品效果图票卡预览</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20263a;
+      --muted: #788198;
+      --line: #dce1ed;
+      --line-soft: #e9ecf4;
+      --surface: #fff;
+      --page: #f4f5fa;
+      --purple: #6734df;
+      --purple-dark: #5426c3;
+      --purple-soft: #f2edff;
+      --pink: #b72f66;
+      --pink-soft: #fff0f6;
+      --shadow: 0 20px 56px rgba(35, 34, 74, .08);
+      font-family: "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page);
+      color: var(--ink);
+    }
+    button, a { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid rgba(103, 52, 223, .35);
+      outline-offset: 3px;
+    }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 48px));
+      margin: 34px auto 64px;
+    }
+    .app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      margin-bottom: 18px;
+    }
+    .app-brand, .app-tools, .app-tool, .crumbs {
+      display: flex;
+      align-items: center;
+    }
+    .app-brand { gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .app-brand strong { font-size: 15px; font-weight: 760; letter-spacing: -.02em; }
+    .crumbs { gap: 9px; margin-left: 5px; color: #9299ab; font-size: 12px; }
+    .crumbs b { color: #59627a; font-weight: 650; }
+    .crumb-sep { width: 4px; height: 4px; border-radius: 50%; background: #b4bac8; }
+    .app-tools { gap: 8px; }
+    .icon-button {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      color: #66708a;
+      cursor: pointer;
+      transition: border-color .18s ease, color .18s ease, background .18s ease;
+    }
+    .icon-button:hover { border-color: #c8b8f5; color: var(--purple); }
+    .icon-button svg { width: 17px; height: 17px; }
+
+    .workspace {
+      overflow: hidden;
+      border: 1px solid #e0e3ed;
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .workspace-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .workspace-head h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 760;
+      letter-spacing: -.025em;
+    }
+    .head-note { color: var(--muted); font-size: 12px; }
+    .workspace-body { padding: 20px 22px 26px; }
+
+    .product-hero {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr) 138px;
+      align-items: center;
+      gap: 18px;
+      min-height: 154px;
+      padding: 14px 16px;
+      border: 1px solid #d8deec;
+      border-radius: 18px;
+      background: #fbfbfe;
+    }
+    .product-thumb {
+      display: block;
+      width: 116px;
+      height: 116px;
+      overflow: hidden;
+      border: 1px solid #dce1ed;
+      border-radius: 14px;
+      background: #e9ece8;
+    }
+    .product-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 51% 59%; }
+    .product-copy { min-width: 0; }
+    .identity-row { display: flex; min-width: 0; align-items: center; gap: 12px; }
+    .sku-badge {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      height: 31px;
+      padding: 0 10px;
+      border: 1px solid #cdbbff;
+      border-radius: 999px;
+      background: #faf7ff;
+      color: var(--purple);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 13px;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.02em;
+      white-space: nowrap;
+    }
+    .sku-badge svg { width: 14px; height: 14px; }
+    .product-title {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      color: #252c3f;
+      font-size: 21px;
+      font-weight: 780;
+      line-height: 1.28;
+      letter-spacing: -.035em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .title-brand { color: #4f5870; font-weight: 690; }
+    .meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
+    .meta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 22px;
+      padding: 2px 8px;
+      border: 1px solid #e0e4ef;
+      border-radius: 999px;
+      background: #f6f7fb;
+      color: #66718a;
+      font-size: 11px;
+      font-weight: 620;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .meta-tag svg { width: 12px; height: 12px; }
+    .meta-tag.priority { border-color: #f4c9d9; background: var(--pink-soft); color: var(--pink); }
+    .detail-links { display: flex; min-width: 0; align-items: center; gap: 8px; margin-top: 9px; }
+    .developer {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      min-height: 31px;
+      padding: 0 11px;
+      border: 1px solid #dce1ec;
+      border-radius: 11px;
+      background: #fff;
+      color: #424b61;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .reference-link {
+      display: flex;
+      min-width: 0;
+      height: 34px;
+      flex: 1 1 240px;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      padding: 0 10px;
+      border: 1px solid #dce1ec;
+      border-radius: 11px;
+      background: #f7f8fc;
+      color: #354056;
+      font-size: 12px;
+      font-weight: 640;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .reference-link:hover { border-color: #c8b8f5; color: var(--purple-dark); }
+    .reference-link svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--purple); }
+    .reference-link span { overflow: hidden; text-overflow: ellipsis; }
+    .hero-actions {
+      display: grid;
+      align-content: center;
+      gap: 8px;
+      min-height: 112px;
+      padding-left: 14px;
+      border-left: 1px solid #dce1ec;
+    }
+    .primary-action, .secondary-action, .more-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+    }
+    .primary-action {
+      width: 100%;
+      border: 1px solid var(--purple);
+      background: var(--purple);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 720;
+    }
+    .primary-action:hover { border-color: var(--purple-dark); background: var(--purple-dark); transform: translateY(-1px); }
+    .primary-action svg { width: 15px; height: 15px; }
+    .secondary-actions { display: grid; grid-template-columns: 1fr 38px; gap: 6px; }
+    .secondary-action, .more-action { border: 1px solid #dce1ec; background: #fff; color: #656f86; font-size: 12px; font-weight: 650; }
+    .secondary-action:hover, .more-action:hover { border-color: #cdbbff; color: var(--purple); }
+    .secondary-action svg { width: 15px; height: 15px; }
+    .more-action svg { width: 16px; height: 16px; }
+
+    .effect-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 29px 1px 14px;
+    }
+    .effect-head h2 { margin: 0; font-size: 17px; font-weight: 760; letter-spacing: -.025em; }
+    .effect-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .ratio-lock {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border: 1px solid #e1e5ef;
+      border-radius: 10px;
+      background: #fbfbfe;
+      color: #67718a;
+      font-size: 11px;
+      font-weight: 620;
+      white-space: nowrap;
+    }
+    .ratio-lock svg { width: 14px; height: 14px; color: #7c67bb; }
+    .showcase {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) minmax(250px, 1fr);
+      align-items: center;
+      justify-content: center;
+      gap: clamp(28px, 6vw, 72px);
+      min-height: 528px;
+      padding: 23px clamp(22px, 6vw, 72px);
+      border: 1px solid #e8eaf1;
+      border-radius: 18px;
+      background: #f8f8fc;
+    }
+    .ticket-stage {
+      display: grid;
+      place-items: center;
+      perspective: 1100px;
+    }
+    .ticket {
+      position: relative;
+      display: block;
+      width: min(100%, 350px);
+      aspect-ratio: 0.74;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .4);
+      border-radius: 27px;
+      background: #132b2d;
+      box-shadow: 0 28px 48px rgba(16, 31, 36, .23), 0 8px 20px rgba(36, 41, 71, .12);
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transform-style: preserve-3d;
+      transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s cubic-bezier(.16, 1, .3, 1);
+      will-change: transform;
+      isolation: isolate;
+    }
+    .ticket.is-tilting { box-shadow: 0 34px 58px rgba(16, 31, 36, .27), 0 12px 26px rgba(36, 41, 71, .14); }
+    .ticket-photo {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      object-fit: cover;
+      object-position: 50% 46%;
+      transform: translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 26px) scale(1.04);
+      transition: transform .55s cubic-bezier(.16, 1, .3, 1);
+      z-index: -2;
+    }
+    .ticket-shade {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, rgba(6, 21, 25, .04) 28%, rgba(5, 17, 19, .2) 49%, rgba(4, 14, 17, .88) 100%);
+      transform: translate3d(var(--shade-x, 0px), var(--shade-y, 0px), 14px);
+      transition: transform .55s cubic-bezier(.16, 1, .3, 1);
+    }
+    .ticket-glint {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: .5;
+      background: radial-gradient(ellipse at var(--glint-x, 50%) var(--glint-y, 10%), rgba(255, 255, 255, .3), transparent 44%);
+      mix-blend-mode: screen;
+      transition: background-position .2s ease;
+    }
+    .ticket-topline {
+      position: absolute;
+      top: 19px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: rgba(255, 255, 255, .86);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 10px;
+      font-weight: 720;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      transform: translateZ(38px);
+    }
+    .ticket-mark { display: inline-flex; align-items: center; gap: 7px; }
+    .ticket-mark::before { width: 6px; height: 6px; border-radius: 50%; background: #f2c77a; content: ""; box-shadow: 0 0 12px rgba(242, 199, 122, .75); }
+    .ticket-tag { padding: 6px 8px; border: 1px solid rgba(255, 255, 255, .26); border-radius: 999px; background: rgba(8, 18, 20, .18); letter-spacing: .08em; }
+    .ticket-copy {
+      position: absolute;
+      right: 23px;
+      bottom: 22px;
+      left: 23px;
+      color: #fff;
+      transform: translate3d(var(--copy-x, 0px), var(--copy-y, 0px), 48px);
+    }
+    .ticket-brand {
+      margin: 0 0 9px;
+      color: #f4d49a;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 730;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .ticket-copy h3 {
+      max-width: 100%;
+      margin: 0;
+      font-size: clamp(25px, 3vw, 34px);
+      font-weight: 780;
+      line-height: 1.13;
+      letter-spacing: -.055em;
+      text-wrap: balance;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, .22);
+    }
+    .ticket-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 17px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .32);
+      color: rgba(255, 255, 255, .88);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .035em;
+      font-variant-numeric: tabular-nums;
+    }
+    .ticket-footer span:last-child { color: #fff; }
+    .ticket-caption {
+      display: flex;
+      justify-content: space-between;
+      width: min(100%, 350px);
+      margin-top: 13px;
+      color: #82899b;
+      font-size: 11px;
+    }
+    .showcase-notes { display: grid; align-content: center; gap: 24px; max-width: 390px; }
+    .effect-intro h3 { margin: 0; font-size: 22px; font-weight: 760; letter-spacing: -.04em; }
+    .effect-intro p { margin: 9px 0 0; color: #6e778d; font-size: 13px; line-height: 1.75; }
+    .effect-control-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid #e5e8f0; border-bottom: 1px solid #e5e8f0; }
+    .control-label { display: grid; gap: 4px; }
+    .control-label strong { font-size: 13px; font-weight: 700; }
+    .control-label span { color: var(--muted); font-size: 11px; }
+    .toggle {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      flex: 0 0 auto;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: #c9ced9;
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+    .toggle::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(20, 27, 43, .22); content: ""; transition: transform .2s ease; }
+    .toggle[aria-pressed="true"] { background: var(--purple); }
+    .toggle[aria-pressed="true"]::after { transform: translateX(18px); }
+    .info-summary { display: grid; gap: 12px; }
+    .info-summary h4 { margin: 0 0 1px; color: #657089; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+    .summary-row { display: grid; grid-template-columns: 66px minmax(0,1fr); gap: 12px; font-size: 12px; line-height: 1.5; }
+    .summary-row dt { color: #8a91a2; }
+    .summary-row dd { min-width: 0; margin: 0; color: #343d53; font-weight: 650; overflow-wrap: anywhere; }
+    .summary-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1px; }
+    .summary-pill { min-height: 21px; padding: 3px 7px; border: 1px solid #f1c8d8; border-radius: 999px; background: var(--pink-soft); color: var(--pink); font-size: 10px; font-weight: 640; line-height: 1.2; }
+    .summary-pill.neutral { border-color: #dfe4ef; background: #f6f7fb; color: #67718a; }
+    .reset-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      justify-self: start;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid #dce1ec;
+      border-radius: 11px;
+      background: #fff;
+      color: #56617a;
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color .18s ease, color .18s ease;
+    }
+    .reset-button:hover { border-color: #cdbbff; color: var(--purple); }
+    .reset-button svg { width: 14px; height: 14px; }
+    .workspace-foot { padding: 0 2px; margin-top: 12px; color: #9399a8; font-size: 10px; line-height: 1.5; }
+
+    @media (max-width: 900px) {
+      .app-shell { width: min(100% - 32px, 760px); margin-top: 18px; }
+      .workspace-body { padding: 16px; }
+      .product-hero { grid-template-columns: 94px minmax(0,1fr); gap: 14px; }
+      .product-thumb { width: 94px; height: 94px; }
+      .hero-actions { grid-column: 1 / -1; grid-template-columns: minmax(150px, 1fr) minmax(160px, .8fr); align-items: center; min-height: 0; padding: 10px 0 0; border-top: 1px solid #e7eaf2; border-left: 0; }
+      .secondary-actions { grid-template-columns: 1fr 38px; }
+      .showcase { grid-template-columns: minmax(260px, 350px) minmax(220px, 1fr); gap: 24px; padding: 20px; }
+    }
+    @media (max-width: 650px) {
+      .app-shell { width: calc(100% - 22px); margin: 11px auto 32px; }
+      .app-bar { min-height: 44px; margin-bottom: 11px; }
+      .app-brand { gap: 8px; }
+      .app-brand strong { font-size: 13px; }
+      .crumbs { display: none; }
+      .icon-button { width: 34px; height: 34px; border-radius: 10px; }
+      .workspace { border-radius: 16px; }
+      .workspace-head { min-height: 54px; padding: 0 15px; }
+      .workspace-head h1 { font-size: 15px; }
+      .head-note { max-width: 48%; font-size: 10px; text-align: right; }
+      .workspace-body { padding: 11px; }
+      .product-hero { grid-template-columns: 70px minmax(0,1fr); gap: 10px; min-height: 0; padding: 11px; border-radius: 15px; }
+      .product-thumb { width: 70px; height: 70px; border-radius: 11px; }
+      .identity-row { align-items: flex-start; flex-direction: column-reverse; gap: 5px; }
+      .sku-badge { height: 24px; gap: 5px; padding: 0 7px; font-size: 10px; }
+      .sku-badge svg { width: 12px; height: 12px; }
+      .product-title { font-size: 15px; }
+      .meta-tags { gap: 5px; margin-top: 6px; }
+      .meta-tag { min-height: 19px; padding: 2px 6px; font-size: 9px; }
+      .meta-tag svg { width: 10px; height: 10px; }
+      .detail-links { grid-column: 1 / -1; margin-top: 1px; gap: 6px; }
+      .developer { min-height: 29px; padding: 0 8px; border-radius: 9px; font-size: 10px; }
+      .reference-link { height: 31px; gap: 6px; padding: 0 8px; border-radius: 9px; font-size: 10px; }
+      .reference-link svg { width: 13px; height: 13px; }
+      .hero-actions { grid-template-columns: 1fr; gap: 6px; padding-top: 9px; }
+      .primary-action { height: 35px; }
+      .secondary-actions { grid-template-columns: 1fr 35px; }
+      .secondary-action, .more-action { height: 33px; }
+      .effect-head { align-items: flex-start; flex-direction: column; gap: 8px; margin: 22px 1px 12px; }
+      .effect-head h2 { font-size: 15px; }
+      .effect-head p { font-size: 11px; }
+      .ratio-lock { align-self: flex-start; padding: 6px 8px; font-size: 10px; }
+      .showcase { grid-template-columns: minmax(0,1fr); gap: 22px; min-height: 0; padding: 18px 14px; border-radius: 15px; }
+      .ticket { width: min(100%, 340px); border-radius: 24px; }
+      .ticket-caption { width: min(100%, 340px); }
+      .ticket-topline { top: 16px; left: 17px; right: 17px; font-size: 9px; }
+      .ticket-copy { right: 18px; bottom: 19px; left: 18px; }
+      .ticket-copy h3 { font-size: clamp(25px, 8vw, 32px); }
+      .showcase-notes { gap: 18px; width: min(100%, 420px); justify-self: center; }
+      .effect-intro h3 { font-size: 19px; }
+    }
+    @media (hover: none), (prefers-reduced-motion: reduce) {
+      .ticket, .ticket-photo, .ticket-shade { transition: none; }
+      .ticket { transform: none !important; }
+      .ticket-photo, .ticket-shade, .ticket-copy { transform: none !important; }
+      .ticket-glint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-bar">
+      <div class="app-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5 12 4l7 13.5H5Z"/><path d="M8.5 14h7M10.2 10.5h3.6"/></svg>
+        </span>
+        <strong>PLM 悬浮助手</strong>
+        <nav class="crumbs" aria-label="当前位置"><span class="crumb-sep"></span><b>产品详情</b></nav>
+      </div>
+      <div class="app-tools" aria-label="工作台工具">
+        <button class="icon-button" type="button" aria-label="搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.1 4.1"/></svg>
+        </button>
+        <button class="icon-button" type="button" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/><path d="m19.3 13.6 1.1.8-1.5 2.7-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.1l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.5-2.7 1.1-.8a7.7 7.7 0 0 1 0-1.9l-1.1-.8 1.5-2.7 1.3.5a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.1l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.5 2.7-1.1.8a7.7 7.7 0 0 1 0 1.9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="workspace" aria-labelledby="page-title">
+      <header class="workspace-head">
+        <h1 id="page-title">产品信息</h1>
+        <span class="head-note">顶部信息收紧，产品身份一眼可读</span>
+      </header>
+      <div class="workspace-body">
+        <section class="product-hero" aria-label="产品卡片">
+          <div class="product-thumb"><img src="assets/sku-parallax-ticket-product.png" alt="护肤霜罐与外盒"></div>
+          <div class="product-copy">
+            <div class="identity-row">
+              <span class="sku-badge">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.3 9.1V4.4c0-.6.5-1.1 1.1-1.1h4.7l7.1 7.1-5.8 5.8-7.1-7.1Z"/><circle cx="7" cy="6.9" r=".8"/></svg>
+                <span>SKU00066223</span>
+              </span>
+              <h2 class="product-title"><span class="title-brand">AMZ</span> 肌肉滋养护理霜</h2>
+            </div>
+            <div class="meta-tags" aria-label="产品状态">
+              <span class="meta-tag priority"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.5H2L8 2.1Z"/><path d="M8 5.8v3.2M8 11.1h.01"/></svg>P0 · 当天出</span>
+              <span class="meta-tag"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 9.7 4.8 11.2a2.1 2.1 0 0 1-3-3l2-2a2.1 2.1 0 0 1 3 0"/><path d="m9.7 6.3 1.5-1.5a2.1 2.1 0 0 1 3 3l-2 2a2.1 2.1 0 0 1-3 0"/><path d="m5.7 10.3 4.6-4.6"/></svg>无 Logo</span>
+            </div>
+            <div class="detail-links">
+              <span class="developer">黄佳俊</span>
+              <a class="reference-link" href="https://www.amazon.de/" target="_blank" rel="noreferrer" title="打开参考链接">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.4 12.6-1.6 1.6a2.8 2.8 0 0 1-4-4l2.6-2.6a2.8 2.8 0 0 1 4 0"/><path d="m12.6 7.4 1.6-1.6a2.8 2.8 0 0 1 4 4l-2.6 2.6a2.8 2.8 0 0 1-4 0"/><path d="m6.7 13.3 6.6-6.6"/></svg>
+                <span>www.amazon.de/Arnika-Creme-Wo...</span>
+              </a>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="primary-action" type="button">查看详情
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
+            </button>
+            <div class="secondary-actions">
+              <button class="secondary-action" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.7 3.3H4.5c-.7 0-1.2.5-1.2 1.2v10.9c0 .7.5 1.2 1.2 1.2h10.9c.7 0 1.2-.5 1.2-1.2V9.1"/><path d="m8.4 11.8 1-.1 6.8-6.8a1.5 1.5 0 0 0-2.1-2.1l-6.8 6.8-.1 1Z"/></svg>编辑</button>
+              <button class="more-action" type="button" aria-label="更多操作"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.35"/><circle cx="10" cy="10" r="1.35"/><circle cx="16" cy="10" r="1.35"/></svg></button>
+            </div>
+          </div>
+        </section>
+
+        <div class="effect-head">
+          <div>
+            <h2>产品效果图</h2>
+            <p>信息随产品图一起展示，悬停可感受轻微视差</p>
+          </div>
+          <span class="ratio-lock">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="12" height="14" rx="2"/><path d="M6 5h6M6 13h6"/></svg>
+            保持大卡片比例
+          </span>
+        </div>
+
+        <section class="showcase" aria-label="视差票卡效果预览">
+          <div class="ticket-stage">
+            <article class="ticket" id="ticket" aria-label="AMZ 肌肉滋养护理霜，SKU00066223">
+              <img class="ticket-photo" src="assets/sku-parallax-ticket-product.png" alt="深绿色背景上的护肤霜罐与外盒">
+              <span class="ticket-shade" aria-hidden="true"></span>
+              <span class="ticket-glint" aria-hidden="true"></span>
+              <div class="ticket-topline" aria-hidden="true">
+                <span class="ticket-mark">PRODUCT CARD</span>
+                <span class="ticket-tag">DETAIL 01</span>
+              </div>
+              <div class="ticket-copy">
+                <p class="ticket-brand">AMZ</p>
+                <h3>肌肉滋养<br>护理霜</h3>
+                <div class="ticket-footer"><span>SKU</span><span>SKU00066223</span></div>
+              </div>
+            </article>
+            <div class="ticket-caption"><span>效果图卡片</span><span>悬停 · 轻微倾斜</span></div>
+          </div>
+
+          <aside class="showcase-notes" aria-label="预览控制与产品信息">
+            <div class="effect-intro">
+              <h3>视差票卡</h3>
+              <p>产品效果图铺满票卡，图像与文字分层移动。品牌、产品名和 SKU 固定在图片下方的信息区，浏览时仍清晰可读。</p>
+            </div>
+            <div class="effect-control-row">
+              <div class="control-label"><strong>轻微视差</strong><span>鼠标移动时预览层次</span></div>
+              <button class="toggle" id="parallax-toggle" type="button" aria-label="切换轻微视差" aria-pressed="true"></button>
+            </div>
+            <div class="info-summary">
+              <h4>卡片内的产品信息</h4>
+              <dl class="summary-row"><dt>品牌</dt><dd>AMZ</dd></dl>
+              <dl class="summary-row"><dt>产品名</dt><dd>肌肉滋养护理霜</dd></dl>
+              <dl class="summary-row"><dt>产品编码</dt><dd>SKU00066223</dd></dl>
+              <div class="summary-pills"><span class="summary-pill">P0 · 当天出</span><span class="summary-pill neutral">无 Logo</span></div>
+            </div>
+            <button class="reset-button" id="reset-view" type="button">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.4A5.8 5.8 0 1 1 3 10"/><path d="M3.2 3.7v3.9h3.9"/></svg>
+              重置视角
+            </button>
+          </aside>
+        </section>
+        <p class="workspace-foot">卡片图片为预览用示意素材；产品信息、状态标签和操作区域用于展示本次顶部布局方向。</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const ticket = document.getElementById('ticket');
+      const toggle = document.getElementById('parallax-toggle');
+      const reset = document.getElementById('reset-view');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let enabled = true;
+      const setCentered = () => {
+        ticket.style.setProperty('--rx', '0deg');
+        ticket.style.setProperty('--ry', '0deg');
+        ticket.style.setProperty('--photo-x', '0px');
+        ticket.style.setProperty('--photo-y', '0px');
+        ticket.style.setProperty('--shade-x', '0px');
+        ticket.style.setProperty('--shade-y', '0px');
+        ticket.style.setProperty('--copy-x', '0px');
+        ticket.style.setProperty('--copy-y', '0px');
+        ticket.style.setProperty('--glint-x', '50%');
+        ticket.style.setProperty('--glint-y', '10%');
+        ticket.classList.remove('is-tilting');
+      };
+      ticket.addEventListener('pointermove', (event) => {
+        if (!enabled || reducedMotion.matches || event.pointerType !== 'mouse') return;
+        const rect = ticket.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        const dx = (x - .5) * 22;
+        const dy = (y - .5) * 22;
+        ticket.style.setProperty('--rx', ((.5 - y) * 5.5).toFixed(2) + 'deg');
+        ticket.style.setProperty('--ry', ((x - .5) * 7).toFixed(2) + 'deg');
+        ticket.style.setProperty('--photo-x', (-dx * .8).toFixed(2) + 'px');
+        ticket.style.setProperty('--photo-y', (-dy * .8).toFixed(2) + 'px');
+        ticket.style.setProperty('--shade-x', (dx * .12).toFixed(2) + 'px');
+        ticket.style.setProperty('--shade-y', (dy * .12).toFixed(2) + 'px');
+        ticket.style.setProperty('--copy-x', (dx * .18).toFixed(2) + 'px');
+        ticket.style.setProperty('--copy-y', (dy * .18).toFixed(2) + 'px');
+        ticket.style.setProperty('--glint-x', (x * 100).toFixed(1) + '%');
+        ticket.style.setProperty('--glint-y', (y * 100).toFixed(1) + '%');
+        ticket.classList.add('is-tilting');
+      });
+      ticket.addEventListener('pointerleave', setCentered);
+      toggle.addEventListener('click', () => {
+        enabled = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(enabled));
+        if (!enabled) setCentered();
+      });
+      reset.addEventListener('click', setCentered);
+      reducedMotion.addEventListener?.('change', setCentered);
+    })();
+  </script>
+</body>
+</html>
