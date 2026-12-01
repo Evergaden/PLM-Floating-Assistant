@@ -7,6 +7,9 @@ const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, 'src', name + '.module.js'), 'utf8');
 const extract = (source, start, end) => source.slice(source.indexOf(start), source.indexOf(end));
 const tabIds = ['detail', 'copywriting', 'parameterImage', 'sizeImage'];
+const tabCss = fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', 'detail-view-tabs.css'), 'utf8');
+assert.match(tabCss, /transition: left \.6s cubic-bezier\(\.25, 1\.2, \.35, 1\), width \.6s cubic-bezier\(\.25, 1\.2, \.35, 1\)/);
+assert.doesNotMatch(tabCss, /prefers-reduced-motion|transition:\s*none|transition-duration\s*:/, 'SKU slider keeps its full transition when Windows disables animations');
 const state = { view: 'detail', copywritingMode: true, selectedSku: 'A', settings: {} };
 const placements = [];
 const context = vm.createContext({

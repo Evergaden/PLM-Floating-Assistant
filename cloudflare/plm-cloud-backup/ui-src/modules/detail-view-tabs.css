@@ -183,10 +183,3 @@
   outline: 2px solid var(--pfh-theme-primary);
   outline-offset: -2px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  #plm-floating-helper .pfh-detail-view-tabs button,
-  #plm-floating-helper .pfh-detail-view-indicator {
-    transition: none;
-  }
-}

@@ -2317,7 +2317,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #plm-floating-helper .pfh-product-development .pfh-product-development-card {
+  #plm-floating-helper .pfh-product-development .pfh-product-development-card,
+  #plm-floating-helper .pfh-product-development-task-tabs button,
+  #plm-floating-helper .pfh-product-development-task-tabs .pfh-detail-view-indicator {
     transition: none;
   }
 
