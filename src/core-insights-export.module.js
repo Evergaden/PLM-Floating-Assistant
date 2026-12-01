@@ -1,17 +1,104 @@
+  const SKU_SEARCH_NET_AMOUNT = /(?<![\d.])(\d+(?:\.\d+)?)(kg|g|ml|l|pcs?|capsules?|softgels?|gummies|tablets?|pairs?|粒|片)(?![a-z\d.])/g;
+  const SKU_SEARCH_DIMENSION = /(?<![\d.])\d+(?:\.\d+)?(?:(?:cm|mm)?x\d+(?:\.\d+)?)*(?:cm|mm)?(?![a-z\d.])/g;
+  const SKU_SEARCH_DIMENSION_FIELDS = {
+    产品尺寸: ['productSizeText', 'productNums', 'productLength', 'productWidth', 'productHeight'],
+    包装尺寸: ['packageSizeText', 'packageNums', 'packageLength', 'packageWidth', 'packageHeight'],
+    印刷尺寸: ['printSizeText'],
+    外箱尺寸: ['cartonSpec'],
+  };
 
-  function matchesSearchItem(item, tokens) {
+  function normalizeSkuSearchSpecifications(value) {
+    const units = { 千克: 'kg', 克: 'g', 毫升: 'ml', 升: 'l', 毫米: 'mm', 厘米: 'cm' };
+    return String(value ?? '').normalize('NFKC').toLowerCase()
+      .replace(/(\d)\s*(千克|克|毫升|升|毫米|厘米)/g, (_, digit, unit) => digit + units[unit])
+      .replace(/(\d)\s+(?=(?:kg|g|ml|l|cm|mm|pcs?|capsules?|softgels?|gummies|tablets?|pairs?|粒|片)(?![a-z\d.]))/g, '$1')
+      .replace(/(\d(?:cm|mm)?)\s*[×x*]\s*(?=\d)/g, '$1x');
+  }
+
+  function getSkuSearchNetKey(amount, unit) {
+    const aliases = { kg: 'g', l: 'ml', pc: 'pcs', capsule: 'capsules', softgel: 'softgels', tablet: 'tablets', pair: 'pairs', 片: 'tablets' };
+    const scale = unit === 'kg' || unit === 'l' ? 1000 : 1;
+    const value = Number((Number(amount) * scale).toPrecision(12));
+    return value + (aliases[unit] || unit);
+  }
+
+  function getSkuSearchDimensionValues(text) {
+    const defaultUnit = text.endsWith('mm') ? 'mm' : 'cm';
+    return text.split('x').map((part) => {
+      const unit = part.match(/(?:cm|mm)$/)?.[0];
+      const number = Number(unit ? part.slice(0, -2) : part);
+      return (unit || defaultUnit) === 'mm' ? number / 10 : number;
+    });
+  }
+
+  function getSkuSearchMeasurement(token) {
+    const [field, value] = token.includes(':') ? token.split(':', 2) : ['', token];
+    const net = Array.from(value.matchAll(SKU_SEARCH_NET_AMOUNT)).find((match) => match[0] === value);
+    if (net && (!field || field === '净含量')) {
+      const units = net[2] === '粒' ? ['粒', 'capsules', 'softgels'] : [net[2]];
+      return { netKeys: units.map((unit) => getSkuSearchNetKey(net[1], unit)), field };
+    }
+    const sizeField = { 纸盒尺寸: '包装尺寸', 标签尺寸: '印刷尺寸' }[field] || field;
+    if ((sizeField === '尺寸' || Object.hasOwn(SKU_SEARCH_DIMENSION_FIELDS, sizeField)
+        || (!sizeField && /(?:x|[cm]m$)/.test(value)))
+      && Array.from(value.matchAll(SKU_SEARCH_DIMENSION)).some((match) => match[0] === value)) {
+      return { dimensions: getSkuSearchDimensionValues(value), field: sizeField };
+    }
+    return null;
+  }
+
+  function matchesSkuSearchMeasurement(data, term) {
+    if (term.netKeys) {
+      const value = data.netContent || (!term.field ? data.name : '');
+      const amounts = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_NET_AMOUNT);
+      return Array.from(amounts).some((match) => term.netKeys.includes(getSkuSearchNetKey(match[1], match[2])));
+    }
+    const fieldGroups = SKU_SEARCH_DIMENSION_FIELDS[term.field] ? [SKU_SEARCH_DIMENSION_FIELDS[term.field]] : Object.values(SKU_SEARCH_DIMENSION_FIELDS);
+    return fieldGroups.some(([size, nums, ...axes]) => {
+      const lengths = nums && Array.isArray(data[nums]) ? data[nums].join('x') : '';
+      const displayedAxes = axes.map((field) => normalizeSkuSearchSpecifications(data[field]).match(SKU_SEARCH_DIMENSION)?.[0] || '');
+      const combined = displayedAxes.every(Boolean) ? displayedAxes.join('x') : '';
+      return [data[size], lengths, combined, ...displayedAxes].some((value) => {
+        const matches = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_DIMENSION);
+        return Array.from(matches).some((match) => {
+          const dimensions = getSkuSearchDimensionValues(match[0]);
+          const equals = (actual, expected) => Math.abs(actual - expected) < 1e-9;
+          if (term.dimensions.length === 1) return dimensions.some((dimension) => equals(dimension, term.dimensions[0]));
+          return term.dimensions.every((dimension, index) => equals(dimensions[index], dimension));
+        });
+      });
+    });
+  }
+
+  function matchesSearchItem(item, tokens, search) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
     if (!queryTokens.length) return true;
-    if ([item.sku, item.brand, item.name, item.packageCode, item.printCode, item.developerName, item.projectStatus, item.designType].some((value) => queryTokens.some((token) => String(value || '').toLowerCase().includes(token)))) return true;
+    const { text, measurements } = search || splitSkuSearchTerms(queryTokens);
+    const matchesText = (record) => [record.sku, record.brand, record.name, record.packageCode, record.printCode, record.developerName, record.projectStatus, record.designType]
+      .some((value) => text.some((token) => String(value || '').toLowerCase().includes(token)));
+    const indexMatchesText = !text.length || matchesText(item);
+    if (indexMatchesText && !measurements.length) return true;
     const data = loadData(item.sku);
-    if (!data) return false;
-    return [data.brand, data.name, data.packageCode, data.printCode, data.developerName, data.projectStatus, data.designType].some((value) => queryTokens.some((token) => String(value || '').toLowerCase().includes(token)));
+    if (!indexMatchesText && !(data && matchesText(data))) return false;
+    return measurements.every((term) => matchesSkuSearchMeasurement(data || item, term));
+  }
+
+  function splitSkuSearchTerms(tokens) {
+    const text = [], measurements = [];
+    tokens.forEach((token) => {
+      const measurement = getSkuSearchMeasurement(token);
+      if (measurement) measurements.push(measurement);
+      else text.push(token);
+    });
+    return { text, measurements };
   }
 
   function getSearchMatches(tokens) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
     const sortedItems = getSortedIndex();
-    return queryTokens.length ? sortedItems.filter((item) => matchesSearchItem(item, queryTokens)) : sortedItems;
+    if (!queryTokens.length) return sortedItems;
+    const search = splitSkuSearchTerms(queryTokens);
+    return sortedItems.filter((item) => matchesSearchItem(item, queryTokens, search));
   }
 
   function exportCache() {

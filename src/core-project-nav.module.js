@@ -157,7 +157,7 @@
     const requestedView = normalizeDetailViewTab(targetView || getCurrentDetailViewTab());
     const previousView = getCurrentDetailViewTab();
     if (!parseSearchTokens(state.searchQuery).length && !hasSkuFilters()) {
-      showToast('请输入产品名、SKU 或物料编码后再搜索。', { tone: 'quiet', diagnostic: false });
+      showToast('请输入产品名、SKU、物料编码、净含量或尺寸后再搜索。', { tone: 'quiet', diagnostic: false });
       return;
     }
     const matches = parseSearchTokens(state.searchQuery).length || hasSkuFilters() ? getFilteredSearchMatches(state.searchQuery) : [];
@@ -185,7 +185,7 @@
       const hiddenByFilters = hasSkuFilters() && getSearchMatches(parseSearchTokens(state.searchQuery)).length > 0;
       showToast(hiddenByFilters
         ? '当前筛选条件下没有匹配产品，请调整或清除筛选条件。'
-        : '本地资料中未找到' + (state.searchQuery ? '“' + state.searchQuery.slice(0, 60) + '”' : '匹配产品') + '，请检查编码或名称，或先在「我的详情」更新产品资料。', { tone: 'quiet', diagnostic: false });
+        : '本地资料中未找到' + (state.searchQuery ? '“' + state.searchQuery.slice(0, 60) + '”' : '匹配产品') + '，请检查搜索内容，或先在「我的详情」更新产品资料。', { tone: 'quiet', diagnostic: false });
     }
   }
 

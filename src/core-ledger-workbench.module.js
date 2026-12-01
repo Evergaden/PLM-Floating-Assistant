@@ -377,7 +377,7 @@
 
   function filterLedgerWorkbenchRecords(records, mode) {
     const query = String(state.ledgerFilterQuery || '').trim().toLowerCase();
-    const tokens = parseSearchTokens(query);
+    const tokens = parseSearchTokens(query, { skuSpecifications: false });
     const statusFilter = getLedgerStatusFilterForMode(mode);
     const imageFilter = String(state.ledgerFilterImage || 'all');
     const workflowFilter = getLedgerWorkflowFilterForMode(mode);

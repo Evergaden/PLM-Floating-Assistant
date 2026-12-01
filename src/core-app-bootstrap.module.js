@@ -25,7 +25,7 @@
     invalidCm: '\u8bf7\u8f93\u5165\u6b63\u786e\u7684cm\u6570\u503c',
     search: '\u641c\u7d22',
     clearSearch: '\u6e05\u7a7a',
-    searchPlaceholder: '\u641c\u7d22\u4ea7\u54c1\u540d/SKU/\u7269\u6599\u7f16\u7801',
+    searchPlaceholder: '搜索产品名 / SKU / 物料编码 / 净含量 / 尺寸',
     searchResult: '\u641c\u7d22\u7ed3\u679c',
     noSearchResult: '\u6ca1\u627e\u5230\u76f8\u5173\u4ea7\u54c1',
     pin: '\ud83d\udd1d',

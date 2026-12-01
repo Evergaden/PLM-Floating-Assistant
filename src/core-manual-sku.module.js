@@ -3,13 +3,15 @@
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function parseSearchTokens(query) {
+  function parseSearchTokens(query, options) {
     const source = String(query || '');
     const skuTokens = source.match(/SKU\d+/ig) || [];
     if (skuTokens.length > 1) {
       return Array.from(new Set(skuTokens.map((token) => token.toLowerCase())));
     }
-    return Array.from(new Set(source.split(/[\s,，;；、|/\\]+/).map((token) => token.trim().toLowerCase()).filter(Boolean)));
+    const searchable = options && options.skuSpecifications === false ? source : normalizeSkuSearchSpecifications(source)
+      .replace(/(净含量|产品尺寸|纸盒尺寸|包装尺寸|标签尺寸|印刷尺寸|外箱尺寸|尺寸)\s*:?\s*(?=\d)/g, '$1:');
+    return Array.from(new Set(searchable.split(/[\s,，;；、|/\\]+/).map((token) => token.trim().toLowerCase()).filter(Boolean)));
   }
 
   function normalizeSearchInput(value) {
