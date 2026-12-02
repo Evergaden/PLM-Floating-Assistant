@@ -2461,6 +2461,8 @@
   }
 
   const HOME_PLM_TASK_COUNT_ENDPOINT = '/api/ChemicalNew/GetCount?page=1&pageSize=20';
+  const HOME_PLM_TASK_ROUTE = '/projectManagementChemicalNew';
+  const HOME_PLM_TASK_POLL_MS = 30000;
   const HOME_PLM_TASK_COUNTS = [
     { field: 'dev_task', tabId: '14010400', label: '开发任务', icon: 'box' },
     { field: 'design_task', tabId: '14010800', label: '设计任务', icon: 'edit' },
@@ -2514,32 +2516,40 @@
   }
 
   function observeHomePlmTaskBadges(active) {
-    const nav = active && location.pathname === '/projectManagementChemicalNew'
+    const sync = homePlmTaskCounts;
+    const nav = active && location.pathname === HOME_PLM_TASK_ROUTE
       ? document.querySelector('[role="tab"][id$="-tab-14010400"]')?.closest('.ant-tabs-nav, [role="tablist"]') || null : null;
-    if (nav === homePlmTaskCounts.nav) return;
-    homePlmTaskCounts.observer?.disconnect();
-    homePlmTaskCounts.observer = null;
-    homePlmTaskCounts.nav = nav;
+    if (nav === sync.nav) return;
+    sync.observer?.disconnect();
+    sync.observer = null;
+    sync.nav = nav;
     if (!nav) return;
     const read = () => HOME_PLM_TASK_COUNTS.map(({ tabId }) => {
       const badge = nav.querySelector('[role="tab"][id$="-tab-' + tabId + '"] .ant-badge-count');
       return parseHomePlmTaskCount(badge?.getAttribute('title') || badge?.textContent);
     });
     let previous = read();
+    // PLM initializes all badges to zero while loading. A complete nonzero
+    // snapshot can be shown immediately; an initial all-zero snapshot needs API confirmation.
+    if (!sync.values && previous.every((count) => count !== null) && previous.some((count) => count > 0)) {
+      applyHomePlmTaskCounts(previous);
+      if (!sync.pending) sync.nextAt = Date.now() + HOME_PLM_TASK_POLL_MS;
+    }
     const observer = new MutationObserver(() => {
-      if (document.hidden || !state.expanded || !getHomePlmTaskCountsRow() || location.pathname !== '/projectManagementChemicalNew') return;
+      if (document.hidden || !state.expanded || !getHomePlmTaskCountsRow() || location.pathname !== HOME_PLM_TASK_ROUTE) return;
       const values = read();
       const changed = values.map((count, index) => count !== null && count !== previous[index]);
       if (!changed.some(Boolean)) return;
       // PLM may update individual badges while the other rendered values still lag the API.
-      const merged = homePlmTaskCounts.values
-        ? values.map((count, index) => changed[index] ? count : homePlmTaskCounts.values[index]) : values;
+      const merged = sync.values
+        ? values.map((count, index) => changed[index] ? count : sync.values[index]) : values;
       if (merged.some((count) => count === null)) return;
+      if (!sync.values && !merged.some((count) => count > 0)) return;
       previous = values.map((count, index) => count ?? previous[index]);
       applyHomePlmTaskCounts(merged);
     });
     observer.observe(nav, { attributes: true, attributeFilter: ['title'], childList: true, characterData: true, subtree: true });
-    homePlmTaskCounts.observer = observer;
+    sync.observer = observer;
   }
 
   async function syncHomePlmTaskCounts() {
@@ -2558,6 +2568,7 @@
     }
     sync.pending = true;
     const revision = sync.revision;
+    const firstAttempt = !sync.values && !sync.failed;
     try {
       const response = await fetchPlmJson(HOME_PLM_TASK_COUNT_ENDPOINT, { singleAttempt: true, cache: 'no-store' });
       const values = HOME_PLM_TASK_COUNTS.map(({ field }) => parseHomePlmTaskCount(response?.data?.[field]));
@@ -2568,7 +2579,8 @@
       if (sync.revision === revision) sync.failed = true;
     } finally {
       sync.pending = false;
-      sync.nextAt = Date.now() + (sync.failed ? 60000 : 30000);
+      const nextDelay = sync.failed ? (firstAttempt ? 5000 : 60000) : HOME_PLM_TASK_POLL_MS;
+      sync.nextAt = Date.now() + nextDelay;
       syncHomePlmTaskCounts();
     }
   }

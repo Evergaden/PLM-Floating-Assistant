@@ -69,8 +69,20 @@ const runNextPoll = (expectedDelay) => {
   assert.equal(requests.length, 1, 'never start a second request while the first is pending');
   assert.equal(requests[0].url, '/api/ChemicalNew/GetCount?page=1&pageSize=20');
   assert.equal(requests[0].options.cache, 'no-store');
-  requests[0].resolve(apiCounts(14, '6', 0));
+  assert.deepEqual(values(), ['—', '—', '—'], 'initial zero placeholders are not real counts');
+  requests[0].reject(new Error('Initial request failed'));
   await initial;
+  assert.match(status(), /正在重试/);
+  const startupRetry = runNextPoll(5000);
+  const previousNav = document.querySelector('.ant-tabs-nav');
+  const currentNav = previousNav.cloneNode(true);
+  currentNav.querySelector('[id$="-tab-14010400"] .ant-badge-count').setAttribute('title', '14');
+  currentNav.querySelector('[id$="-tab-14010800"] .ant-badge-count').setAttribute('title', '6');
+  previousNav.replaceWith(currentNav);
+  await context.syncHomePlmTaskCounts();
+  assert.deepEqual(values(), ['14', '6', '0'], 'already populated badges appear before the pending API response');
+  requests[1].resolve(apiCounts(0, 0, 0));
+  await startupRetry;
   assert.deepEqual(values(), ['14', '6', '0']);
   assert.match(status(), /同步于 08:00/);
 
@@ -79,17 +91,17 @@ const runNextPoll = (expectedDelay) => {
   badge.setAttribute('title', '15');
   await Promise.resolve();
   assert.deepEqual(values(), ['15', '6', '0'], 'a changed badge updates immediately and preserves unrelated API counts');
-  requests[1].resolve(apiCounts(14, 6, 0));
+  requests[2].resolve(apiCounts(14, 6, 0));
   await polling;
   assert.deepEqual(values(), ['15', '6', '0'], 'a request started before the badge update cannot overwrite it');
 
   const failed = runNextPoll(30000);
-  requests[2].resolve(apiCounts(15, 6, null));
+  requests[3].resolve(apiCounts(15, 6, null));
   await failed;
   assert.match(status(), /同步中断/);
   assert.deepEqual(values(), ['15', '6', '0'], 'missing data preserves the last valid snapshot');
   const retry = runNextPoll(60000);
-  requests[3].resolve(apiCounts(16, 6, 1));
+  requests[4].resolve(apiCounts(16, '6', 1));
   await retry;
   assert.deepEqual(values(), ['16', '6', '1']);
   assert.match(status(), /同步于/);
@@ -106,7 +118,21 @@ const runNextPoll = (expectedDelay) => {
   state.expanded = false;
   await context.syncHomePlmTaskCounts();
   assert.equal(timers.size, 0);
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 5);
+
+  const resetStartup = () => vm.runInContext('Object.assign(homePlmTaskCounts, { values: null, checkedAt: 0, failed: false, nextAt: 0 });', context);
+  resetStartup();
+  state.expanded = true;
+  await context.syncHomePlmTaskCounts();
+  assert.deepEqual(values(), ['15', '6', '0'], 'use existing badges on the initial open');
+  assert.equal(requests.length, 5, 'avoid an immediate duplicate request when badges are already loaded');
+
+  location.pathname = '/workbench';
+  resetStartup();
+  const apiOnly = context.syncHomePlmTaskCounts();
+  requests[5].resolve(apiCounts(0, 0, 0));
+  await apiOnly;
+  assert.deepEqual(values(), ['0', '0', '0'], 'show actual zero values confirmed by PLM');
   console.log('Home PLM task counts passed for live badges, polling, failures, and hidden views');
 })().catch((error) => {
   console.error(error);

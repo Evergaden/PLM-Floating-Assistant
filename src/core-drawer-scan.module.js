@@ -4,6 +4,8 @@
     new MutationObserver(() => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (state.view === 'home' && state.expanded && !document.hidden && location.pathname === HOME_PLM_TASK_ROUTE
+          && !homePlmTaskCounts.nav?.isConnected) syncHomePlmTaskCounts();
         handleDrawerState();
         ensureCreateProjectTemplateButtons();
         ensurePageToyCopywritingButton();
