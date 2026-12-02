@@ -29,15 +29,23 @@
     },
   ];
   const PRO_ADDITIONAL_FEATURES = [
-    ['文案 DOCX', '可编辑的双语文案', '样例预览，试生成一份', '按商品资料生成并下载 DOCX'],
+    ['AI 生成文案', '可编辑的双语文案', '样例预览，试生成一份', '按商品资料生成并下载 DOCX'],
     ['魔法上传', '', '预览匹配清单，试处理 1 个 SKU', '自动匹配，批量上传并提审'],
     ['风险筛查、成分表', '', '查看样例与模板，各试用一次', '生成风险筛查对照稿和成分表 PDF'],
   ];
   const PRO_FREE_FEATURES = [
     ['批量生成 Excel', '输入多个 SKU，分别下载或合并成表。'],
+    ['批量上传图包', '批量添加 ZIP 图包，提交提审后可在队列中跟踪处理状态。'],
     ['玩具标签制作', '用 SKU 效果图和条码生成可打印的玩具标签。'],
     ['厘米换算英寸', '支持一次输入多组尺寸，逐行复制结果。'],
   ];
+  const PRO_CARD_PRO_FEATURES = PRO_PRIMARY_FEATURES.map((feature) => ({
+    label: feature.pro.label,
+    description: feature.pro.description,
+  })).concat([
+    { label: PRO_ADDITIONAL_FEATURES[1][0], description: '自动识别图包中的 SKU，批量上传文件并提审。' },
+    { label: PRO_ADDITIONAL_FEATURES[0][0], description: '按商品资料生成可编辑的双语文案，并下载 DOCX。' },
+  ]);
 
   const PRO_PLAN_MARK_ROOT = CLOUD_BACKUP_API_BASE + '/assets/v15/';
 
@@ -151,27 +159,36 @@
     ).join('');
   }
 
+  function proPlanTipHtml(id, label, description) {
+    const accessibleLabel = String(label || '方案说明').trim() + '说明';
+    return '<span class="pfh-pro-tip"><button type="button" data-pro-hint aria-label="' + escapeHtml(accessibleLabel) + '" aria-describedby="' + escapeHtml(id) + '">' +
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
+      '<span id="' + escapeHtml(id) + '" role="tooltip">' + escapeHtml(description) + '</span></span>';
+  }
+
+  function proPlanFeatureHtml(label, description, hintId) {
+    return '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + escapeHtml(label) + '</span>' +
+      proPlanTipHtml(hintId, label, description) + '</div></div></li>';
+  }
+
   function proPlanCardHtml(plan, price, summary) {
     const planId = plan.toLowerCase();
     const paid = planId === 'pro';
-    const items = paid ? PRO_PRIMARY_FEATURES.map((feature, index) => {
-      const hintId = 'pfh-pro-' + planId + '-hint-' + index;
-      const { label, description, details } = feature[planId];
-      return '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + label + '</span><span class="pfh-pro-tip">' +
-        '<button type="button" data-pro-hint aria-label="' + label + '说明" aria-describedby="' + hintId + '">' +
-        '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
-        '<span id="' + hintId + '" role="tooltip">' + details + '</span></span></div>' +
-        '<p class="pfh-pro-feature-description">' + description + '</p></div></li>';
-    }) : PRO_FREE_FEATURES.map(([label, description]) =>
-      '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + label + '</span></div>' +
-      '<p class="pfh-pro-feature-description">' + description + '</p></div></li>'
-    );
+    const features = paid
+      ? PRO_CARD_PRO_FEATURES
+      : PRO_FREE_FEATURES.map(([label, description]) => ({ label, description }));
+    const items = features.map((feature, index) => proPlanFeatureHtml(
+      feature.label,
+      feature.description,
+      'pfh-pro-' + planId + '-feature-' + index + '-hint'
+    ));
+    const summaryHint = proPlanTipHtml('pfh-pro-' + planId + '-summary-hint', plan + '方案', summary);
     const benefitsHtml = paid
-      ? '<p class="pfh-pro-basics-heading">共用基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span>表格、玩具标签和单位换算均可直接使用</span></li></ul>'
-      : '<p class="pfh-pro-trial-note"><span>附带体验</span><span>参数图与尺寸图各 3 个 SKU</span></p>';
+      ? '<p class="pfh-pro-basics-heading">共用基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span class="pfh-pro-basics-text">表格、玩具标签和单位换算' + proPlanTipHtml('pfh-pro-pro-basics-hint', '共用基础功能', 'Free 和 Pro 均可直接使用。') + '</span></li></ul>'
+      : '<p class="pfh-pro-trial-note"><span>附带体验</span>' + proPlanTipHtml('pfh-pro-free-trial-hint', '附带体验', '参数图与尺寸图各 3 个 SKU。') + '</p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
-      '<h3>' + plan + '</h3><p class="pfh-pro-plan-summary">' + summary + '</p>' +
+      '<div class="pfh-pro-plan-heading"><h3>' + escapeHtml(plan) + '</h3>' + summaryHint + '</div>' +
       '<p class="pfh-pro-preview-price"><span class="pfh-pro-plan-currency">¥</span>' +
       '<span class="pfh-pro-plan-amount">' + price + '</span><span>／月</span></p>' +
       '<button type="button" class="pfh-pro-plan-cta" disabled>' + escapeHtml(proPlanCtaLabel(planId)) + '</button>' +
