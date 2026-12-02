@@ -79,6 +79,10 @@
   flex: 1 1 auto;
 }
 
+#plm-floating-helper .pfh-ledger-tools-body[hidden] {
+  display: none;
+}
+
 #plm-floating-helper[data-pfh-theme] .pfh-ledger-unified .pfh-ledger-trash-entry {
   display: grid;
   place-items: center;

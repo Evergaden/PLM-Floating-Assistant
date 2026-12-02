@@ -704,8 +704,8 @@
     const toolsCollapsed = Boolean(state.ledgerToolsCollapsed);
     const toolsTitle = performanceHtml ? '绩效与筛选' : '筛选与操作';
     return '<section class="pfh-ledger-tools-panel' + (toolsCollapsed ? ' is-collapsed' : '') + '">' +
-      '<button type="button" class="pfh-ledger-tools-toggle" data-action="ledger-toggle-tools" aria-expanded="' + (toolsCollapsed ? 'false' : 'true') + '"><span class="pfh-ledger-tools-toggle-copy"><strong>' + toolsTitle + '</strong><small>收起后列表会展示更多产品</small></span><span class="pfh-ledger-tools-toggle-state" data-ledger-tools-state>' + (toolsCollapsed ? '展开' : '收起') + '</span><span class="pfh-ledger-tools-toggle-chevron" aria-hidden="true">⌄</span></button>' +
-      '<div class="pfh-ledger-tools-body">' +
+      '<button type="button" class="pfh-ledger-tools-toggle" data-action="ledger-toggle-tools" aria-controls="pfh-ledger-tools-body" aria-expanded="' + (toolsCollapsed ? 'false' : 'true') + '"><span class="pfh-ledger-tools-toggle-copy"><strong>' + toolsTitle + '</strong><small>收起后列表会展示更多产品</small></span><span class="pfh-ledger-tools-toggle-state" data-ledger-tools-state>' + (toolsCollapsed ? '展开' : '收起') + '</span><span class="pfh-ledger-tools-toggle-chevron" aria-hidden="true">⌄</span></button>' +
+      '<div class="pfh-ledger-tools-body" id="pfh-ledger-tools-body"' + (toolsCollapsed ? ' hidden' : '') + '>' +
       performanceHtml +
       '<div class="pfh-ledger-controlbar"><div class="pfh-ledger-toolbar">' +
         '<button type="button" class="pfh-ledger-month" data-action="ledger-prev-month" title="上个月">‹</button>' +

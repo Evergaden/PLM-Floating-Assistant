@@ -86,9 +86,6 @@
     if (!tabs || !indicator || !button) return;
     indicator.style.setProperty('left', (button.offsetLeft - tabs.clientLeft) + 'px', 'important');
     indicator.style.setProperty('width', button.offsetWidth + 'px', 'important');
-    indicator.style.setProperty('top', (button.offsetTop - tabs.clientTop) + 'px', 'important');
-    indicator.style.setProperty('height', button.offsetHeight + 'px', 'important');
-    indicator.style.setProperty('bottom', 'auto', 'important');
   }
 
   function setupLedgerTabFusion(detail) {

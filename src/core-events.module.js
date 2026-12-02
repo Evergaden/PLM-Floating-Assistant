@@ -1208,6 +1208,8 @@
         const collapsed = Boolean(state.ledgerToolsCollapsed);
         toolsPanel.classList.toggle('is-collapsed', collapsed);
         toolsToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        const toolsBody = toolsPanel.querySelector('.pfh-ledger-tools-body');
+        if (toolsBody) toolsBody.hidden = collapsed;
         const stateText = toolsToggle.querySelector('[data-ledger-tools-state]');
         if (stateText) stateText.textContent = collapsed ? '展开' : '收起';
       }

@@ -1218,7 +1218,7 @@
 
 
   function capturePanelScroll(panel) {
-    const selectors = ['.pfh-sku-scroll', '.pfh-detail-scroll', '.pfh-settings-content', '.pfh-upload-list', '.pfh-ledger-list'];
+    const selectors = ['.pfh-sku-scroll', '.pfh-detail-scroll', '.pfh-settings-content', '.pfh-upload-list', '.pfh-ledger-list', '[data-magic-history-layer] .pfh-magic-history-list'];
     return selectors.reduce((snapshot, selector) => {
       const node = panel && panel.querySelector(selector);
       if (node) snapshot[selector] = {
@@ -1932,13 +1932,20 @@
     const nextContent = template.content.querySelector('.pfh-magic-mode-content');
     const nextTabs = template.content.querySelector('.pfh-magic-mode-tabs');
     if (!nextContent || !nextTabs) return false;
+    const historySelector = '[data-magic-history-layer] .pfh-magic-history-list';
+    const oldHistory = currentContent.querySelector(historySelector);
+    const newHistory = nextContent.querySelector(historySelector);
     currentTabs.className = nextTabs.className;
     currentTabs.style.cssText = nextTabs.style.cssText;
     currentTabs.setAttribute('data-active-mode', state.magicUploadMode || 'package');
+    currentTabs.closest('.pfh-magic-lab-head')?.toggleAttribute('inert', Boolean(nextContent.querySelector('[data-magic-history-layer]')));
     currentTabs.querySelectorAll('button[data-action="magic-upload-mode"]').forEach((button) => {
       button.classList.toggle('is-active', button.getAttribute('data-magic-mode') === state.magicUploadMode);
     });
     currentContent.replaceWith(nextContent);
+    if (oldHistory && newHistory && oldHistory.dataset.scrollContext === newHistory.dataset.scrollContext) {
+      newHistory.scrollTop = oldHistory.scrollTop;
+    }
     const indicator = currentTabs.querySelector('.pfh-magic-mode-indicator');
     const activeButton = currentTabs.querySelector('button.is-active');
     if (indicator && activeButton) {

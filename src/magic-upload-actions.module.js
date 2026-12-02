@@ -46,6 +46,7 @@
       if (actionTarget.classList && actionTarget.classList.contains('pfh-magic-history-modal') && event.target !== actionTarget) return true;
       state.magicToyLabelHistoryOpen = false;
       refreshMagicToyLabelPage();
+      ensurePanel().querySelector('[data-action="magic-toy-label-history-toggle"]')?.focus({ preventScroll: true });
       return true;
     }
     if (action === 'magic-toy-label-history-retry') {
@@ -84,6 +85,7 @@
       if (actionTarget.classList && actionTarget.classList.contains('pfh-magic-history-modal') && event.target !== actionTarget) return true;
       state.magicUploadHistoryOpen = false;
       renderShell();
+      ensurePanel().querySelector('[data-action="magic-upload-history-toggle"]')?.focus({ preventScroll: true });
       return true;
     }
     if (action === 'magic-effect-history-toggle') {
@@ -95,6 +97,7 @@
       if (actionTarget.classList && actionTarget.classList.contains('pfh-magic-history-modal') && event.target !== actionTarget) return true;
       state.magicEffectHistoryOpen = false;
       renderShell();
+      ensurePanel().querySelector('[data-action="magic-effect-history-toggle"]')?.focus({ preventScroll: true });
       return true;
     }
     if (action === 'magic-upload-history-retry') {

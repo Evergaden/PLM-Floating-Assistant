@@ -123,19 +123,7 @@
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-activity{margin-top:12px;padding-top:12px;border-top:1px solid rgba(26,35,68,.1)}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-activity p{display:inline-flex;gap:9px;align-items:flex-start;width:33.33%;margin:6px 0 0;color:var(--pfh-night-muted, #8990a6);font-size:11px;line-height:1.4;vertical-align:top}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-activity i{flex:0 0 auto;width:7px;height:7px;margin-top:5px;border-radius:50%;background:#49c7bc;box-shadow:0 0 0 4px rgba(73,199,188,.14)}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history{margin-top:13px;padding:12px;border:1px solid rgba(26,35,68,.1);border-radius:18px;background:var(--pfh-night-surface, rgba(255,255,255,.72))}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-head{display:flex;align-items:center;justify-content:space-between;color:var(--pfh-night-text, #1d2232);font-size:11px}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-list{display:grid;gap:5px;margin-top:8px}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(26,35,68,.08);font-size:9px}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item strong{display:block;color:var(--pfh-night-text, #1d2232);font-size:10px}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item span{display:block;margin-top:2px;overflow:hidden;color:var(--pfh-night-muted, #8990a6);text-overflow:ellipsis;white-space:nowrap}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-modal{position:absolute;z-index:30;inset:6px;display:grid;place-items:center;padding:18px;border:1px solid var(--pfh-night-border, rgba(255,255,255,.48));border-radius:28px;overflow:hidden;background:rgba(21,26,46,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(21,26,46,.06)}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog{width:min(100%,520px);max-height:76%;overflow:hidden;border:1px solid rgba(26,35,68,.1);border-radius:24px;background:var(--pfh-night-surface, rgba(255,255,255,.96));box-shadow:0 24px 70px rgba(45,37,100,.22)}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 17px;border-bottom:1px solid rgba(26,35,68,.08);color:var(--pfh-night-text, #1d2232);font-size:13px}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header button{width:30px;height:30px;border:0;border-radius:11px;background:rgba(29,34,50,.07);color:var(--pfh-night-accent, #7056e8);cursor:pointer}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog .pfh-magic-history-list{max-height:360px;overflow:auto;padding:6px 17px 15px}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-task-delete{border:0;border-radius:10px;background:rgba(217,87,112,.09);color:var(--pfh-night-error, #d95770);padding:6px 8px;font-size:10px;cursor:pointer}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-empty,
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-empty{padding:28px 12px;border:1px dashed rgba(26,35,68,.12);border-radius:18px;background:var(--pfh-night-raised, rgba(255,255,255,.46));color:var(--pfh-night-muted, #8990a6);font-size:11px;text-align:center}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-mode-content{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(260px,.92fr);grid-template-rows:minmax(180px,1fr) minmax(104px,.58fr) auto auto auto minmax(0,1.08fr);gap:12px;align-items:stretch;overflow:hidden}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-overview{grid-column:1;grid-row:1 / span 2;display:flex;flex:none;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--pfh-theme-border,rgba(26,35,68,.1));border-radius:22px;background:linear-gradient(145deg,var(--pfh-night-surface, rgba(255,255,255,.97)),var(--pfh-night-surface, rgba(248,251,249,.86)));box-shadow:0 14px 32px rgba(45,73,54,.08)}
@@ -630,87 +618,6 @@
   background:var(--pfh-theme-surface,rgba(255,255,255,.48));
   color:var(--pfh-theme-muted,#8990a6);
 }
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-modal{
-  inset:0;
-  place-items:stretch end;
-  padding:7px;
-  border:0;
-  border-radius:18px;
-  animation:pfhMagicHistoryFade .22s ease both;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog{
-  height:100%;
-  max-height:none;
-  border-color:var(--pfh-theme-border,rgba(26,35,68,.1));
-  border-radius:17px;
-  background:linear-gradient(145deg,var(--pfh-theme-surface,rgba(255,255,255,.98)),var(--pfh-theme-surface-alt,rgba(249,248,252,.98)));
-  box-shadow:-18px 0 55px rgba(36,29,70,.18),inset 0 1px 0 var(--pfh-night-highlight, rgba(255,255,255,.9));
-  animation:pfhMagicHistoryIn .56s cubic-bezier(.2,1.3,.32,1) both;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header{
-  min-height:48px;
-  padding:9px 12px 9px 15px;
-  border-color:var(--pfh-theme-border,rgba(26,35,68,.08));
-  color:var(--pfh-theme-text,#1d2232);
-  font-size:12px;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header button{
-  width:30px;
-  height:30px;
-  border:1px solid var(--pfh-theme-border,rgba(26,35,68,.1));
-  border-radius:9px;
-  background:var(--pfh-theme-surface-alt,rgba(29,34,50,.05));
-  color:var(--pfh-theme-primary-hover,#7056e8);
-  font-size:18px;
-  transition:background .2s ease;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header button:hover{background:var(--pfh-theme-primary-soft,rgba(112,86,232,.09));}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog .pfh-magic-history-list{
-  display:grid;
-  align-content:start;
-  gap:5px;
-  max-height:none;
-  height:calc(100% - 48px);
-  margin:0;
-  overflow:auto;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item{
-  border:1px solid var(--pfh-theme-border,rgba(26,35,68,.08));
-  border-radius:11px;
-  background:var(--pfh-theme-surface,rgba(255,255,255,.72));
-  animation:pfhMagicHistoryRowIn .46s cubic-bezier(.2,1.28,.35,1) both;
-  transition:border-color .2s ease,box-shadow .2s ease;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item:nth-child(2){animation-delay:.03s;}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item:nth-child(3){animation-delay:.06s;}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item:nth-child(4){animation-delay:.09s;}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item:nth-child(5){animation-delay:.12s;}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item:hover{
-  border-color:var(--pfh-theme-border-strong,rgba(112,86,232,.2));
-  box-shadow:0 7px 18px var(--pfh-theme-shadow-soft,rgba(47,50,94,.08));
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item strong{
-  color:var(--pfh-theme-text,#1d2232);
-  font-size:10px;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item span{
-  margin-top:3px;
-  color:var(--pfh-theme-muted,#8990a6);
-  font-size:9px;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item button{
-  min-height:27px;
-  padding:0 9px;
-  font-size:9px;
-}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-empty{
-  min-height:120px;
-  display:grid;
-  place-items:center;
-  border-color:var(--pfh-theme-border,rgba(26,35,68,.12));
-  background:var(--pfh-theme-surface,rgba(255,255,255,.5));
-  color:var(--pfh-theme-muted,#8990a6);
-}
 @media(max-width:760px){
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-page{padding:10px 11px 12px;}
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-head-right{max-width:62%;}
@@ -752,17 +659,12 @@
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-progress-value{font-size:10px;}
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-status{max-width:48px;}
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-task-delete{display:none;}
-  #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-modal{place-items:end stretch;padding:5px;}
-  #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog{height:min(78%,560px);border-radius:17px;animation-name:pfhMagicHistoryUp;}
 }
 @media(prefers-reduced-motion:reduce){
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-overview,
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-upload-drop,
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-toy-label-form,
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-task,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-modal,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item,
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-activity i{animation:none;}
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-mode-content{
@@ -1020,59 +922,155 @@
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-toy-label-hint{display:none;}
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-modal{
-  background:rgba(27,24,43,.28);
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
+  position:absolute;
+  z-index:30;
+  inset:0;
+  display:grid;
+  grid-template-rows:minmax(0,1fr);
+  place-items:center;
+  padding:clamp(8px,2cqw,20px);
+  background:rgba(15,20,32,.18);
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog{
-  width:min(calc(100% - 14px),560px);
-  max-width:560px;
+  --pfh-history-muted:color-mix(in srgb,var(--pfh-theme-text) 75%,var(--pfh-theme-muted));
+  display:flex;
+  flex-direction:column;
+  width:min(100%,640px);
+  max-height:min(100%,640px);
+  min-width:0;
+  min-height:0;
   overflow:hidden;
   box-sizing:border-box;
+  border:1px solid var(--pfh-theme-border);
+  border-radius:16px;
+  background:var(--pfh-theme-surface);
+  color:var(--pfh-theme-text);
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog > header{
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px clamp(12px,2.4cqw,22px);
+  border-bottom:1px solid var(--pfh-theme-border);
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-heading{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  min-width:0;
+  color:var(--pfh-history-muted);
+  font-size:12px;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-heading h2{
+  margin:0;
+  color:var(--pfh-theme-text);
+  font-size:17px;
+  line-height:1.3;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog > header > button{
+  display:grid;
+  place-items:center;
+  flex:0 0 36px;
+  width:36px;
+  min-height:36px;
+  padding:0;
+  border:1px solid var(--pfh-theme-border);
+  border-radius:9px;
+  background:var(--pfh-theme-surface-alt);
+  color:var(--pfh-theme-text);
+  font-size:18px;
+  cursor:pointer;
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog .pfh-magic-history-list{
-  padding:8px 11px 12px 8px;
-  overflow-x:hidden;
-  overflow-y:auto;
+  flex:1 1 auto;
+  min-height:0;
+  padding:0 clamp(12px,2.4cqw,22px);
+  overflow:auto;
+  overscroll-behavior:contain;
   scrollbar-gutter:stable;
-  box-sizing:border-box;
+  scrollbar-width:thin;
+  scrollbar-color:var(--pfh-theme-border-strong) transparent;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-entries{
+  margin:0;
+  padding:0;
+  list-style:none;
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item{
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
+  gap:5px;
+  min-width:0;
+  padding:12px 0;
+  border-bottom:1px solid var(--pfh-theme-border);
+  font-size:13px;
+  line-height:1.5;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-entry-head,
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-meta{
+  display:flex;
+  flex-wrap:wrap;
   align-items:center;
-  gap:10px;
-  min-width:0;
-  min-height:58px;
-  padding:8px 10px;
-  overflow:hidden;
-  box-sizing:border-box;
+  justify-content:space-between;
+  column-gap:12px;
+  row-gap:3px;
 }
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item > div{min-width:0;overflow:hidden;}
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item strong,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item > div > span{
-  display:block;
-  min-width:0;
-  max-width:100%;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  line-height:1.4;
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-sku{
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
 }
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-source{
-  display:inline;
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-status{
+  padding:1px 8px;
+  border-radius:999px;
+  background:var(--pfh-theme-surface-alt);
+  color:var(--pfh-history-muted);
+  font-size:12px;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-status.is-success{
+  background:var(--pfh-night-success-bg,#e7f6ee);
+  color:var(--pfh-night-success,#176541);
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-status.is-error{
+  background:var(--pfh-night-error-bg,#fff0f1);
+  color:var(--pfh-night-error,#972c43);
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-source,
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-detail{
   margin:0;
-  font:inherit;
+  overflow-wrap:anywhere;
 }
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item button{
-  min-width:70px;
-  align-self:center;
-  justify-self:end;
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-meta,
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-detail{
+  color:var(--pfh-history-muted);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item > button{
+  justify-self:start;
+  min-height:32px;
+  padding-inline:10px;
+  font-size:12px;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-empty{
+  margin:0;
+  padding:28px 0;
+  color:var(--pfh-history-muted);
+  font-size:13px;
+  text-align:center;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog :is(button,.pfh-magic-history-list):focus-visible{
+  outline:2px solid var(--pfh-theme-primary);
+  outline-offset:-2px;
+}
+#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog > header > button:hover{
+  background:var(--pfh-theme-primary-soft);
 }
 @media(max-width:540px){
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-canvas{overflow:hidden;}
   #plm-floating-helper[data-view="magicUpload"] .pfh-magic-actions{margin:0;padding:2px;}
-  #plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog{width:100%;max-width:none;}
 }
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-mode-content{
   display:flex;
@@ -1265,57 +1263,9 @@
   min-height:22px;
 }
 
-/* Magic Upload keeps copy regular and reserves bold for clear structural emphasis. */
-#plm-floating-helper[data-view="magicUpload"] {
-  --pfh-magic-weight-body: var(--pfh-font-weight-regular, 400);
-  --pfh-magic-weight-bold: var(--pfh-font-weight-heading, 700);
-}
-
-/* Reset the dense upload surface before opting individual roles back in. */
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-page * {
-  font-weight: var(--pfh-magic-weight-body);
-}
-
-/* Structural headings use the single bold tier. */
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-lab-title {
-  font-weight: var(--pfh-magic-weight-bold);
-}
-
-/* Section labels stay clear, while repeated task identity remains regular. */
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-overview h3,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-activity h3,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-queue-head b,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-toy-label-form-head b,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item strong,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-upload-drop strong {
-  font-weight: var(--pfh-magic-weight-bold);
-}
-
-/* Controls and numeric outcomes remain regular; only structural headings are bold. */
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-actions button.is-primary,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-stat strong,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-progress-value,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-overview-compact .pfh-magic-eta-copy > strong,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-overview-compact .pfh-magic-overview-metrics b {
-  font-weight: var(--pfh-magic-weight-body);
-}
-
-/* Repeated task identity, close/recovery buttons, and supporting labels stay regular. */
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-sku-text,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-task-source,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-package-title-text,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-dialog header button,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-history-item button,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-actions button:not(.is-primary),
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-file-badge,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-status,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-eta,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-task-meta,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-stage,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-task-footer,
-#plm-floating-helper[data-view="magicUpload"] .pfh-magic-toy-label-form-head > strong {
-  font-weight: var(--pfh-magic-weight-body);
+/* Use size and spacing for hierarchy throughout Magic Upload. */
+#plm-floating-helper[data-pfh-theme][data-view="magicUpload"] .pfh-magic-page * {
+  font-weight: 400;
 }
 
 #plm-floating-helper[data-view="magicUpload"] .pfh-magic-toy-label-input {
