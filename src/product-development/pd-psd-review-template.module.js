@@ -9,6 +9,27 @@
     ['eu', '欧代 EU REP'], ['uk', '英代 UK REP'], ['us', '美代 US REP'],
   ];
 
+  // This carton keeps its product name and copy in separate visible text layers.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES = [
+    {
+      id: 'amz-eye-serum-carton-inner-card',
+      label: 'AMZ 日夜双效眼部精华纸盒（内卡）',
+      type: 'carton',
+      fileName: /纸盒.*内卡/i,
+      markers: [
+        /PRODUCT\s+NAME\s*:/i,
+        /ACTIVE\s+INGREDIENTS?\s*:/i,
+        /INACTIVE\s+INGREDIENTS?\s*:/i,
+        /DIRECTIONS\s*:/i,
+        /WARNINGS?\s*:/i,
+        /DISTRIBUTED\s+BY\s*:/i,
+        /ADDRESS\s*:/i,
+        /MADE\s+IN\s+CHINA/i,
+        /SHELF\s+LIFE\s*:/i,
+      ],
+    },
+  ];
+
   function productDevelopmentPsdReviewNormalize(text) {
     return String(text || '').normalize('NFC').replace(/\s+/gu, ' ').trim();
   }
@@ -39,7 +60,7 @@
     let key = '';
     for (const raw of text.split('\n')) {
       const line = raw.trim();
-      const heading = /^(PRODUCT\s+NAME|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS)\s*[:：]\s*(.*)$/i.exec(line);
+      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS)\s*[:：]\s*(.*)$/i.exec(line);
       if (heading) {
         key = heading[1].toUpperCase().replace(/\s+/g, ' ');
         blocks[key] = heading[2] || '';
@@ -95,11 +116,11 @@
       directions: value('directions', /^DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?\s*[:：]\s*/i),
       warnings: value('warning', /^WARNINGS?\s*[:：]\s*/i),
       safeUse: value('safeUse'),
-      shelfLife: value('shelfLife'),
+      shelfLife: value('shelfLife', /^SHELF\s+LIFE\s*[:：]\s*/i),
       email: value('email', /^E[ -]?MAIL\s*[:：]\s*/i),
       origin: value('origin'),
-      distributor: value('distributedBy'),
-      address: value('address'),
+      distributor: value('distributedBy', /^DISTRIBUTED\s+BY\s*[:：]\s*/i),
+      address: value('address', /^ADDRESS\s*[:：]\s*/i),
       eu: value('euRep'),
       uk: value('ukRep'),
       us: value('usRep'),
@@ -113,20 +134,43 @@
       const blocks = productDevelopmentPsdReviewBlocks(layer.text);
       const names = productDevelopmentPsdReviewNameList(layer.text.split('\n').find((line) => line.split(/[;；]/).length >= 5) || '');
       const cartonName = blocks['PRODUCT NAME']?.split('\n')[0] || '';
-      const cartonEvidence = Boolean(blocks.INGREDIENTS || blocks['DIRECTIONS OF SAFE USE'] || blocks.DIRECTIONS);
+      const cartonEvidence = Boolean(blocks.INGREDIENTS || blocks['ACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENTS']
+        || blocks['DIRECTIONS OF SAFE USE'] || blocks.DIRECTIONS);
       const distributorBlock = /^(?:DISTRIBUTED\s+BY|ADDRESS)\s*[:：]/i.test(layer.text.trim());
       return { blocks, names, cartonName, cartonEvidence, distributorBlock };
     });
     const cartons = candidates.filter((item) => item.cartonName && item.cartonEvidence);
     const labels = candidates.filter((item) => item.names.length >= 5 && item.blocks.net &&
       (item.blocks['DISTRIBUTED BY'] || item.blocks.ADDRESS) && !item.cartonName && !item.cartonEvidence);
-    if (cartons.length + labels.length !== 1) return null;
-    const [carton] = cartons;
+    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => template.fileName.test(fileName)
+      && template.markers.every((marker) => marker.test(layers.map((layer) => layer.text).join('\n'))));
+    const templateCartonNames = matchingTemplate && candidates.filter((item) => item.cartonName);
+    const templateCartonEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
+    const registeredCarton = templateCartonNames && templateCartonNames.length === 1 && templateCartonEvidence && labels.length === 0
+      ? {
+        ...templateCartonNames[0],
+        blocks: candidates.reduce((merged, item) => {
+          Object.entries(item.blocks).forEach(([key, value]) => {
+            if (!value) return;
+            if (!merged[key]) merged[key] = value;
+            else if (/^(?:ACTIVE|INACTIVE) INGREDIENTS?$/.test(key)
+              && productDevelopmentPsdReviewNormalize(merged[key]) !== productDevelopmentPsdReviewNormalize(value)) {
+              merged[key] += '\n' + value;
+            }
+          });
+          return merged;
+        }, Object.create(null)),
+      }
+      : null;
+    if (!registeredCarton && cartons.length + labels.length !== 1) return null;
+    const carton = registeredCarton || cartons[0];
     const [label] = labels;
-    const type = carton ? 'carton' : 'label';
+    const type = registeredCarton ? matchingTemplate.type : carton ? 'carton' : 'label';
     if (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName)) return null;
     const { blocks, names } = carton || label;
-    const ingredients = blocks.INGREDIENTS || blocks.INGREDIENT || '';
+    const activeIngredients = blocks['ACTIVE INGREDIENTS'] || blocks['ACTIVE INGREDIENT'] || '';
+    const inactiveIngredients = blocks['INACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENT'] || '';
+    const ingredients = blocks.INGREDIENTS || blocks.INGREDIENT || [activeIngredients, inactiveIngredients].filter(Boolean).join('\n');
     // Some cartons keep the distributor panel in its own editable text layer.
     const distributorBlocks = carton ? candidates.filter((item) => item.distributorBlock) : [];
     const distributorValue = (key) => {
@@ -151,7 +195,7 @@
     for (const role of ['eu', 'uk', 'us']) {
       values[role] = productDevelopmentPsdReviewRepresentative(layers, role, reference[role]?.split('\n')[0]);
     }
-    return { type, values };
+    return { type, template: registeredCarton ? matchingTemplate.label : '', values };
   }
 
   function productDevelopmentPsdReviewComparable(value, field) {
@@ -188,5 +232,5 @@
         productDevelopmentPsdReviewMatches(actual, expected, key) ? 'match' : 'difference';
       return [{ key, label, actual, expected, status }];
     });
-    return { ...report, type: extracted.type, rows };
+    return { ...report, type: extracted.type, template: extracted.template, rows };
   }

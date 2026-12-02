@@ -61,6 +61,7 @@
     const controls = '<div class="pfh-psd-filter" aria-label="筛选审核字段">' +
       '<button type="button" data-psd-filter="review" aria-pressed="' + (file.filter === 'review') + '">待复核 <b>' + review.length + '</b></button>' +
       '<button type="button" data-psd-filter="all" aria-pressed="' + (file.filter === 'all') + '">全部字段 <b>' + report.rows.length + '</b></button></div>';
+    const templateLabel = report.template ? '<strong class="pfh-psd-template-label">已登记模板 · ' + escapeHtml(report.template) + '</strong>' : '';
     const nav = '<div class="pfh-psd-fields" aria-label="对照字段">' + rows.map((row) =>
       '<button type="button" data-psd-field="' + row.key + '" aria-pressed="' + (row === active) + '"><strong>' + row.label +
       '</strong><span data-status="' + row.status + '">' + PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS[row.status] + '</span></button>').join('') + '</div>';
@@ -81,7 +82,7 @@
         '</pre></div><div><h5>PSD 图层原文</h5><pre>' + (actual || '可读取的图层中未定位到此字段') + '</pre></div></div>' +
         (active.key === 'net' ? '<p class="pfh-psd-field-note">按 PLM 文案里的计量单位核对。</p>' : '') + '</section></div>';
     }
-    return '<div class="pfh-psd-toolbar">' + controls + rawButton + '</div>' + passed + body + summary;
+    return '<div class="pfh-psd-toolbar">' + templateLabel + controls + rawButton + '</div>' + passed + body + summary;
   }
 
   function plmCopywritingFileReviewUnavailable(record) {
