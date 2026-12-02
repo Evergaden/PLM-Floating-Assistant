@@ -1434,7 +1434,7 @@
 
   function homeFinalAuditCardHtml() {
     return '<article class="pfh-home-chart pfh-home-final-audit"><header><div><h3>每日通过终审</h3>' +
-      '<p data-final-audit-status role="status">近 7 日</p></div></header>' +
+      '<p data-final-audit-status role="status">近 7 日（周一至周六）</p></div></header>' +
       '<div class="pfh-final-audit-days" data-final-audit-days></div>' +
       '<p class="pfh-final-audit-scale" data-final-audit-scale></p></article>';
   }
@@ -1444,6 +1444,11 @@
       timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
     }).formatToParts(new Date());
     return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type).value).join('-');
+  }
+
+  function homeFinalAuditDays(today) {
+    return Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1))
+      .filter((day) => new Date(day + 'T00:00:00Z').getUTCDay() !== 0);
   }
 
   function homeFinalAuditDayHtml(day, today, count, scale) {
@@ -1461,7 +1466,7 @@
     const snapshot = homeFinalAudit.snapshot;
     const status = card.querySelector('[data-final-audit-status]');
     const current = snapshot?.today === today ? snapshot : null;
-    let note = current ? '近 7 日共通过 ' + current.total + ' 个项目' : '正在同步近 7 日数据…';
+    let note = current ? '近 7 日（周一至周六）共通过 ' + current.total + ' 个项目' : '正在同步近 7 日数据…';
     if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) note = '登录 PLM 并授权后同步';
     else if (navigator.onLine === false) note = current ? note + ' · 离线' : '离线 · 等待同步';
     else if (homeFinalAudit.blockedStatus) {
@@ -1476,10 +1481,8 @@
     card.dataset.snapshot = stamp;
     const values = current?.values || [];
     const scale = Math.max(1, Math.ceil(Math.max(0, ...values) / HOME_FINAL_AUDIT_CELLS));
-    card.querySelector('[data-final-audit-days]').innerHTML = Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => {
-      const day = shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1);
-      return homeFinalAuditDayHtml(day, today, current ? values[index] : null, scale);
-    }).join('');
+    card.querySelector('[data-final-audit-days]').innerHTML = homeFinalAuditDays(today)
+      .map((day, index) => homeFinalAuditDayHtml(day, today, current ? values[index] : null, scale)).join('');
     card.querySelector('[data-final-audit-scale]').textContent = current ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
   }
 
@@ -1490,7 +1493,7 @@
 
   async function fetchHomeFinalAuditSnapshot(today) {
     const pageSize = 100;
-    const days = Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1));
+    const days = homeFinalAuditDays(today);
     const counts = new Map(days.map((day) => [day, 0]));
     const projectIds = new Set();
     let total = null;
