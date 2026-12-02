@@ -2435,7 +2435,9 @@
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-batch-number-input')) {
       const sku = getActiveSizeImageSku();
       if (!sku) return;
-      ensureSizeImageSession(sku).includeBatchNumber = Boolean(event.target.checked);
+      const session = ensureSizeImageSession(sku);
+      session.includeBatchNumber = Boolean(event.target.checked);
+      session.includeBatchNumberUserSet = true;
       regenerateCurrentSizeImages();
       return;
     }

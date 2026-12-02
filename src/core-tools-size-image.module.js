@@ -1349,6 +1349,7 @@
     session.includeRemark = Boolean(panel.querySelector('[data-size-image-custom-key="includeRemark"]')?.checked);
     session.includeRoundArc = Boolean(panel.querySelector('[data-size-image-custom-key="includeRoundArc"]')?.checked);
     session.includeBatchNumber = Boolean(panel.querySelector('[data-size-image-custom-key="includeBatchNumber"]')?.checked);
+    session.includeBatchNumberUserSet = true;
     session.cartonRemarkText = customData.sizeImageCustomCartonRemark || '';
     session.cartonRemarkEdited = true;
     if (labelSpecs[0]) session.labelRemarkTexts[labelSpecs[0].key] = customData.sizeImageCustomFlatRemark || '';
@@ -1523,19 +1524,39 @@
     if (!session.cartonRemarkEdited) session.cartonRemarkText = remark || '';
   }
 
+  function getSizeImageDefaultBatchNumber(sku) {
+    if (sku === '__PFH_FREE_SIZE__') return true;
+    const data = state.data && state.data.sku === sku ? state.data : loadData(sku);
+    const copywriting = normalizeCopywritingRecord(data && data.copywriting);
+    return Boolean(copywriting && copywriting.sections.some((section) => section.key === 'functions' && String(section.text || '').trim()));
+  }
+
   function ensureSizeImageSession(sku) {
-    if (!state.sizeImageSessions[sku]) state.sizeImageSessions[sku] = { includeRemark: true, includeRoundArc: true, includeBatchNumber: true, labelLayout: 'single' };
-    if (typeof state.sizeImageSessions[sku].includeRemark !== 'boolean') state.sizeImageSessions[sku].includeRemark = true;
-    if (typeof state.sizeImageSessions[sku].includeRoundArc !== 'boolean') state.sizeImageSessions[sku].includeRoundArc = true;
-    if (typeof state.sizeImageSessions[sku].includeBatchNumber !== 'boolean') state.sizeImageSessions[sku].includeBatchNumber = true;
-    if (state.sizeImageSessions[sku].labelLayout !== 'front-back') state.sizeImageSessions[sku].labelLayout = 'single';
-    if (typeof state.sizeImageSessions[sku].frontBackResultDataUrl !== 'string') state.sizeImageSessions[sku].frontBackResultDataUrl = '';
-    if (!state.sizeImageSessions[sku].frontBackLabelFiles || typeof state.sizeImageSessions[sku].frontBackLabelFiles !== 'object') state.sizeImageSessions[sku].frontBackLabelFiles = {};
-    if (!state.sizeImageSessions[sku].flatResults || typeof state.sizeImageSessions[sku].flatResults !== 'object') state.sizeImageSessions[sku].flatResults = {};
-    if (!state.sizeImageSessions[sku].flatFiles || typeof state.sizeImageSessions[sku].flatFiles !== 'object') state.sizeImageSessions[sku].flatFiles = {};
-    if (!state.sizeImageSessions[sku].labelRemarkTexts || typeof state.sizeImageSessions[sku].labelRemarkTexts !== 'object') state.sizeImageSessions[sku].labelRemarkTexts = {};
-    if (!Array.isArray(state.sizeImageSessions[sku].pendingLabelMatches)) state.sizeImageSessions[sku].pendingLabelMatches = [];
-    return state.sizeImageSessions[sku];
+    const defaultBatchNumber = getSizeImageDefaultBatchNumber(sku);
+    if (!state.sizeImageSessions[sku]) {
+      state.sizeImageSessions[sku] = {
+        includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber,
+        includeBatchNumberDefaulted: true, includeBatchNumberUserSet: false, labelLayout: 'single',
+      };
+    }
+    const session = state.sizeImageSessions[sku];
+    if (typeof session.includeRemark !== 'boolean') session.includeRemark = true;
+    if (typeof session.includeRoundArc !== 'boolean') session.includeRoundArc = true;
+    if (session.includeBatchNumberDefaulted === true && session.includeBatchNumberUserSet !== true) {
+      session.includeBatchNumber = defaultBatchNumber;
+    } else if (typeof session.includeBatchNumber !== 'boolean') {
+      session.includeBatchNumber = defaultBatchNumber;
+      session.includeBatchNumberDefaulted = true;
+      session.includeBatchNumberUserSet = false;
+    }
+    if (session.labelLayout !== 'front-back') session.labelLayout = 'single';
+    if (typeof session.frontBackResultDataUrl !== 'string') session.frontBackResultDataUrl = '';
+    if (!session.frontBackLabelFiles || typeof session.frontBackLabelFiles !== 'object') session.frontBackLabelFiles = {};
+    if (!session.flatResults || typeof session.flatResults !== 'object') session.flatResults = {};
+    if (!session.flatFiles || typeof session.flatFiles !== 'object') session.flatFiles = {};
+    if (!session.labelRemarkTexts || typeof session.labelRemarkTexts !== 'object') session.labelRemarkTexts = {};
+    if (!Array.isArray(session.pendingLabelMatches)) session.pendingLabelMatches = [];
+    return session;
   }
 
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
