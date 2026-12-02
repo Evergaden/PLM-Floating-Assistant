@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026-12-02.4",
+  "dataVersion": "2026-12-02.5",
   "minimumClientVersion": "2.5.105",
   "assets": {
     "runtimeData": {
@@ -47,6 +47,11 @@
       "path": "v15/ui-2.5.422.css",
       "bytes": 917120,
       "sha256": "feb9d96933fa7fda619bd2b28a2212e0ba59f44698811b243289d56c2604c69c"
+    },
+    "copywritingParserRules": {
+      "path": "v1/copywriting-parser-rules/17.json",
+      "bytes": 965,
+      "sha256": "32af07f9d44b122e3d3dbbe2277b6c38f3bf90e189575d19867c87d91bb8dd13"
     },
     "uiStyleVersions": {
       "2.5.108": {

@@ -1641,13 +1641,14 @@
         saveData(sku, refreshed, { suppressDataQuality: true });
         if (state.selectedSku === sku) state.data = refreshed;
       }
+      await ensureCopywritingParserRules();
       let ingredientData = normalizeData(loadData(sku) || cachedData);
       let copywritingRecord = normalizeCopywritingRecord(ingredientData.copywriting);
-      if (!copywritingRecord || copywritingRecord.parserVersion !== COPYWRITING_PARSER_VERSION) {
+      if (!copywritingRecord || copywritingRecord.parserVersion !== getCopywritingParserVersion()) {
         if (state.copywritingHydratingSkus.has(sku)) await waitFor(() => !state.copywritingHydratingSkus.has(sku), 25000, 200);
         ingredientData = normalizeData(loadData(sku) || ingredientData);
         copywritingRecord = normalizeCopywritingRecord(ingredientData.copywriting);
-        if (!copywritingRecord || copywritingRecord.parserVersion !== COPYWRITING_PARSER_VERSION) {
+        if (!copywritingRecord || copywritingRecord.parserVersion !== getCopywritingParserVersion()) {
           ingredientData = await hydrateCopywritingForSku(sku, { silent: true, drawer });
         }
       }

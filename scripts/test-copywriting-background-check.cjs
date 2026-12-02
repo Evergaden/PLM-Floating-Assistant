@@ -4,28 +4,36 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../src/core-detail-copywriting.module.js'), 'utf8');
 const code = source.slice(source.indexOf('  function copywritingVisibleSignature('), source.indexOf('  function switchDetailViewTab('));
 const record = { fileName: 'copy.docx', parserVersion: '1', fullText: 'Original', sections: [{ key: 'name', label: 'Name', text: 'Original' }], missingSections: [], changedSectionKeys: [], removedSections: [] };
-async function runScenario({ fresh = false, result, error = null, initialRecord = record, entering = false, force = false }) {
+async function runScenario({ fresh = false, result, error = null, initialRecord = record, entering = false, force = false, refreshVersion = '1' }) {
   const state = { selectedSku: 'SKU1', view: 'detail', copywritingMode: !entering, copywritingModeSku: entering ? '' : 'SKU1',
     copywritingRequestId: 0, copywritingCheckingSku: '', copywritingError: '', data: { sku: 'SKU1', copywriting: initialRecord } };
   let renders = 0;
-  const ctx = vm.createContext({ state, COPYWRITING_PARSER_VERSION: '1', COPYWRITING_CACHE_DEBOUNCE_MS: 0,
+  let version = '1';
+  let reads = 0;
+  const ctx = vm.createContext({ state, getCopywritingParserVersion: () => version, ensureCopywritingParserRules: async () => { version = refreshVersion; }, COPYWRITING_CACHE_DEBOUNCE_MS: 0,
     normalizeData: (value) => value, normalizeCopywritingRecord: (value) => value || null,
     getCopywritingDisplayRecord: (data) => data && data.copywriting || null,
     loadData: () => state.data, isCopywritingCheckFresh: () => fresh,
     stopScan() {}, stopMaterialWatch() {}, cancelDrawerTabFlow() {}, addLog() {}, showToast() {},
     expandPanel: (options) => { if (options.render) renders++; }, renderShell: () => { renders++; },
     wait: async () => {}, formatErrorMessage: (value) => String(value.message || value),
-    tryHydrateCopywritingFromApi: async (_sku, opts) => { opts.onStatus('Checking'); if (error) throw error; return result; },
+    tryHydrateCopywritingFromApi: async (_sku, opts) => { reads += 1; opts.onStatus('Checking'); if (error) throw error; return result; },
   });
   vm.runInContext(code, ctx);
   await ctx.openCopywritingFromCurrent(force);
   assert.equal(state.copywritingChecking, false);
   assert.equal(state.copywritingQuietCheck, false);
-  return { renders, state };
+  return { renders, state, reads };
 }
 (async () => {
   let outcome = await runScenario({ fresh: true });
   assert.equal(outcome.renders, 0, 'Fresh cached copy does not rerender');
+  assert.equal(outcome.reads, 0, 'Fresh cached copy skips the Word read');
+  const refreshedRecord = { ...record, parserVersion: '2' };
+  outcome = await runScenario({ fresh: true, refreshVersion: '2', result: { handled: true, data: { sku: 'SKU1', copywriting: refreshedRecord } } });
+  assert.equal(outcome.reads, 1, 'A newly published parser version rereads even fresh cached copy');
+  assert.equal(outcome.state.data.copywriting.parserVersion, '2');
+  assert.equal(outcome.renders, 0, 'Identical content does not rerender after reparsing');
   outcome = await runScenario({ result: { handled: true, skipped: true, data: { sku: 'SKU1', copywriting: { ...record, lastCheckedAtMs: 10 } } } });
   assert.equal(outcome.renders, 0, 'An unchanged background check updates metadata without rerendering');
   outcome = await runScenario({ force: true, result: { handled: true, data: { sku: 'SKU1', copywriting: { ...record, fetchedAt: 'later' } } } });
@@ -47,7 +55,7 @@ async function runScenario({ fresh = false, result, error = null, initialRecord 
   const state = { selectedSku: 'SKU1', view: 'detail', copywritingMode: true, copywritingModeSku: 'SKU1',
     copywritingError: '', copywritingStatus: '', copywritingRequestId: 0, copywritingCheckingSku: '', data: cache.SKU1 };
   let renders = 0;
-  const switching = vm.createContext({ state, COPYWRITING_PARSER_VERSION: '1', COPYWRITING_CACHE_DEBOUNCE_MS: 0,
+  const switching = vm.createContext({ state, getCopywritingParserVersion: () => '1', ensureCopywritingParserRules: async () => {}, COPYWRITING_CACHE_DEBOUNCE_MS: 0,
     normalizeData: (value) => value, normalizeCopywritingRecord: (value) => value || null,
     getCopywritingDisplayRecord: (data) => data && data.copywriting || null,
     loadData: (sku) => cache[sku] || null, isCopywritingCheckFresh: () => false,

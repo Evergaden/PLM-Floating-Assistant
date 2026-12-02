@@ -65,6 +65,15 @@ const modules = [
   },
   { name: 'magic-upload-actions', file: path.join(root, 'src', 'magic-upload-actions.module.js') },
   {
+    name: 'copywriting-parser',
+    file: path.join(root, 'src', 'copywriting-parser.module.js'),
+    wrapSource(source) {
+      const fallback = JSON.parse(fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules/17.json'), 'utf8'));
+      return `  const BUILTIN_COPYWRITING_PARSER_RULES = ${JSON.stringify(fallback)};\n${source}`;
+    },
+    requiredSourceMarkers: ['function parseCopywritingDocxRows', 'function buildMainstreamCopywriting'],
+  },
+  {
     name: 'core-app-main',
     files: [
       path.join(root, 'src', 'core-app-bootstrap.module.js'),
@@ -152,7 +161,7 @@ function verifyOutputContract(output) {
 
   const startupIndex = output.lastIndexOf('\n  startUserscript();');
   if (startupIndex < 0) throw new Error('userscript startup marker is missing');
-  for (const name of ['cloud-assets', 'icon-assets', 'notifications', 'desktop-bridge', 'ui-loader', 'core-app-main']) {
+  for (const name of ['cloud-assets', 'icon-assets', 'notifications', 'desktop-bridge', 'ui-loader', 'copywriting-parser', 'core-app-main']) {
     const moduleIndex = output.indexOf(`  // <${name}-module>`);
     if (moduleIndex < 0 || moduleIndex > startupIndex) {
       throw new Error(`${name} module must be initialized before userscript startup`);

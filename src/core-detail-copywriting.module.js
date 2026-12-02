@@ -20,7 +20,7 @@
     const fileName = file.fileName;
     const fileTimestamp = file.fileTimestamp || '';
     const sameFile = Boolean(cached && cached.fullText
-      && cached.parserVersion === COPYWRITING_PARSER_VERSION
+      && cached.parserVersion === getCopywritingParserVersion()
       && compactText(cached.fileName).toLowerCase() === compactText(fileName).toLowerCase());
     if (!opts.force && sameFile) {
       const next = markCopywritingCheckedAt(workingData, cached, Date.now());
@@ -168,7 +168,7 @@
     cancelDrawerTabFlow();
     expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting });
     state.copywritingChecking = true;
-    await wait(COPYWRITING_CACHE_DEBOUNCE_MS);
+    await Promise.all([wait(COPYWRITING_CACHE_DEBOUNCE_MS), ensureCopywritingParserRules()]);
     if (!isSelectedRequest()) return;
     const storedData = hasImmediateCopywriting ? data : normalizeData(loadData(sku) || data);
     const storedCached = normalizeCopywritingRecord(storedData.copywriting);
@@ -178,7 +178,7 @@
       || storedCached;
     const hasCachedCopywriting = Boolean(initialCached && initialCached.fullText);
     const skipRecentCopywritingCheck = !force && hasCachedCopywriting
-      && initialCached.parserVersion === COPYWRITING_PARSER_VERSION
+      && initialCached.parserVersion === getCopywritingParserVersion()
       && isCopywritingCheckFresh(initialCached);
     if (initialCached && initialCached.fullText && !hasImmediateCopywriting) {
       state.data = normalizeData({ ...state.data, copywriting: initialCached });
@@ -262,7 +262,7 @@
         cached = normalizeCopywritingRecord(workingData.copywriting);
       }
       const fileTimestamp = extractCopywritingFileTimestamp(file.fileName);
-      if (!force && cached && cached.fullText && cached.parserVersion === COPYWRITING_PARSER_VERSION && compactText(cached.fileName).toLowerCase() === compactText(file.fileName).toLowerCase()) {
+      if (!force && cached && cached.fullText && cached.parserVersion === getCopywritingParserVersion() && compactText(cached.fileName).toLowerCase() === compactText(file.fileName).toLowerCase()) {
         state.data = workingData;
         state.copywritingStatus = '';
         state.copywritingError = '';
@@ -439,13 +439,14 @@
     if (!sku || state.copywritingHydratingSkus.has(sku)) return normalizeData(loadData(sku) || {});
     const failedAt = Number(state.copywritingHydrateFailedAt[sku] || 0);
     if (!opts.force && failedAt && Date.now() - failedAt < 10 * 60 * 1000) return normalizeData(loadData(sku) || {});
-    const recentData = normalizeData(loadData(sku) || {});
-    const recentRecord = normalizeCopywritingRecord(recentData.copywriting);
-    if (!opts.force && recentRecord && recentRecord.parserVersion === COPYWRITING_PARSER_VERSION && isCopywritingCheckFresh(recentRecord)) return recentData;
     state.copywritingHydratingSkus.add(sku);
     let drawer = null;
     let originalTab = '';
     try {
+      await ensureCopywritingParserRules();
+      const recentData = normalizeData(loadData(sku) || {});
+      const recentRecord = normalizeCopywritingRecord(recentData.copywriting);
+      if (!opts.force && recentRecord?.parserVersion === getCopywritingParserVersion() && isCopywritingCheckFresh(recentRecord)) return recentData;
       if (state.ingredientHydratingSkus.has(sku)) await waitFor(() => !state.ingredientHydratingSkus.has(sku), 65000, 250);
       const apiResult = await tryHydrateCopywritingFromApi(sku, {
         force: Boolean(opts.force),
@@ -473,9 +474,9 @@
       const cached = normalizeData(loadData(sku) || (state.data && state.data.sku === sku ? state.data : { sku }));
       const oldRecord = normalizeCopywritingRecord(cached.copywriting);
       const sameFile = oldRecord && oldRecord.fullText
-        && oldRecord.parserVersion === COPYWRITING_PARSER_VERSION
+        && oldRecord.parserVersion === getCopywritingParserVersion()
         && compactText(oldRecord.fileName).toLowerCase() === compactText(file.fileName).toLowerCase();
-      if (!opts.force && isCopywritingCheckFresh(oldRecord)) return cached;
+      if (!opts.force && oldRecord?.parserVersion === getCopywritingParserVersion() && isCopywritingCheckFresh(oldRecord)) return cached;
       const fileTimestamp = extractCopywritingFileTimestamp(file.fileName);
       if (!opts.force && sameFile) return markCopywritingCheckedAt(cached, oldRecord, Date.now());
       if (!opts.force && oldRecord && oldRecord.fileTimestamp && fileTimestamp && fileTimestamp < oldRecord.fileTimestamp) return markCopywritingCheckedAt(cached, oldRecord, Date.now());
@@ -1115,297 +1116,6 @@
     });
   }
 
-  function isCopywritingDocxBuffer(arrayBuffer) {
-    if (!arrayBuffer || arrayBuffer.byteLength < 4) return false;
-    const bytes = new Uint8Array(arrayBuffer, 0, 4);
-    return bytes[0] === 0x50 && bytes[1] === 0x4b;
-  }
-
-  async function parseCopywritingDocxRows(arrayBuffer) {
-    let xmlText = '';
-    try {
-      xmlText = await readDocxDocumentXmlNative(arrayBuffer);
-      addLog('info', '产品文案：Word 原生解压成功', xmlText.length + ' 字符');
-    } catch (nativeError) {
-      addLog('warn', '产品文案：原生解压不可用，尝试 JSZip', formatErrorMessage(nativeError));
-      const Zip = getLazyExternalRuntime('jszip') || await ensureLazyExternalScript('jszip').catch(() => null);
-      if (!Zip) throw new Error('Word 解析组件未加载，且原生解压失败：' + formatErrorMessage(nativeError));
-      const zip = await Zip.loadAsync(arrayBuffer, { checkCRC32: false, createFolders: false });
-      const documentFile = zip.file('word/document.xml');
-      if (!documentFile) throw new Error('Word 文件结构不完整');
-      xmlText = await documentFile.async('string');
-      addLog('info', '产品文案：JSZip 解压成功', xmlText.length + ' 字符');
-    }
-    const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
-    if (xml.querySelector('parsererror')) throw new Error('Word XML 解析失败');
-    const rows = [];
-    Array.from(xml.getElementsByTagNameNS('*', 'tr')).forEach((row) => {
-      const cells = Array.from(row.children || []).filter((node) => node.localName === 'tc').map(copywritingCellLines);
-      if (cells.length >= 2) rows.push(cells);
-    });
-    const fullText = rows
-      .filter((cells) => !/^内容说明$/.test(cleanCopywritingLine((cells[0] || []).join('')).replace(/\s+/g, '')))
-      .map((cells) => [
-        (cells[1] || []).map(cleanCopywritingLine).filter(Boolean).join('\n'),
-        (cells[2] || []).map(cleanCopywritingLine).filter(Boolean).join('\n'),
-      ].filter(Boolean).join('\n'))
-      .filter(Boolean)
-      .join('\n');
-    return { rows, fullText: fullText.slice(0, 50000) };
-  }
-
-  async function readDocxDocumentXmlNative(arrayBuffer) {
-    if (typeof DecompressionStream !== 'function') throw new Error('浏览器不支持原生 ZIP 解压');
-    const bytes = new Uint8Array(arrayBuffer);
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const readU16 = (offset) => view.getUint16(offset, true);
-    const readU32 = (offset) => view.getUint32(offset, true);
-    let eocd = -1;
-    const start = Math.max(0, bytes.length - 65557);
-    for (let offset = bytes.length - 22; offset >= start; offset -= 1) {
-      if (readU32(offset) === 0x06054b50) {
-        eocd = offset;
-        break;
-      }
-    }
-    if (eocd < 0) throw new Error('未找到 Word ZIP 目录');
-    const entryCount = readU16(eocd + 10);
-    let offset = readU32(eocd + 16);
-    const decoder = new TextDecoder('utf-8');
-    for (let index = 0; index < entryCount; index += 1) {
-      if (offset + 46 > bytes.length || readU32(offset) !== 0x02014b50) throw new Error('Word ZIP 目录损坏');
-      const compression = readU16(offset + 10);
-      const compressedSize = readU32(offset + 20);
-      const nameLength = readU16(offset + 28);
-      const extraLength = readU16(offset + 30);
-      const commentLength = readU16(offset + 32);
-      const localOffset = readU32(offset + 42);
-      const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
-      offset += 46 + nameLength + extraLength + commentLength;
-      if (name !== 'word/document.xml') continue;
-      if (localOffset + 30 > bytes.length || readU32(localOffset) !== 0x04034b50) throw new Error('Word 正文位置无效');
-      const localNameLength = readU16(localOffset + 26);
-      const localExtraLength = readU16(localOffset + 28);
-      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
-      const compressed = bytes.slice(dataStart, dataStart + compressedSize);
-      if (compression === 0) return decoder.decode(compressed);
-      if (compression !== 8) throw new Error('Word 使用了不支持的压缩方式：' + compression);
-      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      const inflated = await new Response(stream).arrayBuffer();
-      return decoder.decode(new Uint8Array(inflated));
-    }
-    throw new Error('Word 中没有正文 XML');
-  }
-
-  function copywritingCellLines(cell) {
-    const numbering = {};
-    let previousNumberingKey = '';
-    let previousWasNumbered = false;
-    return Array.from(cell.getElementsByTagNameNS('*', 'p'))
-      .map((paragraph) => {
-        const text = Array.from(paragraph.querySelectorAll('*'))
-          .filter((node) => ['t', 'noBreakHyphen', 'softHyphen', 'tab', 'br', 'cr'].includes(node.localName))
-          .map((node) => {
-            if (node.localName === 'noBreakHyphen' || node.localName === 'softHyphen') return '-';
-            if (node.localName === 'tab') return '\t';
-            if (node.localName === 'br' || node.localName === 'cr') return '\n';
-            return node.textContent || '';
-          })
-          .join('');
-        const numPr = Array.from(paragraph.children || []).find((node) => node.localName === 'pPr')
-          && Array.from(Array.from(paragraph.children || []).find((node) => node.localName === 'pPr').children || [])
-            .find((node) => node.localName === 'numPr');
-        const numIdNode = numPr && Array.from(numPr.children || []).find((node) => node.localName === 'numId');
-        const ilvlNode = numPr && Array.from(numPr.children || []).find((node) => node.localName === 'ilvl');
-        const numId = numIdNode && numIdNode.getAttribute('w:val') || numIdNode && numIdNode.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'val') || '';
-        const ilvl = ilvlNode && ilvlNode.getAttribute('w:val') || ilvlNode && ilvlNode.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'val') || '0';
-        const numberingKey = numId && numId !== '0' ? numId + ':' + ilvl : '';
-        let marker = '';
-        if (numberingKey) {
-          if (numberingKey !== previousNumberingKey || !previousWasNumbered) numbering[numberingKey] = 0;
-          numbering[numberingKey] = (numbering[numberingKey] || 0) + 1;
-          marker = /^\s*\d+[.)、]\s*/.test(text) ? '' : numbering[numberingKey] + '. ';
-        }
-        previousNumberingKey = numberingKey;
-        previousWasNumbered = Boolean(numberingKey);
-        return marker + text;
-      })
-      .map(cleanCopywritingLine)
-      .filter(Boolean);
-  }
-
-  function normalizeCopywritingCompatibilityCharacters(value) {
-    return String(value || '').replace(/[\u2010\u2011]/g, '-');
-  }
-
-  function cleanCopywritingLine(value) {
-    return normalizeCopywritingCompatibilityCharacters(value).replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ').replace(/[ \t]+/g, ' ').trim();
-  }
-
-  function normalizeIngredientLocantHyphens(value) {
-    return String(value || '').replace(/\b(\d+(?:\s*[,、]\s*\d+)+)\s*(?=[A-Za-z])/g, (_match, locants) => locants.replace(/\s*[,、]\s*/g, ',') + '-');
-  }
-
-  function splitCopywritingIngredientItems(value) {
-    const text = String(value || '');
-    const items = [];
-    let current = '';
-    for (let index = 0; index < text.length; index += 1) {
-      const character = text[index];
-      let separator = /[\n、，;；]/.test(character);
-      if (character === ',') {
-        let before = index - 1;
-        let after = index + 1;
-        while (before >= 0 && /\s/.test(text[before])) before -= 1;
-        while (after < text.length && /\s/.test(text[after])) after += 1;
-        const isNumericLocant = before >= 0 && after < text.length
-          && /\d/.test(text[before]) && /\d/.test(text[after]);
-        separator = !isNumericLocant;
-      }
-      if (separator) {
-        items.push(current);
-        current = '';
-      } else {
-        current += character;
-      }
-    }
-    items.push(current);
-    return items;
-  }
-
-  function cleanCopywritingIngredientValue(lines, language) {
-    let text = (lines || []).map(cleanCopywritingLine).filter(Boolean).join('\n').trim();
-    if (!text) return '';
-    if (language === 'chinese') {
-      text = text.replace(/(?:非活性成分|活性成分|(?:中文)?成[分份]表|(?:中文)?成[分份])\s*[:：]?/gi, '、');
-    } else {
-      text = text.replace(/\b(?:(?:INACTIVE|ACTIVE)\s+)?INGREDIENTS?\s*[:：]?/gi, '、');
-    }
-    return splitCopywritingIngredientItems(text)
-      .map((item) => normalizeIngredientLocantHyphens(cleanCopywritingLine(item).replace(/^[\s:：.。]+|[\s:：.。]+$/g, '')))
-      .filter(Boolean)
-      .join('、')
-      .slice(0, 8000);
-  }
-
-  function hasSplitCopywritingIngredients(englishLines, chineseLines) {
-    const english = (englishLines || []).map(cleanCopywritingLine).join('\n');
-    const chinese = (chineseLines || []).map(cleanCopywritingLine).join('\n');
-    return (/\bACTIVE\s+INGREDIENTS?\s*[:：]?/i.test(english) && /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i.test(english))
-      || (/(?:^|\n)\s*活性成分\s*[:：]?/.test(chinese) && /(?:^|\n)\s*非活性成分\s*[:：]?/.test(chinese));
-  }
-
-  function buildMainstreamCopywriting(parsedDocument, data) {
-    const rows = Array.isArray(parsedDocument) ? parsedDocument : (parsedDocument && parsedDocument.rows || []);
-    const wordFullText = Array.isArray(parsedDocument) ? '' : String(parsedDocument && parsedDocument.fullText || '').trim();
-    const rowMap = {};
-    (rows || []).forEach((cells) => {
-      const label = cleanCopywritingLine((cells[0] || []).join('')).replace(/\s+/g, '');
-      if (label && !rowMap[label]) rowMap[label] = { english: cells[1] || [], chinese: cells[2] || [] };
-    });
-    const find = (pattern, language) => {
-      const key = Object.keys(rowMap).find((label) => pattern.test(label));
-      const entry = key ? rowMap[key] : null;
-      return entry ? (entry[language === 'chinese' ? 'chinese' : 'english'] || []).slice() : [];
-    };
-    const sections = [];
-    const missingSections = [];
-    const add = (key, label, text, required) => {
-      const value = String(text || '').trim();
-      if (value) sections.push({ key, label, text: value.slice(0, 12000) });
-      else if (required !== false) missingSections.push(label);
-    };
-    const productSection = preserveCopywritingHeading(find(/^产品名称$/), /^PRODUCT\s+NAME\s*[:：]?$/i, 'PRODUCT NAME:');
-    add('productName', '产品名称', joinCopywritingSection(productSection.heading, productSection.lines));
-    const functionsHeading = find(/^24国语言功效标题/).join('').trim();
-    add('functionsHeading', '24国语言功效标题', functionsHeading, false);
-    const functionLines = find(/^24国语言功效内容/).map((line) => line.replace(/;\s*$/, '').trim()).filter(Boolean);
-    add('functions', '24国语言功效内容', functionLines.join(';  '), false);
-    const has24CountryTranslations = functionLines.length > 0;
-    const ingredientRowLabel = /^成分(?:表|活性(?:成分)?[\/／、]?非活性成分)/;
-    const ingredientLines = find(ingredientRowLabel);
-    const ingredientChineseLines = find(ingredientRowLabel, 'chinese');
-    const ingredientEnglish = cleanCopywritingIngredientValue(ingredientLines, 'english');
-    const ingredientChinese = cleanCopywritingIngredientValue(ingredientChineseLines, 'chinese');
-    const ingredientSplit = hasSplitCopywritingIngredients(ingredientLines, ingredientChineseLines);
-    const activeIngredients = extractLabeledCopywritingSection(ingredientLines, /\bACTIVE\s+INGREDIENTS?\s*[:：]?/i, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, 'ACTIVE INGREDIENTS:');
-    const inactiveIngredients = extractLabeledCopywritingSection(ingredientLines, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, null, 'INACTIVE INGREDIENTS:');
-    if (activeIngredients.lines.length || inactiveIngredients.lines.length) {
-      add('activeIngredients', 'ACTIVE INGREDIENTS', joinCopywritingSection(activeIngredients.heading, activeIngredients.lines));
-      add('inactiveIngredients', 'INACTIVE INGREDIENTS', joinCopywritingSection(inactiveIngredients.heading, inactiveIngredients.lines));
-    } else {
-      const ingredientSection = preserveCopywritingHeading(ingredientLines, /^INGREDIENTS?\s*[:：]?$/i, 'INGREDIENTS:');
-      add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines));
-    }
-    const materialEnglish = find(/^(?:材质|材料)$/);
-    const materialChinese = find(/^(?:材质|材料)$/, 'chinese');
-    // The file view is used for the English artwork copy.  Do not append the
-    // Chinese material cell here; it remains available in the raw full-text view.
-    add('material', '材质', materialEnglish.join('\n'), false);
-    const directionSection = preserveCopywritingHeading(find(/^(?:[AB][.．、]?\s*)?(?:建议使用方法|使用方法|食用方法)/i), /^DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?\s*[:：]?$/i, 'DIRECTIONS:');
-    add('directions', '建议使用方法', joinCopywritingSection(directionSection.heading, directionSection.lines));
-    add('directionsChinese', '中文使用方法', find(/^(?:[AB][.．、]?\s*)?(?:建议使用方法|使用方法|食用方法)/i, 'chinese').join('\n'));
-    const warningSection = preserveCopywritingHeading(find(/^警告语$/), /^WARNINGS?\s*[:：]?$/i, 'WARNINGS:');
-    add('warning', '警告语', joinCopywritingSection(warningSection.heading, warningSection.lines));
-    const emailLines = find(/^美国不良事故联系人邮箱$/);
-    const emailSection = preserveCopywritingHeading(emailLines, /^E-?MAIL\s*[:：]?$/i, 'e-mail:');
-    add('email', '联系邮箱', joinCopywritingSection(emailSection.heading, emailSection.lines), false);
-    // Some Word templates place the actual package contents in a separate
-    // “包含 / INCLUDING” row instead of the product net-content field.  Keep
-    // that complete English statement in the net-content card and do not
-    // reduce it to the first numeric quantity (the foaming net is an accessory).
-    const includingLines = find(/^(?:包含|包括|内含|INCLUDING)[:：]?$/i);
-    const includingSection = preserveCopywritingHeading(includingLines, /^INCLUDING\s*[:：]?$/i, 'INCLUDING:');
-    const includingText = joinCopywritingSection(includingSection.heading, includingSection.lines);
-    const net = formatCopywritingNetContent(data && data.netContent);
-    if (!includingText && net.warning && net.text) missingSections.push(net.warning);
-    add('netContent', '净含量', includingText || net.text);
-    const originLines = find(/^原产国$/);
-    add('origin', '原产国', originLines.join('\n'));
-    const shelfLines = find(/^保质期$/);
-    add('shelfLife', '保质期', shelfLines.join('\n'));
-    formatBrandComplianceSections(data, has24CountryTranslations).forEach((section) => add(section.key, section.label, section.text));
-    return {
-      sections,
-      fullText: (wordFullText || sections.map((section) => section.text).join('\n')).slice(0, 50000),
-      missingSections,
-      ingredientEnglish,
-      ingredientChinese,
-      ingredientSplit,
-    };
-  }
-
-  function findBrandCompliance(data) {
-    const brand = String(data && data.brand || '').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
-    if (!brand) return null;
-    return BRAND_COMPLIANCE_DATA.find((item) => {
-      const names = [item && item.brand].concat(Array.isArray(item && item.aliases) ? item.aliases : []);
-      return names.some((name) => String(name || '').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() === brand);
-    }) || null;
-  }
-
-  function cleanComplianceValue(value) {
-    return String(value || '').replace(/\u00a0/g, ' ').replace(/\r/g, '').split('\n').map((line) => line.trim()).filter(Boolean).join('\n').trim();
-  }
-
-  function formatBrandComplianceSections(data, has24CountryTranslations) {
-    const info = findBrandCompliance(data);
-    if (!info) return [];
-    const distributedBy = cleanComplianceValue(info.distributed_by);
-    const address = cleanComplianceValue(info.address);
-    if (!distributedBy && !address) return [];
-    const sections = [];
-    if (distributedBy) sections.push({ key: 'distributedBy', label: 'DISTRIBUTED BY', text: 'DISTRIBUTED BY: ' + distributedBy });
-    if (address) sections.push({ key: 'address', label: 'ADDRESS', text: 'ADDRESS: ' + address });
-    [['EU REP', 'euRep', info.eu_rep], ['UK REP', 'ukRep', info.uk_rep], ['US REP', 'usRep', info.us_rep]].forEach(([label, key, rep]) => {
-      if (!has24CountryTranslations) return;
-      if (!rep || !cleanComplianceValue(rep.company)) return;
-      const lines = [cleanComplianceValue(rep.company), cleanComplianceValue(rep.address), cleanComplianceValue(rep.contact), cleanComplianceValue(rep.phone), cleanComplianceValue(rep.postal_code)].filter(Boolean);
-      if (lines.length) sections.push({ key, label, text: label + '\n' + lines.join('\n') });
-    });
-    return sections;
-  }
-
   function getCopywritingDisplayRecord(data) {
     const record = normalizeCopywritingRecord(data && data.copywriting);
     if (!record) return null;
@@ -1439,56 +1149,6 @@
       fullText: [fullTextWithoutRepresentatives, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
       missingSections,
     });
-  }
-
-  function extractLabeledCopywritingSection(lines, headingPattern, nextHeadingPattern, fallbackHeading) {
-    const text = (lines || []).map(cleanCopywritingLine).filter(Boolean).join('\n');
-    const match = text.match(headingPattern);
-    if (!match) return { heading: fallbackHeading, lines: [] };
-    const start = Number(match.index) || 0;
-    const heading = String(match[0] || '').trim() || fallbackHeading;
-    let value = text.slice(start + match[0].length).replace(/^\s*[:：]\s*/, '');
-    if (nextHeadingPattern) {
-      const next = value.search(nextHeadingPattern);
-      if (next >= 0) value = value.slice(0, next);
-    }
-    return { heading, lines: value.split(/\r?\n/).map(cleanCopywritingLine).filter(Boolean) };
-  }
-
-  function preserveCopywritingHeading(lines, headingPattern, fallbackHeading) {
-    const result = (lines || []).map(cleanCopywritingLine).filter(Boolean);
-    if (!result.length) return { heading: fallbackHeading, lines: [] };
-    const first = result[0];
-    const colonIndex = first.search(/[:：]/);
-    const prefix = colonIndex >= 0 ? first.slice(0, colonIndex + 1).trim() : first.trim();
-    const hasExpectedHeading = headingPattern.test(first) || (colonIndex >= 0 && headingPattern.test(prefix));
-    const hasSourceHeading = colonIndex >= 0 && /^[A-Z][A-Z0-9 /().&-]*[:：]$/.test(prefix);
-    if (!hasExpectedHeading && !hasSourceHeading) {
-      return { heading: fallbackHeading, lines: result };
-    }
-    const body = colonIndex >= 0 ? first.slice(colonIndex + 1).trim() : '';
-    result.shift();
-    if (body) result.unshift(body);
-    return { heading: prefix || fallbackHeading, lines: result };
-  }
-
-  function joinCopywritingSection(heading, lines) {
-    const body = (lines || []).map(cleanCopywritingLine).filter(Boolean);
-    return body.length ? [heading].concat(body).join('\n') : '';
-  }
-
-  function formatCopywritingNetContent(value) {
-    const text = cleanCopywritingLine(value);
-    if (!text || text === '--' || text === L.unknown) return { text: '', warning: '净含量' };
-    if (/^\d+(?:\.\d+)?(?:CAPSULES|SOFTGELS|GUMMIES|TABLETS|PAIR|PAIRS|PCS?|PC)$/i.test(text)) return { text: text.toUpperCase(), warning: '' };
-    const match = text.match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
-    if (!match) return { text, warning: '净含量单位无法换算' };
-    const amount = Number(match[1]);
-    const unit = match[2].toUpperCase();
-    if (!Number.isFinite(amount)) return { text, warning: '净含量单位无法换算' };
-    if (unit === 'ML' && amount === 30) return { text: trimNumber(amount) + 'ML/ 1 FL.OZ', warning: '' };
-    const imperial = unit === 'G' ? amount / 28.349523125 : amount / 29.5735295625;
-    return { text: trimNumber(amount) + unit + '/ ' + imperial.toFixed(2) + (unit === 'G' ? ' OZ' : ' FL.OZ'), warning: '' };
   }
 
   async function hashCopywritingBuffer(arrayBuffer) {
@@ -1545,7 +1205,7 @@
       : (old && old.updatePending ? old.removedSections.slice() : []);
     return normalizeCopywritingRecord({
       fileName,
-      parserVersion: COPYWRITING_PARSER_VERSION,
+      parserVersion: built.parserVersion,
       fileTimestamp,
       fileHash,
       fetchedAt: now,

@@ -2,9 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../src/core-detail-copywriting.module.js'), 'utf8');
-const start = source.indexOf('  function formatCopywritingNetContent(');
-const end = source.indexOf('\n  async function ', start);
-assert(start >= 0 && end > start);
+const parserSource = fs.readFileSync(require('node:path').join(__dirname, '../src/copywriting-parser.module.js'), 'utf8');
+const start = parserSource.indexOf('  function formatCopywritingNetContent(');
+assert(start >= 0);
 const ctx = vm.createContext({
   cleanCopywritingLine: (value) => String(value || '').trim(),
   trimNumber: (value) => String(value),
@@ -21,8 +21,8 @@ const ctx = vm.createContext({
   ],
   normalizeCopywritingRecord: (record) => record ? { ...record } : null,
 });
-vm.runInContext(source.slice(start, end), ctx);
-vm.runInContext(source.slice(source.indexOf('  function getCopywritingDisplayRecord('), source.indexOf('  function extractLabeledCopywritingSection(')), ctx);
+vm.runInContext(parserSource.slice(start), ctx);
+vm.runInContext(source.slice(source.indexOf('  function getCopywritingDisplayRecord('), source.indexOf('  async function hashCopywritingBuffer(')), ctx);
 vm.runInContext(source.slice(source.indexOf('  function normalizeCopywritingRecord('), source.indexOf('  function isCopywritingCheckFresh(')), ctx);
 assert.equal(ctx.formatCopywritingNetContent('80ml').text, '80ML/ 2.71 FL.OZ');
 assert.equal(ctx.formatCopywritingNetContent('30ml').text, '30ML/ 1 FL.OZ');

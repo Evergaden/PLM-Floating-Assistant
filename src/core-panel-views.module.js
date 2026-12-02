@@ -1328,6 +1328,7 @@
       { label: '\u54c1\u724c\u5408\u89c4\u5730\u5740', version: cloudRuleVersionLabel(brandVersion, '\u672a\u52a0\u8f7d'), detail: String(BRAND_COMPLIANCE_DATA.length) + ' \u4e2a\u54c1\u724c' },
       { label: '\u5546\u54c1\u5206\u7c7b\u89c4\u5219', version: cloudRuleVersionLabel(classificationVersion, '\u672a\u52a0\u8f7d'), detail: String(classificationCount) + ' \u6761\u89c4\u5219' },
       { label: '\u53c2\u6570\u56fe\u7eb8\u76d2\u5e03\u5c40', version: String(parameterManifest.ruleVersion || '\u672a\u68c0\u67e5'), detail: '\u684c\u9762\u5de5\u4f5c\u53f0\u4f7f\u7528' },
+      { label: '文案解析规则', version: getCopywritingParserVersion(), detail: 'Word 表头与字段识别' },
     ];
     const rowHtml = rows.map((item) => '<div class="pfh-rule-row"><div><b>' + escapeHtml(item.label) + '</b><small>' + escapeHtml(item.detail) + '</small></div><span>' + escapeHtml(item.version) + '</span></div>').join('');
     const status = state.cloudRuleVersionStatus
@@ -1353,6 +1354,7 @@
         const current = loadCloudRuleVersionCache();
         saveCloudRuleVersionCache({ ...current, parameterLayoutManifest: manifest, checkedAt: Date.now() });
       }),
+      ensureCopywritingParserRules(true),
     ]);
     const versionCache = loadCloudRuleVersionCache();
     const nextVersionCache = { ...versionCache, checkedAt: Date.now() };

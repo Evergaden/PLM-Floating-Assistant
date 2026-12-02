@@ -1,1 +1,2 @@
 /cloudflare/plm-cloud-backup/static/assets/**/*.css text eol=lf
+/cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules/*.json text eol=lf

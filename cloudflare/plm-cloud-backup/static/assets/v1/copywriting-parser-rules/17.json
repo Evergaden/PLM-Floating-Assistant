@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "version": 17,
+  "rowLabels": {
+    "contentNote": "^内容说明$",
+    "productName": "^产品名称$",
+    "functionsHeading": "^24国语言功效标题",
+    "functions": "^24国语言功效内容",
+    "ingredients": "^成分(?:表|活性(?:成分)?[/／、]?非活性成分)",
+    "material": "^(?:材质|材料)$",
+    "directions": "^(?:[AB][.．、]?\\s*)?(?:建议使用方法|使用方法|食用方法)",
+    "warning": "^警告语$",
+    "email": "^美国不良事故联系人邮箱$",
+    "including": "^(?:包含|包括|内含|INCLUDING)[:：]?$",
+    "origin": "^原产国$",
+    "shelfLife": "^保质期$"
+  },
+  "headings": {
+    "productName": "^PRODUCT\\s+NAME\\s*[:：]?$",
+    "ingredients": "^INGREDIENTS?\\s*[:：]?$",
+    "directions": "^DIRECTIONS(?:\\s+OF\\s+SAFE\\s+USE)?\\s*[:：]?$",
+    "warning": "^WARNINGS?\\s*[:：]?$",
+    "email": "^E-?MAIL\\s*[:：]?$",
+    "including": "^INCLUDING\\s*[:：]?$"
+  }
+}

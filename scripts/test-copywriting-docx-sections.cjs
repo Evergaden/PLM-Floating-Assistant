@@ -3,12 +3,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../src/core-detail-copywriting.module.js'), 'utf8');
-const start = source.indexOf('  function splitCopywritingIngredientItems(');
-const end = source.indexOf('\n  async function hashCopywritingBuffer(', start);
-assert(start >= 0 && end > start, 'copywriting section parser functions must exist');
+const source = fs.readFileSync(path.join(__dirname, '../src/copywriting-parser.module.js'), 'utf8');
+const fallback = require('../cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules/17.json');
+const manifest = require('../cloudflare/plm-cloud-backup/static/assets/manifest.json');
+const releaseFile = (descriptor) => path.join(__dirname, '../cloudflare/plm-cloud-backup/static/assets', descriptor.path);
+const released = require(releaseFile(manifest.assets.copywritingParserRules));
 
 const context = vm.createContext({
+  BUILTIN_COPYWRITING_PARSER_RULES: fallback,
   BRAND_COMPLIANCE_DATA: [{
     brand: 'TEST BRAND', distributed_by: 'Test Importer', address: 'Test Street',
     eu_rep: { company: 'EU Agent', address: 'EU Street' },
@@ -16,13 +18,10 @@ const context = vm.createContext({
     us_rep: { company: 'US Agent', address: 'US Street' },
   }],
   L: { unknown: '未知' },
-  cleanCopywritingLine: (value) => String(value || '').replace(/[ \t]+/g, ' ').trim(),
   trimNumber: (value) => String(value),
-  normalizeCopywritingCompatibilityCharacters: (value) => value,
-  normalizeIngredientLocantHyphens: (value) => value,
-  normalizeCopywritingRecord: (record) => record ? { ...record } : null,
 });
-vm.runInContext(source.slice(start, end), context);
+vm.runInContext(source, context);
+assert.equal(context.compileCopywritingParserRules(released).version, String(released.version));
 
 const parsed = context.buildMainstreamCopywriting({ rows: [
   [['产品名称'], ['PRODUCT NAME:', 'Persimmon Deodorizing Soap'], ['柿子清爽沐浴皂']],
@@ -66,4 +65,60 @@ assert.equal(translated.sections.some((section) => section.key === 'address'), t
   'distributor address remains available when translations exist');
 assert.equal(translated.sections.filter((section) => ['euRep', 'ukRep', 'usRep'].includes(section.key)).map((section) => section.key).join(','), 'euRep,ukRep,usRep');
 
-console.log('Copywriting DOCX sections: active/inactive ingredients, net content, and conditional address passed');
+async function testRuleRefresh() {
+  let checks = 0;
+  let downloads = 0;
+  let stored = null;
+  let error;
+  let payload = JSON.stringify({
+    ...released, version: released.version + 1,
+    rowLabels: { ...released.rowLabels, productName: '^(?:产品名称|商品标题)$' },
+    headings: { ...released.headings, productName: '^(?:PRODUCT\\s+NAME|title)\\s*[:：]?$' },
+  });
+  const newVersion = released.version + 1;
+  const runtime = {
+    BUILTIN_COPYWRITING_PARSER_RULES: fallback,
+    BRAND_COMPLIANCE_DATA: [], L: { unknown: '未知' },
+    hasCurrentPrivacyConsent: () => true,
+    withCopywritingTimeout: (promise) => promise,
+    GM_getValue: () => stored,
+    GM_setValue: (_key, value) => { stored = value; },
+    cloudAssetRequest: async () => {
+      checks += 1;
+      if (error) throw error;
+      return { assets: { copywritingParserRules: { path: `v1/copywriting-parser-rules/${newVersion}.json`, sha256: '1'.repeat(64) } } };
+    },
+    fetchCloudAsset: async () => { downloads += 1; return payload; },
+  };
+  const client = vm.createContext({ ...runtime });
+  vm.runInContext(source, client);
+  const entries = [[['商品标题'], ['title: Example'], ['示例']]];
+  assert.equal(client.buildMainstreamCopywriting(entries, {}).missingSections.includes('产品名称'), true);
+  await Promise.all([client.ensureCopywritingParserRules(), client.ensureCopywritingParserRules(true)]);
+  assert.equal(checks, 1);
+  assert.equal(downloads, 1);
+  const parsed = client.buildMainstreamCopywriting(entries, {});
+  assert.equal(parsed.parserVersion, String(newVersion));
+  assert.equal(parsed.sections.find((section) => section.key === 'productName').text, 'title:\nExample');
+  await client.ensureCopywritingParserRules();
+  assert.equal(checks, 1, 'Recent rules do not make an extra cloud request');
+
+  payload = '{}';
+  await assert.rejects(client.ensureCopywritingParserRules(true), /版本不匹配/);
+  assert.equal(client.getCopywritingParserVersion(), String(newVersion));
+  error = new Error('Offline');
+  const secondTab = vm.createContext({ ...runtime });
+  vm.runInContext(source, secondTab);
+  await assert.rejects(secondTab.ensureCopywritingParserRules(true), /Offline/);
+  assert.equal(secondTab.getCopywritingParserVersion(), String(newVersion));
+  stored = null;
+  const freshOfflineClient = vm.createContext({ ...runtime });
+  vm.runInContext(source, freshOfflineClient);
+  await freshOfflineClient.ensureCopywritingParserRules();
+  assert.equal(freshOfflineClient.getCopywritingParserVersion(), String(fallback.version));
+}
+
+testRuleRefresh().then(() => console.log('Copywriting DOCX rules: sections, independent upgrades and offline fallback passed')).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

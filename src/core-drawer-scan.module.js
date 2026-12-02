@@ -1046,7 +1046,7 @@
 
   function hasCurrentCopywritingCache(data) {
     const record = normalizeCopywritingRecord(data && data.copywriting);
-    return Boolean(record && record.fullText && record.parserVersion === COPYWRITING_PARSER_VERSION);
+    return Boolean(record && record.fullText && record.parserVersion === getCopywritingParserVersion());
   }
 
   function getDrawerCollectionTabs(data, includeScanTabs, forceAllTabs) {
@@ -1137,7 +1137,7 @@
     const apiBaseline = normalizeData(merged);
     let apiDataSaved = false;
     try {
-      const apiPackaging = await fetchApiMaterialPackaging(merged);
+      const [apiPackaging] = await Promise.all([fetchApiMaterialPackaging(merged), ensureCopywritingParserRules()]);
       if (hasApiPackagingResult(apiPackaging)) {
         merged = normalizeData({
           ...mergeApiPackagingData(merged, apiPackaging),

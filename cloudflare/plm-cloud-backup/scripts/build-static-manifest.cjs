@@ -31,6 +31,17 @@ const definitions = {
   ingredientTemplates: 'v1/product-development-ingredient-templates.json',
   uiStyles: `v15/ui-${uiRelease.version}.css`,
 };
+const parserRulesPath = 'v1/copywriting-parser-rules';
+const parserVersions = fs.readdirSync(path.join(assetRoot, parserRulesPath))
+  .map((name) => /^([1-9]\d*)\.json$/.exec(name)?.[1])
+  .filter(Boolean).map(Number);
+const parserVersion = Math.max(...parserVersions);
+if (!Number.isSafeInteger(parserVersion)) throw new Error('No versioned copywriting parser rules found');
+definitions.copywritingParserRules = `${parserRulesPath}/${parserVersion}.json`;
+const parserRules = JSON.parse(fs.readFileSync(path.join(assetRoot, definitions.copywritingParserRules), 'utf8'));
+if (parserRules.schemaVersion !== 1 || parserRules.version !== parserVersion) {
+  throw new Error('Copywriting parser rules version must match its file name');
+}
 const assets = {};
 for (const [name, relativePath] of Object.entries(definitions)) {
   assets[name] = describeAsset(relativePath);

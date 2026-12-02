@@ -147,7 +147,6 @@
   // Bump with the versioned cloud stylesheet so incompatible cached UI is never rendered.
   const UI_ASSET_VERSION = '2.5.422';
   const INGREDIENT_NORMALIZER_VERSION = '3';
-  const COPYWRITING_PARSER_VERSION = '17';
   const PLM_INGREDIENT_CACHE_VERSION = 2;
   const PLM_INGREDIENT_CHECK_WINDOW_MS = 6 * 60 * 60 * 1000;
   const COPYWRITING_CACHE_DEBOUNCE_MS = 120;
