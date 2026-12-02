@@ -1,6 +1,19 @@
 # 浮绒组件库
 
-用浏览器打开 [交互预览](previews/components.html)。预览页直接加载公共 JS 与 CSS，可离线使用。切换浅色或黑夜、调整预览宽度、用 Tab 键操作控件，或修改尺寸查看规范化结果。
+用浏览器打开 [交互目录](previews/components.html)。目录可搜索，支持浅色和黑夜主题，宽度可以调到 260 px。选择「重置示例」即可恢复每个演示的初始状态。SKU、统计和上传数据均为本地示例。
+
+## 目录
+
+| 类别 | 收录内容 | 代码入口 |
+| --- | --- | --- |
+| 设计基础 | 主题色、图标 | 面板的 `--pfh-theme-*` 变量、`iconHtml()` |
+| 基础控件 | 按钮、输入框、下拉选择、开关、分段切换栏、尺寸输入框 | 设置样式、`installCustomSelectController()`、公共控件模块 |
+| 反馈与浮层 | 问号提示、Free／Pro 弹窗、消息提示 | `uiHintHtml()`、`ensureProUpgradeDialog()`、`showToast()` |
+| 业务组件 | SKU 卡片、任务数量卡、终审点阵图、上传队列 | `workspaceSkuRowHtml()`、`homePlmTaskCountsHtml()`、`homeFinalAuditDayHtml()`、`magicToyLabelViewHtml()` |
+
+交互目录直接加载产品的渲染函数和样式。按钮状态及输入校验是独立示例，业务数据由 [预览示例](previews/components-fixtures.js) 提供。新增示例时，在 [目录入口](previews/components.js) 中加入标题、说明和渲染函数，搜索和侧栏会自动收录。
+
+## 公共控件接口
 
 | 控件 | 调用方式 | 现有入口 |
 | --- | --- | --- |
