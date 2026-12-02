@@ -407,6 +407,8 @@
     copywritingQuietCheck: false,
     copywritingError: '',
     copywritingStatus: '',
+    copywritingLoadingMessage: null,
+    copywritingNotFoundMessage: null,
     toyCopywritingBusy: false,
     pageToyCopywritingBusy: false,
     pageToyCopywritingSku: '',

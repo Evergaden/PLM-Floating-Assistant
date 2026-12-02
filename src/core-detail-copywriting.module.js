@@ -1,4 +1,21 @@
 
+  const COPYWRITING_LOADING_MESSAGES = Object.freeze([
+    { title: '文案加载中', subtitle: '图书馆馆长在成堆档案里打捞这份 Word' },
+    { title: '正在唤醒产品文案', subtitle: '图书管理员穿梭档案架寻找 Word' },
+  ]);
+  const COPYWRITING_NOT_FOUND_MESSAGES = Object.freeze([
+    '图书馆馆长翻遍成堆档案，暂时没捞到这份 Word。点“重新获取”再找一次。',
+    '图书管理员穿梭档案架找了一圈，还是没找到这份 Word。点“重新获取”再找一次。',
+  ]);
+
+  function chooseCopywritingLoadingMessage() {
+    return COPYWRITING_LOADING_MESSAGES[Math.floor(Math.random() * COPYWRITING_LOADING_MESSAGES.length)];
+  }
+
+  function chooseCopywritingNotFoundMessage() {
+    return COPYWRITING_NOT_FOUND_MESSAGES[Math.floor(Math.random() * COPYWRITING_NOT_FOUND_MESSAGES.length)];
+  }
+
   async function tryHydrateCopywritingFromApi(sku, options) {
     const opts = options || {};
     const normalizedSku = String(sku || '').trim();
@@ -141,6 +158,8 @@
         state.data = data;
         state.copywritingLoading = !hasImmediateCopywriting;
         state.copywritingQuietCheck = hasImmediateCopywriting;
+        state.copywritingLoadingMessage = hasImmediateCopywriting ? null : chooseCopywritingLoadingMessage();
+        state.copywritingNotFoundMessage = null;
         state.copywritingStatus = hasImmediateCopywriting ? '正在检查新文案...' : '正在读取本地缓存...';
         state.copywritingError = '';
         renderShell();
@@ -161,6 +180,8 @@
     state.copywritingLoading = !hasImmediateCopywriting;
     state.copywritingChecking = !hasImmediateCopywriting;
     state.copywritingQuietCheck = hasImmediateCopywriting;
+    state.copywritingLoadingMessage = hasImmediateCopywriting ? null : chooseCopywritingLoadingMessage();
+    state.copywritingNotFoundMessage = null;
     state.copywritingError = '';
     state.copywritingStatus = hasImmediateCopywriting ? '正在检查新文案...' : '正在读取本地缓存...';
     stopScan();
@@ -185,6 +206,7 @@
     }
     if (skipRecentCopywritingCheck) {
       state.copywritingLoading = false;
+      state.copywritingLoadingMessage = null;
       state.copywritingChecking = false;
       state.copywritingQuietCheck = false;
       state.copywritingStatus = '';
@@ -215,6 +237,8 @@
       if (!isSelectedRequest()) return;
       if (apiResult && apiResult.handled) {
         state.data = normalizeData(apiResult.data || loadData(sku) || data);
+        state.copywritingLoadingMessage = null;
+        state.copywritingNotFoundMessage = null;
         state.copywritingStatus = '';
         state.copywritingError = '';
         if (!apiResult.skipped) showToast(apiResult.updated ? '文案已更新，差异已高亮' : '文案读取成功');
@@ -224,6 +248,8 @@
         if (!isSelectedRequest()) return;
         state.data = normalizeData(loadData(sku) || state.data || data);
         state.copywritingLoading = false;
+        state.copywritingLoadingMessage = null;
+        state.copywritingNotFoundMessage = hasCachedCopywriting ? null : chooseCopywritingNotFoundMessage();
         state.copywritingChecking = false;
         state.copywritingStatus = '';
         state.copywritingError = hasCachedCopywriting ? 'PLM 未找到当前 SKU 的产品文案，现有文案为历史缓存' : '';
@@ -335,12 +361,14 @@
       const message = formatErrorMessage(error) || '产品文案读取失败';
       addLog('error', '产品文案读取失败', sku + ' ' + message);
       if (isSelectedRequest()) {
+        state.copywritingNotFoundMessage = null;
         state.copywritingError = message;
         showToast('产品文案读取失败');
       }
     } finally {
       if (isCurrentRequest()) {
         state.copywritingLoading = false;
+        state.copywritingLoadingMessage = null;
         state.copywritingChecking = false;
         state.copywritingCheckingSku = '';
         state.copywritingQuietCheck = false;

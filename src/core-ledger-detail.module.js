@@ -628,7 +628,10 @@
     const visibleSections = record && record.sections ? record.sections.filter(isCopywritingFileViewSection) : [];
     const collapsed = view === 'file' && visibleSections.length > 0 && Boolean(state.settings && state.settings.copywritingCollapsed);
     if (state.copywritingLoading && !(record && record.fullText)) {
-      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty"><span class="pfh-loading-ring" aria-hidden="true"></span><strong>正在读取产品文案</strong><p>' + escapeHtml(state.copywritingStatus || '正在定位产品信息里的 Word 附件...') + '</p></div></section>';
+      const message = state.copywritingLoadingMessage;
+      const loadingTitle = message && message.title || '正在读取产品文案';
+      const loadingSubtitle = message && message.subtitle || state.copywritingStatus || '正在定位产品信息里的 Word 附件...';
+      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty"><span class="pfh-loading-ring" aria-hidden="true"></span><strong>' + escapeHtml(loadingTitle) + '</strong><p>' + escapeHtml(loadingSubtitle) + '</p></div></section>';
     }
     const errorHtml = state.copywritingError
       ? '<div class="pfh-copywriting-alert is-error"><strong>文案读取未完成</strong><span>' + escapeHtml(state.copywritingError) + '</span></div>'
@@ -638,7 +641,8 @@
       const emptyAssetUrl = CLOUD_BACKUP_API_BASE + '/assets/export-icons/' + emptyAsset;
       const emptyAssetFallbackUrl = CLOUD_ASSET_FALLBACK_API_BASE + '/assets/export-icons/' + emptyAsset;
       const emptyArt = '<img class="pfh-copywriting-empty-illustration" data-local-image="' + escapeHtml(emptyAssetUrl) + '" data-local-image-fallback="' + escapeHtml(emptyAssetFallbackUrl) + '" alt="" width="128" height="128" decoding="async">';
-      return '<section class="pfh-copywriting-page">' + errorHtml + '<div class="pfh-copywriting-empty"><div class="pfh-copywriting-empty-art" aria-hidden="true">' + emptyArt + '</div><strong>还没有可展示的文案</strong><p>该产品暂未找到文案 Word 文档，点击“重新获取”后可以再试一次。</p></div></section>';
+      const emptyMessage = state.copywritingNotFoundMessage || '该产品暂未找到文案 Word 文档，点击“重新获取”后可以再试一次。';
+      return '<section class="pfh-copywriting-page">' + errorHtml + '<div class="pfh-copywriting-empty"><div class="pfh-copywriting-empty-art" aria-hidden="true">' + emptyArt + '</div><strong>还没有可展示的文案</strong><p>' + escapeHtml(emptyMessage) + '</p></div></section>';
     }
     const changed = new Set(record.changedSectionKeys || []);
     const updateHtml = record.updatePending
