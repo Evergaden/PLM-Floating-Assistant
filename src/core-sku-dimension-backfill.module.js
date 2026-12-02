@@ -104,66 +104,75 @@
 
   async function fetchSkuBackfillDimensions(seed) {
     const { sku } = seed;
-    const request = async (url) => {
-      if (!canBackfillSkuDimensions() || state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size
-        || state.homePlmTaskSearch?.status === 'loading') {
-        const error = new Error('SKU dimension backfill paused');
-        error.name = 'AbortError';
-        throw error;
-      }
-      const payload = await fetchPlmJsonRequest(url, { singleAttempt: true });
-      const status = Number(payload?.code ?? payload?.status);
-      if (payload?.success === false || [401, 403, 429].includes(status)) {
-        const error = new Error('PLM dimension data unavailable');
-        error.status = status;
-        throw error;
-      }
-      return payload;
+    const options = {
+      background: true,
+      beforeRead() {
+        if (!canBackfillSkuDimensions() || state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size
+          || state.homePlmTaskSearch?.status === 'loading') {
+          const error = new Error('SKU dimension backfill paused');
+          error.name = 'AbortError';
+          throw error;
+        }
+      },
     };
-    const skuMatches = (row) => String(row?.product_code || row?.productCode || row?.sku || row?.code || '').trim().toUpperCase() === sku;
     let projectId = getProjectIdForMaterialApi(seed);
+    let projectRow;
     if (!projectId) {
-      const projects = await request('/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku));
-      const row = getApiListItems(projects).find(skuMatches);
-      projectId = String(row?.id || row?.project_id || row?.chemical_id || row?.project_row_id || row?.projectRowId || '');
+      projectRow = await fetchPlmSkuProjectRow(sku, '/api/ChemicalNewAll/GetList', options);
+      projectId = getPlmSkuProjectRowId(projectRow);
     }
+    let project = projectRow;
     if (/^\d+$/.test(projectId)) {
-      const project = await request('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId));
-      const packaging = extractApiMaterialPackaging(project);
+      const payload = await fetchPlmSkuProjectDetail(projectId, options);
+      const detail = getApiPayloadDataObject(payload);
+      project = detail.project || projectRow;
+      const packaging = extractApiMaterialPackaging(payload);
       if (hasCachedSkuDimensions(packaging)) {
         const { packageSizeText, packageSizeLabel, packageCode, packageNums, printSizeText, printSizeLabel,
           printCode, printRawText, isPrintedBagOuterPackage, hasInnerCard, isTubePrintMaterial, tubeSegmentText,
           tubeTailSealLengthValue, tailSealLengthValue, tubeDiameter, tubeBody, tubeSpecKey,
           materialDimensionUnitIssues, apiMaterialSource } = packaging;
-        return { packageSizeText, packageSizeLabel, packageCode: packageCode || seed.packageCode, packageNums,
+        return { projectRowId: projectId, packageSizeText, packageSizeLabel, packageCode: packageCode || seed.packageCode, packageNums,
           printSizeText, printSizeLabel, printCode: printCode || seed.printCode, printRawText, isPrintedBagOuterPackage,
           hasInnerCard, isTubePrintMaterial, tubeSegmentText, tubeTailSealLengthValue, tailSealLengthValue,
           tubeDiameter, tubeBody, tubeSpecKey, materialDimensionUnitIssues, apiMaterialSource,
           packageSource: resolveApiMaterialPackageSource(seed, packaging) };
       }
     }
-    const list = await request('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-    const product = getApiProductListItems(list).find(skuMatches);
+    const reference = getPlmProjectProductReference(project);
+    const linkedContent = await readPlmSkuProductContent(reference, options)?.catch((error) => {
+      if (Number(error.status) !== 404) throw error;
+      return null;
+    });
+    if (linkedContent) {
+      const linkedDimensions = getSkuBackfillProductDimensions(
+        extractApiProductSnapshot({ ...project, ...reference }, null, linkedContent), seed,
+      );
+      if (hasCachedSkuDimensions(linkedDimensions)) return { ...linkedDimensions, projectRowId: projectId };
+    }
+    const product = await fetchPlmSkuProductRow(sku, options);
     if (!product) return null;
     const productId = product.product_id || product.id;
     const versionId = product.product_version_id || product.product_main_id;
     let snapshot = extractApiProductSnapshot(product, null, null);
     if (productId && versionId) {
-      const detailQuery = 'product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(versionId);
-      const content = product.category_id
-        ? await request('/api/Product/GetDetailContent?is_edit=false&' + detailQuery + '&category_id=' + encodeURIComponent(product.category_id))
-        : null;
+      const content = await readPlmSkuProductContent(product, options);
       snapshot = extractApiProductSnapshot(product, null, content);
       if (!snapshot.productNums && !snapshot.outerPackageNums) {
-        const info = await request('/api/Product/GetDetailInfo?' + detailQuery);
+        const info = await fetchPlmSkuProductInfo(productId, versionId, options);
         snapshot = extractApiProductSnapshot(product, info, content);
       }
     }
+    const dimensions = getSkuBackfillProductDimensions(snapshot, seed);
+    return hasCachedSkuDimensions(dimensions) ? { ...dimensions, projectRowId: projectId || seed.projectRowId } : null;
+  }
+
+  function getSkuBackfillProductDimensions(snapshot, seed) {
     const dimensions = { plmProductNums: snapshot.productNums };
     if (isApiSingleBottleProduct(snapshot, seed)) {
       Object.assign(dimensions, { singleBottle: true, bottleNums: snapshot.outerPackageNums });
     } else if (snapshot.outerPackageNums && isToyDimensionProduct({ ...seed, plmCategory: snapshot.plmCategory || seed.plmCategory })) {
       Object.assign(dimensions, { packageNums: snapshot.outerPackageNums, packageSizeText: snapshot.outerPackageSizeText, packageSource: 'plm-product-detail' });
     }
-    return hasCachedSkuDimensions(dimensions) ? dimensions : null;
+    return dimensions;
   }

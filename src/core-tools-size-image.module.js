@@ -536,27 +536,16 @@
     };
   }
 
-  function findToyCopywritingBatchApiRow(items, sku) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    return (Array.isArray(items) ? items : []).find((item) => {
-      const itemSku = String(item && (item.product_code || item.productCode || item.sku || item.sku_code || item.skuCode || '') || '')
-        .trim()
-        .toUpperCase();
-      return itemSku === normalizedSku;
-    }) || null;
-  }
-
   async function queryToyCopywritingBatchApiRoute(sku, fallback) {
     const normalizedSku = String(sku || '').trim().toUpperCase();
     const endpoints = [
-      '/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(normalizedSku),
-      '/api/ChemicalNewDesignTask/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(normalizedSku),
+      '/api/ChemicalNewAll/GetList',
+      '/api/ChemicalNewDesignTask/GetList',
     ];
     let lastError = null;
     for (const endpoint of endpoints) {
       try {
-        const payload = await fetchPlmJson(endpoint);
-        const row = findToyCopywritingBatchApiRow(getApiListItems(payload), normalizedSku);
+        const row = await fetchPlmSkuProjectRow(normalizedSku, endpoint);
         if (row) return normalizeToyCopywritingBatchApiRoute(normalizedSku, row, fallback);
       } catch (error) {
         lastError = error;

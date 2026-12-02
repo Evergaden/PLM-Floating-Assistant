@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.88
+// @version      3.1.89
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.88';
+  const SCRIPT_VERSION = '3.1.89';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = '';
   // <local-image-cache-module>
@@ -616,11 +616,9 @@
   const SKU_LIST_PREFERENCE_VERSION = 1;
   // Code 128 patterns, represented as alternating bar/space module widths.
   const CODE128_PATTERNS = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
-  const apiProjectMaterialCache = Object.create(null);
   const apiCopywritingFileCache = Object.create(null);
   const apiProductSnapshotCache = Object.create(null);
   const apiProjectSnapshotCache = Object.create(null);
-  const apiDomesticThirdTierPriceCache = Object.create(null);
   const apiIngredientFileCache = Object.create(null);
   const ASSIGNED_DESIGN_TASK_ENDPOINT = '/api/ChemicalNewDesignTask/GetList';
   const ASSIGNED_DESIGN_TASK_PAGE_SIZE = 20;
@@ -23588,6 +23586,7 @@
 
   async function runDrawerProductFlow(sku, token, options) {
     const includeScanTabs = Boolean(options && options.includeScanTabs);
+    const forceAllTabs = Boolean(options && options.forceAllTabs);
     const drawer = getProjectDrawerForSku(sku);
     const identityReady = drawer && await waitForStableProjectDrawerIdentity(drawer, sku, 5000);
     if (!identityReady || state.drawerTabFlowToken !== token || state.drawerTabFlowSku !== sku) {
@@ -23611,7 +23610,8 @@
     const apiBaseline = normalizeData(merged);
     let apiDataSaved = false;
     try {
-      const [apiPackaging] = await Promise.all([fetchApiMaterialPackaging(merged), ensureCopywritingParserRules()]);
+      const apiProjectId = getProjectIdForMaterialApi(merged);
+      const [apiPackaging] = await Promise.all([fetchApiMaterialPackaging(merged, { force: forceAllTabs }), ensureCopywritingParserRules()]);
       if (hasApiPackagingResult(apiPackaging)) {
         merged = normalizeData({
           ...mergeApiPackagingData(merged, apiPackaging),
@@ -23627,7 +23627,7 @@
         });
         if (includeScanTabs) state.scanData = merged;
       }
-      const tabs = getDrawerCollectionTabs(merged, includeScanTabs, Boolean(options && options.forceAllTabs));
+      const tabs = getDrawerCollectionTabs(merged, includeScanTabs, forceAllTabs);
       const refreshProductPage = tabs.includes(L.productTab);
       for (const tab of tabs) {
         const ready = await switchDrawerTab(drawer, tab, { flowToken: token, timeout: 4500 });
@@ -23655,7 +23655,10 @@
         }
         if (includeScanTabs) state.scanData = merged;
       }
-      const apiPackagingFinal = await fetchApiMaterialPackaging(merged);
+      const sameApiProject = apiProjectId === getProjectIdForMaterialApi(merged);
+      const apiPackagingFinal = hasApiPackagingResult(apiPackaging) && sameApiProject
+        ? apiPackaging
+        : await fetchApiMaterialPackaging(merged, { force: forceAllTabs && !sameApiProject });
       if (hasApiPackagingResult(apiPackagingFinal)) {
         merged = normalizeData({
           ...mergeApiPackagingData(merged, apiPackagingFinal),
@@ -24314,15 +24317,123 @@
     if (Array.isArray(value) && value.length === 0) return false;
     return true;
   }
+  const plmSkuReadCache = new Map();
+  const PLM_SKU_READ_CACHE_MS = 30 * 1000;
+  const PLM_SKU_READ_CACHE_LIMIT = 40;
+  let plmSkuReadSession = '';
+
+  async function readPlmSkuApi(url, options = {}) {
+    options.beforeRead?.();
+    if (isWestmonthLoginPage() || !hasCurrentPrivacyConsent()) {
+      plmSkuReadCache.clear();
+      throw new Error('PLM 商品数据读取已暂停');
+    }
+    const session = getPlmBearerToken();
+    if (plmSkuReadSession !== session) {
+      plmSkuReadCache.clear();
+      plmSkuReadSession = session;
+    }
+    const cached = plmSkuReadCache.get(url);
+    if (cached?.pending && (!options.force || cached.force)) {
+      if (options.background || !cached.background) return cached.pending;
+      return cached.pending.catch((error) => {
+        if (Number(error.status) === 429) throw error;
+        return readPlmSkuApi(url, options);
+      });
+    }
+    if (!options.force && cached?.expiresAt > Date.now()) return cached.value;
+    plmSkuReadCache.delete(url);
+    const entry = { force: Boolean(options.force), background: Boolean(options.background) };
+    const requestOptions = options.force ? { cache: 'no-store' } : {};
+    const read = options.background
+      ? fetchPlmJsonRequest(url, { ...requestOptions, singleAttempt: true })
+      : fetchPlmJson(url, requestOptions);
+    entry.pending = read.then((payload) => {
+      const status = [payload?.code, payload?.status].map(Number).find((value) => value >= 400 && value <= 599);
+      if (!payload || payload.success === false || status) {
+        const error = new Error(formatPlmApiMessage(payload?.msg || payload?.message) || 'PLM 商品数据请求失败');
+        error.status = status;
+        throw error;
+      }
+      if (plmSkuReadCache.get(url) === entry) {
+        entry.value = payload;
+        entry.expiresAt = Date.now() + PLM_SKU_READ_CACHE_MS;
+        delete entry.pending;
+        if (plmSkuReadCache.size > PLM_SKU_READ_CACHE_LIMIT) {
+          for (const [key, value] of plmSkuReadCache) {
+            if (!value.pending) plmSkuReadCache.delete(key);
+            if (plmSkuReadCache.size <= PLM_SKU_READ_CACHE_LIMIT) break;
+          }
+        }
+      }
+      return payload;
+    }).catch((error) => {
+      if (plmSkuReadCache.get(url) === entry) plmSkuReadCache.delete(url);
+      throw error;
+    });
+    plmSkuReadCache.set(url, entry);
+    return entry.pending;
+  }
+
+  function findPlmSkuRow(rows, sku) {
+    return rows.find((row) => String(row?.product_code || row?.productCode || row?.sku || row?.sku_code || row?.skuCode || row?.code || '')
+      .trim().toUpperCase() === sku);
+  }
+
+  async function fetchPlmSkuProjectRow(sku, endpoint, options) {
+    const payload = await readPlmSkuApi(endpoint + '?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku), options);
+    return findPlmSkuRow(getApiListItems(payload), sku);
+  }
+
+  function getPlmSkuProjectRowId(row) {
+    return String(row?.id || row?.project_id || row?.chemical_id || row?.project_row_id || row?.projectRowId || '').trim();
+  }
+
+  function fetchPlmSkuProjectDetail(projectId, options) {
+    return readPlmSkuApi('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId), options);
+  }
+
+  async function fetchPlmSkuProductRow(sku, options) {
+    const key = String(sku || '').trim().toUpperCase();
+    if (!key) return null;
+    const payload = await readPlmSkuApi('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(key), options);
+    return findPlmSkuRow(getApiProductListItems(payload), key) || null;
+  }
+
+  function fetchPlmSkuProductContent(productId, versionId, categoryId, options) {
+    return readPlmSkuApi('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(productId)
+      + '&product_version_id=' + encodeURIComponent(versionId) + '&category_id=' + encodeURIComponent(categoryId), options);
+  }
+
+  function fetchPlmSkuProductInfo(productId, versionId, options) {
+    return readPlmSkuApi('/api/Product/GetDetailInfo?product_id=' + encodeURIComponent(productId)
+      + '&product_version_id=' + encodeURIComponent(versionId), options);
+  }
+
+  function getPlmProjectProductReference(project) {
+    return {
+      product_id: project?.product_id || project?.productId || '',
+      product_version_id: project?.product_main_id || project?.product_version_id || project?.productVersionId || '',
+      category_id: project?.category_id || project?.categoryId || '',
+    };
+  }
+
+  function readPlmSkuProductContent(product, options) {
+    const id = product?.product_id || product?.id;
+    const version = product?.product_version_id || product?.product_main_id;
+    if (!id || !version || !product.category_id) return null;
+    return fetchPlmSkuProductContent(id, version, product.category_id, options);
+  }
   // The detail view switches from cache immediately; serialize only its background refreshes.
   let materialApiRefreshQueue = Promise.resolve();
   const materialApiRefreshTasks = new Map();
 
   function getProjectIdForMaterialApi(data) {
     const candidates = [data && data.projectRowId, data && data.projectId];
-    const rowIdFromPage = data && data.sku ? findProjectRowIdBySku(data.sku) : '';
-    const id = candidates.concat(rowIdFromPage).map((value) => String(value || '').trim()).find((value) => /^\d+$/.test(value));
-    return id || '';
+    const id = candidates.map((value) => String(value || '').trim()).find((value) => /^\d+$/.test(value));
+    if (id) return id;
+    const rowId = data?.sku ? String(findProjectRowIdBySku(data.sku) || '').trim() : '';
+    return /^\d+$/.test(rowId) ? rowId : '';
   }
 
   function getApiMaterialItems(payload) {
@@ -24861,9 +24972,7 @@
     if (options && options.force) delete apiProductSnapshotCache[sku];
     if (!apiProductSnapshotCache[sku]) {
       const request = (async () => {
-        const productPayload = await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-        const list = getApiProductListItems(productPayload);
-        const product = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === sku) || list[0];
+        const product = await fetchPlmSkuProductRow(sku, options);
         if (!product) return { found: false, sku, reason: '产品列表未找到 SKU' };
         const productId = product.product_id || product.id;
         const productVersionId = product.product_version_id || product.product_main_id;
@@ -24871,16 +24980,16 @@
         let contentPayload = null;
         let contentError = '';
         let infoPayload = null;
-        if (productId && productVersionId && categoryId) {
+        if (productId && productVersionId) {
           const detailResults = await Promise.all([
-            fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId) + '&category_id=' + encodeURIComponent(categoryId))
+            Promise.resolve(readPlmSkuProductContent(product, options))
               .then((payload) => ({ payload, error: '' }))
               .catch((error) => {
                 const message = formatErrorMessage(error);
                 addLog('warn', 'Excel 产品详情读取失败', sku + ' | ' + message);
                 return { payload: null, error: message };
               }),
-            fetchPlmJson('/api/Product/GetDetailInfo?product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId))
+            fetchPlmSkuProductInfo(productId, productVersionId, options)
               .then((payload) => ({ payload, error: '' }))
               .catch((error) => {
                 addLog('info', 'Excel 产品基础信息暂不可用，继续使用产品列表', sku + ' | ' + formatErrorMessage(error));
@@ -24942,7 +25051,7 @@
         let detailInfringement = null;
         if (existingId) {
           try {
-            const detailPayload = await fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(existingId));
+            const detailPayload = await fetchPlmSkuProjectDetail(existingId, options);
             detailPayloadForReuse = detailPayload;
             detailInfringement = extractApiInfringementData(detailPayload);
             const detailData = getApiPayloadDataObject(detailPayload);
@@ -24973,15 +25082,13 @@
           }
         }
         for (const endpoint of [
-          '/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku),
-          '/api/ChemicalNewDesignTask/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku),
+          '/api/ChemicalNewAll/GetList',
+          '/api/ChemicalNewDesignTask/GetList',
         ]) {
           try {
-            const payload = await fetchPlmJson(endpoint);
-            const list = getApiListItems(payload);
-            const row = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === sku);
+            const row = await fetchPlmSkuProjectRow(sku, endpoint, options);
             if (!row) continue;
-            const rowProjectId = String(row.id || row.project_id || row.chemical_id || row.project_row_id || row.projectRowId || '');
+            const rowProjectId = getPlmSkuProjectRowId(row);
             const rowInfringement = extractApiInfringementData({ data: { project: row } });
             const resolvedInfringement = {
               infringementImageUrls: detailInfringement && detailInfringement.infringementImageUrls.length
@@ -25049,27 +25156,12 @@
       project = await fetchApiProjectSnapshot(current, options).catch(() => null);
       projectId = String(project && project.projectId || '').trim();
     }
-    const snapshotPrice = extractApiDomesticThirdTierPrice([project, project && project.raw]);
+    const snapshotPrice = extractApiDomesticThirdTierPrice([project, project?.raw, project?.projectPayload]);
     if (snapshotPrice) return snapshotPrice;
     if (!projectId || !/^\d+$/.test(projectId)) return '';
 
-    if (apiProjectMaterialCache[projectId]) {
-      const material = await apiProjectMaterialCache[projectId].catch(() => null);
-      const materialPrice = extractApiDomesticThirdTierPrice([material, material && material.apiProject]);
-      if (materialPrice) return materialPrice;
-    }
-
-    if (options && options.force) delete apiDomesticThirdTierPriceCache[projectId];
-    if (!apiDomesticThirdTierPriceCache[projectId]) {
-      const request = fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId))
-        .then((payload) => extractApiDomesticThirdTierPrice([payload]))
-        .catch((error) => {
-          delete apiDomesticThirdTierPriceCache[projectId];
-          throw error;
-        });
-      apiDomesticThirdTierPriceCache[projectId] = request;
-    }
-    return apiDomesticThirdTierPriceCache[projectId];
+    const payload = project?.projectPayload || await fetchPlmSkuProjectDetail(projectId, options);
+    return extractApiDomesticThirdTierPrice([payload]);
   }
 
   async function findApiIngredientPdfFromContent(contentPayload, sku) {
@@ -25265,17 +25357,15 @@
       const entry = { promise: null, value: null, expiresAt: 0 };
       const request = (async () => {
         addLog('info', '产品文案：开始读取产品关联', sku);
-        const productPayload = await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-        const list = productPayload && productPayload.data && Array.isArray(productPayload.data.list) ? productPayload.data.list : [];
-        const product = list.find((item) => String(item && (item.product_code || item.code) || '').trim() === sku) || list[0] || {};
-        const productId = product.product_id;
-        const productVersionId = product.product_version_id;
+        const product = await fetchPlmSkuProductRow(sku, options) || {};
+        const productId = product.product_id || product.id;
+        const productVersionId = product.product_version_id || product.product_main_id;
         const categoryId = product.category_id;
         if (!productId || !productVersionId || !categoryId) {
           throw new Error('产品列表缺少详情关联');
         }
         addLog('info', '产品文案：读取产品详情字段', sku + ' | product_id=' + productId + ' | category_id=' + categoryId);
-        const contentPayload = await fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId) + '&category_id=' + encodeURIComponent(categoryId));
+        const contentPayload = await fetchPlmSkuProductContent(productId, productVersionId, categoryId, options);
         const ids = extractApiCopywritingFileIds(contentPayload);
         if (!ids.length) {
           addLog('info', '产品文案：详情中没有关联 Word', sku);
@@ -25946,102 +26036,53 @@
       return emptyPackaging();
     }
     setApiReadStatus(sku, 'loading', '正在读取 PLM 数据');
-    if (options && options.force) delete apiProjectMaterialCache[projectId];
-    if (!apiProjectMaterialCache[projectId]) {
-      addLog('info', '详情自动读取 PLM 物料数据', sku + ' | projectId=' + projectId);
-      const prefetchedProjectPayload = options && options.projectPayload;
-      const prefetchedProduct = options && options.productSnapshot && options.productSnapshot.product;
-      const projectRequest = prefetchedProjectPayload
-        ? Promise.resolve({
-          result: extractApiMaterialPackaging(prefetchedProjectPayload),
-          project: getApiPayloadDataObject(prefetchedProjectPayload).project || getApiPayloadDataObject(prefetchedProjectPayload),
-          infringement: extractApiInfringementData(prefetchedProjectPayload),
-        })
-        : fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId))
-        .then((payload) => ({
-          result: extractApiMaterialPackaging(payload),
-          project: payload && payload.data && payload.data.project || {},
-          infringement: extractApiInfringementData(payload),
-        }))
-        .catch((error) => {
-          addLog('warn', 'PLM 项目物料读取失败，继续读取产品数据', sku + ' | ' + formatErrorMessage(error));
-          return { result: emptyPackaging(), project: {}, infringement: { infringementImageUrls: [], infringementImageUrl: '', infringementImageSource: '', infringementCopywriting: '', apiFieldStates: {} } };
-        });
-      const productSku = sku;
-      const productRequest = prefetchedProduct && typeof prefetchedProduct === 'object'
-        ? Promise.resolve({ product: prefetchedProduct, failed: false })
-        : productSku
-        ? fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(productSku))
-          .then((productPayload) => {
-            const list = getApiProductListItems(productPayload);
-            const product = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === String(productSku).trim().toUpperCase()) || list[0] || {};
-            return { product, failed: false };
-          })
-          .catch((error) => {
-            addLog('warn', 'PLM 产品列表读取失败', productSku + ' | ' + formatErrorMessage(error));
-            return { product: {}, failed: true };
-          })
-        : Promise.resolve({ product: {}, failed: true });
-      apiProjectMaterialCache[projectId] = Promise.all([projectRequest, productRequest])
-        .then((stages) => {
-          const projectStage = stages && stages[0] || {};
-          const productStage = stages && stages[1] || {};
-          const result = projectStage.result || emptyPackaging();
-          const project = projectStage.project && typeof projectStage.project === 'object' ? projectStage.project : {};
-          const infringement = projectStage.infringement || { infringementImageUrls: [], infringementImageUrl: '', infringementImageSource: '', infringementCopywriting: '', apiFieldStates: {} };
-          const product = productStage.product && typeof productStage.product === 'object' ? productStage.product : {};
-          const failed = Boolean(productStage.failed);
-          const projectProductId = project.product_id;
-          const projectProductVersionId = project.product_main_id;
-          const resolvedProductSku = productSku || String(project.product_code || '');
-          const projectResult = {
-            ...result,
-            apiProject: project,
-            infringementImageUrls: infringement.infringementImageUrls,
-            infringementImageUrl: infringement.infringementImageUrl,
-            infringementImageSource: infringement.infringementImageSource,
-            infringementCopywriting: infringement.infringementCopywriting,
-            apiFieldStates: mergeApiFieldStates(result.apiFieldStates, infringement.apiFieldStates),
-          };
-          const categoryId = product.category_id;
-          if (failed || !categoryId || (!(product.product_id || projectProductId)) || (!(product.product_version_id || projectProductVersionId))) {
-            addLog('info', 'PLM 产品列表读取完成但缺少详情关联', resolvedProductSku + ' | 保留已读取物料结果');
-            return projectResult;
-          }
-          const prefetchedContentPayload = options && options.productSnapshot && options.productSnapshot.contentPayload;
-          const contentRequest = prefetchedContentPayload
-            ? Promise.resolve(prefetchedContentPayload)
-            : fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(product.product_id || projectProductId) + '&product_version_id=' + encodeURIComponent(product.product_version_id || projectProductVersionId) + '&category_id=' + encodeURIComponent(categoryId));
-          return contentRequest
-            .then((contentPayload) => {
-              const metrics = extractApiProductMetrics(contentPayload);
-              return { ...projectResult, ...metrics, apiFieldStates: mergeApiFieldStates(metrics.apiFieldStates, projectResult.apiFieldStates) };
-            })
-            .catch((error) => {
-              addLog('warn', 'PLM 产品详情字段读取失败', resolvedProductSku + ' | ' + formatErrorMessage(error));
-              return projectResult;
-            });
-        })
-        .then((result) => {
-          addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
-          setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
-          return result;
-        })
-        .catch((error) => {
-          const detail = /HTTP 401/.test(formatErrorMessage(error))
-            ? formatErrorMessage(error) + ' | 请刷新 PLM 页面后重试，或检查当前账号项目权限'
-            : formatErrorMessage(error);
-          addLog('warn', 'PLM 物料数据读取失败', sku + ' | ' + detail);
-          setApiReadStatus(sku, 'error', 'PLM 读取失败');
-          return emptyPackaging();
-        });
-    }
-    return apiProjectMaterialCache[projectId].then((result) => {
-      if (state.apiReadStatus && state.apiReadStatus.sku === sku && state.apiReadStatus.phase === 'loading') {
-        setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
-      }
+    try {
+      const result = await readApiMaterialPackaging(sku, projectId, options || {});
+      addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
+      setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
       return result;
+    } catch (error) {
+      addLog('warn', 'PLM 物料数据读取失败', sku + ' | ' + formatErrorMessage(error));
+      setApiReadStatus(sku, 'error', 'PLM 读取失败');
+      return emptyPackaging();
+    }
+  }
+
+  async function readApiMaterialPackaging(sku, projectId, options) {
+    const payload = options.projectPayload || await fetchPlmSkuProjectDetail(projectId, options).catch((error) => {
+      addLog('warn', 'PLM 项目物料读取失败，继续读取产品数据', sku + ' | ' + formatErrorMessage(error));
+      return null;
     });
+    const detail = payload ? getApiPayloadDataObject(payload) : {};
+    const project = detail.project || detail;
+    const material = payload ? extractApiMaterialPackaging(payload) : emptyPackaging();
+    const infringement = payload ? extractApiInfringementData(payload) : {};
+    const projectResult = {
+      ...material,
+      ...infringement,
+      apiProject: project,
+      apiFieldStates: mergeApiFieldStates(material.apiFieldStates, infringement.apiFieldStates),
+    };
+    try {
+      let content = options.productSnapshot?.contentPayload;
+      if (!content) {
+        const reference = getPlmProjectProductReference(project);
+        const product = options.productSnapshot?.product;
+        content = await (readPlmSkuProductContent(product, options)
+          || readPlmSkuProductContent(reference, options)?.catch(() => null));
+        if (!content && !product) {
+          const productRow = await fetchPlmSkuProductRow(sku, options);
+          content = await readPlmSkuProductContent(productRow, options);
+        }
+      }
+      if (content) {
+        const metrics = options.productMetrics || extractApiProductMetrics(content);
+        return { ...projectResult, ...metrics, apiFieldStates: mergeApiFieldStates(metrics.apiFieldStates, projectResult.apiFieldStates) };
+      }
+    } catch (error) {
+      addLog('warn', 'PLM 产品详情字段读取失败', sku + ' | ' + formatErrorMessage(error));
+    }
+    return projectResult;
   }
 
   function refreshMaterialFromApiWithoutDrawer(sku, seedData, options) {
@@ -26215,6 +26256,7 @@
           force: Boolean(opts.force),
           projectPayload: project && project.projectPayload,
           productSnapshot: product,
+          productMetrics,
         });
       } catch (error) {
         addLog('warn', 'Excel 物料数据补全失败，继续使用页面读取', sku + ' | ' + formatErrorMessage(error));
@@ -26434,68 +26476,77 @@
 
   async function fetchSkuBackfillDimensions(seed) {
     const { sku } = seed;
-    const request = async (url) => {
-      if (!canBackfillSkuDimensions() || state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size
-        || state.homePlmTaskSearch?.status === 'loading') {
-        const error = new Error('SKU dimension backfill paused');
-        error.name = 'AbortError';
-        throw error;
-      }
-      const payload = await fetchPlmJsonRequest(url, { singleAttempt: true });
-      const status = Number(payload?.code ?? payload?.status);
-      if (payload?.success === false || [401, 403, 429].includes(status)) {
-        const error = new Error('PLM dimension data unavailable');
-        error.status = status;
-        throw error;
-      }
-      return payload;
+    const options = {
+      background: true,
+      beforeRead() {
+        if (!canBackfillSkuDimensions() || state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size
+          || state.homePlmTaskSearch?.status === 'loading') {
+          const error = new Error('SKU dimension backfill paused');
+          error.name = 'AbortError';
+          throw error;
+        }
+      },
     };
-    const skuMatches = (row) => String(row?.product_code || row?.productCode || row?.sku || row?.code || '').trim().toUpperCase() === sku;
     let projectId = getProjectIdForMaterialApi(seed);
+    let projectRow;
     if (!projectId) {
-      const projects = await request('/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku));
-      const row = getApiListItems(projects).find(skuMatches);
-      projectId = String(row?.id || row?.project_id || row?.chemical_id || row?.project_row_id || row?.projectRowId || '');
+      projectRow = await fetchPlmSkuProjectRow(sku, '/api/ChemicalNewAll/GetList', options);
+      projectId = getPlmSkuProjectRowId(projectRow);
     }
+    let project = projectRow;
     if (/^\d+$/.test(projectId)) {
-      const project = await request('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId));
-      const packaging = extractApiMaterialPackaging(project);
+      const payload = await fetchPlmSkuProjectDetail(projectId, options);
+      const detail = getApiPayloadDataObject(payload);
+      project = detail.project || projectRow;
+      const packaging = extractApiMaterialPackaging(payload);
       if (hasCachedSkuDimensions(packaging)) {
         const { packageSizeText, packageSizeLabel, packageCode, packageNums, printSizeText, printSizeLabel,
           printCode, printRawText, isPrintedBagOuterPackage, hasInnerCard, isTubePrintMaterial, tubeSegmentText,
           tubeTailSealLengthValue, tailSealLengthValue, tubeDiameter, tubeBody, tubeSpecKey,
           materialDimensionUnitIssues, apiMaterialSource } = packaging;
-        return { packageSizeText, packageSizeLabel, packageCode: packageCode || seed.packageCode, packageNums,
+        return { projectRowId: projectId, packageSizeText, packageSizeLabel, packageCode: packageCode || seed.packageCode, packageNums,
           printSizeText, printSizeLabel, printCode: printCode || seed.printCode, printRawText, isPrintedBagOuterPackage,
           hasInnerCard, isTubePrintMaterial, tubeSegmentText, tubeTailSealLengthValue, tailSealLengthValue,
           tubeDiameter, tubeBody, tubeSpecKey, materialDimensionUnitIssues, apiMaterialSource,
           packageSource: resolveApiMaterialPackageSource(seed, packaging) };
       }
     }
-    const list = await request('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-    const product = getApiProductListItems(list).find(skuMatches);
+    const reference = getPlmProjectProductReference(project);
+    const linkedContent = await readPlmSkuProductContent(reference, options)?.catch((error) => {
+      if (Number(error.status) !== 404) throw error;
+      return null;
+    });
+    if (linkedContent) {
+      const linkedDimensions = getSkuBackfillProductDimensions(
+        extractApiProductSnapshot({ ...project, ...reference }, null, linkedContent), seed,
+      );
+      if (hasCachedSkuDimensions(linkedDimensions)) return { ...linkedDimensions, projectRowId: projectId };
+    }
+    const product = await fetchPlmSkuProductRow(sku, options);
     if (!product) return null;
     const productId = product.product_id || product.id;
     const versionId = product.product_version_id || product.product_main_id;
     let snapshot = extractApiProductSnapshot(product, null, null);
     if (productId && versionId) {
-      const detailQuery = 'product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(versionId);
-      const content = product.category_id
-        ? await request('/api/Product/GetDetailContent?is_edit=false&' + detailQuery + '&category_id=' + encodeURIComponent(product.category_id))
-        : null;
+      const content = await readPlmSkuProductContent(product, options);
       snapshot = extractApiProductSnapshot(product, null, content);
       if (!snapshot.productNums && !snapshot.outerPackageNums) {
-        const info = await request('/api/Product/GetDetailInfo?' + detailQuery);
+        const info = await fetchPlmSkuProductInfo(productId, versionId, options);
         snapshot = extractApiProductSnapshot(product, info, content);
       }
     }
+    const dimensions = getSkuBackfillProductDimensions(snapshot, seed);
+    return hasCachedSkuDimensions(dimensions) ? { ...dimensions, projectRowId: projectId || seed.projectRowId } : null;
+  }
+
+  function getSkuBackfillProductDimensions(snapshot, seed) {
     const dimensions = { plmProductNums: snapshot.productNums };
     if (isApiSingleBottleProduct(snapshot, seed)) {
       Object.assign(dimensions, { singleBottle: true, bottleNums: snapshot.outerPackageNums });
     } else if (snapshot.outerPackageNums && isToyDimensionProduct({ ...seed, plmCategory: snapshot.plmCategory || seed.plmCategory })) {
       Object.assign(dimensions, { packageNums: snapshot.outerPackageNums, packageSizeText: snapshot.outerPackageSizeText, packageSource: 'plm-product-detail' });
     }
-    return hasCachedSkuDimensions(dimensions) ? dimensions : null;
+    return dimensions;
   }
 
   function extractPackaging(root) {
@@ -37413,27 +37464,16 @@
     };
   }
 
-  function findToyCopywritingBatchApiRow(items, sku) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    return (Array.isArray(items) ? items : []).find((item) => {
-      const itemSku = String(item && (item.product_code || item.productCode || item.sku || item.sku_code || item.skuCode || '') || '')
-        .trim()
-        .toUpperCase();
-      return itemSku === normalizedSku;
-    }) || null;
-  }
-
   async function queryToyCopywritingBatchApiRoute(sku, fallback) {
     const normalizedSku = String(sku || '').trim().toUpperCase();
     const endpoints = [
-      '/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(normalizedSku),
-      '/api/ChemicalNewDesignTask/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(normalizedSku),
+      '/api/ChemicalNewAll/GetList',
+      '/api/ChemicalNewDesignTask/GetList',
     ];
     let lastError = null;
     for (const endpoint of endpoints) {
       try {
-        const payload = await fetchPlmJson(endpoint);
-        const row = findToyCopywritingBatchApiRow(getApiListItems(payload), normalizedSku);
+        const row = await fetchPlmSkuProjectRow(normalizedSku, endpoint);
         if (row) return normalizeToyCopywritingBatchApiRoute(normalizedSku, row, fallback);
       } catch (error) {
         lastError = error;

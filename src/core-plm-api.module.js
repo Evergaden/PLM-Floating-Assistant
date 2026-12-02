@@ -4,9 +4,10 @@
 
   function getProjectIdForMaterialApi(data) {
     const candidates = [data && data.projectRowId, data && data.projectId];
-    const rowIdFromPage = data && data.sku ? findProjectRowIdBySku(data.sku) : '';
-    const id = candidates.concat(rowIdFromPage).map((value) => String(value || '').trim()).find((value) => /^\d+$/.test(value));
-    return id || '';
+    const id = candidates.map((value) => String(value || '').trim()).find((value) => /^\d+$/.test(value));
+    if (id) return id;
+    const rowId = data?.sku ? String(findProjectRowIdBySku(data.sku) || '').trim() : '';
+    return /^\d+$/.test(rowId) ? rowId : '';
   }
 
   function getApiMaterialItems(payload) {
@@ -545,9 +546,7 @@
     if (options && options.force) delete apiProductSnapshotCache[sku];
     if (!apiProductSnapshotCache[sku]) {
       const request = (async () => {
-        const productPayload = await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-        const list = getApiProductListItems(productPayload);
-        const product = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === sku) || list[0];
+        const product = await fetchPlmSkuProductRow(sku, options);
         if (!product) return { found: false, sku, reason: '产品列表未找到 SKU' };
         const productId = product.product_id || product.id;
         const productVersionId = product.product_version_id || product.product_main_id;
@@ -555,16 +554,16 @@
         let contentPayload = null;
         let contentError = '';
         let infoPayload = null;
-        if (productId && productVersionId && categoryId) {
+        if (productId && productVersionId) {
           const detailResults = await Promise.all([
-            fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId) + '&category_id=' + encodeURIComponent(categoryId))
+            Promise.resolve(readPlmSkuProductContent(product, options))
               .then((payload) => ({ payload, error: '' }))
               .catch((error) => {
                 const message = formatErrorMessage(error);
                 addLog('warn', 'Excel 产品详情读取失败', sku + ' | ' + message);
                 return { payload: null, error: message };
               }),
-            fetchPlmJson('/api/Product/GetDetailInfo?product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId))
+            fetchPlmSkuProductInfo(productId, productVersionId, options)
               .then((payload) => ({ payload, error: '' }))
               .catch((error) => {
                 addLog('info', 'Excel 产品基础信息暂不可用，继续使用产品列表', sku + ' | ' + formatErrorMessage(error));
@@ -626,7 +625,7 @@
         let detailInfringement = null;
         if (existingId) {
           try {
-            const detailPayload = await fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(existingId));
+            const detailPayload = await fetchPlmSkuProjectDetail(existingId, options);
             detailPayloadForReuse = detailPayload;
             detailInfringement = extractApiInfringementData(detailPayload);
             const detailData = getApiPayloadDataObject(detailPayload);
@@ -657,15 +656,13 @@
           }
         }
         for (const endpoint of [
-          '/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku),
-          '/api/ChemicalNewDesignTask/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku),
+          '/api/ChemicalNewAll/GetList',
+          '/api/ChemicalNewDesignTask/GetList',
         ]) {
           try {
-            const payload = await fetchPlmJson(endpoint);
-            const list = getApiListItems(payload);
-            const row = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === sku);
+            const row = await fetchPlmSkuProjectRow(sku, endpoint, options);
             if (!row) continue;
-            const rowProjectId = String(row.id || row.project_id || row.chemical_id || row.project_row_id || row.projectRowId || '');
+            const rowProjectId = getPlmSkuProjectRowId(row);
             const rowInfringement = extractApiInfringementData({ data: { project: row } });
             const resolvedInfringement = {
               infringementImageUrls: detailInfringement && detailInfringement.infringementImageUrls.length
@@ -733,27 +730,12 @@
       project = await fetchApiProjectSnapshot(current, options).catch(() => null);
       projectId = String(project && project.projectId || '').trim();
     }
-    const snapshotPrice = extractApiDomesticThirdTierPrice([project, project && project.raw]);
+    const snapshotPrice = extractApiDomesticThirdTierPrice([project, project?.raw, project?.projectPayload]);
     if (snapshotPrice) return snapshotPrice;
     if (!projectId || !/^\d+$/.test(projectId)) return '';
 
-    if (apiProjectMaterialCache[projectId]) {
-      const material = await apiProjectMaterialCache[projectId].catch(() => null);
-      const materialPrice = extractApiDomesticThirdTierPrice([material, material && material.apiProject]);
-      if (materialPrice) return materialPrice;
-    }
-
-    if (options && options.force) delete apiDomesticThirdTierPriceCache[projectId];
-    if (!apiDomesticThirdTierPriceCache[projectId]) {
-      const request = fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId))
-        .then((payload) => extractApiDomesticThirdTierPrice([payload]))
-        .catch((error) => {
-          delete apiDomesticThirdTierPriceCache[projectId];
-          throw error;
-        });
-      apiDomesticThirdTierPriceCache[projectId] = request;
-    }
-    return apiDomesticThirdTierPriceCache[projectId];
+    const payload = project?.projectPayload || await fetchPlmSkuProjectDetail(projectId, options);
+    return extractApiDomesticThirdTierPrice([payload]);
   }
 
   async function findApiIngredientPdfFromContent(contentPayload, sku) {
@@ -949,17 +931,15 @@
       const entry = { promise: null, value: null, expiresAt: 0 };
       const request = (async () => {
         addLog('info', '产品文案：开始读取产品关联', sku);
-        const productPayload = await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
-        const list = productPayload && productPayload.data && Array.isArray(productPayload.data.list) ? productPayload.data.list : [];
-        const product = list.find((item) => String(item && (item.product_code || item.code) || '').trim() === sku) || list[0] || {};
-        const productId = product.product_id;
-        const productVersionId = product.product_version_id;
+        const product = await fetchPlmSkuProductRow(sku, options) || {};
+        const productId = product.product_id || product.id;
+        const productVersionId = product.product_version_id || product.product_main_id;
         const categoryId = product.category_id;
         if (!productId || !productVersionId || !categoryId) {
           throw new Error('产品列表缺少详情关联');
         }
         addLog('info', '产品文案：读取产品详情字段', sku + ' | product_id=' + productId + ' | category_id=' + categoryId);
-        const contentPayload = await fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(productVersionId) + '&category_id=' + encodeURIComponent(categoryId));
+        const contentPayload = await fetchPlmSkuProductContent(productId, productVersionId, categoryId, options);
         const ids = extractApiCopywritingFileIds(contentPayload);
         if (!ids.length) {
           addLog('info', '产品文案：详情中没有关联 Word', sku);
@@ -1630,102 +1610,53 @@
       return emptyPackaging();
     }
     setApiReadStatus(sku, 'loading', '正在读取 PLM 数据');
-    if (options && options.force) delete apiProjectMaterialCache[projectId];
-    if (!apiProjectMaterialCache[projectId]) {
-      addLog('info', '详情自动读取 PLM 物料数据', sku + ' | projectId=' + projectId);
-      const prefetchedProjectPayload = options && options.projectPayload;
-      const prefetchedProduct = options && options.productSnapshot && options.productSnapshot.product;
-      const projectRequest = prefetchedProjectPayload
-        ? Promise.resolve({
-          result: extractApiMaterialPackaging(prefetchedProjectPayload),
-          project: getApiPayloadDataObject(prefetchedProjectPayload).project || getApiPayloadDataObject(prefetchedProjectPayload),
-          infringement: extractApiInfringementData(prefetchedProjectPayload),
-        })
-        : fetchPlmJson('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId))
-        .then((payload) => ({
-          result: extractApiMaterialPackaging(payload),
-          project: payload && payload.data && payload.data.project || {},
-          infringement: extractApiInfringementData(payload),
-        }))
-        .catch((error) => {
-          addLog('warn', 'PLM 项目物料读取失败，继续读取产品数据', sku + ' | ' + formatErrorMessage(error));
-          return { result: emptyPackaging(), project: {}, infringement: { infringementImageUrls: [], infringementImageUrl: '', infringementImageSource: '', infringementCopywriting: '', apiFieldStates: {} } };
-        });
-      const productSku = sku;
-      const productRequest = prefetchedProduct && typeof prefetchedProduct === 'object'
-        ? Promise.resolve({ product: prefetchedProduct, failed: false })
-        : productSku
-        ? fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(productSku))
-          .then((productPayload) => {
-            const list = getApiProductListItems(productPayload);
-            const product = list.find((item) => String(item && (item.product_code || item.productCode || item.code || '')).trim().toUpperCase() === String(productSku).trim().toUpperCase()) || list[0] || {};
-            return { product, failed: false };
-          })
-          .catch((error) => {
-            addLog('warn', 'PLM 产品列表读取失败', productSku + ' | ' + formatErrorMessage(error));
-            return { product: {}, failed: true };
-          })
-        : Promise.resolve({ product: {}, failed: true });
-      apiProjectMaterialCache[projectId] = Promise.all([projectRequest, productRequest])
-        .then((stages) => {
-          const projectStage = stages && stages[0] || {};
-          const productStage = stages && stages[1] || {};
-          const result = projectStage.result || emptyPackaging();
-          const project = projectStage.project && typeof projectStage.project === 'object' ? projectStage.project : {};
-          const infringement = projectStage.infringement || { infringementImageUrls: [], infringementImageUrl: '', infringementImageSource: '', infringementCopywriting: '', apiFieldStates: {} };
-          const product = productStage.product && typeof productStage.product === 'object' ? productStage.product : {};
-          const failed = Boolean(productStage.failed);
-          const projectProductId = project.product_id;
-          const projectProductVersionId = project.product_main_id;
-          const resolvedProductSku = productSku || String(project.product_code || '');
-          const projectResult = {
-            ...result,
-            apiProject: project,
-            infringementImageUrls: infringement.infringementImageUrls,
-            infringementImageUrl: infringement.infringementImageUrl,
-            infringementImageSource: infringement.infringementImageSource,
-            infringementCopywriting: infringement.infringementCopywriting,
-            apiFieldStates: mergeApiFieldStates(result.apiFieldStates, infringement.apiFieldStates),
-          };
-          const categoryId = product.category_id;
-          if (failed || !categoryId || (!(product.product_id || projectProductId)) || (!(product.product_version_id || projectProductVersionId))) {
-            addLog('info', 'PLM 产品列表读取完成但缺少详情关联', resolvedProductSku + ' | 保留已读取物料结果');
-            return projectResult;
-          }
-          const prefetchedContentPayload = options && options.productSnapshot && options.productSnapshot.contentPayload;
-          const contentRequest = prefetchedContentPayload
-            ? Promise.resolve(prefetchedContentPayload)
-            : fetchPlmJson('/api/Product/GetDetailContent?is_edit=false&product_id=' + encodeURIComponent(product.product_id || projectProductId) + '&product_version_id=' + encodeURIComponent(product.product_version_id || projectProductVersionId) + '&category_id=' + encodeURIComponent(categoryId));
-          return contentRequest
-            .then((contentPayload) => {
-              const metrics = extractApiProductMetrics(contentPayload);
-              return { ...projectResult, ...metrics, apiFieldStates: mergeApiFieldStates(metrics.apiFieldStates, projectResult.apiFieldStates) };
-            })
-            .catch((error) => {
-              addLog('warn', 'PLM 产品详情字段读取失败', resolvedProductSku + ' | ' + formatErrorMessage(error));
-              return projectResult;
-            });
-        })
-        .then((result) => {
-          addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
-          setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
-          return result;
-        })
-        .catch((error) => {
-          const detail = /HTTP 401/.test(formatErrorMessage(error))
-            ? formatErrorMessage(error) + ' | 请刷新 PLM 页面后重试，或检查当前账号项目权限'
-            : formatErrorMessage(error);
-          addLog('warn', 'PLM 物料数据读取失败', sku + ' | ' + detail);
-          setApiReadStatus(sku, 'error', 'PLM 读取失败');
-          return emptyPackaging();
-        });
-    }
-    return apiProjectMaterialCache[projectId].then((result) => {
-      if (state.apiReadStatus && state.apiReadStatus.sku === sku && state.apiReadStatus.phase === 'loading') {
-        setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
-      }
+    try {
+      const result = await readApiMaterialPackaging(sku, projectId, options || {});
+      addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
+      setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
       return result;
+    } catch (error) {
+      addLog('warn', 'PLM 物料数据读取失败', sku + ' | ' + formatErrorMessage(error));
+      setApiReadStatus(sku, 'error', 'PLM 读取失败');
+      return emptyPackaging();
+    }
+  }
+
+  async function readApiMaterialPackaging(sku, projectId, options) {
+    const payload = options.projectPayload || await fetchPlmSkuProjectDetail(projectId, options).catch((error) => {
+      addLog('warn', 'PLM 项目物料读取失败，继续读取产品数据', sku + ' | ' + formatErrorMessage(error));
+      return null;
     });
+    const detail = payload ? getApiPayloadDataObject(payload) : {};
+    const project = detail.project || detail;
+    const material = payload ? extractApiMaterialPackaging(payload) : emptyPackaging();
+    const infringement = payload ? extractApiInfringementData(payload) : {};
+    const projectResult = {
+      ...material,
+      ...infringement,
+      apiProject: project,
+      apiFieldStates: mergeApiFieldStates(material.apiFieldStates, infringement.apiFieldStates),
+    };
+    try {
+      let content = options.productSnapshot?.contentPayload;
+      if (!content) {
+        const reference = getPlmProjectProductReference(project);
+        const product = options.productSnapshot?.product;
+        content = await (readPlmSkuProductContent(product, options)
+          || readPlmSkuProductContent(reference, options)?.catch(() => null));
+        if (!content && !product) {
+          const productRow = await fetchPlmSkuProductRow(sku, options);
+          content = await readPlmSkuProductContent(productRow, options);
+        }
+      }
+      if (content) {
+        const metrics = options.productMetrics || extractApiProductMetrics(content);
+        return { ...projectResult, ...metrics, apiFieldStates: mergeApiFieldStates(metrics.apiFieldStates, projectResult.apiFieldStates) };
+      }
+    } catch (error) {
+      addLog('warn', 'PLM 产品详情字段读取失败', sku + ' | ' + formatErrorMessage(error));
+    }
+    return projectResult;
   }
 
   function refreshMaterialFromApiWithoutDrawer(sku, seedData, options) {
@@ -1899,6 +1830,7 @@
           force: Boolean(opts.force),
           projectPayload: project && project.projectPayload,
           productSnapshot: product,
+          productMetrics,
         });
       } catch (error) {
         addLog('warn', 'Excel 物料数据补全失败，继续使用页面读取', sku + ' | ' + formatErrorMessage(error));

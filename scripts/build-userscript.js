@@ -79,6 +79,7 @@ const modules = [
       path.join(root, 'src', 'core-app-bootstrap.module.js'),
       path.join(root, 'src', 'core-privacy.module.js'),
       path.join(root, 'src', 'core-drawer-scan.module.js'),
+      path.join(root, 'src', 'core-plm-sku-read.module.js'),
       path.join(root, 'src', 'core-plm-api.module.js'),
       path.join(root, 'src', 'core-sku-dimension-backfill.module.js'),
       path.join(root, 'src', 'core-material-parse.module.js'),

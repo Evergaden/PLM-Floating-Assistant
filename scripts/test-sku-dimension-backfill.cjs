@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/core-sku-dimension-backfill.module.js'), 'utf8');
+const reads = fs.readFileSync(path.join(__dirname, '../src/core-plm-sku-read.module.js'), 'utf8');
 const state = {
   expanded: true, selectedSku: '', view: 'detail', settings: { collectionEnabled: true },
   index: [
@@ -45,32 +46,36 @@ const context = vm.createContext({
   normalizeProductNameValue: (value) => value || '',
   hasCurrentPrivacyConsent: () => true,
   isWestmonthLoginPage: () => false,
+  getPlmBearerToken: () => 'test-session',
+  formatPlmApiMessage: String,
   getProjectIdForMaterialApi: (data) => data.projectRowId,
   getApiListItems: (payload) => payload.list,
   getApiProductListItems: (payload) => payload.list,
-  extractApiMaterialPackaging: (payload) => payload.data,
+  getApiPayloadDataObject: (payload) => payload.data,
+  extractApiMaterialPackaging: (payload) => payload.data || {},
   resolveApiMaterialPackageSource: () => 'plm-project-pms',
   extractApiProductSnapshot: (_product, _info, content) => ({ productNums: content?.dimensions }),
   isApiSingleBottleProduct: () => false,
   isToyDimensionProduct: () => false,
-  fetchPlmJsonRequest: (url, options) => {
+  fetchPlmJsonRequest: async (url, options) => {
     assert.equal(options.singleAttempt, true);
     requests.push(url);
     if (url.endsWith('id=33')) return new Promise((resolve) => { completeCarton = resolve; });
     if (url.endsWith('id=66')) throw Object.assign(new Error('HTTP 429'), { status: 429 });
+    if (url.endsWith('id=77')) return { data: { project: { product_id: 7, product_main_id: 2, category_id: 1 } } };
     if (url.includes('product_codes=SKU0004')) return { list: [{ id: '88', product_code: 'SKU00040' }] };
     if (url.includes('codes=SKU0004')) return { list: [
       { id: '88', product_code: 'SKU00040' },
       { product_id: 4, product_code: 'SKU0004', product_version_id: 2, category_id: 1 },
     ] };
     if (url.includes('GetDetailContent')) {
-      assert.match(url, /product_id=4&/);
+      assert.match(url, /product_id=[47]&/);
       return { dimensions: [1, 2, 3] };
     }
     assert.fail('Unexpected request ' + url);
   },
 });
-vm.runInContext(source, context);
+vm.runInContext(reads + '\n' + source, context);
 function runTimer() {
   const next = timers.shift();
   assert.ok(next);
@@ -109,6 +114,13 @@ function runTimer() {
   assert.deepEqual(renders, [panel]);
   await runTimer();
   assert.equal(requests.length, 4);
+
+  const linked = await context.fetchSkuBackfillDimensions({ sku: 'SKU0007', projectRowId: '77' });
+  assert.deepEqual(linked.plmProductNums, [1, 2, 3]);
+  assert.deepEqual(requests.slice(4), [
+    '/api/ChemicalNew/GetProjectDetail?id=77',
+    '/api/Product/GetDetailContent?is_edit=false&product_id=7&product_version_id=2&category_id=1',
+  ], 'Complete product linkage in the project response skips the SKU product list');
 
   page = ['SKU0006'];
   context.scheduleSkuDimensionBackfill(list);

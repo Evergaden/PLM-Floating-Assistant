@@ -1114,6 +1114,7 @@
 
   async function runDrawerProductFlow(sku, token, options) {
     const includeScanTabs = Boolean(options && options.includeScanTabs);
+    const forceAllTabs = Boolean(options && options.forceAllTabs);
     const drawer = getProjectDrawerForSku(sku);
     const identityReady = drawer && await waitForStableProjectDrawerIdentity(drawer, sku, 5000);
     if (!identityReady || state.drawerTabFlowToken !== token || state.drawerTabFlowSku !== sku) {
@@ -1137,7 +1138,8 @@
     const apiBaseline = normalizeData(merged);
     let apiDataSaved = false;
     try {
-      const [apiPackaging] = await Promise.all([fetchApiMaterialPackaging(merged), ensureCopywritingParserRules()]);
+      const apiProjectId = getProjectIdForMaterialApi(merged);
+      const [apiPackaging] = await Promise.all([fetchApiMaterialPackaging(merged, { force: forceAllTabs }), ensureCopywritingParserRules()]);
       if (hasApiPackagingResult(apiPackaging)) {
         merged = normalizeData({
           ...mergeApiPackagingData(merged, apiPackaging),
@@ -1153,7 +1155,7 @@
         });
         if (includeScanTabs) state.scanData = merged;
       }
-      const tabs = getDrawerCollectionTabs(merged, includeScanTabs, Boolean(options && options.forceAllTabs));
+      const tabs = getDrawerCollectionTabs(merged, includeScanTabs, forceAllTabs);
       const refreshProductPage = tabs.includes(L.productTab);
       for (const tab of tabs) {
         const ready = await switchDrawerTab(drawer, tab, { flowToken: token, timeout: 4500 });
@@ -1181,7 +1183,10 @@
         }
         if (includeScanTabs) state.scanData = merged;
       }
-      const apiPackagingFinal = await fetchApiMaterialPackaging(merged);
+      const sameApiProject = apiProjectId === getProjectIdForMaterialApi(merged);
+      const apiPackagingFinal = hasApiPackagingResult(apiPackaging) && sameApiProject
+        ? apiPackaging
+        : await fetchApiMaterialPackaging(merged, { force: forceAllTabs && !sameApiProject });
       if (hasApiPackagingResult(apiPackagingFinal)) {
         merged = normalizeData({
           ...mergeApiPackagingData(merged, apiPackagingFinal),
