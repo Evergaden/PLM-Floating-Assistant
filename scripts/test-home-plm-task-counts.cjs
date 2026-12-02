@@ -35,6 +35,7 @@ let consent = false;
 const requests = [];
 const context = vm.createContext({
   document, MutationObserver, location, navigator, state, PANEL_ID: 'panel',
+  ASSIGNED_DESIGN_TASK_ENDPOINT: '/api/ChemicalNewDesignTask/GetList',
   Date: class extends Date { static now() { return now; } },
   iconHtml: () => '',
   hasCurrentPrivacyConsent: () => consent,
@@ -47,6 +48,7 @@ const context = vm.createContext({
 vm.runInContext(countModule, context);
 document.getElementById('panel').innerHTML = context.homePlmTaskCountsHtml();
 const cards = Array.from(document.querySelectorAll('[data-home-task-count]'));
+assert.equal(document.querySelectorAll('button[data-action="home-plm-task-search"]').length, 3);
 const values = () => cards.map((card) => card.textContent);
 const status = () => document.querySelector('[data-home-task-sync]').textContent;
 const apiCounts = (dev, design, audit) => ({ success: true, data: { dev_task: dev, design_task: design, task_first_audit: audit } });

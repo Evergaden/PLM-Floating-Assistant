@@ -11,7 +11,7 @@
   margin: 0;
 }
 
-#plm-floating-helper .pfh-home-task-card {
+#plm-floating-helper[data-view="home"] .pfh-home-task-grid > button.pfh-home-task-card {
   display: grid;
   gap: clamp(6px, 1.4cqw, 8px);
   min-width: 0;
@@ -19,9 +19,21 @@
   border: 1px solid var(--pfh-theme-border);
   border-radius: 14px;
   background: var(--pfh-theme-surface);
+  font-weight: var(--pfh-home-weight-body, 400);
+  text-align: start;
+  cursor: pointer;
 }
 
-#plm-floating-helper .pfh-home-task-card dt {
+#plm-floating-helper[data-view="home"] .pfh-home-task-grid > .pfh-home-task-card:hover {
+  border-color: var(--pfh-theme-border-strong);
+}
+
+#plm-floating-helper[data-view="home"] .pfh-home-task-grid > .pfh-home-task-card:focus-visible {
+  outline: 2px solid var(--pfh-theme-primary);
+  outline-offset: 2px;
+}
+
+#plm-floating-helper .pfh-home-task-label {
   display: flex;
   align-items: center;
   gap: clamp(4px, 1cqw, 6px);
@@ -32,7 +44,7 @@
   line-height: 1.35;
 }
 
-#plm-floating-helper .pfh-home-task-card dt .pfh-icon {
+#plm-floating-helper .pfh-home-task-label .pfh-icon {
   flex: 0 0 14px;
   width: 14px;
   height: 14px;
@@ -42,7 +54,7 @@
   color: var(--pfh-theme-primary);
 }
 
-#plm-floating-helper[data-view="home"] .pfh-home-task-card dd {
+#plm-floating-helper[data-view="home"] .pfh-home-task-value {
   margin: 0;
   padding: 6px clamp(6px, 1.8cqw, 10px);
   border-radius: 9px;

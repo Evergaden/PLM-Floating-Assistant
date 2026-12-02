@@ -143,10 +143,80 @@
     renderSkuList(panel);
   }
 
+  async function fetchHomePlmTaskSkus(search) {
+    const items = new Map();
+    const pageSignatures = new Set();
+    let rowsRead = 0;
+    // Match the task tab's native request so the list and badge use the same scope.
+    for (let page = 1; state.homePlmTaskSearch === search; page += 1) {
+      const payload = await fetchPlmJson(search.task.endpoint + '?page=' + page + '&pageSize=20', { cache: 'no-store' });
+      if (state.homePlmTaskSearch !== search) return null;
+      const data = getApiPayloadDataObject(payload);
+      const total = parseHomePlmTaskCount(data.total);
+      if (payload?.success !== true || !Array.isArray(data.list) || total === null) throw new Error('PLM 未返回任务列表');
+      const rows = getApiListItems(payload);
+      if (!rows.length && rowsRead < total) throw new Error('PLM 任务列表未读取完整');
+      const signature = JSON.stringify(rows.map((row) => [row?.id, row?.product_code]));
+      if (pageSignatures.has(signature)) throw new Error('PLM 返回了重复的任务分页');
+      pageSignatures.add(signature);
+      for (const row of rows) {
+        const item = normalizeAssignedDesignTaskRow(row);
+        if (item && /^SKU\d+$/.test(item.sku) && !items.has(item.sku)) {
+          items.set(item.sku, { ...item, projectRowId: item.rowId });
+        }
+      }
+      rowsRead += rows.length;
+      if (rowsRead >= total) return items;
+    }
+    return null;
+  }
+
+  async function openHomePlmTaskSearch(field) {
+    const task = HOME_PLM_TASK_COUNTS.find((item) => item.field === field);
+    if (!task) return;
+    if (location.hostname !== 'plm.westmonth.com') {
+      showToast('登录 PLM 后可查看' + task.label);
+      return;
+    }
+    const search = { task, query: '', items: new Map(), status: 'loading' };
+    state.homePlmTaskSearch = search;
+    setSkuSearchQuery('');
+    Object.assign(state, {
+      view: 'detail', selectedSku: '', data: null, copywritingMode: false, skuEditMode: false,
+      designDevelopmentTab: '', detailViewPreviousTab: '', detailReturnView: '', detailReturnScroll: null,
+    });
+    resetExcelState();
+    expandPanel({ render: false });
+    renderShell();
+    try {
+      const items = await fetchHomePlmTaskSkus(search);
+      if (state.homePlmTaskSearch !== search || !items) return;
+      Object.assign(search, { items, query: Array.from(items.keys()).join(' '), status: 'ready' });
+      setSkuSearchQuery(search.query);
+      if (state.view !== 'detail') return;
+      const first = sortSkuListItems(getFilteredSearchMatches(search.query))[0];
+      const cached = first && loadData(first.sku);
+      if (first) {
+        state.selectedSku = first.sku;
+        state.data = normalizeData(cached || items.get(first.sku) || first);
+      }
+      renderShell();
+      if (first && !cached) refreshMaterialFromApiWithoutDrawer(first.sku, state.data).catch((error) => {
+        addLog('warn', '任务 SKU 详情读取失败', formatErrorMessage(error));
+      });
+    } catch (error) {
+      if (state.homePlmTaskSearch !== search) return;
+      search.status = 'error';
+      addLog('warn', task.label + '列表读取失败', formatErrorMessage(error));
+      if (state.view === 'detail') renderShell();
+    }
+  }
+
   function runSearch(targetView) {
     const input = ensurePanel().querySelector('.pfh-search-input');
     if (input) input.value = normalizeSearchInput(input.value);
     state.searchQuery = input ? input.value.trim() : '';
+    if (state.homePlmTaskSearch && state.searchQuery !== state.homePlmTaskSearch.query) state.homePlmTaskSearch = null;
     state.skuPage = 1;
     updateSearchClear();
     if (state.workMode === 'product-development' && state.view === 'productDevelopmentTasks') {
@@ -163,7 +233,7 @@
     const matches = parseSearchTokens(state.searchQuery).length || hasSkuFilters() ? getFilteredSearchMatches(state.searchQuery) : [];
     if (matches.length) {
       const target = matches[0];
-      const data = loadData(target.sku);
+      const data = loadData(target.sku) || state.homePlmTaskSearch?.items.get(target.sku);
       state.selectedSku = target.sku;
       state.data = data ? normalizeData(data) : null;
       state.detailViewPreviousTab = previousView !== requestedView ? previousView : '';
@@ -189,12 +259,23 @@
     }
   }
 
-  function clearSearch() {
+  function setSkuSearchQuery(query) {
     const input = ensurePanel().querySelector('.pfh-search-input');
-    if (input) input.value = '';
-    state.searchQuery = '';
+    if (input) input.value = query;
+    state.searchQuery = query;
     state.skuPage = 1;
     updateSearchClear();
+  }
+
+  function clearHomePlmTaskSearch() {
+    if (!state.homePlmTaskSearch) return;
+    state.homePlmTaskSearch = null;
+    setSkuSearchQuery('');
+  }
+
+  function clearSearch() {
+    state.homePlmTaskSearch = null;
+    setSkuSearchQuery('');
     expandPanel();
     renderShell();
   }

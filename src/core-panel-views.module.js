@@ -1093,6 +1093,7 @@
     renderInfringementHistoryViewer(panel);
     renderSkuDataLogViewer(panel);
     if (state.view === 'home') {
+      if (state.homePlmTaskSearch) clearHomePlmTaskSearch();
       renderHome(panel, statusText);
       restorePanelScroll(panel, scrollSnapshot);
       return;
@@ -2531,6 +2532,10 @@
   }
 
   function getFilteredSearchMatches(tokens, filters) {
+    if (state.homePlmTaskSearch) {
+      const cached = new Map(state.index.filter(Boolean).map((item) => [item.sku, item]));
+      return Array.from(state.homePlmTaskSearch.items.values(), (item) => cached.get(item.sku) || item);
+    }
     filters = filters || state.skuFilters;
     const matches = getSearchMatches(tokens);
     if (!Object.values(filters).some(Boolean)) return matches;
@@ -2684,6 +2689,7 @@
 
   function renderSkuListHtml(imageSignature) {
     const query = state.searchQuery.trim();
+    const taskSearch = state.homePlmTaskSearch;
     const searchTokens = parseSearchTokens(query);
     const allItems = sortSkuListItems(getFilteredSearchMatches(searchTokens));
     const listMode = getSkuListMode();
@@ -2691,9 +2697,9 @@
     const totalPages = Math.max(1, Math.ceil(allItems.length / pageSize));
     state.skuPage = clamp(state.skuPage || 1, 1, totalPages);
     const items = allItems.slice((state.skuPage - 1) * pageSize, state.skuPage * pageSize);
-    const listTitle = 'SKU\u5217\u8868';
+    const listTitle = taskSearch ? escapeHtml(taskSearch.task.label) + ' SKU' : 'SKU\u5217\u8868';
     const listSort = getSkuListSort();
-    const skuScrollContext = ['sku', listMode, listSort, state.skuPage, query, ...Object.values(state.skuFilters)].join('|');
+    const skuScrollContext = ['sku', taskSearch?.task.field || '', listMode, listSort, state.skuPage, query, ...Object.values(state.skuFilters)].join('|');
     const listSortLabel = listSort === 'acquired' ? '\u83b7\u53d6\u65f6\u95f4' : '\u5206\u914d\u65f6\u95f4';
     const listSortMenu = '<div class="pfh-export-menu pfh-sku-sort-menu' + (state.skuSortMenuOpen ? ' is-open' : '') + '">' +
       '<button type="button" class="pfh-export-menu-button" data-action="sku-sort-toggle" aria-expanded="' + (state.skuSortMenuOpen ? 'true' : 'false') + '"><span>' + escapeHtml(listSortLabel) + '</span><i></i></button>' +
@@ -2707,12 +2713,16 @@
       '<label class="pfh-sku-sort"><span>\u6392\u5e8f</span>' + listSortMenu + '</label></div>';
     const activeFilterCount = Object.values(state.skuFilters).filter(Boolean).length;
     const filterTools = '<div class="pfh-sku-filter-toolbar"><button type="button" data-action="sku-filter-toggle" aria-haspopup="dialog" aria-expanded="' + String(imageSignature ? false : state.skuFilterOpen) + '" class="' + (activeFilterCount ? 'is-active' : '') + '">筛选' + (activeFilterCount ? ' · ' + activeFilterCount : '') + '</button><span>' + (activeFilterCount ? '已按条件筛选' : '开发人员、品牌、状态、设计类型、效果图主色') + '</span><button type="button" data-action="sku-sync-all" title="读取 PLM 全部产品，不加入今日工作台"' + (state.catalogSyncRunning ? ' disabled' : '') + '>' + (state.catalogSyncRunning ? '同步中…' : '同步全部') + '</button><button type="button" data-action="catalog-collection-toggle" data-catalog-pause' + (state.catalogSyncRunning ? '' : ' hidden') + (state.catalogCollection && state.catalogCollection.phase === 'saving' ? ' disabled' : '') + '>' + (state.catalogSyncPaused ? '继续采集' : '暂停采集') + '</button></div>';
-    const listHead = '<div class="pfh-list-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="\u8fd4\u56de\u4e3b\u9875">' + iconHtml('backArrow') + '</button><strong>' + listTitle + '</strong><span>\u5171 ' + allItems.length + ' \u6761</span><button type="button" class="pfh-sku-add-button" data-action="sku-manual-add-open" title="批量添加 SKU" aria-label="批量添加 SKU">+</button></div>' + (isWorkspaceSkuView() ? '<div class="pfh-workspace-search-host"></div>' : '') + listTools + filterTools;
+    const taskToolbar = '<div class="pfh-search-result-toolbar"><button type="button" data-action="clear-search">清除任务筛选</button></div>';
+    const listHead = '<div class="pfh-list-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="\u8fd4\u56de\u4e3b\u9875">' + iconHtml('backArrow') + '</button><strong>' + listTitle + '</strong><span>' + (!taskSearch || taskSearch.status === 'ready' ? '共 ' + allItems.length + ' 条' : '') + '</span>' + (taskSearch ? '' : '<button type="button" class="pfh-sku-add-button" data-action="sku-manual-add-open" title="批量添加 SKU" aria-label="批量添加 SKU">+</button>') + '</div>' + (isWorkspaceSkuView() ? '<div class="pfh-workspace-search-host"></div>' : '') + listTools + (taskSearch ? taskToolbar : filterTools);
     const pager = '<div class="pfh-list-pager"><div><button type="button" data-action="sku-page-prev" aria-label="上一页"' + (state.skuPage <= 1 ? ' disabled' : '') + '>\u2039</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next" aria-label="下一页"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>\u203a</button></div></div>';
     if (!allItems.length) {
-      return listHead + '<div class="pfh-sku-list-content"><div class="pfh-sku-scroll" data-scroll-context="' + escapeHtml(skuScrollContext) + '">' + (state.index.length && (searchTokens.length || activeFilterCount) ? lucianEmptySearchHtml(searchTokens) : '<div class="pfh-empty">' + escapeHtml(L.emptyList) + '</div>') + '</div>' + pager + '</div>';
+      const taskEmpty = taskSearch && (taskSearch.status === 'error'
+        ? '<div class="pfh-empty" role="status">暂时无法读取任务。<div class="pfh-search-result-toolbar"><button type="button" data-action="home-plm-task-search" data-task-field="' + taskSearch.task.field + '">重试</button></div></div>'
+        : '<div class="pfh-empty" role="status">' + (taskSearch.status === 'loading' ? '正在读取 PLM 任务…' : '当前任务暂无商品编码。') + '</div>');
+      return listHead + '<div class="pfh-sku-list-content"><div class="pfh-sku-scroll" data-scroll-context="' + escapeHtml(skuScrollContext) + '">' + (taskEmpty || (state.index.length && (searchTokens.length || activeFilterCount) ? lucianEmptySearchHtml(searchTokens) : '<div class="pfh-empty">' + escapeHtml(L.emptyList) + '</div>')) + '</div>' + (taskSearch ? '' : pager) + '</div>';
     }
-    const searchToolbar = searchTokens.length || activeFilterCount
+    const searchToolbar = !taskSearch && (searchTokens.length || activeFilterCount)
       ? '<div class="pfh-search-result-toolbar"><button type="button" data-action="pin-search-results">全部置顶</button><span>' + escapeHtml(L.searchResult + ': ' + allItems.length) + '</span></div>'
       : '';
     const cards = items.map((item) => isWorkspaceSkuView()

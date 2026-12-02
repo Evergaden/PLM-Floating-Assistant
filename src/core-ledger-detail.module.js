@@ -297,6 +297,10 @@
       return;
     }
     if (!data) {
+      if (state.homePlmTaskSearch) {
+        detail.innerHTML = '<div class="pfh-empty">在左侧选择 SKU 查看详情。</div>';
+        return;
+      }
       if (loading) {
         const main = panel.querySelector('.pfh-main');
         if (main) main.classList.remove('is-home');
@@ -2464,9 +2468,9 @@
   const HOME_PLM_TASK_ROUTE = '/projectManagementChemicalNew';
   const HOME_PLM_TASK_POLL_MS = 30000;
   const HOME_PLM_TASK_COUNTS = [
-    { field: 'dev_task', tabId: '14010400', label: '开发任务', icon: 'box' },
-    { field: 'design_task', tabId: '14010800', label: '设计任务', icon: 'edit' },
-    { field: 'task_first_audit', tabId: '14011300', label: '合规审核', icon: 'taskPlan' },
+    { field: 'dev_task', tabId: '14010400', label: '开发任务', icon: 'box', endpoint: '/api/ChemicalNewDevTask/GetList' },
+    { field: 'design_task', tabId: '14010800', label: '设计任务', icon: 'edit', endpoint: ASSIGNED_DESIGN_TASK_ENDPOINT },
+    { field: 'task_first_audit', tabId: '14011300', label: '合规审核', icon: 'taskPlan', endpoint: '/api/ChemicalNewTaskFirstAudit/GetList' },
   ];
   const homePlmTaskCounts = {
     values: null, checkedAt: 0, failed: false, revision: 0,
@@ -2480,11 +2484,12 @@
   }
 
   function homePlmTaskCountsHtml() {
-    return '<section class="pfh-home-task-counts" aria-label="PLM 任务数量"><dl class="pfh-home-task-grid">' +
+    return '<section class="pfh-home-task-counts" aria-label="PLM 任务数量"><div class="pfh-home-task-grid">' +
       HOME_PLM_TASK_COUNTS.map(({ field, label, icon }) =>
-        '<div class="pfh-home-task-card"><dt>' + iconHtml(icon) + '<span>' + label + '</span></dt>' +
-        '<dd data-home-task-count="' + field + '">—</dd></div>').join('') +
-      '</dl><p class="pfh-home-task-sync" data-home-task-sync role="status"></p></section>';
+        '<button type="button" class="pfh-home-task-card" data-action="home-plm-task-search" data-task-field="' + field + '" title="查看' + label + '的 SKU">' +
+        '<span class="pfh-home-task-label">' + iconHtml(icon) + '<span>' + label + '</span></span>' +
+        '<span class="pfh-home-task-value" data-home-task-count="' + field + '">—</span></button>').join('') +
+      '</div><p class="pfh-home-task-sync" data-home-task-sync role="status"></p></section>';
   }
 
   function updateHomePlmTaskCounts(row) {

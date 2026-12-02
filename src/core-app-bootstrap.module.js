@@ -304,6 +304,7 @@
     shortcutRunning: new Set(),
     detailReturnScroll: null,
     searchQuery: '',
+    homePlmTaskSearch: null,
     skuFilters: { developer: '', brand: '', status: '', designType: '', imageColor: '' },
     skuFilterOpen: false,
     skuImageColorIndexTimer: 0,

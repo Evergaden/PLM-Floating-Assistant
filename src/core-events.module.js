@@ -197,6 +197,10 @@
       return;
     }
     if (action === 'home-feature-edit-card') return;
+    if (action === 'home-plm-task-search') {
+      openHomePlmTaskSearch(actionTarget.getAttribute('data-task-field'));
+      return;
+    }
     const ledgerMoreArea = event.target && event.target.closest && event.target.closest('.pfh-ledger-more,.pfh-ledger-overflow-menu');
     if (state.view === 'ledger' && state.ledgerMenuSku && !ledgerMoreArea) {
       state.ledgerMenuSku = '';
@@ -1736,7 +1740,7 @@
     if (skuButton) {
       const currentTab = getCurrentDetailViewTab();
       const sku = skuButton.getAttribute('data-sku');
-      const data = loadData(sku) || state.index.find((entry) => entry && entry.sku === sku) || null;
+      const data = loadData(sku) || state.homePlmTaskSearch?.items.get(sku) || state.index.find((entry) => entry && entry.sku === sku) || null;
       state.sizeImageCustomData = null;
       state.sizeImageFreeMode = false;
       state.sizeImageCustomDraft = null;
