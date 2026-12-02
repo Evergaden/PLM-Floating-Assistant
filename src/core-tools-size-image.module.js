@@ -1627,14 +1627,15 @@
   function getPrintedBagFlatDimensionPair(data) {
     // Printed self-standing bags may be stored as width x gusset x height;
     // naming and flat-image matching use only the two visible dimensions.
-    if (!data || !isPrintedBagSizeImageData(data)) return null;
-    const sources = [data.printSizeText, data.packageSizeText, data.printRawText];
+    if (!data) return null;
+    const namedPrintedBag = isPrintedBagSizeImageData(data);
+    const sources = [data.printSizeText, namedPrintedBag ? data.packageSizeText : '', data.printRawText];
     const pattern = /\d+(?:\.\d+)?\s*[xX\u00d7*]\s*\d+(?:\.\d+)?(?:\s*[xX\u00d7*]\s*\d+(?:\.\d+)?){0,3}\s*(?:cm|mm)?/i;
     for (const source of sources) {
       const match = String(source || '').match(pattern);
       if (!match) continue;
       const numbers = (match[0].match(/\d+(?:\.\d+)?/g) || []).map(Number);
-      if (numbers.length < 2) continue;
+      if (numbers.length < 2 || (!namedPrintedBag && numbers.length < 3)) continue;
       const divisor = /mm/i.test(match[0]) ? 10 : 1;
       const pair = numbers.length >= 3 ? [numbers[0], numbers[2]] : [numbers[0], numbers[1]];
       const result = pair.map((value) => value / divisor);
@@ -1653,7 +1654,7 @@
     const printedBag = isPrintedBagSizeImageData(data);
     const rawPrintLabel = /\u6807\u7b7e/.test(String(data.printRawText || '')) ? '\u6807\u7b7e' : '';
     const dimensions = [];
-    const printedBagPair = printedBag ? getPrintedBagFlatDimensionPair(data) : null;
+    const printedBagPair = getPrintedBagFlatDimensionPair(data);
     const pattern = /(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/ig;
     if (printedBagPair) {
       dimensions.push({ width: printedBagPair[0], height: printedBagPair[1] });
@@ -1681,7 +1682,7 @@
         code: codes[index] || fallbackCode,
         labelText,
         remark: collectSizeImageRemark(labelText, []),
-        printedBag: kind === 'print' && printedBag,
+        printedBag: kind === 'print' && (printedBag || Boolean(printedBagPair)),
       };
     });
   }
@@ -1701,7 +1702,7 @@
   }
 
   function isDoubleSidedPrintedBagSizeImage(spec, geometry) {
-    return Boolean(spec && spec.kind === 'print' && spec.printedBag && geometry && Number(geometry.panelCount) > 1);
+    return Boolean(spec && spec.kind === 'print' && geometry && Number(geometry.panelCount) > 1);
   }
 
   function collectSizeImageRemark(label, extra) {
@@ -2257,7 +2258,7 @@
   }
 
   function matchFlatSizeImageRatio(sourceRatio, spec) {
-    const panelCounts = spec && spec.printedBag ? [1, 2] : [1];
+    const panelCounts = spec && spec.kind === 'print' ? [1, 2] : [1];
     const candidates = [];
     panelCounts.forEach((panelCount) => {
       const expectedRatio = spec.width * panelCount / spec.height;
