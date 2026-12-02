@@ -47,6 +47,18 @@ assert.equal(parsed.sections.some((section) => ['euRep', 'ukRep', 'usRep'].inclu
   'regional representatives must be omitted when 24-country translation content is absent');
 assert.equal(parsed.sections.find((section) => section.key === 'netContent').text, '30ML/ 1 FL.OZ');
 
+const multilineIngredients = context.buildMainstreamCopywriting({ rows: [
+  [['成分\n\n活性成分', '非活性成分'], [
+    'ACTIVE INGREDIENTS:', 'ALLANTOIN', 'INACTIVE INGREDIENTS：', 'AQUA、GLYCERIN',
+  ], ['活性成分：尿囊素\n\n非活性成分：水、甘油']],
+] }, {});
+assert.equal(multilineIngredients.missingSections.includes('成分表'), false);
+assert.equal(multilineIngredients.ingredientSplit, true);
+assert.equal(multilineIngredients.ingredientEnglish, 'ALLANTOIN、AQUA、GLYCERIN');
+assert.equal(multilineIngredients.ingredientChinese, '尿囊素、水、甘油');
+assert.equal(multilineIngredients.sections.find((section) => section.key === 'activeIngredients').text, 'ACTIVE INGREDIENTS:\nALLANTOIN');
+assert.equal(multilineIngredients.sections.find((section) => section.key === 'inactiveIngredients').text, 'INACTIVE INGREDIENTS：\nAQUA、GLYCERIN');
+
 const translated = context.buildMainstreamCopywriting({ rows: [
   [['24国语言功效内容'], ['United States; Canada; Australia'], ['美国; 加拿大; 澳大利亚']],
 ]}, { brand: 'TEST BRAND' });

@@ -1322,8 +1322,9 @@
     const functionLines = find(/^24国语言功效内容/).map((line) => line.replace(/;\s*$/, '').trim()).filter(Boolean);
     add('functions', '24国语言功效内容', functionLines.join(';  '), false);
     const has24CountryTranslations = functionLines.length > 0;
-    const ingredientLines = find(/^(?:成分表|成分活性[\/／、]?非活性成分)/);
-    const ingredientChineseLines = find(/^(?:成分表|成分活性[\/／、]?非活性成分)/, 'chinese');
+    const ingredientRowLabel = /^成分(?:表|活性(?:成分)?[\/／、]?非活性成分)/;
+    const ingredientLines = find(ingredientRowLabel);
+    const ingredientChineseLines = find(ingredientRowLabel, 'chinese');
     const ingredientEnglish = cleanCopywritingIngredientValue(ingredientLines, 'english');
     const ingredientChinese = cleanCopywritingIngredientValue(ingredientChineseLines, 'chinese');
     const ingredientSplit = hasSplitCopywritingIngredients(ingredientLines, ingredientChineseLines);
