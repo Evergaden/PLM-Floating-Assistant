@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.87
+// @version      3.1.88
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.87';
+  const SCRIPT_VERSION = '3.1.88';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = '';
   // <local-image-cache-module>
@@ -26328,6 +26328,175 @@
       projectId,
     };
   }
+  const SKU_DIMENSION_BACKFILL_INTERVAL_MS = 3000;
+  const SKU_DIMENSION_BACKFILL_RETRY_MS = 30 * 60 * 1000;
+  const skuDimensionBackfill = { list: null, timer: 0, running: false, resumeAt: 0, attempts: new Map() };
+
+  function hasCachedSkuDimensions(data) {
+    if (!data) return false;
+    const sizes = [data.productNums, data.plmProductNums, data.bottleNums];
+    if (!data.materialDimensionUnitIssues?.package) sizes.push(data.packageNums);
+    if (sizes.some((size) => Array.isArray(size) && size.length >= 2 && size.every((axis) => Number.isFinite(Number(axis)) && Number(axis) > 0))) {
+      return true;
+    }
+    const textSizes = [
+      data.materialDimensionUnitIssues?.package ? '' : data.packageSizeText,
+      data.materialDimensionUnitIssues?.print ? '' : data.printSizeText,
+    ];
+    return textSizes.some((size) => String(size || '').split(/[;；]/).some((part) => {
+      const axes = part.match(/\d+(?:\.\d+)?\s*(?:cm|mm)?(?:\s*[x×＊*]\s*\d+(?:\.\d+)?\s*(?:cm|mm)?)+/i)?.[0];
+      return axes && axes.match(/\d+(?:\.\d+)?/g).every((axis) => Number(axis) > 0);
+    }));
+  }
+
+  function getSkuDimensionBackfillSeed(sku) {
+    const indexed = state.index.find((item) => item && item.sku === sku);
+    const taskItem = state.homePlmTaskSearch?.items.get(sku);
+    const cached = loadData(sku);
+    const name = [cached?.name, taskItem?.name, indexed?.name].map(normalizeProductNameValue)
+      .find((value) => value && value.toUpperCase() !== sku && value !== '未命名产品');
+    if (!name || [cached, taskItem, indexed].some(hasCachedSkuDimensions)) return null;
+    return { ...indexed, ...taskItem, ...cached, sku, name,
+      projectRowId: cached?.projectRowId || taskItem?.projectRowId || indexed?.projectRowId || '' };
+  }
+
+  function canBackfillSkuDimensions() {
+    return state.expanded && ['detail', 'parameterImage', 'sizeImage'].includes(state.view)
+      && state.settings.collectionEnabled && location.hostname === 'plm.westmonth.com'
+      && !isWestmonthLoginPage() && hasCurrentPrivacyConsent() && !document.hidden && navigator.onLine !== false
+      && skuDimensionBackfill.list?.isConnected;
+  }
+
+  function scheduleSkuDimensionBackfill(list) {
+    if (!skuDimensionBackfill.list) {
+      document.addEventListener('visibilitychange', () => scheduleSkuDimensionBackfill());
+      window.addEventListener('online', () => scheduleSkuDimensionBackfill());
+    }
+    if (list) skuDimensionBackfill.list = list;
+    if (!canBackfillSkuDimensions() || skuDimensionBackfill.running || skuDimensionBackfill.timer) return;
+    const delay = Math.max(650, skuDimensionBackfill.resumeAt - Date.now());
+    skuDimensionBackfill.timer = window.setTimeout(runSkuDimensionBackfill, delay);
+  }
+
+  async function runSkuDimensionBackfill() {
+    skuDimensionBackfill.timer = 0;
+    if (!canBackfillSkuDimensions()) return;
+    const now = Date.now();
+    const list = skuDimensionBackfill.list;
+    const skus = new Set([...list.querySelectorAll('.pfh-sku-scroll button[data-sku]')].map((button) => button.dataset.sku));
+    const orderedSkus = skus.delete(state.selectedSku) ? [state.selectedSku, ...skus] : skus;
+    for (const [sku, retryAt] of skuDimensionBackfill.attempts) {
+      if (retryAt <= now) skuDimensionBackfill.attempts.delete(sku);
+    }
+    let seed = null;
+    for (const sku of orderedSkus) {
+      if (skuDimensionBackfill.attempts.has(sku)) continue;
+      seed = getSkuDimensionBackfillSeed(sku);
+      if (seed) break;
+    }
+    if (!seed) return;
+    if (state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size || state.skuEditMode
+      || state.homePlmTaskSearch?.status === 'loading') {
+      skuDimensionBackfill.resumeAt = now + SKU_DIMENSION_BACKFILL_INTERVAL_MS;
+      scheduleSkuDimensionBackfill();
+      return;
+    }
+    skuDimensionBackfill.running = true;
+    const generation = state.skuResultGeneration?.[seed.sku];
+    try {
+      const dimensions = await fetchSkuBackfillDimensions(seed);
+      const latest = getSkuDimensionBackfillSeed(seed.sku);
+      if (latest && dimensions && generation === state.skuResultGeneration?.[seed.sku]
+        && state.settings.collectionEnabled && hasCurrentPrivacyConsent() && !materialApiRefreshTasks.has(seed.sku)) {
+        saveData(seed.sku, { ...latest, ...dimensions, updatedAt: '', updatedAtMs: 0 }, {
+          preserveSelection: true,
+          suppressChangeTracking: true,
+          suppressDataQuality: true,
+        });
+        const panel = skuDimensionBackfill.list.closest('#' + PANEL_ID);
+        if (panel && canBackfillSkuDimensions() && state.selectedSku === seed.sku && state.view === 'detail'
+          && !state.copywritingMode && !state.skuEditMode && !state.scanRunning && !state.openingProjectDetail) {
+          renderDetail(panel);
+        }
+      }
+      skuDimensionBackfill.attempts.set(seed.sku, Date.now() + SKU_DIMENSION_BACKFILL_RETRY_MS);
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        skuDimensionBackfill.attempts.set(seed.sku, Date.now() + SKU_DIMENSION_BACKFILL_RETRY_MS);
+        if ([401, 403, 429].includes(error.status)) skuDimensionBackfill.resumeAt = Date.now() + 5 * 60 * 1000;
+      }
+    } finally {
+      skuDimensionBackfill.running = false;
+      skuDimensionBackfill.resumeAt = Math.max(skuDimensionBackfill.resumeAt, Date.now() + SKU_DIMENSION_BACKFILL_INTERVAL_MS);
+      scheduleSkuDimensionBackfill();
+    }
+  }
+
+  async function fetchSkuBackfillDimensions(seed) {
+    const { sku } = seed;
+    const request = async (url) => {
+      if (!canBackfillSkuDimensions() || state.catalogSyncRunning || state.scanRunning || materialApiRefreshTasks.size
+        || state.homePlmTaskSearch?.status === 'loading') {
+        const error = new Error('SKU dimension backfill paused');
+        error.name = 'AbortError';
+        throw error;
+      }
+      const payload = await fetchPlmJsonRequest(url, { singleAttempt: true });
+      const status = Number(payload?.code ?? payload?.status);
+      if (payload?.success === false || [401, 403, 429].includes(status)) {
+        const error = new Error('PLM dimension data unavailable');
+        error.status = status;
+        throw error;
+      }
+      return payload;
+    };
+    const skuMatches = (row) => String(row?.product_code || row?.productCode || row?.sku || row?.code || '').trim().toUpperCase() === sku;
+    let projectId = getProjectIdForMaterialApi(seed);
+    if (!projectId) {
+      const projects = await request('/api/ChemicalNewAll/GetList?page=1&pageSize=20&product_codes=' + encodeURIComponent(sku));
+      const row = getApiListItems(projects).find(skuMatches);
+      projectId = String(row?.id || row?.project_id || row?.chemical_id || row?.project_row_id || row?.projectRowId || '');
+    }
+    if (/^\d+$/.test(projectId)) {
+      const project = await request('/api/ChemicalNew/GetProjectDetail?id=' + encodeURIComponent(projectId));
+      const packaging = extractApiMaterialPackaging(project);
+      if (hasCachedSkuDimensions(packaging)) {
+        const { packageSizeText, packageSizeLabel, packageCode, packageNums, printSizeText, printSizeLabel,
+          printCode, printRawText, isPrintedBagOuterPackage, hasInnerCard, isTubePrintMaterial, tubeSegmentText,
+          tubeTailSealLengthValue, tailSealLengthValue, tubeDiameter, tubeBody, tubeSpecKey,
+          materialDimensionUnitIssues, apiMaterialSource } = packaging;
+        return { packageSizeText, packageSizeLabel, packageCode: packageCode || seed.packageCode, packageNums,
+          printSizeText, printSizeLabel, printCode: printCode || seed.printCode, printRawText, isPrintedBagOuterPackage,
+          hasInnerCard, isTubePrintMaterial, tubeSegmentText, tubeTailSealLengthValue, tailSealLengthValue,
+          tubeDiameter, tubeBody, tubeSpecKey, materialDimensionUnitIssues, apiMaterialSource,
+          packageSource: resolveApiMaterialPackageSource(seed, packaging) };
+      }
+    }
+    const list = await request('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(sku));
+    const product = getApiProductListItems(list).find(skuMatches);
+    if (!product) return null;
+    const productId = product.product_id || product.id;
+    const versionId = product.product_version_id || product.product_main_id;
+    let snapshot = extractApiProductSnapshot(product, null, null);
+    if (productId && versionId) {
+      const detailQuery = 'product_id=' + encodeURIComponent(productId) + '&product_version_id=' + encodeURIComponent(versionId);
+      const content = product.category_id
+        ? await request('/api/Product/GetDetailContent?is_edit=false&' + detailQuery + '&category_id=' + encodeURIComponent(product.category_id))
+        : null;
+      snapshot = extractApiProductSnapshot(product, null, content);
+      if (!snapshot.productNums && !snapshot.outerPackageNums) {
+        const info = await request('/api/Product/GetDetailInfo?' + detailQuery);
+        snapshot = extractApiProductSnapshot(product, info, content);
+      }
+    }
+    const dimensions = { plmProductNums: snapshot.productNums };
+    if (isApiSingleBottleProduct(snapshot, seed)) {
+      Object.assign(dimensions, { singleBottle: true, bottleNums: snapshot.outerPackageNums });
+    } else if (snapshot.outerPackageNums && isToyDimensionProduct({ ...seed, plmCategory: snapshot.plmCategory || seed.plmCategory })) {
+      Object.assign(dimensions, { packageNums: snapshot.outerPackageNums, packageSizeText: snapshot.outerPackageSizeText, packageSource: 'plm-product-detail' });
+    }
+    return hasCachedSkuDimensions(dimensions) ? dimensions : null;
+  }
 
   function extractPackaging(root) {
     const rows = getMaterialRows(root);
@@ -29835,6 +30004,7 @@
   function renderSkuList(panel) {
     const list = panel.querySelector('.pfh-list');
     if (!list) return;
+    scheduleSkuDimensionBackfill(list);
     const signature = renderSkuListHtml(true);
     if (list.pfhSkuRenderSignature === signature && list.querySelector('.pfh-sku-list-content')) {
       syncWorkspaceSkuSelection(panel);
@@ -45483,9 +45653,6 @@ self.onmessage = async function(event) {
       state.sizeImageSettingsPendingRegeneration = false;
       state.selectedSku = sku;
       state.data = data ? normalizeData(data) : (currentTab === 'sizeImage' || currentTab === 'parameterImage' ? normalizeData({ sku }) : null);
-      window.setTimeout(() => refreshMaterialFromApiWithoutDrawer(sku, data).catch((error) => {
-        addLog('warn', '悬浮窗后台刷新物料失败', sku + ' | ' + formatErrorMessage(error));
-      }), 0);
       state.detailViewPreviousTab = '';
       if (currentTab === 'sizeImage' || currentTab === 'parameterImage') {
         if (currentTab === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
@@ -49326,9 +49493,6 @@ self.onmessage = async function(event) {
         state.data = normalizeData(cached || items.get(first.sku) || first);
       }
       renderShell();
-      if (first && !cached) refreshMaterialFromApiWithoutDrawer(first.sku, state.data).catch((error) => {
-        addLog('warn', '任务 SKU 详情读取失败', formatErrorMessage(error));
-      });
     } catch (error) {
       if (state.homePlmTaskSearch !== search) return;
       search.status = 'error';
@@ -60992,7 +61156,7 @@ self.onmessage = async function(event) {
     try {
       saveDataDirect(sku, normalized);
       const viewingSku = state.selectedSku || (state.data && state.data.sku) || '';
-      if (!viewingSku || viewingSku === sku) {
+      if (viewingSku === sku || (!viewingSku && !opts.preserveSelection)) {
         state.data = normalized;
         state.selectedSku = sku;
       }

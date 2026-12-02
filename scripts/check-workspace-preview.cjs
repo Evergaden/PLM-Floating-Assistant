@@ -35,7 +35,7 @@ const context = vm.createContext({
   clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
   getSkuListSort: () => 'assigned', renderSkuFilterPanel: () => '',
   renderCompactPager: () => '', L: { noSearchResult: 'No matches', emptyList: 'Empty' },
-  setupSkuViewFusion: () => {}, syncSkuImageColorControls: () => {}, renderSkuFilterModal: () => {}, document: {}, window: {}, URL,
+  setupSkuViewFusion: () => {}, syncSkuImageColorControls: () => {}, renderSkuFilterModal: () => {}, scheduleSkuDimensionBackfill: () => {}, document: {}, window: {}, URL,
 });
 Object.defineProperty(state, 'index', { get: () => catalog });
 [

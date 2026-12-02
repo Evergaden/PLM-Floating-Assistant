@@ -13,6 +13,7 @@ const list = panel.querySelector('.pfh-list');
 let setups = 0;
 const context = vm.createContext({ document, state: { view: 'detail', skuSortMenuOpen: false },
   ensurePanel: () => panel, isWorkspaceSkuView: () => false,
+  scheduleSkuDimensionBackfill: () => {},
   setupSkuViewFusion: () => { setups++; }, syncWorkspaceSkuSelection() {}, renderSkuFilterModal() {}, syncSkuImageColorControls() {},
 });
 vm.runInContext(extract(source, '  function renderSkuList(', '  function isUploadSkuPickerMode('), context);

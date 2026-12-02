@@ -93,6 +93,7 @@ function fixture(imageUrl) {
   sandbox.setupSkuViewFusion = () => setups++;
   sandbox.isWorkspaceSkuView = () => false;
   sandbox.syncWorkspaceSkuSelection = () => {};
+  sandbox.scheduleSkuDimensionBackfill = () => {};
   sandbox.renderSkuFilterModal = () => {};
   sandbox.syncSkuImageColorControls = () => {};
   sandbox.updateSkuSidebarMarkup = (list, html) => { list.innerHTML = html; };

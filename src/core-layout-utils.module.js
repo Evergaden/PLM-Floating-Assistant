@@ -98,7 +98,7 @@
     try {
       saveDataDirect(sku, normalized);
       const viewingSku = state.selectedSku || (state.data && state.data.sku) || '';
-      if (!viewingSku || viewingSku === sku) {
+      if (viewingSku === sku || (!viewingSku && !opts.preserveSelection)) {
         state.data = normalized;
         state.selectedSku = sku;
       }

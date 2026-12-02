@@ -201,9 +201,6 @@
         state.data = normalizeData(cached || items.get(first.sku) || first);
       }
       renderShell();
-      if (first && !cached) refreshMaterialFromApiWithoutDrawer(first.sku, state.data).catch((error) => {
-        addLog('warn', '任务 SKU 详情读取失败', formatErrorMessage(error));
-      });
     } catch (error) {
       if (state.homePlmTaskSearch !== search) return;
       search.status = 'error';

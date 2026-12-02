@@ -2049,6 +2049,7 @@
   function renderSkuList(panel) {
     const list = panel.querySelector('.pfh-list');
     if (!list) return;
+    scheduleSkuDimensionBackfill(list);
     const signature = renderSkuListHtml(true);
     if (list.pfhSkuRenderSignature === signature && list.querySelector('.pfh-sku-list-content')) {
       syncWorkspaceSkuSelection(panel);

@@ -80,6 +80,7 @@ const modules = [
       path.join(root, 'src', 'core-privacy.module.js'),
       path.join(root, 'src', 'core-drawer-scan.module.js'),
       path.join(root, 'src', 'core-plm-api.module.js'),
+      path.join(root, 'src', 'core-sku-dimension-backfill.module.js'),
       path.join(root, 'src', 'core-material-parse.module.js'),
       path.join(root, 'src', 'core-size-image-artwork-example.module.js'),
       path.join(root, 'src', 'ui-components.module.js'),

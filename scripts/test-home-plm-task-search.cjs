@@ -97,7 +97,7 @@ const lastRequest = () => requests.at(-1);
   await dev;
   assert.deepEqual(currentSkus(), ['SKU0003']);
   assert.equal(state.data.projectRowId, '25');
-  assert.deepEqual(refreshed, ['SKU0003']);
+  assert.deepEqual(refreshed, [], 'The task search leaves automatic size reads to the SKU sidebar');
 
   const audit = context.openHomePlmTaskSearch('task_first_audit');
   assert.equal(lastRequest().url, '/api/ChemicalNewTaskFirstAudit/GetList?page=1&pageSize=20');
