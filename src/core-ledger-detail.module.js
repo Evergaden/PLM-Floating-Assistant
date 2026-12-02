@@ -1428,8 +1428,9 @@
 
   const HOME_FINAL_AUDIT_DAYS = 7;
   const HOME_FINAL_AUDIT_CELLS = 20;
-  const HOME_FINAL_AUDIT_REFRESH_MS = 5 * 60 * 1000;
-  const homeFinalAudit = { snapshot: null, pending: false, retryAt: 0 };
+  const HOME_FINAL_AUDIT_REFRESH_MS = 30 * 60 * 1000;
+  const HOME_FINAL_AUDIT_PAGE_DELAY_MS = 2500;
+  const homeFinalAudit = { snapshot: null, pending: false, retryAt: 0, blockedStatus: 0 };
 
   function homeFinalAuditCardHtml() {
     return '<article class="pfh-home-chart pfh-home-final-audit"><header><div><h3>每日通过终审</h3>' +
@@ -1463,6 +1464,11 @@
     let note = current ? '近 7 日共通过 ' + current.total + ' 个项目' : '正在同步近 7 日数据…';
     if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) note = '登录 PLM 并授权后同步';
     else if (navigator.onLine === false) note = current ? note + ' · 离线' : '离线 · 等待同步';
+    else if (homeFinalAudit.blockedStatus) {
+      const reason = homeFinalAudit.blockedStatus === 429 ? 'PLM 已限流' : 'PLM 拒绝查询';
+      note = (current ? note + ' · ' : '') + reason + '，已暂停同步';
+    }
+    else if (state.catalogSyncRunning && !current) note = '等待商品采集结束后同步';
     else if (homeFinalAudit.retryAt > Date.now()) note = current ? note + ' · 同步中断' : '暂未同步 · 稍后重试';
     if (status.textContent !== note) status.textContent = note;
     const stamp = today + ':' + (current?.checkedAt || 0);
@@ -1477,6 +1483,11 @@
     card.querySelector('[data-final-audit-scale]').textContent = current ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
   }
 
+  function canSyncHomeFinalAudit() {
+    return state.view === 'home' && state.expanded && !document.hidden && !state.catalogSyncRunning &&
+      navigator.onLine !== false && location.hostname === 'plm.westmonth.com' && hasCurrentPrivacyConsent();
+  }
+
   async function fetchHomeFinalAuditSnapshot(today) {
     const pageSize = 100;
     const days = Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1));
@@ -1484,11 +1495,15 @@
     const projectIds = new Set();
     let total = null;
     for (let page = 1; total === null || projectIds.size < total; page += 1) {
+      if (page > 1) await wait(HOME_FINAL_AUDIT_PAGE_DELAY_MS);
+      if (!canSyncHomeFinalAudit()) return null;
       const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + pageSize + '&audit_results=1', { singleAttempt: true, cache: 'no-store' });
       const rows = response?.data?.list;
       const reportedTotal = parseHomePlmTaskCount(response?.data?.total);
       if (response?.success !== true || !Array.isArray(rows) || reportedTotal === null || (total !== null && total !== reportedTotal)) {
-        throw new Error('PLM 终审列表暂不可用');
+        const error = new Error('PLM 终审列表暂不可用');
+        error.status = Number(response?.code) || 0;
+        throw error;
       }
       total = reportedTotal;
       if (projectIds.size + rows.length > total || (!rows.length && projectIds.size < total)) throw new Error('PLM 终审列表不完整');
@@ -1513,15 +1528,17 @@
     updateHomeFinalAuditCard(card, today);
     const sync = homeFinalAudit;
     const now = Date.now();
-    if (sync.pending || now < sync.retryAt || document.hidden || !state.expanded || navigator.onLine === false ||
-        location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) return;
+    if (sync.pending || sync.blockedStatus || now < sync.retryAt || !canSyncHomeFinalAudit()) return;
     if (sync.snapshot?.today === today && now - sync.snapshot.checkedAt < HOME_FINAL_AUDIT_REFRESH_MS) return;
     sync.pending = true;
     try {
-      sync.snapshot = await fetchHomeFinalAuditSnapshot(today);
+      const snapshot = await fetchHomeFinalAuditSnapshot(today);
+      if (snapshot) sync.snapshot = snapshot;
       sync.retryAt = 0;
-    } catch (_) {
-      sync.retryAt = Date.now() + 60 * 1000;
+    } catch (error) {
+      const status = Number(error?.status);
+      if ([401, 403, 429].includes(status)) sync.blockedStatus = status;
+      else sync.retryAt = Date.now() + 10 * 60 * 1000;
     } finally {
       sync.pending = false;
     }
