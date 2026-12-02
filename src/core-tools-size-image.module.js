@@ -1600,13 +1600,17 @@
   }
 
   function isPrintedBagSizeImageData(data) {
-    if (data && data.isPrintedBagOuterPackage) return true;
-    const source = [
+    const printSource = [
       data && data.printRawText,
       data && data.printSizeLabel,
-      data && data.packageSizeLabel,
-    ].filter(Boolean).join(' ');
-    return /(?:\u5370\u5237\u81ea\u7acb\u888b|\u81ea\u7acb\u5370\u5237\u888b|\u81ea\u7acb\u888b|\u5370\u5237\u888b|\u5305\u88c5\u888b|\u94dd\u7b94\u888b|\u81ea\u5c01\u888b|\u8f6f\u888b|\u888b\u5b50|\u888b\/\u819c\u7c7b)/.test(source);
+    ].map((value) => String(value || '').trim()).filter(Boolean).join(' ');
+    const printedBagName = /(?:\u5370\u5237\u81ea\u7acb\u888b|\u81ea\u7acb\u5370\u5237\u888b|\u81ea\u7acb\u888b|\u5370\u5237\u888b|\u5305\u88c5\u888b|\u94dd\u7b94\u888b|\u81ea\u5c01\u888b|\u8f6f\u888b|\u888b\u5b50|\u888b\/\u819c\u7c7b)/;
+    if (printSource) return printedBagName.test(printSource);
+    // The outer package can be a bag while this product's print material is
+    // still an ordinary label or other flat print. Do not infer bag callouts
+    // from package fields when a dedicated print size is already available.
+    if (String(data && data.printSizeText || '').trim()) return false;
+    return Boolean(data && data.isPrintedBagOuterPackage) || isPrintedBagPackageDimensionData(data);
   }
 
   function isPrintedBagPackageDimensionData(data) {
