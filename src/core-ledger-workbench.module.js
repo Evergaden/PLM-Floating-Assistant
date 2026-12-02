@@ -734,11 +734,10 @@
     const ledgerScrollContext = ['ledger', mode, month].join('|');
     return '<div class="pfh-detail-scroll" data-scroll-context="' + escapeHtml(ledgerScrollContext) + '"><section class="pfh-ledger-page pfh-ledger-unified">' +
       '<div class="pfh-ledger-hero"><button type="button" class="pfh-upload-back pfh-ledger-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div class="pfh-ledger-hero-copy"><h3>今日工作台</h3><p data-ledger-hero-note>' + escapeHtml(mode === 'trash' ? '移除记录会阻止 PLM 再次自动加入，恢复后才解除拦截。' : (mode === 'finalized' ? '默认只显示图包未完成；选中多个产品后，点击纸盒、标签或图包会同步选中产品，图包完成后自动收纳。' : '按设计分配日期整理出图，定稿后继续跟纸盒、标签和图包。')) + '</p></div><div class="pfh-ledger-hero-actions"><span data-ledger-record-count>' + escapeHtml(records.length + ' 条 / ' + month) + '</span><button type="button" class="pfh-ledger-fullscreen-toggle" data-action="ledger-fullscreen-toggle" aria-pressed="' + (state.ledgerFullscreen ? 'true' : 'false') + '" title="' + (state.ledgerFullscreen ? '返回悬浮窗' : '打开专注工作区') + '">' + (state.ledgerFullscreen ? '退出工作区' : '全屏工作区') + '</button></div><div class="pfh-ledger-hero-tabs"><div class="pfh-ledger-tabs-shell">' +
-           '<div class="pfh-ledger-tabs-main"><div class="pfh-ledger-tabs" data-active-tab="' + mode + '">' +
-             '<span class="pfh-ledger-tab-indicator" aria-hidden="true"></span>' +
-             '<button type="button" class="' + (mode === 'design' ? 'is-active active' : '') + '" data-action="ledger-view-design">待定稿</button>' +
-             '<button type="button" class="' + (mode === 'finalized' ? 'is-active active' : '') + '" data-action="ledger-view-finalized">已定稿</button>' +
-           '</div></div>' +
+           '<div class="pfh-ledger-tabs-main">' + uiSegmentsHtml('定稿状态', [
+             { value: 'design', label: '待定稿', action: 'ledger-view-design' },
+             { value: 'finalized', label: '已定稿', action: 'ledger-view-finalized' },
+           ], mode, { group: 'pfh-ledger-tabs', indicator: 'pfh-ledger-tab-indicator' }) + '</div>' +
            '<button type="button" class="pfh-ledger-trash-entry' + (mode === 'trash' ? ' is-active' : '') + '" data-action="ledger-view-trash" aria-label="垃圾篓" title="垃圾篓" aria-current="' + (mode === 'trash' ? 'page' : 'false') + '">' + iconHtml('trash') + '</button>' +
          '</div></div></div>' +
        '<div class="pfh-ledger-workbench-shell"><div class="pfh-ledger-content-anchor">' +
@@ -1122,12 +1121,6 @@
     return Number.isFinite(Number(cmValue)) && Number(cmValue) > 0 ? trimNumber(Number(cmValue)) : '';
   }
 
-  function parseSkuManualDimension(value) {
-    const text = String(value == null ? '' : value).trim();
-    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return NaN;
-    const number = Number(text);
-    return Number.isFinite(number) && number > 0 ? number : NaN;
-  }
 
   function getSimplePrintSizeParts(value) {
     const text = String(value || '').trim();
@@ -1153,11 +1146,11 @@
   }
 
   function skuEditDimensionControlHtml(key, value, label) {
-    return '<span class="pfh-material-dimension-control"><input type="number" class="pfh-material-dimension-input" data-sku-edit-key="' + escapeHtml(key) + '" value="' + escapeHtml(value || '') + '" min="0" step="any" inputmode="decimal" aria-label="' + escapeHtml(label || getSkuDataFieldLabel(key)) + '（厘米）" placeholder="0"><span>cm</span></span>';
+    return uiDimensionInputHtml(label || getSkuDataFieldLabel(key), value, 'data-sku-edit-key', key);
   }
 
   function skuEditPrintDimensionControlHtml(part, value, label) {
-    return '<span class="pfh-material-dimension-control"><input type="number" class="pfh-material-dimension-input" data-sku-edit-print-part="' + escapeHtml(part) + '" value="' + escapeHtml(value || '') + '" min="0" step="any" inputmode="decimal" aria-label="标签' + escapeHtml(label) + '（厘米）" placeholder="0"><span>cm</span></span>';
+    return uiDimensionInputHtml('标签' + label, value, 'data-sku-edit-print-part', part);
   }
 
   function getSkuDataFieldLabel(key) {
@@ -1263,7 +1256,7 @@
         packageKeys.forEach((key) => rememberManualValue(key, ''));
         rememberManualValue('packageSizeText', '');
       } else {
-        const packageNums = rawPackageNums.map(parseSkuManualDimension);
+        const packageNums = rawPackageNums.map(uiParseDimension);
         if (!packageNums.every((value) => Number.isFinite(value) && value > 0)) {
           showToast('纸盒长、宽、高都要填写大于 0 的数字；单位会自动补为 cm');
           return;
@@ -1271,7 +1264,7 @@
         const previousPackageNums = Array.isArray(data.packageNums) ? data.packageNums : (parseDimension(data.packageSizeText, 3) || []);
         const packageNumsWithExtras = packageNums.concat(previousPackageNums.slice(3).filter((value) => Number.isFinite(Number(value)) && Number(value) > 0));
         next.packageNums = packageNumsWithExtras;
-        next.packageSizeText = packageNumsWithExtras.map((value) => trimNumber(Number(value))).join('x') + 'cm';
+        next.packageSizeText = uiDimensionText(packageNumsWithExtras);
         packageKeys.forEach((key, index) => rememberManualValue(key, rawPackageNums[index]));
         rememberManualValue('packageSizeText', next.packageSizeText);
       }
@@ -1291,12 +1284,12 @@
         if (rawPrintParts.every((value) => !value)) {
           next.printSizeText = '';
         } else {
-          const printNums = rawPrintParts.map(parseSkuManualDimension);
+          const printNums = rawPrintParts.map(uiParseDimension);
           if (!printNums.every((value) => Number.isFinite(value) && value > 0)) {
             showToast('标签宽、高都要填写大于 0 的数字；单位会自动补为 cm');
             return;
           }
-          next.printSizeText = printNums.map(trimNumber).join('x') + 'cm';
+          next.printSizeText = uiDimensionText(printNums);
         }
         rememberManualValue('printSizeText', next.printSizeText);
         printSizeChanged = true;
@@ -1316,7 +1309,7 @@
     const productKeys = ['productLength', 'productWidth', 'productHeight'];
     const productChanged = productKeys.some((key) => compactText(values[key]) !== compactText(getSkuEditInputValue(data, key)));
     if (productChanged) {
-      const productNums = productKeys.map((key) => parseSkuManualDimension(values[key]));
+      const productNums = productKeys.map((key) => uiParseDimension(values[key]));
       if (!productNums.every((value) => Number.isFinite(value) && value > 0)) {
         showToast('产品长、宽、高都要填写大于 0 的数字');
         return;

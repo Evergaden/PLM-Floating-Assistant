@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮绒组件库</title>
+<link rel="stylesheet" href="../../cloudflare/plm-cloud-backup/ui-src/modules/ui-components.css">
+<style>
+:root {
+  color-scheme: light;
+  --pfh-theme-page:#fafbff; --pfh-theme-surface:#fff; --pfh-theme-control-surface:#f7f8fc;
+  --pfh-theme-text:#1f2937; --pfh-theme-muted:#64748b; --pfh-theme-border:#d8deea;
+  --pfh-theme-primary:#7c3aed; --pfh-theme-primary-hover:#5b21b6; --pfh-theme-primary-soft:#f3efff;
+  --pfh-theme-shadow-soft:#30214b18;
+}
+:root[data-theme="night"] {
+  color-scheme:dark;
+  --pfh-theme-page:#14151e; --pfh-theme-surface:#1c1d29; --pfh-theme-control-surface:#232535;
+  --pfh-theme-text:#eeedf7; --pfh-theme-muted:#acaec5; --pfh-theme-border:#383b52;
+  --pfh-theme-primary:#bdaaff; --pfh-theme-primary-hover:#d7cbff; --pfh-theme-primary-soft:#302747;
+  --pfh-theme-shadow-soft:#06041138;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pfh-theme-page);color:var(--pfh-theme-text);font:15px/1.5 "MiSans","Microsoft YaHei",sans-serif}
+main{max-width:1024px;padding:clamp(20px,5vw,60px);margin:auto}
+h1{margin:0;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;font-weight:550}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+label,output{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit}
+select{background:var(--pfh-theme-surface);color:inherit;border:1px solid var(--pfh-theme-border);border-radius:8px;padding:6px}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:14px 0;border-block:1px solid var(--pfh-theme-border);margin-bottom:26px}
+.toolbar label{display:flex;gap:10px;align-items:center;font-size:13px}
+input[type="range"]{accent-color:var(--pfh-theme-primary);width:112px}
+#plm-floating-helper{width:min(100%,var(--demo-width,760px));background:var(--pfh-theme-surface);border:1px solid var(--pfh-theme-border);border-radius:16px;container-type:inline-size}
+section{padding:24px clamp(14px,4cqw,32px)}
+section+section{border-top:1px solid var(--pfh-theme-border)}
+h2{font-size:17px;font-weight:550;margin:0 0 16px}
+.example-hint{display:flex;align-items:center;justify-content:space-between;background:var(--pfh-theme-control-surface);border-radius:9px;padding:9px 12px}
+#segments{max-width:350px}
+.fields{display:flex;align-items:end;gap:10px;max-width:420px}
+.fields label{flex:1;min-width:0;display:grid;gap:5px;color:var(--pfh-theme-muted);font-size:13px}
+.times{line-height:36px;color:var(--pfh-theme-muted)}
+.result{display:block;margin-top:10px;min-height:1.5em;color:var(--pfh-theme-muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>浮绒组件库</h1></header>
+<div class="toolbar">
+<label>主题 <select id="theme"><option value="default">浅色</option><option value="night">黑夜</option></select></label>
+<label>预览宽度 <input type="range" id="width" min="260" max="760" value="760" step="10"><output id="width-label" for="width"></output></label>
+</div>
+<div id="plm-floating-helper" data-pfh-theme="default">
+<section><h2>问号提示</h2><div class="example-hint"><span>条码保存位置</span><span id="hint"></span></div></section>
+<section><h2>分段切换栏</h2><div id="segments"></div></section>
+<section><h2>尺寸输入框</h2><div class="fields"><label>宽<span id="width-field"></span></label><span class="times" aria-hidden="true">×</span><label>高<span id="height-field"></span></label></div><output class="result" id="result" aria-live="polite"></output></section>
+</div>
+</main>
+<script src="../../src/ui-components.module.js"></script>
+<script>
+const panel = document.getElementById('plm-floating-helper');
+document.getElementById('hint').innerHTML = uiHintHtml('directory-tip', '条码保存位置', '指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。');
+bindUiHints(panel);
+document.getElementById('segments').innerHTML = uiSegmentsHtml('定稿状态', [{value:'design', label:'待定稿'}, {value:'finalized', label:'已定稿'}], 'design');
+bindUiSegments(panel.querySelector('.pfh-ui-segments'));
+document.getElementById('width-field').innerHTML = uiDimensionInputHtml('宽', '15', 'data-axis', 'width');
+document.getElementById('height-field').innerHTML = uiDimensionInputHtml('高', '3', 'data-axis', 'height');
+function updateDimensions() {
+  const inputs = Array.from(panel.querySelectorAll('[data-axis]'));
+  inputs.forEach(input => input.setAttribute('aria-invalid', String(!Number.isFinite(uiParseDimension(input.value)))));
+  const formatted = uiDimensionText(inputs.map(input => input.value));
+  document.getElementById('result').textContent = formatted ? '保存格式　' + formatted : '请填写大于 0 的宽和高。';
+}
+panel.addEventListener('input', updateDimensions);
+updateDimensions();
+document.getElementById('theme').addEventListener('change', event => {
+  document.documentElement.dataset.theme = panel.dataset.pfhTheme = event.target.value;
+});
+const slider = document.getElementById('width');
+slider.addEventListener('input', () => panel.style.setProperty('--demo-width', slider.value + 'px'));
+new ResizeObserver(() => { document.getElementById('width-label').value = Math.round(panel.getBoundingClientRect().width) + ' px'; }).observe(panel);
+</script>
+</body>
+</html>

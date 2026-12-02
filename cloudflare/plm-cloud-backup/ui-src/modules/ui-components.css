@@ -1,0 +1,178 @@
+/* Floating assistant shared controls */
+#plm-floating-helper .pfh-ui-hint { display: inline-flex; vertical-align: middle; }
+#plm-floating-helper .pfh-ui-hint > button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pfh-theme-muted, #655970);
+  cursor: help;
+}
+#plm-floating-helper .pfh-ui-hint button:focus-visible,
+#plm-floating-helper .pfh-ui-segments button:focus-visible {
+  outline: 2px solid var(--pfh-theme-primary, #7c3aed);
+  outline-offset: -2px;
+}
+#plm-floating-helper .pfh-ui-hint > [popover] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--pfh-theme-border, #d8deea);
+  border-radius: 8px;
+  background: var(--pfh-theme-surface, white);
+  color: var(--pfh-theme-text, #1f2937);
+  box-shadow: 0 5px 16px var(--pfh-theme-shadow-soft, #20173622);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments {
+  --pfh-segment-inset: 4px;
+  display: grid;
+  position: relative;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  align-items: center;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: var(--pfh-segment-inset);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px;
+  border: 1px solid var(--pfh-theme-border);
+  background: var(--pfh-theme-surface);
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments .pfh-ui-indicator {
+  position: absolute;
+  z-index: 0;
+  inset-block: var(--pfh-segment-inset);
+  left: 4px;
+  width: calc((100% - 8px) / 2);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--pfh-theme-primary), var(--pfh-theme-primary-hover));
+  box-shadow: 0 8px 18px var(--pfh-theme-shadow-soft);
+  pointer-events: none;
+  will-change: left, width;
+  transition: left .6s cubic-bezier(.25, 1.2, .35, 1), width .6s cubic-bezier(.25, 1.2, .35, 1);
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  text-align: center;
+  border-radius: 999px;
+  background: transparent;
+  border: 0;
+  color: var(--pfh-theme-muted);
+  transition: color .28s ease;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button.is-active,
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button.active {
+  background: transparent;
+  color: var(--pfh-segment-active-text, #fff);
+  box-shadow: none;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-ui-segments {
+  --pfh-segment-active-text: #201b30;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .18) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button:hover::after {
+  opacity: 1;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button.is-active::after,
+#plm-floating-helper[data-pfh-theme] .pfh-ui-segments button.active::after {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .28) 0%, transparent 65%);
+}
+
+#plm-floating-helper .pfh-material-dimension-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: 1px solid var(--pfh-theme-border, #d8ddec);
+  border-radius: 9px;
+  background: var(--pfh-theme-control-surface, #f5f6fa);
+  color: var(--pfh-theme-text, #17213a);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+#plm-floating-helper .pfh-material-dimension-control:focus-within {
+  border-color: var(--pfh-theme-primary, #7c3aed);
+  box-shadow: 0 0 0 2px var(--pfh-theme-primary-soft, rgba(124, 58, 237, .18));
+}
+#plm-floating-helper .pfh-material-dimension-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--pfh-theme-text, #17213a);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+#plm-floating-helper .pfh-material-dimension-input::-webkit-inner-spin-button,
+#plm-floating-helper .pfh-material-dimension-input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+#plm-floating-helper .pfh-material-dimension-control > span {
+  flex: 0 0 auto;
+  color: var(--pfh-theme-muted, #8793ad);
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #plm-floating-helper[data-pfh-theme] .pfh-ui-segments button,
+  #plm-floating-helper[data-pfh-theme] .pfh-ui-segments .pfh-ui-indicator {
+    transition: none;
+  }
+}

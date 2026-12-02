@@ -175,7 +175,7 @@
   }
 
   function ensurePanel() {
-    ensureCloudUiModuleStyle(PANEL_ID + '-pro-preview-style', ['modules/pro-preview.css']);
+    ensureCloudUiModuleStyle(PANEL_ID + '-pro-preview-style', ['modules/pro-preview.css', 'modules/ui-components.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-my-profile-style', ['modules/my-profile.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-home-collection-style', ['modules/home-collection.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-detail-history-style', ['modules/data-log-trigger.css']);
@@ -259,6 +259,7 @@
     panel.querySelector('[data-action="notifications"]').setAttribute('aria-label', '\u901a\u77e5');
     panel.querySelector('[data-action="notifications"]').setAttribute('data-tooltip', '\u901a\u77e5');
     panel.querySelector('[data-action="collapse"]').setAttribute('data-action', 'panel-close');
+    bindUiHints(panel);
     panel.addEventListener('click', handleLedgerMoreClickCapture, true);
     panel.addEventListener('click', handleHomeFeatureRailClickCapture, true);
     panel.addEventListener('click', (event) => runDiagnosticAction(handlePanelClick, event));
@@ -1386,8 +1387,9 @@
     return '<section class="pfh-set-group"><div class="pfh-set-group-head"><i class="pfh-set-group-icon">' + (SETTINGS_GROUP_ICONS[icon] || '') + '</i><h4>' + escapeHtml(title) + '</h4></div>' + body + '</section>';
   }
 
-  function settingsCardHtml(title, badge, body, extraClass) {
-    return '<div class="pfh-settings-card' + (extraClass ? ' ' + extraClass : '') + '"><div class="pfh-settings-card-head"><strong>' + escapeHtml(title) + '</strong>' + (badge ? '<span>' + escapeHtml(badge) + '</span>' : '') + '</div>' + body + '</div>';
+  function settingsCardHtml(title, badge, body, extraClass, help) {
+    const hint = help ? uiHintHtml(help.id, title, help.text) : '';
+    return '<div class="pfh-settings-card' + (extraClass ? ' ' + extraClass : '') + '"><div class="pfh-settings-card-head"><strong>' + escapeHtml(title) + hint + '</strong>' + (badge ? '<span>' + escapeHtml(badge) + '</span>' : '') + '</div>' + body + '</div>';
   }
 
   function renderScriptUpdateCard() {
@@ -1663,9 +1665,11 @@
       : state.barcodeOutputDirectoryName ? '已指定：' + state.barcodeOutputDirectoryName : '未指定 · 使用浏览器默认下载位置';
     const barcodeDirectoryBody = '<p class="pfh-about-note" data-barcode-directory-status>' + escapeHtml(barcodeDirectoryStatus) + '</p>' +
       '<div class="pfh-about-actions"><button type="button" data-action="barcode-output-directory-select">选择文件夹</button>' +
-      '<button type="button" data-action="barcode-output-directory-clear"' + (state.barcodeOutputDirectoryName ? '' : ' disabled') + '>清除位置</button></div>' +
-      '<p class="pfh-about-note">指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。</p>';
-    const barcodeDirectoryCard = settingsCardHtml('条码保存位置', '仅本机', barcodeDirectoryBody);
+      '<button type="button" data-action="barcode-output-directory-clear"' + (state.barcodeOutputDirectoryName ? '' : ' disabled') + '>清除位置</button></div>';
+    const barcodeDirectoryCard = settingsCardHtml('条码保存位置', '仅本机', barcodeDirectoryBody, '', {
+      id: 'pfh-barcode-directory-help',
+      text: '指定后，SKU 条码会优先保存到此文件夹。若浏览器撤销授权或不支持，将回退到默认下载位置。',
+    });
     const activeTheme = getActiveTheme();
     const themeOptions = THEME_OPTIONS.map((theme) => {
       const selected = activeTheme.id === theme.id;

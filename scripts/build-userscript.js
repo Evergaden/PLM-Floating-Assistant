@@ -82,6 +82,7 @@ const modules = [
       path.join(root, 'src', 'core-plm-api.module.js'),
       path.join(root, 'src', 'core-material-parse.module.js'),
       path.join(root, 'src', 'core-size-image-artwork-example.module.js'),
+      path.join(root, 'src', 'ui-components.module.js'),
       path.join(root, 'src', 'core-pro-preview.module.js'),
       path.join(root, 'src', 'core-panel-views.module.js'),
       path.join(root, 'src', 'core-magic-upload.module.js'),
@@ -110,7 +111,7 @@ const modules = [
       path.join(root, 'src', 'core-storage.module.js'),
       path.join(root, 'src', 'core-layout-utils.module.js'),
     ],
-    requiredSourceMarkers: ['function handlePanelClick', 'function escapeHtml'],
+    requiredSourceMarkers: ['function handlePanelClick', 'function trimNumber'],
   },
 ];
 

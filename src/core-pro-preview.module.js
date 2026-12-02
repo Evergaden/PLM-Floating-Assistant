@@ -159,16 +159,10 @@
     ).join('');
   }
 
-  function proPlanTipHtml(id, label, description) {
-    const accessibleLabel = String(label || '方案说明').trim() + '说明';
-    return '<span class="pfh-pro-tip"><button type="button" data-pro-hint aria-label="' + escapeHtml(accessibleLabel) + '" aria-describedby="' + escapeHtml(id) + '">' +
-      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 6.2a1.55 1.55 0 1 1 2.34 1.32c-.54.32-.84.61-.84 1.18m0 2.15h.01"/></svg></button>' +
-      '<span id="' + escapeHtml(id) + '" role="tooltip">' + escapeHtml(description) + '</span></span>';
-  }
 
   function proPlanFeatureHtml(label, description, hintId) {
     return '<li>' + iconHtml('check') + '<div><div class="pfh-pro-feature-title"><span>' + escapeHtml(label) + '</span>' +
-      proPlanTipHtml(hintId, label, description) + '</div></div></li>';
+      uiHintHtml(hintId, label, description) + '</div></div></li>';
   }
 
   function proPlanCardHtml(plan, price, summary) {
@@ -182,10 +176,10 @@
       feature.description,
       'pfh-pro-' + planId + '-feature-' + index + '-hint'
     ));
-    const summaryHint = proPlanTipHtml('pfh-pro-' + planId + '-summary-hint', plan + '方案', summary);
+    const summaryHint = uiHintHtml('pfh-pro-' + planId + '-summary-hint', plan + '方案', summary);
     const benefitsHtml = paid
-      ? '<p class="pfh-pro-basics-heading">共用基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span class="pfh-pro-basics-text">表格、玩具标签和单位换算' + proPlanTipHtml('pfh-pro-pro-basics-hint', '共用基础功能', 'Free 和 Pro 均可直接使用。') + '</span></li></ul>'
-      : '<p class="pfh-pro-trial-note"><span>附带体验</span>' + proPlanTipHtml('pfh-pro-free-trial-hint', '附带体验', '参数图与尺寸图各 3 个 SKU。') + '</p>';
+      ? '<p class="pfh-pro-basics-heading">共用基础功能</p><ul class="pfh-pro-basics"><li>' + iconHtml('check') + '<span class="pfh-pro-basics-text">表格、玩具标签和单位换算' + uiHintHtml('pfh-pro-pro-basics-hint', '共用基础功能', 'Free 和 Pro 均可直接使用。') + '</span></li></ul>'
+      : '<p class="pfh-pro-trial-note"><span>附带体验</span>' + uiHintHtml('pfh-pro-free-trial-hint', '附带体验', '参数图与尺寸图各 3 个 SKU。') + '</p>';
     return '<section class="pfh-pro-plan" data-plan="' + planId + '" aria-label="' + plan + ' 方案">' +
       proPlanMarkHtml(planId) +
       '<div class="pfh-pro-plan-heading"><h3>' + escapeHtml(plan) + '</h3>' + summaryHint + '</div>' +
@@ -465,7 +459,6 @@
     });
     dialog.addEventListener('click', (event) => {
       event.stopPropagation();
-      event.target.closest('[data-pro-hint]')?.focus({ preventScroll: true });
     });
     dialog.addEventListener('close', () => {
       if (dialog._pfhConfettiCleanup) dialog._pfhConfettiCleanup();

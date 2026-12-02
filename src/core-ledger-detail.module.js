@@ -61,6 +61,7 @@
       const active = button.getAttribute('data-action') === nextActiveAction;
       button.classList.toggle('active', active);
       button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
     });
     const trashEntry = page.querySelector('.pfh-ledger-trash-entry');
     if (trashEntry) {
@@ -77,57 +78,14 @@
     const indicator = tabs.querySelector('.pfh-ledger-tab-indicator');
     const activeButton = tabs.querySelector('button.is-active,button.active');
     if (indicator && activeButton) {
-      alignLedgerTabIndicator(tabs, indicator, activeButton);
+      alignUiSegment(tabs, indicator, activeButton);
     }
     return true;
   }
 
-  function alignLedgerTabIndicator(tabs, indicator, button) {
-    if (!tabs || !indicator || !button) return;
-    indicator.style.setProperty('left', (button.offsetLeft - tabs.clientLeft) + 'px', 'important');
-    indicator.style.setProperty('width', button.offsetWidth + 'px', 'important');
-  }
-
   function setupLedgerTabFusion(detail) {
-    if (state.ledgerTabResizeObserver) {
-      state.ledgerTabResizeObserver.disconnect();
-      state.ledgerTabResizeObserver = null;
-    }
-    const tabs = detail && detail.querySelector('.pfh-ledger-tabs');
-    const indicator = tabs && tabs.querySelector('.pfh-ledger-tab-indicator');
-    if (!tabs || !indicator) return;
-    const indicatorTransition = 'left .6s cubic-bezier(.25,1.2,.35,1),width .6s cubic-bezier(.25,1.2,.35,1)';
-    indicator.style.setProperty('transition', indicatorTransition, 'important');
-    const buttons = Array.from(tabs.querySelectorAll('button[data-action^="ledger-view-"]'));
-    const moveIndicator = (button) => {
-      alignLedgerTabIndicator(tabs, indicator, button);
-    };
-    buttons.forEach((button) => {
-      button.addEventListener('mousemove', (event) => {
-        const rect = button.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        button.style.setProperty('--mx', ((event.clientX - rect.left) / rect.width * 100) + '%');
-        button.style.setProperty('--my', ((event.clientY - rect.top) / rect.height * 100) + '%');
-      });
-      button.addEventListener('click', () => {
-        buttons.forEach((item) => item.classList.remove('active', 'is-active'));
-        button.classList.add('active', 'is-active');
-        const action = button.getAttribute('data-action') || '';
-        tabs.setAttribute('data-active-tab', action === 'ledger-view-finalized' ? 'finalized' : (action === 'ledger-view-trash' ? 'trash' : 'design'));
-        moveIndicator(button);
-      });
-    });
-    const activeButton = tabs.querySelector('button.is-active,button.active') || buttons[0];
-    if (!activeButton) return;
-    moveIndicator(activeButton);
-    if (typeof ResizeObserver === 'function') {
-      state.ledgerTabResizeObserver = new ResizeObserver(() => {
-        const button = tabs.querySelector('button.is-active,button.active') || buttons[0];
-        moveIndicator(button);
-      });
-      state.ledgerTabResizeObserver.observe(tabs);
-      buttons.forEach((button) => state.ledgerTabResizeObserver.observe(button));
-    }
+    state.ledgerTabResizeObserver?.disconnect();
+    state.ledgerTabResizeObserver = bindUiSegments(detail && detail.querySelector('.pfh-ledger-tabs'));
   }
 
   function skuDataChangeAlertHtml(data) {
