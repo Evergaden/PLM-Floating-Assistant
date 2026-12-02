@@ -21,6 +21,8 @@ let catalog = Array.from({ length: 23 }, (_, n) => ({
   developerName: 'Developer', projectStatus: 'Assigned',
   skuImageUrl: n === 0 ? 'https://example.com/effect.png?a=1&b=2' : '',
 }));
+let filtersRun = 0;
+let sortsRun = 0;
 const context = vm.createContext({
   lucianEmptySearchHtml: () => 'No matches',
   WORKSPACE_PREVIEW: true, state,
@@ -30,8 +32,11 @@ const context = vm.createContext({
   iconHtml: (name) => '<i class="icon-' + name + '"></i>',
   TOOLTIP: { pin: 'Pin', unpin: 'Unpin' },
   parseSearchTokens: (query) => query ? [query] : [],
-  getFilteredSearchMatches: (tokens) => catalog.filter((item) => !tokens.length || item.sku === tokens[0]),
-  sortSkuListItems: (items) => items,
+  getFilteredSearchMatches: (tokens) => {
+    filtersRun++;
+    return catalog.filter((item) => !tokens.length || item.sku === tokens[0]);
+  },
+  sortSkuListItems: (items) => { sortsRun++; return items; },
   clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
   getSkuListSort: () => 'assigned', renderSkuFilterPanel: () => '',
   renderCompactPager: () => '', L: { noSearchResult: 'No matches', emptyList: 'Empty' },
@@ -77,7 +82,11 @@ const list = { querySelector: () => ({}) };
 Object.defineProperty(list, 'innerHTML', { set: () => { writes++; } });
 const row = { dataset: { sku: 'SKU1' }, classList: { toggle: (_, value) => { row.active = value; } }, setAttribute: (_, value) => { row.pressed = value; } };
 const panel = { querySelector: (selector) => selector === '.pfh-list' ? list : null, querySelectorAll: () => [row] };
+const previousFilters = filtersRun;
+const previousSorts = sortsRun;
 context.renderSkuList(panel);
+assert.equal(filtersRun, previousFilters + 1, 'Signature and list markup reuse the same filter pass');
+assert.equal(sortsRun, previousSorts + 1, 'Signature and list markup reuse the same sort pass');
 state.selectedSku = 'SKU1';
 context.renderSkuList(panel);
 assert.equal(writes, 1, 'Selecting another SKU preserves list and image DOM');

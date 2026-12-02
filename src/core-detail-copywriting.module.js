@@ -141,7 +141,7 @@
       value.updatePending, value.changedSectionKeys, value.removedSections]);
   }
 
-  async function openCopywritingFromCurrent(force) {
+  async function openCopywritingFromCurrent(force, skuMatches) {
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     if (!data || !data.sku) {
       showToast('请先选择一个产品');
@@ -162,7 +162,7 @@
         state.copywritingNotFoundMessage = null;
         state.copywritingStatus = hasImmediateCopywriting ? '正在检查新文案...' : '正在读取本地缓存...';
         state.copywritingError = '';
-        renderShell();
+        renderShell(undefined, skuMatches);
       }
       if (force) showToast('正在检查文案，请稍候');
       return;
@@ -187,7 +187,7 @@
     stopScan();
     stopMaterialWatch();
     cancelDrawerTabFlow();
-    expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting });
+    expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting, skuMatches });
     state.copywritingChecking = true;
     await Promise.all([wait(COPYWRITING_CACHE_DEBOUNCE_MS), ensureCopywritingParserRules()]);
     if (!isSelectedRequest()) return;

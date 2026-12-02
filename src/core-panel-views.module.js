@@ -538,7 +538,7 @@
       panel.classList.remove('is-tooltip-suppressed');
     }, 260);
     ensureLauncher();
-    if (!options || options.render !== false) renderShell();
+    if (!options || options.render !== false) renderShell(undefined, options?.skuMatches);
   }
 
   function togglePanelVisible() {
@@ -1029,7 +1029,7 @@
     if (host && panel.pfhWorkspaceSearch) host.appendChild(panel.pfhWorkspaceSearch);
   }
 
-  function renderShell(statusText) {
+  function renderShell(statusText, skuMatches) {
     stopPixelRoomAnimation();
     const panel = ensurePanel();
     if (isPrivacyConsentRequired()) {
@@ -1104,7 +1104,7 @@
       const list = panel.querySelector('.pfh-list');
       if (list) list.innerHTML = '';
     }
-    else if (!isFullView && state.view !== 'productDevelopmentTasks') renderSkuList(panel);
+    else if (!isFullView && state.view !== 'productDevelopmentTasks') renderSkuList(panel, skuMatches);
     if (state.view === 'about') {
       renderAbout(panel);
       updateSettingsNotice(panel);
@@ -2046,11 +2046,12 @@
     });
   }
 
-  function renderSkuList(panel) {
+  function renderSkuList(panel, matches) {
     const list = panel.querySelector('.pfh-list');
     if (!list) return;
     scheduleSkuDimensionBackfill(list);
-    const signature = renderSkuListHtml(true);
+    const results = { matches };
+    const signature = renderSkuListHtml(true, results);
     if (list.pfhSkuRenderSignature === signature && list.querySelector('.pfh-sku-list-content')) {
       syncWorkspaceSkuSelection(panel);
       renderSkuFilterModal(panel);
@@ -2059,7 +2060,7 @@
     }
     const focusedSearch = isWorkspaceSkuView() && panel.pfhWorkspaceSearch && panel.pfhWorkspaceSearch.contains(document.activeElement) ? document.activeElement : null;
     const selection = focusedSearch ? [focusedSearch.selectionStart, focusedSearch.selectionEnd] : null;
-    updateSkuSidebarMarkup(list, renderSkuListHtml());
+    updateSkuSidebarMarkup(list, renderSkuListHtml(false, results));
     list.pfhSkuRenderSignature = signature;
     setupSkuViewFusion(list);
     syncWorkspaceSkuSelection(panel);
@@ -2538,13 +2539,13 @@
     return Object.values(state.skuFilters).some(Boolean);
   }
 
-  function getFilteredSearchMatches(tokens, filters) {
+  function getFilteredSearchMatches(tokens, filters, sorted = true) {
     if (state.homePlmTaskSearch) {
       const cached = new Map(state.index.filter(Boolean).map((item) => [item.sku, item]));
       return Array.from(state.homePlmTaskSearch.items.values(), (item) => cached.get(item.sku) || item);
     }
     filters = filters || state.skuFilters;
-    const matches = getSearchMatches(tokens);
+    const matches = getSearchMatches(tokens, sorted);
     if (!Object.values(filters).some(Boolean)) return matches;
     return matches.filter((item) => {
       const facet = getSkuSearchFacet(item);
@@ -2666,7 +2667,7 @@
     const pickerScrollLeft = Number.isFinite(requestedScrollLeft) ? Math.max(0, requestedScrollLeft) : 0;
     const query = state.searchQuery.trim();
     const searchTokens = parseSearchTokens(query);
-    const allItems = sortSkuListItems(getSearchMatches(searchTokens));
+    const allItems = sortSkuListItems(getSearchMatches(searchTokens, false));
     const listMode = getSkuListMode();
     const queuedSkus = getUploadQueuedSkus(state.uploadMode);
     const pageSize = 20;
@@ -2694,11 +2695,11 @@
     }
   }
 
-  function renderSkuListHtml(imageSignature) {
+  function renderSkuListHtml(imageSignature, results = {}) {
     const query = state.searchQuery.trim();
     const taskSearch = state.homePlmTaskSearch;
-    const searchTokens = parseSearchTokens(query);
-    const allItems = sortSkuListItems(getFilteredSearchMatches(searchTokens));
+    const searchTokens = results.tokens ??= parseSearchTokens(query);
+    const allItems = results.items ??= sortSkuListItems(results.matches ?? getFilteredSearchMatches(searchTokens, undefined, false));
     const listMode = getSkuListMode();
     const pageSize = listMode === 'waterfall' ? 20 : 10;
     const totalPages = Math.max(1, Math.ceil(allItems.length / pageSize));

@@ -13,14 +13,18 @@
     }
   }
 
-  function saveIndex() {
+  function writeSkuIndex(items) {
     try {
-      if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, state.index);
-      else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(state.index));
+      if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, items);
+      else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(items));
     } catch (error) {
       console.warn('VelvetFloat index save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-index' });
     }
+  }
+
+  function saveIndex() {
+    writeSkuIndex(state.index);
     const notifyFrontendCatalogChanged = typeof window !== 'undefined' && window.notifyFrontendV2CatalogChanged;
     if (typeof notifyFrontendCatalogChanged === 'function') {
       try {
@@ -750,13 +754,15 @@
     return candidates.map((value) => String(value || '').trim()).find((value) => value && !/^data:image\//i.test(value)) || '';
   }
 
-  function getSortedIndex() {
-    return [...state.index].sort((a, b) => {
-      if (a.pinned && b.pinned) return (a.pinOrder || 0) - (b.pinOrder || 0);
-      if (a.pinned) return -1;
-      if (b.pinned) return 1;
-      return (b.updatedAtMs || 0) - (a.updatedAtMs || 0);
-    });
+  function compareSkuIndexOrder(a, b) {
+    if (a.pinned && b.pinned) return (a.pinOrder || 0) - (b.pinOrder || 0);
+    if (a.pinned) return -1;
+    if (b.pinned) return 1;
+    return (b.updatedAtMs || 0) - (a.updatedAtMs || 0);
+  }
+
+  function getSortedIndex(items = state.index) {
+    return [...items].sort(compareSkuIndexOrder);
   }
 
   function upsertIndex(data) {
@@ -789,6 +795,7 @@
       skuListSource: data.skuListSource || '',
       updatedAt: data.updatedAt || new Date().toLocaleString(),
       updatedAtMs: data.updatedAtMs || Date.now(),
+      searchData: buildSkuSearchData(data),
     };
     if (old && old.pinned) {
       item.pinned = true;

@@ -699,6 +699,7 @@
   function startUserscriptAfterConsent() {
     if (privacyStartupStarted || !hasCurrentPrivacyConsent()) return;
     privacyStartupStarted = true;
+    rebuildSkuSearchIndex();
     installObservability();
     installPlmApiMonitor();
     if (isWestmonthLoginPage()) {

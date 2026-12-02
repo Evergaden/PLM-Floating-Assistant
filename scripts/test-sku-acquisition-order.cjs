@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const storage = fs.readFileSync(path.join(root, 'src/core-storage.module.js'), 'utf8');
 const layout = fs.readFileSync(path.join(root, 'src/core-layout-utils.module.js'), 'utf8');
+const search = fs.readFileSync(path.join(root, 'src/core-insights-export.module.js'), 'utf8');
 function extract(source, name) {
   const start = source.indexOf('  function ' + name + '(');
   assert(start >= 0, name);
@@ -26,6 +27,7 @@ const context = vm.createContext({
   getSkuListImageUrl: () => '', scheduleSkuImageColorIndex: () => {},
   console: { warn: () => {} },
 });
+vm.runInContext(search.slice(0, search.indexOf('  function exportCache(')), context);
 for (const name of ['parseSkuListTime', 'getSkuListSort', 'getSkuAcquiredTime', 'preserveSkuAcquiredTime', 'normalizeSkuIndexAcquisition', 'loadIndex', 'sortSkuListItems', 'upsertIndex']) vm.runInContext(extract(storage, name), context);
 vm.runInContext(extract(layout, 'saveDataDirect'), context);
 const first = Date.parse('2026-11-01T01:00:00Z');
@@ -60,12 +62,16 @@ const migrated = clone(stored.get('index'));
 assert.deepEqual(clone(context.normalizeSkuIndexAcquisition(migrated)), migrated);
 
 // A brand-new acquisition uses local receipt time, not the remote creation date.
-const fresh = { sku: 'NEW', createdAt: '2020-01-01' };
+const fresh = { sku: 'NEW', createdAt: '2020-01-01', netContent: '30ml', packageSizeText: '3x4x12cm' };
 const before = Date.now();
 context.saveDataDirect('NEW', fresh);
 assert(fresh.acquiredAtMs >= before);
 context.upsertIndex(fresh);
 assert.equal(context.sortSkuListItems(context.state.index)[0].sku, 'NEW');
+assert.deepEqual(ids(context.getSearchMatches(['30ml', '纸盒尺寸:30x40x120mm'], false)), ['NEW']);
+context.upsertIndex({ ...fresh, netContent: '50ml' });
+assert.deepEqual(ids(context.getSearchMatches(['30ml'], false)), []);
+assert.deepEqual(ids(context.getSearchMatches(['50ml'], false)), ['NEW']);
 
 context.state.settings.skuListSort = 'assigned';
 context.state.index = [{ sku: 'A', acquiredAtMs: second, designAssignedAt: '2026-01-01' }, { sku: 'B', acquiredAtMs: first, designAssignedAt: '2026-02-01' }];

@@ -1,5 +1,7 @@
   const SKU_SEARCH_NET_AMOUNT = /(?<![\d.])(\d+(?:\.\d+)?)(kg|g|ml|l|pcs?|capsules?|softgels?|gummies|tablets?|pairs?|粒|片)(?![a-z\d.])/g;
   const SKU_SEARCH_DIMENSION = /(?<![\d.])\d+(?:\.\d+)?(?:(?:cm|mm)?x\d+(?:\.\d+)?)*(?:cm|mm)?(?![a-z\d.])/g;
+  const SKU_SEARCH_DATA_VERSION = 1;
+  const SKU_SEARCH_TEXT_FIELDS = ['sku', 'brand', 'name', 'packageCode', 'printCode', 'developerName', 'projectStatus', 'designType'];
   const SKU_SEARCH_DIMENSION_FIELDS = {
     产品尺寸: ['productSizeText', 'productNums', 'productLength', 'productWidth', 'productHeight'],
     包装尺寸: ['packageSizeText', 'packageNums', 'packageLength', 'packageWidth', 'packageHeight'],
@@ -47,40 +49,85 @@
     return null;
   }
 
-  function matchesSkuSearchMeasurement(data, term) {
-    if (term.netKeys) {
-      const value = data.netContent || (!term.field ? data.name : '');
-      const amounts = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_NET_AMOUNT);
-      return Array.from(amounts).some((match) => term.netKeys.includes(getSkuSearchNetKey(match[1], match[2])));
-    }
-    const fieldGroups = SKU_SEARCH_DIMENSION_FIELDS[term.field] ? [SKU_SEARCH_DIMENSION_FIELDS[term.field]] : Object.values(SKU_SEARCH_DIMENSION_FIELDS);
-    return fieldGroups.some(([size, nums, ...axes]) => {
+  function buildSkuSearchData(data) {
+    const netAmount = (value) => Array.from(normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_NET_AMOUNT),
+      (match) => getSkuSearchNetKey(match[1], match[2]));
+    const sizes = {};
+    for (const [field, [size, nums, ...axes]] of Object.entries(SKU_SEARCH_DIMENSION_FIELDS)) {
       const lengths = nums && Array.isArray(data[nums]) ? data[nums].join('x') : '';
       const displayedAxes = axes.map((field) => normalizeSkuSearchSpecifications(data[field]).match(SKU_SEARCH_DIMENSION)?.[0] || '');
       const combined = displayedAxes.every(Boolean) ? displayedAxes.join('x') : '';
-      return [data[size], lengths, combined, ...displayedAxes].some((value) => {
-        const matches = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_DIMENSION);
-        return Array.from(matches).some((match) => {
-          const dimensions = getSkuSearchDimensionValues(match[0]);
-          const equals = (actual, expected) => Math.abs(actual - expected) < 1e-9;
-          if (term.dimensions.length === 1) return dimensions.some((dimension) => equals(dimension, term.dimensions[0]));
-          return term.dimensions.every((dimension, index) => equals(dimensions[index], dimension));
-        });
-      });
-    });
+      const values = [data[size], lengths, combined, ...displayedAxes].flatMap((value) =>
+        Array.from(normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_DIMENSION), (match) => match[0]));
+      if (values.length) sizes[field] = Array.from(new Set(values), getSkuSearchDimensionValues);
+    }
+    return {
+      version: SKU_SEARCH_DATA_VERSION,
+      text: SKU_SEARCH_TEXT_FIELDS.map((field) => String(data[field] || '').toLowerCase()).join('\0'),
+      net: data.netContent ? netAmount(data.netContent) : [],
+      nameNet: data.netContent ? [] : netAmount(data.name),
+      sizes,
+    };
   }
 
-  function matchesSearchItem(item, tokens, search) {
+  function getSkuSearchData(item, retain) {
+    if (item.searchData?.version === SKU_SEARCH_DATA_VERSION) return item.searchData;
+    const data = buildSkuSearchData(loadData(item.sku) || item);
+    if (retain) item.searchData = data;
+    return data;
+  }
+
+  function rebuildSkuSearchIndex() {
+    const pending = state.index.filter((item) => item?.sku && item.searchData?.version !== SKU_SEARCH_DATA_VERSION);
+    if (!pending.length) return;
+    let offset = 0;
+    const rebuildBatch = () => {
+      for (const item of pending.slice(offset, offset + 24)) getSkuSearchData(item, true);
+      offset += 24;
+      if (offset < pending.length) {
+        window.setTimeout(rebuildBatch, 0);
+        return;
+      }
+      // Merge only the derived fields into the latest saved catalog. Another
+      // tab may have added, edited or removed SKUs while this batch was running.
+      const rebuilt = new Map(pending.map((item) => [item.sku, item]));
+      const index = loadIndex();
+      let changed = false;
+      for (const item of index) {
+        const source = item && rebuilt.get(item.sku);
+        if (!source || item.searchData?.version === SKU_SEARCH_DATA_VERSION || item.updatedAtMs !== source.updatedAtMs) continue;
+        item.searchData = source.searchData;
+        changed = true;
+      }
+      if (changed) writeSkuIndex(index);
+    };
+    window.setTimeout(rebuildBatch, 0);
+  }
+
+  function matchesSkuSearchMeasurement(data, term) {
+    if (term.netKeys) {
+      return term.netKeys.some((key) => data.net.includes(key) || (!term.field && data.nameNet.includes(key)));
+    }
+    const groups = Object.hasOwn(SKU_SEARCH_DIMENSION_FIELDS, term.field)
+      ? [data.sizes[term.field] || []]
+      : Object.values(data.sizes);
+    return groups.some((group) => group.some((dimensions) => {
+      const equals = (actual, expected) => Math.abs(actual - expected) < 1e-9;
+      if (term.dimensions.length === 1) return dimensions.some((dimension) => equals(dimension, term.dimensions[0]));
+      return term.dimensions.every((dimension, index) => equals(dimensions[index], dimension));
+    }));
+  }
+
+  function matchesSearchItem(item, tokens, search, retainSearchData = false) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
     if (!queryTokens.length) return true;
     const { text, measurements } = search || splitSkuSearchTerms(queryTokens);
-    const matchesText = (record) => [record.sku, record.brand, record.name, record.packageCode, record.printCode, record.developerName, record.projectStatus, record.designType]
-      .some((value) => text.some((token) => String(value || '').toLowerCase().includes(token)));
-    const indexMatchesText = !text.length || matchesText(item);
+    const indexMatchesText = !text.length || SKU_SEARCH_TEXT_FIELDS.some((field) =>
+      text.some((token) => String(item[field] || '').toLowerCase().includes(token)));
     if (indexMatchesText && !measurements.length) return true;
-    const data = loadData(item.sku);
-    if (!indexMatchesText && !(data && matchesText(data))) return false;
-    return measurements.every((term) => matchesSkuSearchMeasurement(data || item, term));
+    const data = getSkuSearchData(item, retainSearchData);
+    if (!indexMatchesText && !text.some((token) => data.text.includes(token))) return false;
+    return measurements.every((term) => matchesSkuSearchMeasurement(data, term));
   }
 
   function splitSkuSearchTerms(tokens) {
@@ -93,12 +140,11 @@
     return { text, measurements };
   }
 
-  function getSearchMatches(tokens) {
+  function getSearchMatches(tokens, sorted = true) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
-    const sortedItems = getSortedIndex();
-    if (!queryTokens.length) return sortedItems;
-    const search = splitSkuSearchTerms(queryTokens);
-    return sortedItems.filter((item) => matchesSearchItem(item, queryTokens, search));
+    const search = queryTokens.length ? splitSkuSearchTerms(queryTokens) : null;
+    const matches = search ? state.index.filter((item) => matchesSearchItem(item, queryTokens, search, true)) : state.index;
+    return sorted ? getSortedIndex(matches) : matches;
   }
 
   function exportCache() {

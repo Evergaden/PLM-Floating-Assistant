@@ -167,7 +167,7 @@ context.setupPixelRoomAnimation();
 canvas.isConnected = false;
 advance(900);
 assert.equal(requests.size, 0, 'removed canvases must stop');
-assert.match(source, /function renderShell\(statusText\) \{\s+stopPixelRoomAnimation\(\)/);
+assert.match(source, /function renderShell\([^)]*\) \{\s+stopPixelRoomAnimation\(\)/);
 // New room behavior uses the same Shanghai clock, including exact lunch boundaries.
 for (const [time, lunch] of [['11:59', false], ['12:00', true], ['13:29', true], ['13:30', false]]) assert.equal(context.pixelRoomRest(moment(time), 0).lunch, lunch, time);
 vm.runInContext('pixelRoomRestUntil = 1800000;', context);

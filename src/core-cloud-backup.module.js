@@ -12,7 +12,7 @@
       exportedAt: new Date().toLocaleString(),
       backupOwnerName: getCloudBackupOwnerName(),
       includesImageLinks: true,
-      index: state.index,
+      index: state.index.map(({ searchData, ...item }) => item),
       items,
       uploadRecords: {
         queue: sanitizeUploadRecords(loadUploadQueue()),

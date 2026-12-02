@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.89
+// @version      3.1.90
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.89';
+  const SCRIPT_VERSION = '3.1.90';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = '';
   // <local-image-cache-module>
@@ -22023,6 +22023,7 @@
   function startUserscriptAfterConsent() {
     if (privacyStartupStarted || !hasCurrentPrivacyConsent()) return;
     privacyStartupStarted = true;
+    rebuildSkuSearchIndex();
     installObservability();
     installPlmApiMonitor();
     if (isWestmonthLoginPage()) {
@@ -28544,7 +28545,7 @@
       panel.classList.remove('is-tooltip-suppressed');
     }, 260);
     ensureLauncher();
-    if (!options || options.render !== false) renderShell();
+    if (!options || options.render !== false) renderShell(undefined, options?.skuMatches);
   }
 
   function togglePanelVisible() {
@@ -29035,7 +29036,7 @@
     if (host && panel.pfhWorkspaceSearch) host.appendChild(panel.pfhWorkspaceSearch);
   }
 
-  function renderShell(statusText) {
+  function renderShell(statusText, skuMatches) {
     stopPixelRoomAnimation();
     const panel = ensurePanel();
     if (isPrivacyConsentRequired()) {
@@ -29110,7 +29111,7 @@
       const list = panel.querySelector('.pfh-list');
       if (list) list.innerHTML = '';
     }
-    else if (!isFullView && state.view !== 'productDevelopmentTasks') renderSkuList(panel);
+    else if (!isFullView && state.view !== 'productDevelopmentTasks') renderSkuList(panel, skuMatches);
     if (state.view === 'about') {
       renderAbout(panel);
       updateSettingsNotice(panel);
@@ -30052,11 +30053,12 @@
     });
   }
 
-  function renderSkuList(panel) {
+  function renderSkuList(panel, matches) {
     const list = panel.querySelector('.pfh-list');
     if (!list) return;
     scheduleSkuDimensionBackfill(list);
-    const signature = renderSkuListHtml(true);
+    const results = { matches };
+    const signature = renderSkuListHtml(true, results);
     if (list.pfhSkuRenderSignature === signature && list.querySelector('.pfh-sku-list-content')) {
       syncWorkspaceSkuSelection(panel);
       renderSkuFilterModal(panel);
@@ -30065,7 +30067,7 @@
     }
     const focusedSearch = isWorkspaceSkuView() && panel.pfhWorkspaceSearch && panel.pfhWorkspaceSearch.contains(document.activeElement) ? document.activeElement : null;
     const selection = focusedSearch ? [focusedSearch.selectionStart, focusedSearch.selectionEnd] : null;
-    updateSkuSidebarMarkup(list, renderSkuListHtml());
+    updateSkuSidebarMarkup(list, renderSkuListHtml(false, results));
     list.pfhSkuRenderSignature = signature;
     setupSkuViewFusion(list);
     syncWorkspaceSkuSelection(panel);
@@ -30544,13 +30546,13 @@
     return Object.values(state.skuFilters).some(Boolean);
   }
 
-  function getFilteredSearchMatches(tokens, filters) {
+  function getFilteredSearchMatches(tokens, filters, sorted = true) {
     if (state.homePlmTaskSearch) {
       const cached = new Map(state.index.filter(Boolean).map((item) => [item.sku, item]));
       return Array.from(state.homePlmTaskSearch.items.values(), (item) => cached.get(item.sku) || item);
     }
     filters = filters || state.skuFilters;
-    const matches = getSearchMatches(tokens);
+    const matches = getSearchMatches(tokens, sorted);
     if (!Object.values(filters).some(Boolean)) return matches;
     return matches.filter((item) => {
       const facet = getSkuSearchFacet(item);
@@ -30672,7 +30674,7 @@
     const pickerScrollLeft = Number.isFinite(requestedScrollLeft) ? Math.max(0, requestedScrollLeft) : 0;
     const query = state.searchQuery.trim();
     const searchTokens = parseSearchTokens(query);
-    const allItems = sortSkuListItems(getSearchMatches(searchTokens));
+    const allItems = sortSkuListItems(getSearchMatches(searchTokens, false));
     const listMode = getSkuListMode();
     const queuedSkus = getUploadQueuedSkus(state.uploadMode);
     const pageSize = 20;
@@ -30700,11 +30702,11 @@
     }
   }
 
-  function renderSkuListHtml(imageSignature) {
+  function renderSkuListHtml(imageSignature, results = {}) {
     const query = state.searchQuery.trim();
     const taskSearch = state.homePlmTaskSearch;
-    const searchTokens = parseSearchTokens(query);
-    const allItems = sortSkuListItems(getFilteredSearchMatches(searchTokens));
+    const searchTokens = results.tokens ??= parseSearchTokens(query);
+    const allItems = results.items ??= sortSkuListItems(results.matches ?? getFilteredSearchMatches(searchTokens, undefined, false));
     const listMode = getSkuListMode();
     const pageSize = listMode === 'waterfall' ? 20 : 10;
     const totalPages = Math.max(1, Math.ceil(allItems.length / pageSize));
@@ -42408,7 +42410,7 @@ self.onmessage = async function(event) {
       value.updatePending, value.changedSectionKeys, value.removedSections]);
   }
 
-  async function openCopywritingFromCurrent(force) {
+  async function openCopywritingFromCurrent(force, skuMatches) {
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     if (!data || !data.sku) {
       showToast('请先选择一个产品');
@@ -42429,7 +42431,7 @@ self.onmessage = async function(event) {
         state.copywritingNotFoundMessage = null;
         state.copywritingStatus = hasImmediateCopywriting ? '正在检查新文案...' : '正在读取本地缓存...';
         state.copywritingError = '';
-        renderShell();
+        renderShell(undefined, skuMatches);
       }
       if (force) showToast('正在检查文案，请稍候');
       return;
@@ -42454,7 +42456,7 @@ self.onmessage = async function(event) {
     stopScan();
     stopMaterialWatch();
     cancelDrawerTabFlow();
-    expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting });
+    expandPanel({ render: !wasViewingCopywriting || switchingSku || !hasImmediateCopywriting, skuMatches });
     state.copywritingChecking = true;
     await Promise.all([wait(COPYWRITING_CACHE_DEBOUNCE_MS), ensureCopywritingParserRules()]);
     if (!isSelectedRequest()) return;
@@ -49555,13 +49557,15 @@ self.onmessage = async function(event) {
     }
     const requestedView = normalizeDetailViewTab(targetView || getCurrentDetailViewTab());
     const previousView = getCurrentDetailViewTab();
-    if (!parseSearchTokens(state.searchQuery).length && !hasSkuFilters()) {
+    const tokens = parseSearchTokens(state.searchQuery);
+    if (!tokens.length && !hasSkuFilters()) {
       showToast('请输入产品名、SKU、物料编码、净含量或尺寸后再搜索。', { tone: 'quiet', diagnostic: false });
       return;
     }
-    const matches = parseSearchTokens(state.searchQuery).length || hasSkuFilters() ? getFilteredSearchMatches(state.searchQuery) : [];
+    const matches = getFilteredSearchMatches(tokens, undefined, false);
     if (matches.length) {
-      const target = matches[0];
+      const target = state.homePlmTaskSearch ? matches[0]
+        : matches.reduce((first, item) => compareSkuIndexOrder(item, first) < 0 ? item : first);
       const data = loadData(target.sku) || state.homePlmTaskSearch?.items.get(target.sku);
       state.selectedSku = target.sku;
       state.data = data ? normalizeData(data) : null;
@@ -49574,14 +49578,14 @@ self.onmessage = async function(event) {
       if (requestedView === 'parameterImage') parameterImageFeature.loadRules();
       if (requestedView === 'copywriting' && state.data) {
         state.copywritingMode = false;
-        openCopywritingFromCurrent(false);
+        openCopywritingFromCurrent(false, matches);
         return;
       }
     }
-    expandPanel();
-    renderShell();
+    expandPanel({ render: false });
+    renderShell(undefined, matches);
     if (!matches.length) {
-      const hiddenByFilters = hasSkuFilters() && getSearchMatches(parseSearchTokens(state.searchQuery)).length > 0;
+      const hiddenByFilters = hasSkuFilters() && getSearchMatches(tokens, false).length > 0;
       showToast(hiddenByFilters
         ? '当前筛选条件下没有匹配产品，请调整或清除筛选条件。'
         : '本地资料中未找到' + (state.searchQuery ? '“' + state.searchQuery.slice(0, 60) + '”' : '匹配产品') + '，请检查搜索内容，或先在「我的详情」更新产品资料。', { tone: 'quiet', diagnostic: false });
@@ -53599,6 +53603,8 @@ self.onmessage = async function(event) {
   }
   const SKU_SEARCH_NET_AMOUNT = /(?<![\d.])(\d+(?:\.\d+)?)(kg|g|ml|l|pcs?|capsules?|softgels?|gummies|tablets?|pairs?|粒|片)(?![a-z\d.])/g;
   const SKU_SEARCH_DIMENSION = /(?<![\d.])\d+(?:\.\d+)?(?:(?:cm|mm)?x\d+(?:\.\d+)?)*(?:cm|mm)?(?![a-z\d.])/g;
+  const SKU_SEARCH_DATA_VERSION = 1;
+  const SKU_SEARCH_TEXT_FIELDS = ['sku', 'brand', 'name', 'packageCode', 'printCode', 'developerName', 'projectStatus', 'designType'];
   const SKU_SEARCH_DIMENSION_FIELDS = {
     产品尺寸: ['productSizeText', 'productNums', 'productLength', 'productWidth', 'productHeight'],
     包装尺寸: ['packageSizeText', 'packageNums', 'packageLength', 'packageWidth', 'packageHeight'],
@@ -53646,40 +53652,85 @@ self.onmessage = async function(event) {
     return null;
   }
 
-  function matchesSkuSearchMeasurement(data, term) {
-    if (term.netKeys) {
-      const value = data.netContent || (!term.field ? data.name : '');
-      const amounts = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_NET_AMOUNT);
-      return Array.from(amounts).some((match) => term.netKeys.includes(getSkuSearchNetKey(match[1], match[2])));
-    }
-    const fieldGroups = SKU_SEARCH_DIMENSION_FIELDS[term.field] ? [SKU_SEARCH_DIMENSION_FIELDS[term.field]] : Object.values(SKU_SEARCH_DIMENSION_FIELDS);
-    return fieldGroups.some(([size, nums, ...axes]) => {
+  function buildSkuSearchData(data) {
+    const netAmount = (value) => Array.from(normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_NET_AMOUNT),
+      (match) => getSkuSearchNetKey(match[1], match[2]));
+    const sizes = {};
+    for (const [field, [size, nums, ...axes]] of Object.entries(SKU_SEARCH_DIMENSION_FIELDS)) {
       const lengths = nums && Array.isArray(data[nums]) ? data[nums].join('x') : '';
       const displayedAxes = axes.map((field) => normalizeSkuSearchSpecifications(data[field]).match(SKU_SEARCH_DIMENSION)?.[0] || '');
       const combined = displayedAxes.every(Boolean) ? displayedAxes.join('x') : '';
-      return [data[size], lengths, combined, ...displayedAxes].some((value) => {
-        const matches = normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_DIMENSION);
-        return Array.from(matches).some((match) => {
-          const dimensions = getSkuSearchDimensionValues(match[0]);
-          const equals = (actual, expected) => Math.abs(actual - expected) < 1e-9;
-          if (term.dimensions.length === 1) return dimensions.some((dimension) => equals(dimension, term.dimensions[0]));
-          return term.dimensions.every((dimension, index) => equals(dimensions[index], dimension));
-        });
-      });
-    });
+      const values = [data[size], lengths, combined, ...displayedAxes].flatMap((value) =>
+        Array.from(normalizeSkuSearchSpecifications(value).matchAll(SKU_SEARCH_DIMENSION), (match) => match[0]));
+      if (values.length) sizes[field] = Array.from(new Set(values), getSkuSearchDimensionValues);
+    }
+    return {
+      version: SKU_SEARCH_DATA_VERSION,
+      text: SKU_SEARCH_TEXT_FIELDS.map((field) => String(data[field] || '').toLowerCase()).join('\0'),
+      net: data.netContent ? netAmount(data.netContent) : [],
+      nameNet: data.netContent ? [] : netAmount(data.name),
+      sizes,
+    };
   }
 
-  function matchesSearchItem(item, tokens, search) {
+  function getSkuSearchData(item, retain) {
+    if (item.searchData?.version === SKU_SEARCH_DATA_VERSION) return item.searchData;
+    const data = buildSkuSearchData(loadData(item.sku) || item);
+    if (retain) item.searchData = data;
+    return data;
+  }
+
+  function rebuildSkuSearchIndex() {
+    const pending = state.index.filter((item) => item?.sku && item.searchData?.version !== SKU_SEARCH_DATA_VERSION);
+    if (!pending.length) return;
+    let offset = 0;
+    const rebuildBatch = () => {
+      for (const item of pending.slice(offset, offset + 24)) getSkuSearchData(item, true);
+      offset += 24;
+      if (offset < pending.length) {
+        window.setTimeout(rebuildBatch, 0);
+        return;
+      }
+      // Merge only the derived fields into the latest saved catalog. Another
+      // tab may have added, edited or removed SKUs while this batch was running.
+      const rebuilt = new Map(pending.map((item) => [item.sku, item]));
+      const index = loadIndex();
+      let changed = false;
+      for (const item of index) {
+        const source = item && rebuilt.get(item.sku);
+        if (!source || item.searchData?.version === SKU_SEARCH_DATA_VERSION || item.updatedAtMs !== source.updatedAtMs) continue;
+        item.searchData = source.searchData;
+        changed = true;
+      }
+      if (changed) writeSkuIndex(index);
+    };
+    window.setTimeout(rebuildBatch, 0);
+  }
+
+  function matchesSkuSearchMeasurement(data, term) {
+    if (term.netKeys) {
+      return term.netKeys.some((key) => data.net.includes(key) || (!term.field && data.nameNet.includes(key)));
+    }
+    const groups = Object.hasOwn(SKU_SEARCH_DIMENSION_FIELDS, term.field)
+      ? [data.sizes[term.field] || []]
+      : Object.values(data.sizes);
+    return groups.some((group) => group.some((dimensions) => {
+      const equals = (actual, expected) => Math.abs(actual - expected) < 1e-9;
+      if (term.dimensions.length === 1) return dimensions.some((dimension) => equals(dimension, term.dimensions[0]));
+      return term.dimensions.every((dimension, index) => equals(dimensions[index], dimension));
+    }));
+  }
+
+  function matchesSearchItem(item, tokens, search, retainSearchData = false) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
     if (!queryTokens.length) return true;
     const { text, measurements } = search || splitSkuSearchTerms(queryTokens);
-    const matchesText = (record) => [record.sku, record.brand, record.name, record.packageCode, record.printCode, record.developerName, record.projectStatus, record.designType]
-      .some((value) => text.some((token) => String(value || '').toLowerCase().includes(token)));
-    const indexMatchesText = !text.length || matchesText(item);
+    const indexMatchesText = !text.length || SKU_SEARCH_TEXT_FIELDS.some((field) =>
+      text.some((token) => String(item[field] || '').toLowerCase().includes(token)));
     if (indexMatchesText && !measurements.length) return true;
-    const data = loadData(item.sku);
-    if (!indexMatchesText && !(data && matchesText(data))) return false;
-    return measurements.every((term) => matchesSkuSearchMeasurement(data || item, term));
+    const data = getSkuSearchData(item, retainSearchData);
+    if (!indexMatchesText && !text.some((token) => data.text.includes(token))) return false;
+    return measurements.every((term) => matchesSkuSearchMeasurement(data, term));
   }
 
   function splitSkuSearchTerms(tokens) {
@@ -53692,12 +53743,11 @@ self.onmessage = async function(event) {
     return { text, measurements };
   }
 
-  function getSearchMatches(tokens) {
+  function getSearchMatches(tokens, sorted = true) {
     const queryTokens = Array.isArray(tokens) ? tokens : parseSearchTokens(tokens);
-    const sortedItems = getSortedIndex();
-    if (!queryTokens.length) return sortedItems;
-    const search = splitSkuSearchTerms(queryTokens);
-    return sortedItems.filter((item) => matchesSearchItem(item, queryTokens, search));
+    const search = queryTokens.length ? splitSkuSearchTerms(queryTokens) : null;
+    const matches = search ? state.index.filter((item) => matchesSearchItem(item, queryTokens, search, true)) : state.index;
+    return sorted ? getSortedIndex(matches) : matches;
   }
 
   function exportCache() {
@@ -57410,7 +57460,7 @@ self.onmessage = async function(event) {
       exportedAt: new Date().toLocaleString(),
       backupOwnerName: getCloudBackupOwnerName(),
       includesImageLinks: true,
-      index: state.index,
+      index: state.index.map(({ searchData, ...item }) => item),
       items,
       uploadRecords: {
         queue: sanitizeUploadRecords(loadUploadQueue()),
@@ -60261,14 +60311,18 @@ self.onmessage = async function(event) {
     }
   }
 
-  function saveIndex() {
+  function writeSkuIndex(items) {
     try {
-      if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, state.index);
-      else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(state.index));
+      if (typeof GM_setValue === 'function') GM_setValue(STORAGE_INDEX_KEY, items);
+      else localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(items));
     } catch (error) {
       console.warn('VelvetFloat index save failed:', error);
       reportDiagnostic(error, { feature: 'storage', action: 'save-index' });
     }
+  }
+
+  function saveIndex() {
+    writeSkuIndex(state.index);
     const notifyFrontendCatalogChanged = typeof window !== 'undefined' && window.notifyFrontendV2CatalogChanged;
     if (typeof notifyFrontendCatalogChanged === 'function') {
       try {
@@ -60998,13 +61052,15 @@ self.onmessage = async function(event) {
     return candidates.map((value) => String(value || '').trim()).find((value) => value && !/^data:image\//i.test(value)) || '';
   }
 
-  function getSortedIndex() {
-    return [...state.index].sort((a, b) => {
-      if (a.pinned && b.pinned) return (a.pinOrder || 0) - (b.pinOrder || 0);
-      if (a.pinned) return -1;
-      if (b.pinned) return 1;
-      return (b.updatedAtMs || 0) - (a.updatedAtMs || 0);
-    });
+  function compareSkuIndexOrder(a, b) {
+    if (a.pinned && b.pinned) return (a.pinOrder || 0) - (b.pinOrder || 0);
+    if (a.pinned) return -1;
+    if (b.pinned) return 1;
+    return (b.updatedAtMs || 0) - (a.updatedAtMs || 0);
+  }
+
+  function getSortedIndex(items = state.index) {
+    return [...items].sort(compareSkuIndexOrder);
   }
 
   function upsertIndex(data) {
@@ -61037,6 +61093,7 @@ self.onmessage = async function(event) {
       skuListSource: data.skuListSource || '',
       updatedAt: data.updatedAt || new Date().toLocaleString(),
       updatedAtMs: data.updatedAtMs || Date.now(),
+      searchData: buildSkuSearchData(data),
     };
     if (old && old.pinned) {
       item.pinned = true;

@@ -223,13 +223,15 @@
     }
     const requestedView = normalizeDetailViewTab(targetView || getCurrentDetailViewTab());
     const previousView = getCurrentDetailViewTab();
-    if (!parseSearchTokens(state.searchQuery).length && !hasSkuFilters()) {
+    const tokens = parseSearchTokens(state.searchQuery);
+    if (!tokens.length && !hasSkuFilters()) {
       showToast('请输入产品名、SKU、物料编码、净含量或尺寸后再搜索。', { tone: 'quiet', diagnostic: false });
       return;
     }
-    const matches = parseSearchTokens(state.searchQuery).length || hasSkuFilters() ? getFilteredSearchMatches(state.searchQuery) : [];
+    const matches = getFilteredSearchMatches(tokens, undefined, false);
     if (matches.length) {
-      const target = matches[0];
+      const target = state.homePlmTaskSearch ? matches[0]
+        : matches.reduce((first, item) => compareSkuIndexOrder(item, first) < 0 ? item : first);
       const data = loadData(target.sku) || state.homePlmTaskSearch?.items.get(target.sku);
       state.selectedSku = target.sku;
       state.data = data ? normalizeData(data) : null;
@@ -242,14 +244,14 @@
       if (requestedView === 'parameterImage') parameterImageFeature.loadRules();
       if (requestedView === 'copywriting' && state.data) {
         state.copywritingMode = false;
-        openCopywritingFromCurrent(false);
+        openCopywritingFromCurrent(false, matches);
         return;
       }
     }
-    expandPanel();
-    renderShell();
+    expandPanel({ render: false });
+    renderShell(undefined, matches);
     if (!matches.length) {
-      const hiddenByFilters = hasSkuFilters() && getSearchMatches(parseSearchTokens(state.searchQuery)).length > 0;
+      const hiddenByFilters = hasSkuFilters() && getSearchMatches(tokens, false).length > 0;
       showToast(hiddenByFilters
         ? '当前筛选条件下没有匹配产品，请调整或清除筛选条件。'
         : '本地资料中未找到' + (state.searchQuery ? '“' + state.searchQuery.slice(0, 60) + '”' : '匹配产品') + '，请检查搜索内容，或先在「我的详情」更新产品资料。', { tone: 'quiet', diagnostic: false });
