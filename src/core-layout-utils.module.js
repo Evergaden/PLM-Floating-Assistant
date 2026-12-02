@@ -34,6 +34,16 @@
     const nowMs = Date.now();
     const nowText = new Date(nowMs).toLocaleString();
     const normalized = normalizeData({ ...data, updatedAt: data.updatedAt || nowText, updatedAtMs: data.updatedAtMs || nowMs });
+    const previousCopywriting = normalizeCopywritingRecord(previousNormalized && previousNormalized.copywriting);
+    const nextCopywriting = normalizeCopywritingRecord(normalized.copywriting);
+    if (previousCopywriting && previousCopywriting.fullText && (!nextCopywriting || !nextCopywriting.fullText)) {
+      // Async PLM refreshes can finish with a snapshot captured before the
+      // Word parser saved its result. Keep the latest persisted copywriting.
+      normalized.copywriting = previousCopywriting;
+      normalized.copywritingIngredientEnglish = previousNormalized.copywritingIngredientEnglish || previousCopywriting.cleanedIngredientEnglish || '';
+      normalized.copywritingIngredientChinese = previousNormalized.copywritingIngredientChinese || previousCopywriting.cleanedIngredientChinese || '';
+      normalized.copywritingIngredientSplit = Boolean(previousNormalized.copywritingIngredientSplit || previousCopywriting.ingredientSplit);
+    }
     const previousAcknowledgedSignature = String(previousNormalized && previousNormalized.recentFieldChangesAcknowledgedSignature || '').trim();
     if (previousNormalized && !Object.prototype.hasOwnProperty.call(data, 'recentFieldChangesAcknowledgedSignature')) {
       normalized.recentFieldChangesAcknowledgedSignature = String(previousNormalized.recentFieldChangesAcknowledgedSignature || '');
