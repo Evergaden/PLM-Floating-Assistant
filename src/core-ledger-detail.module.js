@@ -337,18 +337,18 @@
       skuDataChangeAlertHtml(state.data),
       '<section class="pfh-section pfh-sku-info-section">',
       '<div class="pfh-info-grid">',
-      materialSummaryCardHtml('package', state.data.packageSizeLabel || L.packageSize, state.data.packageSizeText || L.noPackage, state.data.packageCode),
-      materialSummaryCardHtml('print', state.data.printSizeLabel || L.printSize, formatPrintSizeDisplay(state.data) || L.noPrint, state.data.printCode),
+      materialSummaryCardHtml('package', state.data.packageSizeLabel || L.packageSize, state.data.packageSizeText || L.noPackage, state.data.packageCode, state.data),
+      materialSummaryCardHtml('print', state.data.printSizeLabel || L.printSize, formatPrintSizeDisplay(state.data) || L.noPrint, state.data.printCode, state.data),
       accessoryCardsHtml(state.data),
       '</div>',
       '</section>',
       '<section class="pfh-section pfh-graphic-section"><div class="pfh-section-title pfh-graphic-title"><h3>' + escapeHtml(L.graphicSection) + '</h3>' + toyCopywritingButtonHtml(state.data) + excelTriggerHtml() + '</div>' + toyCopywritingFeedbackHtml(state.data),
       '<div class="pfh-graphic-table pfh-info-grid">',
-      rowHtml('packageLength', L.cartonLength, state.data.packageLength || L.noDimension),
+      state.skuEditMode ? '' : rowHtml('packageLength', L.cartonLength, state.data.packageLength || L.noDimension),
       rowHtml('productLength', state.data.isTubePrint ? L.tailSealLength : L.productLength, state.data.isTubePrint ? (state.data.productLength || L.noDimension) : (state.data.productLength || L.noDimension), { editable: state.data.isTubePrint }),
-      rowHtml('packageWidth', L.cartonWidth, state.data.packageWidth || L.noDimension),
+      state.skuEditMode ? '' : rowHtml('packageWidth', L.cartonWidth, state.data.packageWidth || L.noDimension),
       rowHtml('productWidth', L.productWidth, state.data.productWidth || L.noDimension),
-      rowHtml('packageHeight', L.cartonHeight, state.data.packageHeight || L.noDimension),
+      state.skuEditMode ? '' : rowHtml('packageHeight', L.cartonHeight, state.data.packageHeight || L.noDimension),
       rowHtml('productHeight', L.productHeight, state.data.productHeight || L.noDimension),
       rowHtml('netContent', L.netContent, state.data.netContent || L.unknown),
       rowHtml('grossWeight', L.grossWeight, state.data.grossWeight || L.unknown),
@@ -390,7 +390,7 @@
       '<button type="button" class="pfh-detail-view-button pfh-title-open-detail" data-action="open-detail"><span>查看详情</span><span aria-hidden="true">›</span></button>' +
       '<div class="pfh-detail-secondary-actions">' +
         (state.skuEditMode
-          ? '<button type="button" class="pfh-detail-edit-button pfh-title-open-detail is-primary" data-action="sku-edit-save">保存校准</button><button type="button" class="pfh-detail-more-button" data-action="sku-edit-cancel" aria-label="取消编辑">取消</button>'
+          ? '<button type="button" class="pfh-detail-edit-button pfh-title-open-detail is-primary" data-action="sku-edit-save">保存修改</button><button type="button" class="pfh-detail-more-button" data-action="sku-edit-cancel" aria-label="取消编辑">取消</button>'
           : '<button type="button" class="pfh-detail-edit-button pfh-title-open-detail" data-action="sku-edit-open" title="编辑数据" aria-label="编辑数据">' + iconHtml('edit') + '<span>编辑</span></button><button type="button" class="pfh-detail-more-button" data-action="sku-detail-more" data-sku="' + escapeHtml(sku) + '" aria-label="更多操作" aria-expanded="' + (menuOpen ? 'true' : 'false') + '"><span class="pfh-detail-more-dots"><i></i><i></i><i></i></span></button>') +
       '</div>' +
       '</div>';

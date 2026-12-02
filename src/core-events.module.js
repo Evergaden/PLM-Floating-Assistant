@@ -1870,7 +1870,7 @@
       renderShell();
       return;
     }
-    if (state.skuEditMode && event.target && event.target.matches && event.target.matches('[data-sku-edit-key]')) {
+    if (state.skuEditMode && event.target && event.target.matches && event.target.matches('[data-sku-edit-key], [data-sku-edit-print-part]')) {
       if (event.key === 'Enter' && !event.isComposing) {
         event.preventDefault();
         saveSkuManualEdits();

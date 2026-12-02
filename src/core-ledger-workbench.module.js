@@ -1108,7 +1108,7 @@
   }
 
   function getSkuEditableFields() {
-    return ['packageCode', 'printCode', 'packageSizeText', 'printSizeText', 'packageLength', 'packageWidth', 'packageHeight', 'productLength', 'productWidth', 'productHeight', 'netContent', 'grossWeight'];
+    return ['packageCode', 'printCode', 'printSizeText', 'packageLength', 'packageWidth', 'packageHeight', 'productLength', 'productWidth', 'productHeight', 'netContent', 'grossWeight'];
   }
 
   function isSkuEditableField(key) {
@@ -1120,6 +1120,44 @@
     if (!/^(?:package|product)(?:Length|Width|Height)$/.test(key)) return rawValue;
     const cmValue = extractCmValue(rawValue);
     return Number.isFinite(Number(cmValue)) && Number(cmValue) > 0 ? trimNumber(Number(cmValue)) : '';
+  }
+
+  function parseSkuManualDimension(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return NaN;
+    const number = Number(text);
+    return Number.isFinite(number) && number > 0 ? number : NaN;
+  }
+
+  function getSimplePrintSizeParts(value) {
+    const text = String(value || '').trim();
+    if (!text) return ['', ''];
+    const match = text.match(/^\s*(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)\s*$/i);
+    if (!match) return null;
+    const scale = match[3].toLowerCase() === 'mm' ? 0.1 : 1;
+    return [trimNumber(Number(match[1]) * scale), trimNumber(Number(match[2]) * scale)];
+  }
+
+  function normalizeManualPrintSizeText(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    const pattern = /\d+(?:\.\d+)?\s*(?:cm|mm)?(?:\s*[xX\u00d7*]\s*\d+(?:\.\d+)?\s*(?:cm|mm)?){1,4}(?![a-z])/ig;
+    const matches = text.match(pattern) || [];
+    if (!matches.length || /\d/.test(text.replace(pattern, ''))) return null;
+    const invalid = matches.some((match) => {
+      const numbers = (match.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      return numbers.length < 2 || numbers.length > 5 || numbers.some((number) => !Number.isFinite(number) || number <= 0);
+    });
+    if (invalid) return null;
+    return text.replace(pattern, (match) => normalizeDimensionText(match));
+  }
+
+  function skuEditDimensionControlHtml(key, value, label) {
+    return '<span class="pfh-material-dimension-control"><input type="number" class="pfh-material-dimension-input" data-sku-edit-key="' + escapeHtml(key) + '" value="' + escapeHtml(value || '') + '" min="0" step="any" inputmode="decimal" aria-label="' + escapeHtml(label || getSkuDataFieldLabel(key)) + '（厘米）" placeholder="0"><span>cm</span></span>';
+  }
+
+  function skuEditPrintDimensionControlHtml(part, value, label) {
+    return '<span class="pfh-material-dimension-control"><input type="number" class="pfh-material-dimension-input" data-sku-edit-print-part="' + escapeHtml(part) + '" value="' + escapeHtml(value || '') + '" min="0" step="any" inputmode="decimal" aria-label="标签' + escapeHtml(label) + '（厘米）" placeholder="0"><span>cm</span></span>';
   }
 
   function getSkuDataFieldLabel(key) {
@@ -1194,6 +1232,10 @@
     Array.from(panel.querySelectorAll('[data-sku-edit-key]')).forEach((input) => {
       values[input.getAttribute('data-sku-edit-key')] = String(input.value || '').trim();
     });
+    const printSizeParts = {};
+    Array.from(panel.querySelectorAll('[data-sku-edit-print-part]')).forEach((input) => {
+      printSizeParts[input.getAttribute('data-sku-edit-print-part')] = String(input.value || '').trim();
+    });
     const next = { ...data };
     const manualFieldOverrides = { ...normalizeManualFieldOverrides(data) };
     const rememberManualValue = (key, value) => {
@@ -1204,7 +1246,7 @@
       next.manualCategoryUpdatedAt = next.manualCategory ? new Date().toLocaleString() : '';
       if (compactText(next.manualCategory) !== compactText(data.manualCategory)) rememberManualValue('manualCategory', next.manualCategory);
     }
-    ['packageCode', 'printCode', 'packageSizeText', 'printSizeText', 'netContent', 'grossWeight'].forEach((key) => {
+    ['packageCode', 'printCode', 'printSizeText', 'netContent', 'grossWeight'].forEach((key) => {
       if (Object.prototype.hasOwnProperty.call(values, key)) {
         next[key] = values[key];
         if (compactText(values[key]) !== compactText(data[key])) rememberManualValue(key, values[key]);
@@ -1212,34 +1254,71 @@
     });
 
     const packageKeys = ['packageLength', 'packageWidth', 'packageHeight'];
-    // Dimension inputs use plain centimetre numbers, while stored fields include
-    // the formatted cm/inch text. Compare the same input representation so that
-    // editing packageSizeText alone is not overwritten by the old dimensions.
     const packageChanged = packageKeys.some((key) => compactText(values[key]) !== compactText(getSkuEditInputValue(data, key)));
     if (packageChanged) {
-      const packageNums = packageKeys.map((key) => firstNumber(values[key]));
-      if (!packageNums.every((value) => Number.isFinite(value) && value > 0)) {
-        showToast('纸盒长、宽、高需要填写完整的有效数字');
+      const rawPackageNums = packageKeys.map((key) => String(values[key] || '').trim());
+      if (rawPackageNums.every((value) => !value)) {
+        next.packageNums = null;
+        next.packageSizeText = '';
+        packageKeys.forEach((key) => rememberManualValue(key, ''));
+        rememberManualValue('packageSizeText', '');
+      } else {
+        const packageNums = rawPackageNums.map(parseSkuManualDimension);
+        if (!packageNums.every((value) => Number.isFinite(value) && value > 0)) {
+          showToast('纸盒长、宽、高都要填写大于 0 的数字；单位会自动补为 cm');
+          return;
+        }
+        const previousPackageNums = Array.isArray(data.packageNums) ? data.packageNums : (parseDimension(data.packageSizeText, 3) || []);
+        const packageNumsWithExtras = packageNums.concat(previousPackageNums.slice(3).filter((value) => Number.isFinite(Number(value)) && Number(value) > 0));
+        next.packageNums = packageNumsWithExtras;
+        next.packageSizeText = packageNumsWithExtras.map((value) => trimNumber(Number(value))).join('x') + 'cm';
+        packageKeys.forEach((key, index) => rememberManualValue(key, rawPackageNums[index]));
+        rememberManualValue('packageSizeText', next.packageSizeText);
+      }
+      if (!next.packageSizeText) {
+        delete manualFieldOverrides.packageLength;
+        delete manualFieldOverrides.packageWidth;
+        delete manualFieldOverrides.packageHeight;
+      }
+    }
+
+    let printSizeChanged = false;
+    if (Object.keys(printSizeParts).length) {
+      const originalPrintSizeParts = getSimplePrintSizeParts(data.printSizeText) || ['', ''];
+      const printPartsChanged = ['width', 'height'].some((part, index) => compactText(printSizeParts[part]) !== compactText(originalPrintSizeParts[index]));
+      if (printPartsChanged) {
+        const rawPrintParts = ['width', 'height'].map((part) => String(printSizeParts[part] || '').trim());
+        if (rawPrintParts.every((value) => !value)) {
+          next.printSizeText = '';
+        } else {
+          const printNums = rawPrintParts.map(parseSkuManualDimension);
+          if (!printNums.every((value) => Number.isFinite(value) && value > 0)) {
+            showToast('标签宽、高都要填写大于 0 的数字；单位会自动补为 cm');
+            return;
+          }
+          next.printSizeText = printNums.map(trimNumber).join('x') + 'cm';
+        }
+        rememberManualValue('printSizeText', next.printSizeText);
+        printSizeChanged = true;
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(values, 'printSizeText') && compactText(values.printSizeText) !== compactText(data.printSizeText)) {
+      const normalizedPrintSize = normalizeManualPrintSizeText(values.printSizeText);
+      if (normalizedPrintSize === null) {
+        showToast('标签尺寸格式不正确；请填写有效的长宽数字，单位自动换算为 cm');
         return;
       }
-      next.packageNums = packageNums;
-      next.packageSizeText = packageNums.map(trimNumber).join('x') + 'cm';
-      packageKeys.forEach((key) => rememberManualValue(key, values[key]));
-      rememberManualValue('packageSizeText', next.packageSizeText);
-    } else if (Object.prototype.hasOwnProperty.call(values, 'packageSizeText') && compactText(values.packageSizeText) !== compactText(data.packageSizeText)) {
-      next.packageNums = null;
-      delete manualFieldOverrides.packageLength;
-      delete manualFieldOverrides.packageWidth;
-      delete manualFieldOverrides.packageHeight;
-      rememberManualValue('packageSizeText', values.packageSizeText);
+      next.printSizeText = normalizedPrintSize;
+      rememberManualValue('printSizeText', normalizedPrintSize);
+      printSizeChanged = true;
     }
 
     const productKeys = ['productLength', 'productWidth', 'productHeight'];
     const productChanged = productKeys.some((key) => compactText(values[key]) !== compactText(getSkuEditInputValue(data, key)));
     if (productChanged) {
-      const productNums = productKeys.map((key) => firstNumber(values[key]));
+      const productNums = productKeys.map((key) => parseSkuManualDimension(values[key]));
       if (!productNums.every((value) => Number.isFinite(value) && value > 0)) {
-        showToast('产品长、宽、高需要填写完整的有效数字');
+        showToast('产品长、宽、高都要填写大于 0 的数字');
         return;
       }
       next.plmProductNums = productNums;
@@ -1250,14 +1329,13 @@
       }
       productKeys.forEach((key) => rememberManualValue(key, values[key]));
     }
+
     const correctedUnitIssues = normalizeMaterialDimensionUnitIssues(data.materialDimensionUnitIssues, data);
-    if (Object.prototype.hasOwnProperty.call(values, 'packageSizeText')) {
-      correctedUnitIssues.package = detectMaterialDimensionUnitIssue(next.packageSizeText)
-        || (extractDimensionString(next.packageSizeText) ? null : correctedUnitIssues.package);
+    if (packageChanged) {
+      correctedUnitIssues.package = next.packageSizeText ? (detectMaterialDimensionUnitIssue(next.packageSizeText) || null) : null;
     }
-    if (Object.prototype.hasOwnProperty.call(values, 'printSizeText')) {
-      correctedUnitIssues.print = detectMaterialDimensionUnitIssue(next.printSizeText)
-        || (extractDimensionString(next.printSizeText) ? null : correctedUnitIssues.print);
+    if (printSizeChanged) {
+      correctedUnitIssues.print = next.printSizeText ? (detectMaterialDimensionUnitIssue(next.printSizeText) || null) : null;
     }
     next.materialDimensionUnitIssues = correctedUnitIssues;
     next.manualFieldOverrides = manualFieldOverrides;
@@ -1267,7 +1345,6 @@
     saveData(data.sku, next, { changeSource: '手动校准', trackEmptyChanges: true });
     state.skuEditMode = false;
     if (categoryChanged) {
-
       state.toyCopywritingErrorSku = '';
       state.toyCopywritingError = '';
     }
@@ -1290,11 +1367,38 @@
     showToast('已确认本次数据更新');
   }
 
-  function materialSummaryCardHtml(kind, title, size, code) {
-    if (state.skuEditMode) return rowHtml(kind + 'Code', '', code) + rowHtml(kind + 'SizeText', title, size);
+  function materialSummaryCardHtml(kind, title, size, code, data) {
+    if (state.skuEditMode) return materialSummaryEditCardHtml(kind, title, size, code, data);
     return '<article class="pfh-material-card"><small>' + escapeHtml(title) + '</small>' +
       '<span role="button" tabindex="0" class="pfh-material-size" data-key="' + kind + 'SizeText" data-material-copy-key="' + kind + 'SizeText" title="左键复制尺寸，右键查看命名与历史编码">' + escapeHtml(size).replace(/\n/g, '<br>') + '</span>' +
       (code ? '<span role="button" tabindex="0" class="pfh-material-code" data-key="' + kind + 'Code" data-material-copy-key="' + kind + 'Code" title="点击复制物料编码">' + escapeHtml(code) + '</span>' : '') + '</article>';
+  }
+
+  function materialSummaryEditCardHtml(kind, title, size, code, data) {
+    const sourceTitle = String(title || (kind === 'package' ? L.packageSize : L.printSize)).trim();
+    const baseTitle = sourceTitle.replace(/\s*(?:尺寸|size)\s*$/i, '').trim() || (kind === 'package' ? '纸盒 / 印刷袋' : '标签');
+    const sizeTitle = /尺寸/i.test(sourceTitle) ? sourceTitle : baseTitle + '尺寸';
+    const codeKey = kind + 'Code';
+    const codeField = '<label class="pfh-material-editor-field"><span>' + escapeHtml(baseTitle + '编码') + '</span><input type="text" class="pfh-sku-edit-input pfh-material-code-input" data-sku-edit-key="' + escapeHtml(codeKey) + '" value="' + escapeHtml(code || '') + '" placeholder="输入物料编码" autocomplete="off" spellcheck="false"></label>';
+    let sizeFields = '';
+    if (kind === 'package') {
+      const dimensions = [
+        ['packageLength', '长'],
+        ['packageWidth', '宽'],
+        ['packageHeight', '高'],
+      ];
+      sizeFields = '<div class="pfh-material-dimensions is-three">' + dimensions.map(([key, label]) =>
+        '<label class="pfh-material-dimension-field"><span>' + label + '</span>' + skuEditDimensionControlHtml(key, getSkuEditInputValue(data, key), baseTitle + label) + '</label>').join('') + '</div>';
+    } else {
+      const parts = getSimplePrintSizeParts(data && data.printSizeText);
+      sizeFields = parts
+        ? '<div class="pfh-material-dimensions is-two"><label class="pfh-material-dimension-field"><span>宽</span>' + skuEditPrintDimensionControlHtml('width', parts[0], '宽') + '</label><label class="pfh-material-dimension-field"><span>高</span>' + skuEditPrintDimensionControlHtml('height', parts[1], '高') + '</label></div>'
+        : '<input type="text" class="pfh-sku-edit-input pfh-material-print-size-input" data-sku-edit-key="printSizeText" value="' + escapeHtml(data && data.printSizeText || '') + '" placeholder="例如 15 × 3 cm" maxlength="500" autocomplete="off" spellcheck="false">';
+    }
+    const hint = kind === 'package'
+      ? '填写长、宽、高；单位自动补为 cm。'
+      : (getSimplePrintSizeParts(data && data.printSizeText) ? '填写宽、高；单位自动补为 cm。' : '多项尺寸会保留标签文字，保存前检查数字格式。');
+    return '<article class="pfh-material-card pfh-material-card-edit">' + codeField + '<div class="pfh-material-editor-field"><span>' + escapeHtml(sizeTitle) + '</span>' + sizeFields + '<span class="pfh-material-editor-hint">' + hint + '</span></div></article>';
   }
 
   function accessoryCardsHtml(data) {
@@ -1311,8 +1415,12 @@
     const namingHint = /^(?:packageSizeText|printSizeText)$/.test(key) ? '左键复制尺寸，右键查看命名与历史编码' : L.copyHint;
     const copyAttr = skuEditing || options && options.noCopy ? '' : ' data-copy-key="' + escapeHtml(key) + '" title="' + escapeHtml(namingHint) + '"';
     const rawEditValue = getSkuEditInputValue(state.data, key);
-    const dimensionPlaceholder = /^(?:package|product)(?:Length|Width|Height)$/.test(key) ? 'cm（自动换算 inch）' : '';
-    const inputHtml = skuEditing ? '<input type="text" class="pfh-sku-edit-input" data-sku-edit-key="' + escapeHtml(key) + '" value="' + escapeHtml(rawEditValue) + '" placeholder="' + escapeHtml(dimensionPlaceholder) + '" autocomplete="off" spellcheck="false">' : '';
+    const isDimensionInput = /^(?:package|product)(?:Length|Width|Height)$/.test(key);
+    const inputHtml = skuEditing
+      ? (isDimensionInput
+        ? skuEditDimensionControlHtml(key, rawEditValue, title)
+        : '<input type="text" class="pfh-sku-edit-input" data-sku-edit-key="' + escapeHtml(key) + '" value="' + escapeHtml(rawEditValue) + '" autocomplete="off" spellcheck="false">')
+      : '';
     return '<div class="pfh-row' + colorClass + (skuEditing ? ' is-sku-editing' : '') + '"' + copyAttr + ' data-key="' + escapeHtml(key) + '">' +
       '<span class="pfh-label"><span>' + escapeHtml(title) + '</span></span>' +
       '<span class="pfh-value">' + escapeHtml(shown).replace(/\n/g, '<br>') + '</span>' +

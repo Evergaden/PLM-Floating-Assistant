@@ -145,7 +145,7 @@
   const UPLOAD_PAGE_IDLE_TIMEOUT_MS = 12000;
   const UPLOAD_PAGE_IDLE_STABLE_MS = 1200;
   // Bump with the versioned cloud stylesheet so incompatible cached UI is never rendered.
-  const UI_ASSET_VERSION = '2.5.422';
+  const UI_ASSET_VERSION = '2.5.423';
   const INGREDIENT_NORMALIZER_VERSION = '3';
   const PLM_INGREDIENT_CACHE_VERSION = 2;
   const PLM_INGREDIENT_CHECK_WINDOW_MS = 6 * 60 * 60 * 1000;
