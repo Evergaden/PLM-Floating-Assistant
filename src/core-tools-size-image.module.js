@@ -2557,7 +2557,7 @@
     const artHeight = spec.height * drawScale;
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
-    if (spec.kind === 'print' && spec.printedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
+    if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
     const cornerRadius = spec.kind === 'label' && includeRoundArc ? Math.min(18, Math.max(6, drawScale * 0.08)) : 0;
     context.save();
     context.beginPath();
