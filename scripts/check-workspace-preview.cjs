@@ -116,7 +116,8 @@ const min = fs.readFileSync(path.join(root, 'outputs/plm-material-summary.worksp
 const normal = fs.readFileSync(path.join(root, 'outputs/plm-material-summary.min.user.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/workspace-preview.css'), 'utf8').replace(/\r\n/g, '\n');
 const filterCss = fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/sku-search-filters.css'), 'utf8').replace(/\r\n/g, '\n');
-const moduleFallback = gunzipSync(Buffer.from(JSON.parse(source.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/)[1]), 'base64')).toString();
+const fallbackDeclaration = source.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/);
+const moduleFallback = gunzipSync(Buffer.from(JSON.parse(fallbackDeclaration[1]), 'base64')).toString();
 assert.ok(moduleFallback.includes(filterCss.trim()));
 assert.ok(normal.includes('pfh-sku-color-dot'), 'Normal minified build includes the filter dialog styles');
 assert.ok(full.includes('const WORKSPACE_PREVIEW = true;'));
@@ -127,16 +128,20 @@ const assetVersion = source.match(/const UI_ASSET_VERSION = '([^']+)'/)[1];
 const compiledCss = fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/static/assets/v15', 'ui-' + assetVersion + '.css'), 'utf8');
 const previewContext = vm.createContext({
   BUNDLED_UI_CSS_GZIP: JSON.parse(bundledDeclaration[1]),
+  MIGRATED_UI_MODULES_GZIP: '',
   atob,
   fflate: { gunzipSync, strFromU8: (bytes) => bytes.toString('utf8') },
 });
 vm.runInContext(functionText('getBundledUiStyleText'), previewContext);
+vm.runInContext(functionText('getMigratedUiFallbackText'), previewContext);
 assert.equal(previewContext.getBundledUiStyleText(), compiledCss, 'Preview can load the exact release stylesheet without the hosted asset');
+assert.equal(previewContext.getMigratedUiFallbackText(), compiledCss, 'Preview reuses the full stylesheet for module fallbacks');
 previewContext.BUNDLED_UI_CSS_GZIP = '';
 assert.equal(previewContext.getBundledUiStyleText(), '', 'The normal package uses the hosted stylesheet');
 assert.equal(full
   .replace('const WORKSPACE_PREVIEW = true;', 'const WORKSPACE_PREVIEW = false;')
   .replace(bundledDeclaration[0], "const BUNDLED_UI_CSS_GZIP = '';")
+  .replace("const MIGRATED_UI_MODULES_GZIP = '';", fallbackDeclaration[0])
   .replace('// @description  [布局验证版] ', '// @description  '), source, 'Full test package matches current source');
 assert.ok(min.includes('布局验证版') && min.includes('pfh-workspace-stage'));
 assert.ok(normal.includes('pfh-workspace-stage'), 'Normal minified build includes optional layout CSS');

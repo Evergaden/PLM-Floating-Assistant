@@ -1426,6 +1426,110 @@
     return '<article class="pfh-home-chart"><header><div><h3>新任务趋势</h3><p>' + escapeHtml(chartSummary) + '</p></div></header><div class="pfh-home-chart-canvas"><div class="pfh-home-chart-plot"><svg viewBox="0 0 620 130" preserveAspectRatio="none" role="img" aria-label="新任务趋势图"><defs><linearGradient id="pfh-home-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b50e9" stop-opacity=".25"></stop><stop offset="1" stop-color="#5b50e9" stop-opacity="0"></stop></linearGradient></defs><line x1="0" y1="26" x2="620" y2="26"></line><line x1="0" y1="68" x2="620" y2="68"></line><line x1="0" y1="110" x2="620" y2="110"></line><path class="pfh-home-chart-area" d="' + chart.area + '"></path><path class="pfh-home-chart-line" d="' + chart.line + '"></path></svg><div class="pfh-home-chart-points">' + homeChartPointsHtml(stats, chart) + '</div><div class="pfh-home-chart-tooltip" role="status"><strong></strong><span></span></div></div><div class="pfh-home-chart-labels">' + homeChartLabelsHtml(stats.days, period) + '</div></div></article>';
   }
 
+  const HOME_FINAL_AUDIT_DAYS = 7;
+  const HOME_FINAL_AUDIT_CELLS = 20;
+  const HOME_FINAL_AUDIT_REFRESH_MS = 5 * 60 * 1000;
+  const homeFinalAudit = { snapshot: null, pending: false, retryAt: 0 };
+
+  function homeFinalAuditCardHtml() {
+    return '<article class="pfh-home-chart pfh-home-final-audit"><header><div><h3>每日通过终审</h3>' +
+      '<p data-final-audit-status role="status">近 7 日</p></div></header>' +
+      '<div class="pfh-final-audit-days" data-final-audit-days></div>' +
+      '<p class="pfh-final-audit-scale" data-final-audit-scale></p></article>';
+  }
+
+  function homeFinalAuditDateKey() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type).value).join('-');
+  }
+
+  function homeFinalAuditDayHtml(day, today, count, scale) {
+    const label = day === today ? '今天' : Number(day.slice(5, 7)) + '/' + Number(day.slice(8, 10));
+    const cells = Array.from({ length: HOME_FINAL_AUDIT_CELLS }, (_, index) => {
+      // Fill each matrix left to right, starting at the bottom row.
+      const fillIndex = HOME_FINAL_AUDIT_CELLS - 4 * (Math.floor(index / 4) + 1) + index % 4;
+      return '<i' + (count != null && fillIndex < Math.ceil(count / scale) ? ' class="is-filled"' : '') + '></i>';
+    }).join('');
+    return '<div class="pfh-final-audit-day"><span class="pfh-final-audit-count">' + (count ?? '—') + '</span>' +
+      '<span class="pfh-final-audit-matrix" aria-hidden="true">' + cells + '</span><time datetime="' + day + '">' + label + '</time></div>';
+  }
+
+  function updateHomeFinalAuditCard(card, today) {
+    const snapshot = homeFinalAudit.snapshot;
+    const status = card.querySelector('[data-final-audit-status]');
+    const current = snapshot?.today === today ? snapshot : null;
+    let note = current ? '近 7 日共通过 ' + current.total + ' 个项目' : '正在同步近 7 日数据…';
+    if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) note = '登录 PLM 并授权后同步';
+    else if (navigator.onLine === false) note = current ? note + ' · 离线' : '离线 · 等待同步';
+    else if (homeFinalAudit.retryAt > Date.now()) note = current ? note + ' · 同步中断' : '暂未同步 · 稍后重试';
+    if (status.textContent !== note) status.textContent = note;
+    const stamp = today + ':' + (current?.checkedAt || 0);
+    if (card.dataset.snapshot === stamp) return;
+    card.dataset.snapshot = stamp;
+    const values = current?.values || [];
+    const scale = Math.max(1, Math.ceil(Math.max(0, ...values) / HOME_FINAL_AUDIT_CELLS));
+    card.querySelector('[data-final-audit-days]').innerHTML = Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => {
+      const day = shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1);
+      return homeFinalAuditDayHtml(day, today, current ? values[index] : null, scale);
+    }).join('');
+    card.querySelector('[data-final-audit-scale]').textContent = current ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
+  }
+
+  async function fetchHomeFinalAuditSnapshot(today) {
+    const pageSize = 100;
+    const days = Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1));
+    const counts = new Map(days.map((day) => [day, 0]));
+    const projectIds = new Set();
+    let total = null;
+    for (let page = 1; total === null || projectIds.size < total; page += 1) {
+      const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + pageSize + '&audit_results=1', { singleAttempt: true, cache: 'no-store' });
+      const rows = response?.data?.list;
+      const reportedTotal = parseHomePlmTaskCount(response?.data?.total);
+      if (response?.success !== true || !Array.isArray(rows) || reportedTotal === null || (total !== null && total !== reportedTotal)) {
+        throw new Error('PLM 终审列表暂不可用');
+      }
+      total = reportedTotal;
+      if (projectIds.size + rows.length > total || (!rows.length && projectIds.size < total)) throw new Error('PLM 终审列表不完整');
+      for (const row of rows) {
+        const id = String(row?.id ?? '').trim();
+        if (!id || projectIds.has(id)) throw new Error('PLM 终审列表在分页期间发生变化');
+        projectIds.add(id);
+        const day = parseLedgerDateFromText(row.task_second_audit_at);
+        if (!counts.has(day)) continue;
+        // Use evidence of the next stage because the timestamp alone might also be recorded on rejection.
+        if (parseLedgerDateFromText(row.info_audit_at) || row.audit_status_format === '资料复核') {
+          counts.set(day, counts.get(day) + 1);
+        }
+      }
+    }
+    const values = days.map((day) => counts.get(day));
+    return { today, values, total: values.reduce((sum, count) => sum + count, 0), checkedAt: Date.now() };
+  }
+
+  async function syncHomeFinalAudit(card) {
+    const today = homeFinalAuditDateKey();
+    updateHomeFinalAuditCard(card, today);
+    const sync = homeFinalAudit;
+    const now = Date.now();
+    if (sync.pending || now < sync.retryAt || document.hidden || !state.expanded || navigator.onLine === false ||
+        location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) return;
+    if (sync.snapshot?.today === today && now - sync.snapshot.checkedAt < HOME_FINAL_AUDIT_REFRESH_MS) return;
+    sync.pending = true;
+    try {
+      sync.snapshot = await fetchHomeFinalAuditSnapshot(today);
+      sync.retryAt = 0;
+    } catch (_) {
+      sync.retryAt = Date.now() + 60 * 1000;
+    } finally {
+      sync.pending = false;
+    }
+    if (state.view !== 'home') return;
+    const current = document.getElementById(PANEL_ID)?.querySelector('.pfh-home-final-audit');
+    if (current) updateHomeFinalAuditCard(current, homeFinalAuditDateKey());
+  }
+
   function normalizePixelRoomTime(value) {
     return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')) ? String(value) : '18:00';
   }
@@ -1997,6 +2101,8 @@
         const collection = slide.querySelector('.pfh-home-collection');
         if (collection) animateHomeCollectionProgress(collection);
       });
+      const auditCard = slides[state.homeCarouselIndex]?.querySelector('.pfh-home-final-audit');
+      if (auditCard) syncHomeFinalAudit(auditCard);
       updatePixelRoom();
       setupPixelRoomAnimation();
     };
@@ -2049,7 +2155,10 @@
     carousel.addEventListener('focusin', () => { pauseUntil = Date.now() + 12000; });
     if (homeCarouselTimer) window.clearInterval(homeCarouselTimer);
     homeCarouselTimer = window.setInterval(() => {
-      if (!carousel.isConnected || state.view !== 'home' || document.hidden || pointer || Date.now() < pauseUntil || carousel.matches(':hover') || carousel.contains(document.activeElement)) return;
+      if (!carousel.isConnected || state.view !== 'home' || document.hidden) return;
+      const auditCard = slides[state.homeCarouselIndex]?.querySelector('.pfh-home-final-audit');
+      if (auditCard) syncHomeFinalAudit(auditCard);
+      if (pointer || Date.now() < pauseUntil || carousel.matches(':hover') || carousel.contains(document.activeElement)) return;
       if (state.settings.pixelRoomEnabled === true && slides[state.homeCarouselIndex]?.querySelector('.pfh-pixel-room-canvas')) return;
       show((state.homeCarouselIndex + 1) % count);
     }, 8000);
@@ -2643,6 +2752,7 @@
     const carouselModules = [
       { id: 'trend', label: state.settings.pixelRoomEnabled === true ? '窗边日常' : '新任务趋势', html: state.settings.pixelRoomEnabled === true ? pixelRoomCardHtml() : homeTrendCardHtml(stats, chart, period, chartSummary) },
       { id: 'todo', label: '待办项', html: homeTodoCardHtml() },
+      { id: 'final-audit', label: '每日通过终审', html: homeFinalAuditCardHtml() },
     ];
     const carouselSlides = carouselModules.map((module) => '<div class="pfh-home-carousel-slide" data-module-id="' + module.id + '" data-module-label="' + escapeHtml(module.label) + '">' + module.html + '</div>').join('');
     const status = statusText || greeting.subtitle || '常用功能与今日进度集中在这里';

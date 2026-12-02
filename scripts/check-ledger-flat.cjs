@@ -30,7 +30,8 @@ for (const file of ['plm-material-summary.user.js', 'plm-material-summary.worksp
     if (!rule.selectors.every(selector => /\.pfh-ledger-(?:page|hero|workbench-shell|tools-panel|tools-body|controlbar)$/.test(selector.trim()))) return;
     rule.walkDecls(decl => assert(!/^(border|background|box-shadow|padding)/.test(decl.prop), 'old workflow bridge must not restore frames'));
   });
-  const fallback = zlib.gunzipSync(Buffer.from(JSON.parse(source.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/)[1]), 'base64')).toString();
+  const gzip = source.match(/const BUNDLED_UI_CSS_GZIP = "([^"]+)";/)?.[1] || source.match(/const MIGRATED_UI_MODULES_GZIP = "([^"]+)";/)[1];
+  const fallback = zlib.gunzipSync(Buffer.from(gzip, 'base64')).toString();
   assert(fallback.includes(fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/ledger-workspace.css'), 'utf8').replace(/\r\n/g, '\n').trim()));
 }
 console.log('Ledger flat layout: embedded canonical CSS, obsolete bridge removal and reversible surface styles passed');

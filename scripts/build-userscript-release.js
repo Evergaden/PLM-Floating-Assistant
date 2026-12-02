@@ -49,9 +49,11 @@ if (workspacePreview) {
   source = source
     .replace("const WORKSPACE_PREVIEW = false;", 'const WORKSPACE_PREVIEW = true;')
     .replace("const BUNDLED_UI_CSS_GZIP = '';", 'const BUNDLED_UI_CSS_GZIP = ' + JSON.stringify(bundledUiCss) + ';')
+    // The full stylesheet already contains the module fallbacks used by the normal build.
+    .replace(/^  const MIGRATED_UI_MODULES_GZIP = .*;$/m, "  const MIGRATED_UI_MODULES_GZIP = '';")
     // Preserve @name/@namespace so updating retains the manager's GM cache.
     .replace('// @description  ', '// @description  [布局验证版] ');
-  if (!source.includes('const WORKSPACE_PREVIEW = true;') || !source.includes(fallbackGzip) || !source.includes(bundledUiCss)) {
+  if (!source.includes('const WORKSPACE_PREVIEW = true;') || !source.includes("const MIGRATED_UI_MODULES_GZIP = '';") || !source.includes(bundledUiCss)) {
     throw new Error('Workspace preview build markers are missing');
   }
   fs.writeFileSync(fullOutputPath, source, 'utf8');

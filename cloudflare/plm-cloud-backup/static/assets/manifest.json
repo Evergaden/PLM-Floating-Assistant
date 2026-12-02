@@ -44,9 +44,9 @@
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.424.css",
-      "bytes": 920153,
-      "sha256": "14a295911eee672ab233556d8aee145621a4b216143bda432376a137a085d008"
+      "path": "v15/ui-2.5.425.css",
+      "bytes": 921456,
+      "sha256": "c8394ddcca27808ce7f2617a18ec37e9644e6e37123bd053c01b3f6e1eb23bd9"
     },
     "copywritingParserRules": {
       "path": "v1/copywriting-parser-rules/17.json",
@@ -1333,6 +1333,11 @@
         "path": "v15/ui-2.5.424.css",
         "bytes": 920153,
         "sha256": "14a295911eee672ab233556d8aee145621a4b216143bda432376a137a085d008"
+      },
+      "2.5.425": {
+        "path": "v15/ui-2.5.425.css",
+        "bytes": 921456,
+        "sha256": "c8394ddcca27808ce7f2617a18ec37e9644e6e37123bd053c01b3f6e1eb23bd9"
       }
     }
   }

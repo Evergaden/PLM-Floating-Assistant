@@ -223,6 +223,7 @@
   }
 
   function getMigratedUiFallbackText() {
+    if (!MIGRATED_UI_MODULES_GZIP) return getBundledUiStyleText();
     if (getMigratedUiFallbackText.cache) return getMigratedUiFallbackText.cache;
     const codec = (typeof fflate !== 'undefined' && fflate) || (typeof unsafeWindow !== 'undefined' && unsafeWindow.fflate);
     try {

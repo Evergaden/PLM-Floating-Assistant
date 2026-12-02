@@ -3,16 +3,18 @@ const source = fs.readFileSync(require('path').join(__dirname, '../outputs/plm-m
 const code = source.slice(source.indexOf('  function setupHomeCarousel('), source.indexOf('  function profileTaskProgress('));
 const element = () => ({ style: {}, attrs: {}, events: {}, motions: [], animate(frames, options) { this.motions.push({ frames, options }); return { cancel() {} }; }, addEventListener(type, callback) { this.events[type] = callback; }, setAttribute(name, value) { this.attrs[name] = value; }, focus() {} });
 const viewport = element(), track = element(), indicator = element(), nav = element(), carousel = element();
-const slides = [element(), element()];
-slides.forEach((slide, index) => { slide.getAttribute = () => '模块' + index; slide.querySelector = () => null; });
+const slides = [element(), element(), element()];
+const finalAuditCard = element();
+slides.forEach((slide, index) => { slide.querySelector = (selector) => index === 2 && selector === '.pfh-home-final-audit' ? finalAuditCard : null; });
 const buttons = slides.map((_, index) => ({ ...element(), offsetLeft: index * 20, offsetWidth: 20 }));
 nav.querySelector = () => indicator; nav.querySelectorAll = () => buttons;
 carousel.querySelector = (selector) => selector.includes('viewport') ? viewport : selector.includes('track') ? track : nav;
 carousel.querySelectorAll = () => slides;
+let syncedAuditCard;
 const sandbox = { Array, Number, Math, Date, homeCarouselTimer: 0,
   state: { homeCarouselIndex: 0, view: 'home', settings: {} },
   window: { matchMedia: () => ({ matches: false }), clearInterval() {}, setInterval: () => 1 },
-  updatePixelRoom() {}, setupPixelRoomAnimation() {}, document: { hidden: false },
+  updatePixelRoom() {}, setupPixelRoomAnimation() {}, syncHomeFinalAudit(card) { syncedAuditCard = card; }, document: { hidden: false },
   getComputedStyle: (element) => ({ transform: element.style.transform || 'none', left: element.style.left || '0px' }),
 };
 vm.createContext(sandbox); vm.runInContext(code, sandbox);
@@ -27,14 +29,19 @@ assert.equal(indicator.style.left, '22px');
 assert.equal(buttons[1].attrs['aria-pressed'], 'true');
 assert.equal(slides[0].inert, true);
 nav.events.keydown({ key: 'ArrowRight', preventDefault() {} });
+assert.equal(sandbox.state.homeCarouselIndex, 2);
+assert.equal(track.style.transform, 'translate3d(-200%,0,0)');
+assert.equal(syncedAuditCard, finalAuditCard, 'Opening the third page syncs final approvals');
+nav.events.keydown({ key: 'ArrowRight', preventDefault() {} });
 assert.equal(sandbox.state.homeCarouselIndex, 0, 'Keyboard selection wraps to the first module');
 sandbox.window.matchMedia = () => ({ matches: true });
 buttons[1].events.click();
-assert.equal(track.motions.length, 3, 'The user explicitly requested spring motion for this switch');
-assert.equal(indicator.motions.length, 3);
+assert.equal(track.motions.length, 4, 'The user explicitly requested spring motion for this switch');
+assert.equal(indicator.motions.length, 4);
 assert.doesNotMatch(source, /pfh-home-carousel-slider/);
 const homeView = source.slice(source.indexOf('  function homeViewHtml('), source.indexOf('  function ', source.indexOf('  function homeViewHtml(') + 12));
 assert.match(homeView, /const period = 7;/, 'Trend always uses seven days');
+assert.match(homeView, /const carouselModules = \[\s*\{ id: 'trend'[^\n]*\n\s*\{ id: 'todo'[^\n]*\n\s*\{ id: 'final-audit'/, 'Final approvals occupy the third page');
 assert.doesNotMatch(source, /data-action="home-chart-period"/, 'Period switch is removed');
 const featureCode = source.slice(source.indexOf('  function homeFeatureEntryHtml('), source.indexOf('  function normalizeProductDevelopmentFeatureGroups('));
 const featureContext = { escapeHtml: String, iconHtml: () => '' };

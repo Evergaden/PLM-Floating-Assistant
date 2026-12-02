@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'outputs/plm-material-summary.user.js'), 'utf8');
 const start = source.indexOf('  function homeCollectionCardHtml(');
 const context = vm.createContext({ state: {}, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;') });
-vm.runInContext(source.slice(start, source.indexOf('  function homeViewHtml(', start)), context);
+vm.runInContext(source.slice(start, source.indexOf('  const HOME_PLM_TASK_COUNT_ENDPOINT', start)), context);
 assert(context.homeCollectionCardHtml().includes('开始采集'));
 context.state.catalogSyncRunning = true;
 context.state.catalogCollection = { phase: 'waiting', count: 20, total: 1250, page: 1 };
@@ -66,13 +66,15 @@ paused = false; hidden = true; context.animateHomeCollectionProgress(card);
 assert.equal(animations.length, 3, 'offscreen carousel does not start animations');
 for (const file of ['plm-material-summary.user.js', 'plm-material-summary.workspace-preview.user.js']) {
   const built = fs.readFileSync(path.join(root, 'outputs', file), 'utf8');
-  const fallback = require('node:zlib').gunzipSync(Buffer.from(JSON.parse(built.match(/const MIGRATED_UI_MODULES_GZIP = (.*);/)[1]), 'base64')).toString();
+  const gzip = built.match(/const BUNDLED_UI_CSS_GZIP = "([^"]+)";/)?.[1] || built.match(/const MIGRATED_UI_MODULES_GZIP = "([^"]+)";/)[1];
+  const fallback = require('node:zlib').gunzipSync(Buffer.from(gzip, 'base64')).toString();
   assert(fallback.includes(fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules/home-collection.css'), 'utf8').replace(/\r\n/g, '\n').trim()), 'offline snapshot contains collection CSS');
 }
 (async () => {
   let requests = 0, fallbacks = 0, waits = 0, auth;
   const transport = vm.createContext({ AbortController,
     window: { setTimeout, clearTimeout },
+    hasCurrentPrivacyConsent: () => true,
     fetch: async (url, options) => { requests++; auth = options.headers.Authorization; return { ok: false, status: 429 }; },
     getPlmAuthHeaders: () => ({ Authorization: 'test-session' }),
     reportDiagnosticRequest() {}, wait: async () => { waits++; },
