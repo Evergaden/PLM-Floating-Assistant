@@ -1430,7 +1430,41 @@
   const HOME_FINAL_AUDIT_CELLS = 20;
   const HOME_FINAL_AUDIT_REFRESH_MS = 30 * 60 * 1000;
   const HOME_FINAL_AUDIT_PAGE_DELAY_MS = 2500;
-  const homeFinalAudit = { snapshot: null, pending: false, retryAt: 0, blockedStatus: 0 };
+  const homeFinalAudit = { cacheKey: '', snapshot: null, pending: false, retryAt: 0, blockedStatus: 0 };
+
+  function homeFinalAuditCacheKey() {
+    if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) return '';
+    // PLM can restore its login before the account name appears in the header.
+    try {
+      const login = JSON.parse(localStorage.getItem('plmUserData'));
+      for (const user of [login?.userInfo, login?.user, login?.data?.userInfo, login?.data?.user, login?.data, login]) {
+        const account = user?.user_id || user?.username || user?.user_name;
+        if (typeof account === 'number' || (typeof account === 'string' && account.trim())) {
+          return 'plm-floating-helper:final-audit:v1:account:' + encodeURIComponent(String(account).trim());
+        }
+      }
+    } catch (_) { /* Fall back to the signed-in account shown in the PLM header. */ }
+    const name = findCurrentPlmUserName();
+    return name ? 'plm-floating-helper:final-audit:v1:name:' + encodeURIComponent(name) : '';
+  }
+
+  function restoreHomeFinalAuditCache(key) {
+    const sync = homeFinalAudit;
+    if (key !== sync.cacheKey) {
+      sync.snapshot = null;
+      sync.cacheKey = key;
+    }
+    if (!key) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (!saved || !/^\d{4}-\d{2}-\d{2}$/.test(saved.today) ||
+          !Number.isSafeInteger(saved.checkedAt) || saved.checkedAt <= (sync.snapshot?.checkedAt || 0) || saved.checkedAt > Date.now() ||
+          !Array.isArray(saved.values) || saved.values.length !== homeFinalAuditDays(saved.today).length ||
+          !saved.values.every((n) => Number.isSafeInteger(n) && n >= 0)) return;
+      sync.snapshot = { today: saved.today, checkedAt: saved.checkedAt, values: saved.values,
+        total: saved.values.reduce((sum, count) => sum + count, 0) };
+    } catch (_) { /* Storage may be unavailable in private browsing. */ }
+  }
 
   function homeFinalAuditCardHtml() {
     return '<article class="pfh-home-chart pfh-home-final-audit"><header><div><h3>每日通过终审</h3>' +
@@ -1466,24 +1500,29 @@
     const snapshot = homeFinalAudit.snapshot;
     const status = card.querySelector('[data-final-audit-status]');
     const current = snapshot?.today === today ? snapshot : null;
-    let note = current ? '近 7 日（周一至周六）共通过 ' + current.total + ' 个项目' : '正在同步近 7 日数据…';
+    const days = homeFinalAuditDays(today);
+    const savedDays = snapshot ? homeFinalAuditDays(snapshot.today) : [];
+    const values = days.map((day) => snapshot?.values[savedDays.indexOf(day)] ?? null);
+    const hasData = values.some((value) => value !== null);
+    let note = current ? '近 7 日（周一至周六）共通过 ' + current.total + ' 个项目'
+      : hasData ? '已显示上次统计' : '正在同步近 7 日数据…';
     if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) note = '登录 PLM 并授权后同步';
-    else if (navigator.onLine === false) note = current ? note + ' · 离线' : '离线 · 等待同步';
+    else if (navigator.onLine === false) note = hasData ? note + ' · 离线' : '离线 · 等待同步';
     else if (homeFinalAudit.blockedStatus) {
       const reason = homeFinalAudit.blockedStatus === 429 ? 'PLM 已限流' : 'PLM 拒绝查询';
-      note = (current ? note + ' · ' : '') + reason + '，已暂停同步';
+      note = (hasData ? note + ' · ' : '') + reason + '，已暂停同步';
     }
     else if (state.catalogSyncRunning && !current) note = '等待商品采集结束后同步';
-    else if (homeFinalAudit.retryAt > Date.now()) note = current ? note + ' · 同步中断' : '暂未同步 · 稍后重试';
+    else if (homeFinalAudit.retryAt > Date.now()) note = hasData ? note + ' · 同步中断' : '暂未同步 · 稍后重试';
+    else if (hasData && (!current || Date.now() - current.checkedAt >= HOME_FINAL_AUDIT_REFRESH_MS)) note += ' · 等待更新';
     if (status.textContent !== note) status.textContent = note;
-    const stamp = today + ':' + (current?.checkedAt || 0);
+    const stamp = today + ':' + values.join(',');
     if (card.dataset.snapshot === stamp) return;
     card.dataset.snapshot = stamp;
-    const values = current?.values || [];
     const scale = Math.max(1, Math.ceil(Math.max(0, ...values) / HOME_FINAL_AUDIT_CELLS));
-    card.querySelector('[data-final-audit-days]').innerHTML = homeFinalAuditDays(today)
-      .map((day, index) => homeFinalAuditDayHtml(day, today, current ? values[index] : null, scale)).join('');
-    card.querySelector('[data-final-audit-scale]').textContent = current ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
+    card.querySelector('[data-final-audit-days]').innerHTML = days
+      .map((day, index) => homeFinalAuditDayHtml(day, today, values[index], scale)).join('');
+    card.querySelector('[data-final-audit-scale]').textContent = hasData ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
   }
 
   function canSyncHomeFinalAudit() {
@@ -1491,7 +1530,7 @@
       navigator.onLine !== false && location.hostname === 'plm.westmonth.com' && hasCurrentPrivacyConsent();
   }
 
-  async function fetchHomeFinalAuditSnapshot(today) {
+  async function fetchHomeFinalAuditSnapshot(today, cacheKey) {
     const pageSize = 100;
     const days = homeFinalAuditDays(today);
     const counts = new Map(days.map((day) => [day, 0]));
@@ -1499,7 +1538,7 @@
     let total = null;
     for (let page = 1; total === null || projectIds.size < total; page += 1) {
       if (page > 1) await wait(HOME_FINAL_AUDIT_PAGE_DELAY_MS);
-      if (!canSyncHomeFinalAudit()) return null;
+      if (!canSyncHomeFinalAudit() || homeFinalAuditCacheKey() !== cacheKey) return null;
       const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + pageSize + '&audit_results=1', { singleAttempt: true, cache: 'no-store' });
       const rows = response?.data?.list;
       const reportedTotal = parseHomePlmTaskCount(response?.data?.total);
@@ -1528,6 +1567,8 @@
 
   async function syncHomeFinalAudit(card) {
     const today = homeFinalAuditDateKey();
+    const key = homeFinalAuditCacheKey();
+    restoreHomeFinalAuditCache(key);
     updateHomeFinalAuditCard(card, today);
     const sync = homeFinalAudit;
     const now = Date.now();
@@ -1535,8 +1576,13 @@
     if (sync.snapshot?.today === today && now - sync.snapshot.checkedAt < HOME_FINAL_AUDIT_REFRESH_MS) return;
     sync.pending = true;
     try {
-      const snapshot = await fetchHomeFinalAuditSnapshot(today);
-      if (snapshot) sync.snapshot = snapshot;
+      const snapshot = await fetchHomeFinalAuditSnapshot(today, key);
+      if (snapshot && key === homeFinalAuditCacheKey()) {
+        sync.snapshot = snapshot;
+        if (key) {
+          try { localStorage.setItem(key, JSON.stringify(snapshot)); } catch (_) { /* Keep the in-memory snapshot. */ }
+        }
+      }
       sync.retryAt = 0;
     } catch (error) {
       const status = Number(error?.status);
@@ -1547,7 +1593,10 @@
     }
     if (state.view !== 'home') return;
     const current = document.getElementById(PANEL_ID)?.querySelector('.pfh-home-final-audit');
-    if (current) updateHomeFinalAuditCard(current, homeFinalAuditDateKey());
+    if (current) {
+      restoreHomeFinalAuditCache(homeFinalAuditCacheKey());
+      updateHomeFinalAuditCard(current, homeFinalAuditDateKey());
+    }
   }
 
   function normalizePixelRoomTime(value) {
