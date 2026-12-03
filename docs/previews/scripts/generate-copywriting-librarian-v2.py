@@ -72,13 +72,13 @@ def draw_sparkle(draw, x, y, size=2):
 
 
 def rabbit_position(frame):
-    if frame < 24:
-        return round(-40 + 66 * frame / 24), "hop"
-    if frame < 42:
-        return 26, "search"
+    if frame < 28:
+        return round(-40 + 76 * frame / 28), "hop"
+    if frame < 44:
+        return 36, "search"
     if frame < 60:
-        progress = (frame - 42) / 18
-        return round(26 + 40 * progress), "hop"
+        progress = (frame - 44) / 16
+        return round(36 + 30 * progress), "hop"
     if frame < 70:
         return 66, "search"
     if frame < 82:
