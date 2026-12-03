@@ -37,6 +37,30 @@ async function checkDirectBackup() {
   assert.equal(calls.length, 1);
 }
 
+async function checkBackupAfterUpgrade() {
+  let uploads = 0;
+  const settings = { cloudBackupLastUpload: { backupId: 'id', hash: 'hash' } };
+  const context = vm.createContext({
+    state: { settings, index: [] }, myProfile: {}, L: {}, SCRIPT_VERSION: '3.1.95',
+    PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY: 'dirty',
+    getCloudBackupKey: () => 'test-key', isCloudBackupKeyConflict: () => false,
+    readProductDevelopmentStorage: () => null, writeProductDevelopmentStorage() {},
+    buildCachePayload: () => ({ backupOwnerName: 'test-owner' }), sanitizeInsightsForCloudBackup() {},
+    getCloudBackupId: async () => 'id', computeCloudBackupPayloadHash: async () => 'hash',
+    encodeCloudBackupPayload: async () => ({}),
+    uploadCloudBackupEnvelope: async () => {
+      uploads++;
+      return { ok: true, userId: 'id', storage: 'r2' };
+    },
+    saveSettings() {}, setCloudBackupStatus() {}, addLog() {}, refreshCloudBackupKeyGuide() {},
+  });
+  vm.runInContext(section('  async function saveCloudBackup(', '  function formatCloudBackupSaveError('), context);
+  assert.equal(await context.saveCloudBackup({ silent: true }), true);
+  assert.equal(settings.cloudBackupLastUpload.storage, 'r2');
+  assert.equal(await context.saveCloudBackup({ silent: true }), true);
+  assert.equal(uploads, 1, 'the first post-upgrade save migrates identical data; subsequent saves are deduplicated');
+}
+
 async function checkBatch(cancellation) {
   const queue = [{ sku: 'SKU1', status: 'pending' }, { sku: 'SKU2', status: 'pending' }];
   let calls = 0;
@@ -92,6 +116,7 @@ print('SQLite cleanup checks passed: concurrent upload and committed snapshot re
 
 (async () => {
   await checkDirectBackup();
+  await checkBackupAfterUpgrade();
   await checkBatch(true);
   await checkBatch(false);
   checkServerCleanup();

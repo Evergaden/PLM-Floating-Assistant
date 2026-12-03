@@ -886,11 +886,8 @@
         if (attemptIndex > 0) {
           addLog('warn', '\u4e91\u5907\u4efd' + backupAttempts[attemptIndex - 1].label + '\u5feb\u7167\u8d85\u9650\uff0c\u6539\u7528' + attempt.label + '\u5feb\u7167\u91cd\u8bd5', state.index.length + ' \u4e2a\u7f16\u7801');
         }
-        if (lastUpload && lastUpload.backupId === backupId && lastUpload.hash === attemptHash) {
-          // Cloud already holds this exact content; skip the transfer entirely.
-          // High-frequency auto backups used to push a full ~4MB snapshot on
-          // every 8s debounce even when nothing changed, stacking hundreds of
-          // snapshots until D1 hit its size cap (2026-11-10 incident).
+        if (lastUpload?.storage === 'r2' && lastUpload.backupId === backupId && lastUpload.hash === attemptHash) {
+          // Skip identical uploads after the first successful whole-object R2 save.
           response = { ok: true, userId: backupId, unchanged: true };
           uploadedMode = attempt.label;
           uploadedHash = attemptHash;
@@ -914,7 +911,7 @@
       myProfile.backupKey = '';
       if (myProfile.open) refreshMyProfileBackup();
       state.settings.cloudBackupConflictKeyHash = '';
-      state.settings.cloudBackupLastUpload = { backupId, hash: uploadedHash, at: Date.now() };
+      state.settings.cloudBackupLastUpload = { backupId, hash: uploadedHash, storage: 'r2', at: Date.now() };
       saveSettings(state.settings);
       const downgraded = uploadedMode && uploadedMode !== '\u5b8c\u6574';
       const unchanged = Boolean(response.unchanged);
