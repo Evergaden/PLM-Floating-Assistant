@@ -95,6 +95,72 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
 #plm-floating-helper .pfh-workspace-thumb { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px }
 #plm-floating-helper .pfh-workspace-thumb .pfh-icon { display:inline-block; margin:auto }
 #plm-floating-helper .pfh-workspace-thumb small { font-size:8px }
+.gallery-sku-waterfall {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  width:min(100%,274px);
+}
+.gallery-sku-waterfall-card {
+  position:relative;
+  isolation:isolate;
+  display:block;
+  min-width:0;
+  aspect-ratio:5/6;
+  overflow:hidden;
+  border:1px solid var(--pfh-theme-border);
+  border-radius:14px;
+  padding:0;
+  background:var(--pfh-theme-surface-alt);
+  text-align:left;
+}
+.gallery-sku-waterfall-card > :is(img,.gallery-sku-waterfall-placeholder) {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.gallery-sku-waterfall-card > img { display:block; object-fit:cover }
+.gallery-sku-waterfall-placeholder {
+  display:grid;
+  place-items:center;
+  padding-bottom:16%;
+  color:var(--pfh-theme-muted);
+  font-size:24px;
+}
+.gallery-sku-waterfall-card::before {
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:auto 0 0;
+  height:49%;
+  background:linear-gradient(to bottom,transparent 0%,rgb(19 15 29 / 52%) 54%,rgb(19 15 29 / 90%) 100%);
+  pointer-events:none;
+}
+.gallery-sku-waterfall-name {
+  position:absolute;
+  z-index:2;
+  inset:auto 9px 8px;
+  overflow:hidden;
+  color:#fff;
+  font-size:12px;
+  font-weight:550;
+  line-height:1.4;
+  text-overflow:ellipsis;
+  text-shadow:0 1px 3px rgb(19 15 29 / 55%);
+  white-space:nowrap;
+}
+.gallery-sku-waterfall-card:hover { border-color:var(--pfh-theme-primary) }
+.gallery-sku-waterfall-card[aria-pressed="true"] { border-color:var(--pfh-theme-primary) }
+.gallery-sku-waterfall-card[aria-pressed="true"]::after {
+  content:"";
+  position:absolute;
+  z-index:3;
+  inset:0;
+  border:1px solid var(--pfh-theme-primary);
+  border-radius:inherit;
+  pointer-events:none;
+}
 .gallery-icons,.gallery-swatches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,82px),1fr)); gap:8px }
 .gallery-icons div,.gallery-swatches div { display:grid; justify-items:center; gap:6px; color:var(--pfh-theme-muted); font-size:11px }
 .gallery-icons .pfh-icon { color:var(--pfh-theme-primary); font-size:19px }

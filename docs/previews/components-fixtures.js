@@ -8,6 +8,14 @@ const previewSkus = [
   { sku: 'SKU00008152', name: '神经酰胺保湿霜', developerName: '开发一组', projectStatus: '待定稿' },
   { sku: 'SKU00009317', name: '清爽防晒乳', developerName: '开发二组', projectStatus: '已定稿' },
 ];
+const previewWaterfallSkus = [
+  { id: 'gum-gel', name: '牙龈养护凝胶', image: 'assets/sku-waterfall-gum-gel.png' },
+  { id: 'eye-patch', name: '眼周护理贴', image: 'assets/sku-waterfall-eye-patch.png' },
+  { id: 'wipes', name: '男士私处湿巾', image: 'assets/sku-waterfall-wipes.png' },
+  { id: 'lip-balm', name: '保湿滋养变色唇膏', image: 'assets/sku-waterfall-lip-balm.png' },
+  { id: 'foundation', name: '二合一变色粉底液', image: 'assets/sku-waterfall-foundation.png' },
+  { id: 'unnamed', name: '未命名产品' },
+];
 const previewQueue = [
   { id: 'ready', sku: previewSkus[0].sku, name: '标签说明图', status: 'success', progress: 1 },
   { id: 'running', sku: previewSkus[1].sku, name: '标签说明图', status: 'processing', step: '正在准备图片', progress: .52 },

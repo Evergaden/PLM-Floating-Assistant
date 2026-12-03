@@ -52,6 +52,9 @@ function ensurePanel() { return document.getElementById(PANEL_ID); }
     { title: '业务组件', items: [
       ['sku', 'SKU 卡片', '点击选择商品，查看列表的选中状态。', () =>
         '<div id="sku-card-list"></div>' + status('sku-result')],
+      ['sku-waterfall', 'SKU 瀑布流', '点击卡片预览选中状态。', () =>
+        '<div class="gallery-sku-waterfall" role="group" aria-label="SKU 瀑布流">' +
+        previewWaterfallSkus.map(waterfallCardHtml).join('') + '</div>' + status('sku-waterfall-result')],
       ['tasks', '任务数量卡', '查看正常、加载和全零状态。', () =>
         variants('数据状态', [['ready','已读取'],['loading','读取中'],['zero','无待办']], 'task-mode') + '<div id="task-cards">' + homePlmTaskCountsHtml() + '</div>' + status('task-result'), true],
       ['dot-matrix', '终审点阵图', '切换完整统计、跨天缓存和读取中。', () =>
@@ -101,6 +104,25 @@ function ensurePanel() { return document.getElementById(PANEL_ID); }
   function renderSkuCards(activeSku = previewSkus[0].sku) {
     find('sku-card-list').innerHTML = previewSkus.map((item) => workspaceSkuRowHtml(item, activeSku)).join('');
     find('sku-result').textContent = '当前选择 ' + activeSku;
+  }
+
+  function waterfallCardHtml(item) {
+    const name = escapeHtml(item.name);
+    const image = item.image
+      ? '<img src="' + escapeHtml(item.image) + '" alt="" loading="lazy" decoding="async">'
+      : '<span class="gallery-sku-waterfall-placeholder" aria-hidden="true">' + iconHtml('image') + '</span>';
+    return '<button type="button" class="gallery-sku-waterfall-card" data-waterfall-sku="' +
+      escapeHtml(item.id) + '" aria-pressed="false" title="' + name + '">' + image +
+      '<span class="gallery-sku-waterfall-name">' + name + '</span></button>';
+  }
+
+  function selectWaterfallSku(id = previewWaterfallSkus[0].id) {
+    const item = previewWaterfallSkus.find((candidate) => candidate.id === id);
+    if (!item) return;
+    find('sku-waterfall').querySelectorAll('[data-waterfall-sku]').forEach((card) => {
+      card.setAttribute('aria-pressed', String(card.dataset.waterfallSku === id));
+    });
+    find('sku-waterfall-result').textContent = '当前选择 ' + item.name;
   }
 
   function renderTaskCounts() {
@@ -204,6 +226,7 @@ function ensurePanel() { return document.getElementById(PANEL_ID); }
     updateSelect();
     updateSwitch();
     renderSkuCards();
+    selectWaterfallSku();
     renderTaskCounts();
     renderDots();
     renderQueue();
@@ -251,7 +274,7 @@ function ensurePanel() { return document.getElementById(PANEL_ID); }
   panel.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { demoPress, demoToast, segment, sku, taskField } = button.dataset;
+    const { demoPress, demoToast, segment, sku, waterfallSku, taskField } = button.dataset;
     if (demoPress) find('button-result').textContent = '已点击' + demoPress;
     if (demoToast) {
       const messages = { success:'设置已保存', info:'正在同步示例数据', error:'导入失败，请检查文件格式' };
@@ -262,6 +285,7 @@ function ensurePanel() { return document.getElementById(PANEL_ID); }
       renderSkuCards(sku);
       find('sku-card-list').querySelector('[aria-pressed="true"]').focus();
     }
+    if (waterfallSku) selectWaterfallSku(waterfallSku);
     if (taskField) find('task-result').textContent = '已选 ' + button.querySelector('.pfh-home-task-label > span:last-child').textContent;
   });
   new ResizeObserver(() => { find('width-label').value = Math.round(panel.getBoundingClientRect().width) + ' px'; }).observe(panel);
