@@ -1,0 +1,13 @@
+name = "plm-feature-tutorials"
+main = "worker.mjs"
+compatibility_date = "2026-06-24"
+workers_dev = true
+preview_urls = false
+
+[[routes]]
+pattern = "velvet.qzz.io/tutorials/*"
+zone_name = "velvet.qzz.io"
+
+[[r2_buckets]]
+binding = "TUTORIALS"
+bucket_name = "plm-feature-tutorials"

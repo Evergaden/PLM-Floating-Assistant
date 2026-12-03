@@ -30,6 +30,7 @@ const state = { skuFilters: { brand: 'A', imageColor: 'blue' }, searchQuery: 'ne
 let queue = [];
 const context = vm.createContext({
   state, Object, PANEL_ID: 'plm-floating-helper', LUCIAN_PREVIEW_CSS: css,
+  CLOUD_BACKUP_API_BASE: 'https://velvet.qzz.io',
   escapeHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'),
   getSearchMatches: () => [{ brand: 'A', color: 'red' }, { brand: 'B', color: 'blue' }],
   getSkuSearchFacet: (item) => item, getSkuImageColor: (item) => item.color,
@@ -41,6 +42,7 @@ const context = vm.createContext({
     cancelAnimationFrame: (id) => frames.delete(id), setTimeout: (fn, ms) => { timers.push({ fn, ms }); },
   },
 });
+vm.runInContext(fs.readFileSync(path.join(rootPath, 'src/icon-assets.module.js'), 'utf8'), context);
 vm.runInContext(moduleSource, context);
 const filterStart = script.indexOf('  function getFilteredSearchMatches(');
 const filterEnd = script.indexOf('\n  function skuFilterOptionsHtml(', filterStart);
@@ -103,6 +105,7 @@ queue = [{ sku: 'SKU1', status: 'preparing' }, { sku: 'SKU2', status: 'pending' 
 context.syncLucianExcelProgress(progressPanel);
 const progress = progressPanel.pfhLucianExcelProgress;
 assert.match(progress.innerHTML, /data-action="home-back"[^>]*aria-label="返回主页"/, 'queue header provides the return action');
+assert.match(progress.innerHTML, /href="https:\/\/velvet\.qzz\.io\/tutorials\/v1\/batch-excel\.html" target="_blank" rel="noopener noreferrer"/);
 assert.equal((progress.innerHTML.match(/role="progressbar"/g) || []).length, 1, 'queue exposes one progress indicator');
 assert(css.includes('.u083-log:empty{display:none}'), 'an empty queue log does not look like another progress bar');
 assert(!progress.classList.contains('is-det'), 'queue uses moving segments before first result');

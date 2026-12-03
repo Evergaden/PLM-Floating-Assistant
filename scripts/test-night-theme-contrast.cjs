@@ -104,9 +104,10 @@ const context = vm.createContext({
   formatSizeImageNumber: String, supportsFrontBackLabelLayout: () => false, escapeHtml: String,
   getSizeImageRemarks: () => ({ carton: '' }), syncSizeImageCartonRemark() {}, sizeImagePendingMatchHtml: () => '',
   getSizeImageSpecError: () => '未找到可用尺寸', sizeImageCustomModalHtml: () => '', sizeImageSettingsModalHtml: () => '',
-  iconHtml: () => '<span class="pfh-icon"></span>', detailViewTabsHtml: () => '',
+  CLOUD_BACKUP_API_BASE: 'https://velvet.qzz.io', detailViewTabsHtml: () => '',
   productThumbHtml: () => '<img src="product.png" alt="商品图">',
 });
+vm.runInContext(read('src/icon-assets.module.js'), context);
 const source = read('src/core-tools-size-image.module.js');
 vm.runInContext(source.slice(source.indexOf('  function sizeImageViewHtml('), source.indexOf('  function syncSizeImageCartonRemark(')), context);
 

@@ -1456,6 +1456,7 @@
     return '<div class="pfh-export-readiness-controls">' +
       (state.exportType === 'toy-label' ? '' : '<label class="pfh-export-price-label">采购价<input type="number" min="0" step="1" class="pfh-excel-price" placeholder="' + escapeHtml(L.excelPurchasePrice) + '" value="' + escapeHtml(priceValue) + '"></label>') +
       (state.exportType === 'toy-label' ? '' : '<button type="button" data-action="excel-prepare" title="补全 Excel 数据">补全资料</button>') +
+      (state.exportType === 'toy-label' ? '' : featureTutorialLinkHtml('single-excel', '单个 SKU 导出 Excel')) +
       '<button type="button" class="pfh-export-submit" data-action="export-submit"' + (excelGenerateTitle ? ' title="' + escapeHtml(excelGenerateTitle) + '"' : '') + '>' + escapeHtml(excelGenerateLabel) + '</button>' +
       (state.excelStatus ? '<span role="status" class="pfh-export-feedback' + statusClass + '">' + escapeHtml(state.excelStatus) + '</span>' : '') +
       '</div>';

@@ -51,6 +51,12 @@
     return '<span class="pfh-icon pfh-icon-' + escapeHtml(iconName) + '">' + svg + '</span>';
   }
 
+  function featureTutorialLinkHtml(slug, featureName) {
+    const url = CLOUD_BACKUP_API_BASE + '/tutorials/v1/' + encodeURIComponent(slug) + '.html';
+    const label = escapeHtml('观看「' + featureName + '」视频教程（在新标签页打开）');
+    return '<a class="pfh-icon pfh-icon-default" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="' + label + '" title="' + label + '">' + DEFAULT_ICON_ASSET + '</a>';
+  }
+
   function modalCloseIconHtml() {
     return '<svg class="pfh-modal-close-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"></path></svg>';
   }
