@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.1.92
+// @version      3.1.93
 // @description  [布局验证版] VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.1.92';
+  const SCRIPT_VERSION = '3.1.93';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = '';
   // <local-image-cache-module>
@@ -22042,6 +22042,7 @@
     }
 
     scheduleProductDevelopmentTranslateCloudBackup();
+    schedulePendingCloudBackup();
     if (typeof GM_addValueChangeListener === 'function') {
       GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
     }
@@ -58107,7 +58108,42 @@ self.onmessage = async function(event) {
     return error;
   }
 
-  async function uploadCloudBackupEnvelope(backupId, backupKey, version, envelope) {
+  async function loadPendingCloudBackup(backupId) {
+    const pending = await getUploadFile('cloud-backup:pending').catch(() => null);
+    return pending?.backupId === backupId && pending.version === SCRIPT_VERSION && pending.envelope?.data
+      && Date.now() - pending.createdAt <= 7 * 24 * 60 * 60 * 1000 ? pending : null;
+  }
+
+  async function clearPendingCloudBackup(snapshotId) {
+    let db;
+    try {
+      db = await openUploadDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(UPLOAD_DB_STORE, 'readwrite');
+        const pendingStore = tx.objectStore(UPLOAD_DB_STORE);
+        const request = pendingStore.get('cloud-backup:pending');
+        request.onsuccess = () => {
+          if (request.result?.snapshotId === snapshotId) pendingStore.delete('cloud-backup:pending');
+        };
+        tx.oncomplete = tx.onabort = resolve;
+      });
+    } catch (_) { /* A stale checkpoint is harmless after commit. */ }
+    finally { db?.close(); }
+  }
+
+  async function getCloudBackupProgress(backupId, snapshotId, chunkCount) {
+    const query = new URLSearchParams({ backupId, snapshotId, chunkCount: String(chunkCount) });
+    try {
+      const result = await cloudRequest('/backup/progress?' + query, { method: 'GET' });
+      if (typeof result?.revision !== 'string' || !Array.isArray(result.received)) throw new Error('backup progress response invalid');
+      return result;
+    } catch (error) {
+      if (Number(error?.status) !== 404 && Number(error?.status) !== 405) throw error;
+      return null;
+    }
+  }
+
+  async function uploadCloudBackupEnvelope(backupId, backupKey, version, envelope, resume = {}) {
     const inlineBody = { backupId, version, payload: envelope };
     if (JSON.stringify(envelope).length <= CLOUD_BACKUP_INLINE_LIMIT) {
       try {
@@ -58120,16 +58156,29 @@ self.onmessage = async function(event) {
     const data = String(envelope.data || '');
     const chunkCount = Math.ceil(data.length / CLOUD_BACKUP_CHUNK_SIZE);
     if (!data || chunkCount > CLOUD_BACKUP_MAX_CHUNKS) throw createCloudBackupTooLargeError();
-    const snapshotId = createCloudBackupSnapshotId();
+    const pending = resume.pending;
+    const snapshotId = pending?.snapshotId || createCloudBackupSnapshotId();
+    let progress = resume.hash ? await getCloudBackupProgress(backupId, snapshotId, chunkCount) : null;
+    const baseRevision = pending?.baseRevision ?? progress?.revision;
+    if (pending && progress && !progress.committed && progress.revision !== baseRevision) {
+      await clearPendingCloudBackup(snapshotId);
+      throw new Error('backup changed since upload began');
+    }
+    if (progress && !pending) {
+      await putUploadFile('cloud-backup:pending', { backupId, version, snapshotId, baseRevision,
+        hash: resume.hash, envelope, createdAt: Date.now() }).catch(() => {});
+    }
     // Re-upload the same immutable snapshot once if an older server pruned it
     // while another window was committing its backup. Never retry other conflicts.
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const received = new Set(progress?.received || []);
       for (let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex += 1) {
+        if (received.has(chunkIndex)) continue;
         const chunk = data.slice(chunkIndex * CLOUD_BACKUP_CHUNK_SIZE, (chunkIndex + 1) * CLOUD_BACKUP_CHUNK_SIZE);
         try {
           await cloudRequest('/backup/chunk', {
             method: 'POST',
-            body: { backupId, version, snapshotId, chunkIndex, chunkCount, data: chunk, mirrorToR2: true },
+            body: { backupId, version, snapshotId, chunkIndex, chunkCount, data: chunk, resumable: Boolean(progress) },
           });
         } catch (error) {
           if (error && error.status === 404) throw createCloudBackupTooLargeError();
@@ -58141,11 +58190,14 @@ self.onmessage = async function(event) {
       try {
         const response = await cloudRequest('/backup/save', {
           method: 'POST',
-          body: { backupId, version, payload: manifest },
+          body: { backupId, version, payload: manifest, mirrorToR2: true, ...(progress ? { baseRevision } : {}) },
         });
+        if (progress && response?.ok && response.userId === backupId) await clearPendingCloudBackup(snapshotId);
         return { ...(response || {}), chunked: true, bytes: data.length };
       } catch (error) {
+        if (progress && /backup changed since upload began/i.test(String(error?.message || ''))) await clearPendingCloudBackup(snapshotId);
         if (attempt || Number(error && error.status) !== 409 || !/backup chunks incomplete/i.test(String(error && error.message || ''))) throw error;
+        if (progress) progress = await getCloudBackupProgress(backupId, snapshotId, chunkCount);
       }
     }
   }
@@ -58395,6 +58447,19 @@ self.onmessage = async function(event) {
     state.cloudBackupTimer = window.setTimeout(() => runQueuedCloudBackup(), CLOUD_BACKUP_DEBOUNCE_MS);
   }
 
+  async function schedulePendingCloudBackup() {
+    const key = getCloudBackupKey();
+    if (!key || isCloudBackupKeyConflict()) return;
+    try {
+      const pending = await loadPendingCloudBackup(await getCloudBackupId(key));
+      if (pending) window.setTimeout(() => {
+        if (getCloudBackupKey() === key && !state.cloudBackupQueued && !state.cloudBackupRunning) {
+          return saveCloudBackup({ silent: true, resumeSnapshotId: pending.snapshotId });
+        }
+      }, CLOUD_BACKUP_DEBOUNCE_MS);
+    } catch (_) { /* An unavailable checkpoint must not affect startup. */ }
+  }
+
   async function runQueuedCloudBackup() {
     if (!state.cloudBackupQueued || state.cloudBackupRunning) return;
     state.cloudBackupQueued = false;
@@ -58438,7 +58503,8 @@ self.onmessage = async function(event) {
       return false;
     }
     state.cloudBackupRunning = true;
-    setCloudBackupStatus(L.cloudBackupSaving);
+    const resumeSnapshotId = options?.resumeSnapshotId;
+    if (!resumeSnapshotId) setCloudBackupStatus(L.cloudBackupSaving);
     if (!(options && options.silent)) showToast(L.cloudBackupSaving);
     const translateDirty = readProductDevelopmentStorage(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, null);
     const translateDirtyAt = Number(translateDirty && translateDirty.updatedAt) || 0;
@@ -58457,13 +58523,16 @@ self.onmessage = async function(event) {
       let uploadedMode = '';
       let uploadedHash = '';
       const lastUpload = state.settings.cloudBackupLastUpload || null;
+      const pending = await loadPendingCloudBackup(backupId);
+      if (resumeSnapshotId && pending?.snapshotId !== resumeSnapshotId) return false;
       for (let attemptIndex = 0; attemptIndex < backupAttempts.length; attemptIndex += 1) {
         const attempt = backupAttempts[attemptIndex];
-        if (attemptIndex > 0) {
-          addLog('warn', '\u4e91\u5907\u4efd' + backupAttempts[attemptIndex - 1].label + '\u5feb\u7167\u8d85\u9650\uff0c\u6539\u7528' + attempt.label + '\u5feb\u7167\u91cd\u8bd5', state.index.length + ' \u4e2a\u7f16\u7801');
-        }
         const attemptPayload = attempt.build();
         const attemptHash = await computeCloudBackupPayloadHash(attemptPayload);
+        if (resumeSnapshotId && pending.hash !== attemptHash) continue;
+        if (attemptIndex > 0 && !resumeSnapshotId) {
+          addLog('warn', '\u4e91\u5907\u4efd' + backupAttempts[attemptIndex - 1].label + '\u5feb\u7167\u8d85\u9650\uff0c\u6539\u7528' + attempt.label + '\u5feb\u7167\u91cd\u8bd5', state.index.length + ' \u4e2a\u7f16\u7801');
+        }
         if (lastUpload && lastUpload.backupId === backupId && lastUpload.hash === attemptHash) {
           // Cloud already holds this exact content; skip the transfer entirely.
           // High-frequency auto backups used to push a full ~4MB snapshot on
@@ -58475,7 +58544,10 @@ self.onmessage = async function(event) {
           break;
         }
         try {
-          response = await uploadCloudBackupEnvelope(backupId, backupKey, SCRIPT_VERSION, await encodeCloudBackupPayload(attemptPayload, backupKey));
+          const checkpoint = pending?.hash === attemptHash ? pending : null;
+          if (resumeSnapshotId) setCloudBackupStatus(L.cloudBackupSaving);
+          const envelope = checkpoint?.envelope || await encodeCloudBackupPayload(attemptPayload, backupKey);
+          response = await uploadCloudBackupEnvelope(backupId, backupKey, SCRIPT_VERSION, envelope, { hash: attemptHash, pending: checkpoint });
           uploadedMode = attempt.label;
           uploadedHash = attemptHash;
           break;
@@ -58485,7 +58557,9 @@ self.onmessage = async function(event) {
           if (!tooLarge || attemptIndex === backupAttempts.length - 1) throw error;
         }
       }
+      if (resumeSnapshotId && !response) return false;
       if (!response || !response.ok || response.userId !== backupId) throw new Error(response && response.error ? response.error : '云端未确认密钥与备份保存结果，请稍后重新验证');
+      if (pending) await clearPendingCloudBackup(pending.snapshotId);
       if (getCloudBackupKey() !== backupKey) return true;
       myProfile.backupOrigin = null;
       myProfile.backupKey = '';
@@ -58534,6 +58608,9 @@ self.onmessage = async function(event) {
 
   function formatCloudBackupSaveError(error) {
     const cloudData = error && error.cloudData ? error.cloudData : {};
+    if (/backup changed since upload began/i.test(String(cloudData.error || error?.message || ''))) {
+      return '上传中断期间云端已有更新的备份，已保留云端版本';
+    }
     if (cloudData.error === 'backup owner mismatch') {
       return '该备份密钥不可用于当前账号，请更换备份密钥';
     }

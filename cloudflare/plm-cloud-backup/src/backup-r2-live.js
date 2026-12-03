@@ -4,60 +4,100 @@ const MAX_STORED_BYTES = 1_000_000_000;
 // Even a billing period touching 32 UTC days stays well below the free limits.
 const MAX_DAILY_WRITES = 1000;
 const MAX_DAILY_READS = 3000;
+const CHUNKS_PER_READ = 8;
 
 export async function readBackupR2LiveChunk(env, userId, snapshotId, chunkIndex) {
   if (!env.BACKUP_R2_PILOT) return null;
   return withBackupR2ReadTimeout(async () => {
-    const copy = await env.DB.prepare(`SELECT object_key, etag, chunk_count, bytes FROM backup_r2_live_chunks
-      WHERE user_id = ? AND snapshot_id = ? AND chunk_index = ? AND invalidated = 0 AND etag <> ''
-        AND EXISTS (SELECT 1 FROM backup_r2_live_state WHERE id = 1 AND enabled = 1)`)
-      .bind(userId, snapshotId, chunkIndex).first();
+    const copy = await env.DB.prepare(`WITH candidates AS (
+      SELECT object_key, etag, bytes, parts_json, NULL AS chunk_count, 0 AS priority FROM backup_r2_live_snapshots
+        WHERE user_id = ? AND snapshot_id = ? AND invalidated = 0 AND etag <> ''
+      UNION ALL
+      SELECT object_key, etag, bytes, NULL AS parts_json, chunk_count, 1 AS priority FROM backup_r2_live_chunks
+        WHERE user_id = ? AND snapshot_id = ? AND chunk_index = ? AND invalidated = 0 AND etag <> ''
+    ) SELECT * FROM candidates WHERE EXISTS (SELECT 1 FROM backup_r2_live_state WHERE id = 1 AND enabled = 1)
+      ORDER BY priority LIMIT 1`).bind(userId, snapshotId, userId, snapshotId, chunkIndex).first();
     if (!copy) return null;
+    const parts = copy.parts_json ? JSON.parse(copy.parts_json) : null;
+    const length = parts ? parts[chunkIndex] : copy.bytes;
+    if (!Number.isSafeInteger(length) || length < 1) return null;
+    const range = parts ? { offset: parts.slice(0, chunkIndex).reduce((sum, size) => sum + size, 0), length } : undefined;
     const admitted = await env.DB.prepare(`INSERT INTO backup_r2_live_daily_usage(day, reads)
       SELECT date('now'), 1 WHERE EXISTS (SELECT 1 FROM backup_r2_live_state WHERE id = 1 AND enabled = 1)
       ON CONFLICT(day) DO UPDATE SET reads = reads + 1 WHERE reads < ? RETURNING reads`).bind(MAX_DAILY_READS).first();
     if (!admitted) return null;
-    const object = await env.BACKUP_R2_PILOT.get(copy.object_key);
+    const object = await env.BACKUP_R2_PILOT.get(copy.object_key, range ? { range } : undefined);
     if (!object || object.etag !== copy.etag || object.size !== copy.bytes) return null;
     const data = await object.text();
-    return data.length === copy.bytes ? { data, chunkCount: copy.chunk_count } : null;
+    return new TextEncoder().encode(data).byteLength === length ? { data, chunkCount: parts?.length ?? copy.chunk_count } : null;
   });
 }
 
-export async function mirrorBackupR2Chunk(env, { userId, snapshotId, chunkIndex, chunkCount, data }) {
-  if (!/^[A-Za-z0-9+/=]+$/.test(data)) return;
-  // A terminated Worker can leave a reservation with an uncertain R2 outcome.
-  // Wait past the Worker lifetime before sweeping an unfinished reservation.
-  await deleteStaleBackupR2Copies(env, userId);
+export async function mirrorBackupR2Snapshot(env, { userId, snapshotId, chunkCount, manifest }) {
+  const { results } = await env.DB.prepare(`SELECT chunk_index, chunk_count, octet_length(chunk_data) AS bytes
+    FROM user_backup_chunks WHERE user_id = ? AND snapshot_id = ? ORDER BY chunk_index`)
+    .bind(userId, snapshotId).all();
+  if (results.length !== chunkCount || results.some((part, index) =>
+    part.chunk_index !== index || part.chunk_count !== chunkCount || !part.bytes)) return;
+  const parts = results.map((part) => part.bytes);
+  const size = parts.reduce((sum, bytes) => sum + bytes, 0);
 
-  const key = `live/${crypto.randomUUID()}`;
-  const admitted = await env.DB.prepare(`INSERT OR IGNORE INTO backup_r2_live_chunks
-    (object_key, user_id, snapshot_id, chunk_index, chunk_count, bytes)
-    SELECT ?, ?, ?, ?, ?, ? FROM backup_r2_live_state WHERE id = 1 AND enabled = 1 AND stored_bytes <= ?
+  await deleteStaleBackupR2Copies(env, userId);
+  const key = `live/snapshots/${crypto.randomUUID()}`;
+  const admitted = await env.DB.prepare(`INSERT OR IGNORE INTO backup_r2_live_snapshots
+    (object_key, user_id, snapshot_id, bytes, parts_json)
+    SELECT ?, ?, ?, ?, ? FROM backup_r2_live_state WHERE id = 1 AND enabled = 1 AND stored_bytes <= ?
       AND COALESCE((SELECT writes FROM backup_r2_live_daily_usage WHERE day = date('now')), 0) < ?
-      AND EXISTS (SELECT 1 FROM user_backup_chunks WHERE user_id = ? AND snapshot_id = ?
-        AND chunk_index = ? AND chunk_count = ? AND chunk_data = ?)
-    RETURNING object_key`).bind(key, userId, snapshotId, chunkIndex, chunkCount, data.length,
-    MAX_STORED_BYTES - data.length, MAX_DAILY_WRITES, userId, snapshotId, chunkIndex, chunkCount, data).first();
+      AND EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
+    RETURNING object_key`).bind(key, userId, snapshotId, size, JSON.stringify(parts),
+    MAX_STORED_BYTES - size, MAX_DAILY_WRITES, userId, manifest).first();
   if (!admitted) return;
 
-  // If put throws, keep the reservation until the sweep can safely reconcile it.
-  const object = await env.BACKUP_R2_PILOT.put(key, data, { storageClass: 'Standard' });
-  const ready = object?.etag && object.size === data.length && await env.DB.prepare(`UPDATE backup_r2_live_chunks SET etag = ?
-    WHERE object_key = ? AND invalidated = 0 RETURNING object_key`).bind(object.etag, key).first();
+  // Keep the reservation on uncertain writes until the later sweep confirms deletion.
+  const stream = new FixedLengthStream(size);
+  const [object] = await Promise.all([
+    env.BACKUP_R2_PILOT.put(key, stream.readable, { storageClass: 'Standard' }),
+    backupSnapshotStream(env, userId, snapshotId, parts).pipeTo(stream.writable),
+  ]);
+  const ready = object?.etag && object.size === size && await env.DB.prepare(`UPDATE backup_r2_live_snapshots SET etag = ?
+    WHERE object_key = ? AND invalidated = 0 AND EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
+    RETURNING object_key`).bind(object.etag, key, userId, manifest).first();
   if (ready) return;
   await env.BACKUP_R2_PILOT.delete(key);
-  await env.DB.prepare('DELETE FROM backup_r2_live_chunks WHERE object_key = ?').bind(key).run();
+  await env.DB.prepare('DELETE FROM backup_r2_live_snapshots WHERE object_key = ?').bind(key).run();
+}
+
+function backupSnapshotStream(env, userId, snapshotId, parts) {
+  const encoder = new TextEncoder();
+  let next = 0;
+  return new ReadableStream({
+    async pull(controller) {
+      const end = Math.min(next + CHUNKS_PER_READ, parts.length);
+      const { results } = await env.DB.prepare(`SELECT chunk_index, chunk_data FROM user_backup_chunks
+        WHERE user_id = ? AND snapshot_id = ? AND chunk_index >= ? AND chunk_index < ? ORDER BY chunk_index`)
+        .bind(userId, snapshotId, next, end).all();
+      if (results.length !== end - next) throw new Error('R2 snapshot chunks changed');
+      for (const row of results) {
+        const bytes = encoder.encode(row.chunk_data);
+        if (row.chunk_index !== next || bytes.byteLength !== parts[next]) throw new Error('R2 snapshot chunks changed');
+        controller.enqueue(bytes);
+        next++;
+      }
+      if (next === parts.length) controller.close();
+    },
+  });
 }
 
 async function deleteStaleBackupR2Copies(env, userId) {
-  const { results } = await env.DB.prepare(`SELECT object_key FROM backup_r2_live_chunks WHERE user_id = ?
-    AND ((invalidated = 1 AND etag <> '') OR (etag = '' AND created_at < datetime('now', '-2 hours')))
-    AND EXISTS (SELECT 1 FROM backup_r2_live_state WHERE id = 1 AND enabled = 1)
-    LIMIT 32`).bind(userId).all();
-  if (!results.length) return;
-  const keys = results.map((row) => row.object_key);
-  await env.BACKUP_R2_PILOT.delete(keys);
-  const placeholders = keys.map(() => '?').join(', ');
-  await env.DB.prepare(`DELETE FROM backup_r2_live_chunks WHERE object_key IN (${placeholders})`).bind(...keys).run();
+  for (const table of ['backup_r2_live_chunks', 'backup_r2_live_snapshots']) {
+    const { results } = await env.DB.prepare(`SELECT object_key FROM ${table} WHERE user_id = ?
+      AND ((invalidated = 1 AND etag <> '') OR (etag = '' AND created_at < datetime('now', '-2 hours')))
+      AND EXISTS (SELECT 1 FROM backup_r2_live_state WHERE id = 1 AND enabled = 1)
+      LIMIT 32`).bind(userId).all();
+    if (!results.length) continue;
+    const keys = results.map((row) => row.object_key);
+    await env.BACKUP_R2_PILOT.delete(keys);
+    const placeholders = keys.map(() => '?').join(', ');
+    await env.DB.prepare(`DELETE FROM ${table} WHERE object_key IN (${placeholders})`).bind(...keys).run();
+  }
 }

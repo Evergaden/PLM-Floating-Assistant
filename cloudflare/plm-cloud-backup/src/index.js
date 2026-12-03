@@ -4,7 +4,7 @@ import { BRAND_COMPLIANCE_SEED } from './brand-compliance-seed.js';
 import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
 import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
-import { mirrorBackupR2Chunk, readBackupR2LiveChunk } from './backup-r2-live.js';
+import { mirrorBackupR2Snapshot, readBackupR2LiveChunk } from './backup-r2-live.js';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -893,7 +893,7 @@ async function handleBackupProfile(request, env) {
   return json({ found: true, ...backupOrigin(row) });
 }
 
-async function handleBackupSave(request, env) {
+async function handleBackupSave(request, env, ctx) {
   if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
@@ -918,7 +918,8 @@ async function handleBackupSave(request, env) {
       return json({ error: 'backup chunk manifest invalid' }, 400);
     }
     const chunkSummary = await env.DB.prepare(`
-      SELECT COUNT(*) AS count, MIN(chunk_index) AS first_index, MAX(chunk_index) AS last_index, MAX(chunk_count) AS expected_count
+      SELECT COUNT(*) AS count, MIN(chunk_index) AS first_index, MAX(chunk_index) AS last_index,
+        MIN(chunk_count) AS min_count, MAX(chunk_count) AS expected_count
       FROM user_backup_chunks
       WHERE user_id = ? AND snapshot_id = ?
     `).bind(identity.userId, snapshotId).first();
@@ -926,6 +927,7 @@ async function handleBackupSave(request, env) {
       Number(chunkSummary && chunkSummary.count || 0) !== chunkCount
       || Number(chunkSummary && chunkSummary.first_index) !== 0
       || Number(chunkSummary && chunkSummary.last_index) !== chunkCount - 1
+      || Number(chunkSummary && chunkSummary.min_count) !== chunkCount
       || Number(chunkSummary && chunkSummary.expected_count) !== chunkCount
     ) {
       return json({ error: 'backup chunks incomplete' }, 409);
@@ -945,18 +947,41 @@ async function handleBackupSave(request, env) {
   if (existingOwnerName && existingOwnerName !== backupOwnerName) {
     return json({ error: 'backup owner mismatch' }, 409);
   }
+  const resumable = chunked && typeof body.baseRevision === 'string';
+  const alreadyCommitted = resumable && existingPayload?.chunked && existingPayload.snapshotId === snapshotId;
+  if (resumable && !alreadyCommitted && body.baseRevision !== await backupRevision(existing)) {
+    return json({ error: 'backup changed since upload began' }, 409);
+  }
   const origin = existing ? backupOrigin(existing) : { firstBackupAt: new Date().toISOString(), firstBackupExact: true };
   // The server owns this date. Old clients and subsequent saves cannot reset it.
   serialized = JSON.stringify({ ...payload, pfhBackupOrigin: { at: origin.firstBackupAt, exact: origin.firstBackupExact } });
   if (serialized.length > MAX_BACKUP_INLINE_CHARS && !payload.chunked) return json({ error: 'payload too large' }, 413);
-  await env.DB.prepare(`
+  const write = `
     INSERT INTO user_backups (user_id, payload, version, updated_at)
-    VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+    SELECT ?, ?, ?, CURRENT_TIMESTAMP
+    WHERE ? = 0 OR ? IS NULL OR EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
     ON CONFLICT(user_id) DO UPDATE SET
       payload = excluded.payload,
       version = excluded.version,
       updated_at = CURRENT_TIMESTAMP
-  `).bind(identity.userId, serialized, version).run();
+    WHERE ? = 0 OR user_backups.payload = ?`;
+  const previous = existing?.payload ?? null;
+  if (alreadyCommitted) {
+    serialized = previous;
+  } else if (resumable) {
+    const written = await env.DB.prepare(write + ' RETURNING user_id').bind(identity.userId, serialized, version,
+      1, previous, identity.userId, previous, 1, previous).first();
+    if (!written) {
+      const current = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
+      const committed = parseStoredBackupPayload(current?.payload);
+      if (!committed?.chunked || committed.snapshotId !== snapshotId || getBackupOwnerNameFromPayload(current.payload) !== backupOwnerName) {
+        return json({ error: 'backup changed since upload began' }, 409);
+      }
+      serialized = current.payload;
+    }
+  } else {
+    await env.DB.prepare(write).bind(identity.userId, serialized, version, 0, null, identity.userId, null, 0, null).run();
+  }
   if (chunked) {
     await env.DB.prepare(`
       DELETE FROM user_backup_chunks
@@ -984,10 +1009,36 @@ async function handleBackupSave(request, env) {
       last_seen_at=CURRENT_TIMESTAMP
   `).bind(backupOwnerName, version).run();
 
+  if (chunked && (body.mirrorToR2 === true || version === '3.1.92') && env.BACKUP_R2_PILOT && ctx?.waitUntil) {
+    ctx.waitUntil(mirrorBackupR2Snapshot(env, { userId: identity.userId, snapshotId, chunkCount, manifest: serialized })
+      .catch(() => console.warn('R2 snapshot copy unavailable; D1 backup retained')));
+  }
   return json({ ok: true, userId: identity.userId, bytes: serialized.length, chunked, ...origin });
 }
 
-async function handleBackupChunkSave(request, env, ctx) {
+async function backupRevision(row) {
+  return row ? sha256Hex(row.payload) : 'empty';
+}
+
+async function handleBackupProgress(request, env) {
+  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
+  const url = new URL(request.url);
+  const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
+  const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
+  const chunkCount = Number(url.searchParams.get('chunkCount'));
+  if (identity.error || !snapshotId || !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > MAX_BACKUP_CHUNKS) {
+    return json({ error: 'backup chunk metadata invalid' }, 400);
+  }
+  const row = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
+  const payload = parseStoredBackupPayload(row?.payload);
+  const { results } = await env.DB.prepare(`SELECT chunk_index FROM user_backup_chunks WHERE user_id = ?
+    AND snapshot_id = ? AND chunk_count = ? AND chunk_index >= 0 AND chunk_index < ? ORDER BY chunk_index`)
+    .bind(identity.userId, snapshotId, chunkCount, chunkCount).all();
+  return json({ revision: await backupRevision(row), committed: Boolean(payload?.chunked && payload.snapshotId === snapshotId),
+    received: results.map((part) => part.chunk_index) });
+}
+
+async function handleBackupChunkSave(request, env) {
   if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
@@ -1000,14 +1051,17 @@ async function handleBackupChunkSave(request, env, ctx) {
     return json({ error: 'backup chunk metadata invalid' }, 400);
   }
   if (!data || data.length > MAX_BACKUP_CHUNK_CHARS) return json({ error: 'backup chunk too large' }, 413);
-  await env.DB.prepare(`
+  const statement = env.DB.prepare(`
     INSERT INTO user_backup_chunks (user_id, snapshot_id, chunk_index, chunk_count, chunk_data, created_at)
     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(user_id, snapshot_id, chunk_index) DO UPDATE SET
       chunk_count = excluded.chunk_count,
       chunk_data = excluded.chunk_data,
       created_at = CURRENT_TIMESTAMP
-  `).bind(identity.userId, snapshotId, chunkIndex, chunkCount, data).run();
+    WHERE ? = 0 OR (user_backup_chunks.chunk_count = excluded.chunk_count AND user_backup_chunks.chunk_data = excluded.chunk_data)
+    RETURNING chunk_index
+  `).bind(identity.userId, snapshotId, chunkIndex, chunkCount, data, Number(body.resumable === true));
+  if (!await statement.first()) return json({ error: 'backup chunk already has different content' }, 409);
   // Reclaim stale snapshots on every chunk write, so an interrupted or failed
   // finalize can never wedge the account at the D1 size limit. Each user keeps
   // the newest two snapshots regardless of age: the 2026-11-10 incident showed
@@ -1032,10 +1086,6 @@ async function handleBackupChunkSave(request, env, ctx) {
     `).bind(identity.userId, identity.userId).run();
   } catch (cleanupError) {
     // Best-effort only; never block the chunk upload itself.
-  }
-  if (body.mirrorToR2 === true && env.BACKUP_R2_PILOT && ctx?.waitUntil) {
-    ctx.waitUntil(mirrorBackupR2Chunk(env, { userId: identity.userId, snapshotId, chunkIndex, chunkCount, data })
-      .catch(() => console.warn('R2 backup copy unavailable; D1 chunk retained')));
   }
   return json({ ok: true, userId: identity.userId, snapshotId, chunkIndex, chunkCount, bytes: data.length });
 }
@@ -8680,9 +8730,10 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/tips/manage' && request.method === 'GET') return handleLoadingTipsManage(request, env);
     if (url.pathname === '/tips/save' && request.method === 'POST') return handleLoadingTipSave(request, env);
     if (url.pathname === '/tips/delete' && request.method === 'POST') return handleLoadingTipDelete(request, env);
-    if (url.pathname === '/backup/chunk' && request.method === 'POST') return handleBackupChunkSave(request, env, ctx);
+    if (url.pathname === '/backup/chunk' && request.method === 'POST') return handleBackupChunkSave(request, env);
+    if (url.pathname === '/backup/progress' && request.method === 'GET') return handleBackupProgress(request, env);
     if (url.pathname === '/backup/load-chunk' && request.method === 'GET') return handleBackupChunkLoad(request, env);
-    if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env);
+    if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env, ctx);
     if (url.pathname === '/backup/load' && request.method === 'GET') return handleBackupLoad(request, env);
     if (url.pathname === '/backup/profile' && request.method === 'GET') return handleBackupProfile(request, env);
     if (url.pathname === '/ingredients/normalize' && request.method === 'POST') return handleIngredientNormalize(request, env);

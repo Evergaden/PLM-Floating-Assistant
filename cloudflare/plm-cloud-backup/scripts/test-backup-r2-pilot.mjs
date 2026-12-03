@@ -8,6 +8,10 @@ import worker from '../src/index.js';
 const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../migrations/2026-12-03-backup-r2-pilot.sql', import.meta.url), 'utf8');
 const liveMigration = readFileSync(new URL('../migrations/2026-12-03-backup-r2-live.sql', import.meta.url), 'utf8');
+const wholeMigration = readFileSync(new URL('../migrations/2026-12-03-backup-r2-whole.sql', import.meta.url), 'utf8');
+globalThis.FixedLengthStream = class extends TransformStream {
+  constructor() { super(); }
+};
 const backupKey = 'legacy-backup-password';
 const backupId = createHash('sha256').update(backupKey).digest('hex');
 const snapshotId = 'legacy-snapshot-1';
@@ -21,6 +25,8 @@ function setup() {
   db.exec(migration);
   db.exec(liveMigration);
   db.exec(liveMigration);
+  db.exec(wholeMigration);
+  db.exec(wholeMigration);
   db.exec("UPDATE backup_r2_pilot_budget SET enabled_until = datetime('now', '+7 days')");
 
   function prepare(sql) {
@@ -42,6 +48,7 @@ function setup() {
     async put(key, data, options) {
       calls.writes += 1;
       assert.equal(options.storageClass, 'Standard');
+      if (data instanceof ReadableStream) data = await new Response(data).text();
       const etag = createHash('md5').update(data).digest('hex');
       objects.set(key, { data, etag });
       return { etag, size: data.length };
@@ -152,48 +159,69 @@ test('concurrent migration attempts cannot double-write and changes during uploa
   assert.deepEqual(calls, { writes: 1, reads: 1 });
 });
 
-function chunkBody(chunkIndex, data = parts[chunkIndex], mirrorToR2 = true) {
-  return { backupKey, snapshotId, chunkIndex, chunkCount: parts.length, data, mirrorToR2 };
+function chunkBody(chunkIndex, data = parts[chunkIndex], resumable = true) {
+  return { backupKey, snapshotId, chunkIndex, chunkCount: parts.length, data, resumable };
 }
 
-test('a new client copies ciphertext to Standard R2 while legacy clients still read and write the same chunk protocol', async () => {
+function newSave(baseRevision, id = snapshotId) {
+  return { backupId, version: '3.1.93', baseRevision, mirrorToR2: true, payload: {
+    backupOwnerName: owner, format: 'plm-backup-v2', encryption: 'aes-256-gcm',
+    chunked: true, snapshotId: id, chunkCount: parts.length,
+  } };
+}
+
+test('resumed uploads skip received slots and repeated commits mirror one whole snapshot to R2', async () => {
   const { db, request, legacyChunk, calls, drain } = setup();
   db.exec('UPDATE backup_r2_live_state SET enabled = 1');
+  const progress = `/backup/progress?backupId=${backupId}&snapshotId=${snapshotId}&chunkCount=${parts.length}`;
   assert.equal((await request('/backup/chunk', chunkBody(0))).status, 200);
-  assert.equal((await request('/backup/chunk', chunkBody(1))).status, 200);
-  assert.equal((await request('/backup/chunk', chunkBody(2, parts[2], false))).status, 200);
+  assert.equal((await request('/backup/chunk', chunkBody(0, 'bmV3'))).status, 409);
+  const state = await (await request(progress)).json();
+  assert.deepEqual(state, { revision: 'empty', committed: false, received: [0] });
+  for (const index of [1, 2]) assert.equal((await request('/backup/chunk', chunkBody(index))).status, 200);
+  assert.deepEqual(calls, { writes: 0, reads: 0 });
+  const saves = await Promise.all([request('/backup/save', newSave(state.revision)), request('/backup/save', newSave(state.revision))]);
+  assert(saves.every((response) => response.status === 200));
   await drain();
-  assert.deepEqual(calls, { writes: 2, reads: 0 });
-  assert.equal(db.prepare('SELECT writes FROM backup_r2_live_daily_usage').get().writes, 2);
-  assert.equal(db.prepare('SELECT stored_bytes FROM backup_r2_live_state').get().stored_bytes, parts[0].length + parts[1].length);
+  assert.equal((await request('/backup/save', newSave(state.revision))).status, 200);
+  await drain();
+  assert.deepEqual(calls, { writes: 1, reads: 0 });
+  assert.equal(db.prepare('SELECT writes FROM backup_r2_live_daily_usage').get().writes, 1);
+  assert.equal(db.prepare('SELECT stored_bytes FROM backup_r2_live_state').get().stored_bytes, parts.join('').length);
+  assert.equal((await (await request(progress)).json()).committed, true);
   for (const [index, data] of parts.entries()) assert.equal((await (await legacyChunk(index)).json()).data, data);
-  assert.deepEqual(calls, { writes: 2, reads: 2 });
+  assert.deepEqual(calls, { writes: 1, reads: 3 });
 
   assert.equal((await request('/backup/chunk', chunkBody(0, 'bmV3', false))).status, 200);
   assert.equal((await (await legacyChunk(0)).json()).data, 'bmV3');
-  assert.deepEqual(calls, { writes: 2, reads: 2 });
+  assert.deepEqual(calls, { writes: 1, reads: 3 });
+});
 
-  // A later opt-in can reclaim the stale copy and admit a replacement.
-  await request('/backup/chunk', chunkBody(0, 'bmV3'));
-  await drain();
-  assert.equal((await (await legacyChunk(0)).json()).data, 'bmV3');
-  assert.deepEqual(calls, { writes: 3, reads: 3 });
-  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM backup_r2_live_chunks').get().count, 2);
-  assert.equal(db.prepare('SELECT stored_bytes FROM backup_r2_live_state').get().stored_bytes, 'bmV3'.length + parts[1].length);
+test('resuming an older upload cannot overwrite a newer legacy commit', async () => {
+  const { request, seed } = setup();
+  const other = 'later-snapshot-2';
+  const path = `/backup/progress?backupId=${backupId}&snapshotId=${other}&chunkCount=${parts.length}`;
+  const { revision } = await (await request(path)).json();
+  for (const index of [0, 1, 2]) await request('/backup/chunk', { ...chunkBody(index), snapshotId: other });
+  await seed();
+  assert.equal((await request('/backup/save', newSave(revision, other))).status, 409);
+  const state = await (await request(`/backup/load?backupId=${backupId}`)).json();
+  assert.equal(state.payload.snapshotId, snapshotId);
 });
 
 test('live storage and daily request caps and R2 failures fall back to D1', async () => {
-  const { db, bucket, request, legacyChunk, calls, drain } = setup();
+  const { db, bucket, request, legacyChunk, calls, drain, seed } = setup();
+  await seed();
   db.exec('UPDATE backup_r2_live_state SET enabled = 1, stored_bytes = 1000000000');
-  await request('/backup/chunk', chunkBody(0));
+  await request('/backup/save', newSave('empty'));
   await drain();
   assert.deepEqual(calls, { writes: 0, reads: 0 });
   db.exec("UPDATE backup_r2_live_state SET stored_bytes = 0; INSERT INTO backup_r2_live_daily_usage VALUES (date('now'), 1000, 0)");
-  await request('/backup/chunk', chunkBody(0));
+  await request('/backup/save', newSave('empty'));
   await drain();
   assert.deepEqual(calls, { writes: 0, reads: 0 });
   db.exec("UPDATE backup_r2_live_daily_usage SET writes = 999 WHERE day = date('now')");
-  await request('/backup/chunk', chunkBody(0));
+  await request('/backup/save', newSave('empty'));
   await drain();
   assert.deepEqual(calls, { writes: 1, reads: 0 });
   db.exec('UPDATE backup_r2_live_daily_usage SET reads = 3000');

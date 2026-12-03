@@ -718,6 +718,7 @@
     }
 
     scheduleProductDevelopmentTranslateCloudBackup();
+    schedulePendingCloudBackup();
     if (typeof GM_addValueChangeListener === 'function') {
       GM_addValueChangeListener(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, () => scheduleProductDevelopmentTranslateCloudBackup());
     }

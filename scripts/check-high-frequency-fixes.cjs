@@ -41,6 +41,50 @@ async function checkBackup(failures, message = 'backup chunks incomplete', statu
   assert.equal(Boolean(error), failures >= 2 || (failures > 0 && expected === 1));
 }
 
+async function checkBackupResume() {
+  const data = 'abcdefghijkl';
+  const sent = [];
+  let checkpoint;
+  let online = false;
+  let revision = 'empty';
+  const context = vm.createContext({
+    URLSearchParams, Date, CLOUD_BACKUP_INLINE_LIMIT: 0, CLOUD_BACKUP_CHUNK_SIZE: 5, CLOUD_BACKUP_MAX_CHUNKS: 10,
+    createCloudBackupSnapshotId: () => 'snapshot-resume',
+    putUploadFile: async (_key, value) => { checkpoint = value; },
+    cloudRequest: async (endpoint, { body }) => {
+      if (endpoint.startsWith('/backup/progress?')) return { revision, received: online ? [0] : [] };
+      if (endpoint === '/backup/chunk') {
+        if (!online && body.chunkIndex === 1) throw new Error('offline');
+        sent.push(body.chunkIndex);
+        assert.equal(body.snapshotId, 'snapshot-resume');
+        assert.equal(body.resumable, true);
+        return { ok: true };
+      }
+      assert.equal(endpoint, '/backup/save');
+      assert.equal(body.baseRevision, 'empty');
+      assert.equal(body.mirrorToR2, true);
+      return { ok: true, userId: 'id' };
+    },
+  });
+  vm.runInContext(section('  async function loadPendingCloudBackup(', '  async function loadCloudBackupRecord('), context);
+  context.clearPendingCloudBackup = async (id) => {
+    assert.equal(id, 'snapshot-resume');
+    checkpoint = null;
+  };
+  const send = (pending) => context.uploadCloudBackupEnvelope('id', 'key', 'test', { data }, { hash: 'saved-hash', pending });
+  await assert.rejects(send(), /offline/);
+  assert.deepEqual(sent, [0]);
+  assert.equal(checkpoint.envelope.data, data);
+  online = true;
+  const saved = checkpoint;
+  await send(saved);
+  assert.deepEqual(sent, [0, 1, 2]);
+  assert.equal(checkpoint, null);
+  revision = 'newer';
+  await assert.rejects(send(saved), /backup changed since upload began/);
+  assert.deepEqual(sent, [0, 1, 2]);
+}
+
 async function checkBatch(cancellation) {
   const queue = [{ sku: 'SKU1', status: 'pending' }, { sku: 'SKU2', status: 'pending' }];
   let calls = 0;
@@ -100,8 +144,9 @@ print('SQLite cleanup checks passed: concurrent upload and committed snapshot re
   await checkBackup(2);
   await checkBackup(1, 'backup owner mismatch');
   await checkBackup(1, 'backup chunks incomplete', 500);
+  await checkBackupResume();
   await checkBatch(true);
   await checkBatch(false);
   checkServerCleanup();
-  console.log('PASS: bounded same-snapshot recovery, no retry on other conflicts, Excel cancellation pause and transient retry.');
+  console.log('PASS: bounded same-snapshot recovery, persistent resume, conflict handling, and Excel retry.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
