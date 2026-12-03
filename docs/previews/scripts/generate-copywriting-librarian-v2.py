@@ -124,11 +124,11 @@ def make_frame(frame, rabbit):
 def main():
     original = Image.open(CHARACTER_PATH).convert("RGBA")
     bounds = original.getchannel("A").getbbox()
-    character = original.crop(bounds).resize((48, 55), Image.Resampling.LANCZOS)
+    character = original.crop(bounds).resize((42, 48), Image.Resampling.LANCZOS)
 
     palette_seed_rgba = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw_archive(ImageDraw.Draw(palette_seed_rgba))
-    palette_seed_rgba.alpha_composite(character, (40, 11))
+    palette_seed_rgba.alpha_composite(character, (43, 15))
     palette_seed = Image.new("RGB", (WIDTH, HEIGHT), "#f4f1f8")
     palette_seed.paste(palette_seed_rgba, mask=palette_seed_rgba.getchannel("A"))
     palette = palette_seed.quantize(colors=255, method=Image.Quantize.FASTOCTREE,
