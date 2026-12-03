@@ -3,6 +3,7 @@ import { STATIC_ASSET_MANIFEST } from './generated-asset-manifest.js';
 import { BRAND_COMPLIANCE_SEED } from './brand-compliance-seed.js';
 import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
+import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -1079,7 +1080,8 @@ async function handleBackupChunkLoad(request, env) {
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   const chunkIndex = Number(url.searchParams.get('chunkIndex'));
   if (!snapshotId || !Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= MAX_BACKUP_CHUNKS) return json({ error: 'backup chunk metadata invalid' }, 400);
-  const row = await env.DB.prepare(`
+  const mirror = await readBackupR2Pilot(env, identity.userId, snapshotId, chunkIndex);
+  const row = mirror ? { chunk_data: mirror.data, chunk_count: mirror.chunkCount } : await env.DB.prepare(`
     SELECT chunk_data, chunk_count
     FROM user_backup_chunks
     WHERE user_id = ? AND snapshot_id = ? AND chunk_index = ?
@@ -1875,11 +1877,16 @@ async function loadRemoteBackupEnvelope(env, userId) {
     const snapshotId = normalizeBackupSnapshotId(payload.snapshotId);
     const chunkCount = Number(payload.chunkCount || 0);
     if (!snapshotId || !Number.isInteger(chunkCount) || chunkCount <= 0 || chunkCount > MAX_BACKUP_CHUNKS) return { error: 'backup chunk manifest invalid' };
-    const chunks = await env.DB.prepare(`SELECT chunk_index, chunk_data FROM user_backup_chunks
-      WHERE user_id = ? AND snapshot_id = ? ORDER BY chunk_index ASC`).bind(userId, snapshotId).all();
-    const rows = chunks && chunks.results || [];
-    if (rows.length !== chunkCount || rows.some((item, index) => Number(item.chunk_index) !== index || !item.chunk_data)) return { error: 'backup chunks incomplete' };
-    payload.data = rows.map((item) => String(item.chunk_data)).join('');
+    const mirror = await readBackupR2Pilot(env, userId, snapshotId);
+    if (mirror?.chunkCount === chunkCount) {
+      payload.data = mirror.data;
+    } else {
+      const chunks = await env.DB.prepare(`SELECT chunk_index, chunk_data FROM user_backup_chunks
+        WHERE user_id = ? AND snapshot_id = ? ORDER BY chunk_index ASC`).bind(userId, snapshotId).all();
+      const rows = chunks && chunks.results || [];
+      if (rows.length !== chunkCount || rows.some((item, index) => Number(item.chunk_index) !== index || !item.chunk_data)) return { error: 'backup chunks incomplete' };
+      payload.data = rows.map((item) => String(item.chunk_data)).join('');
+    }
     delete payload.chunked;
     delete payload.snapshotId;
     delete payload.chunkCount;
@@ -8597,6 +8604,11 @@ async function handleRequest(request, env) {
     await prepareRequestAuth(request, env);
     const url = new URL(request.url);
     if (url.pathname === '/health') return json({ ok: true });
+    if (url.pathname === '/ops/backup-r2-pilot' && request.method === 'POST') {
+      if (!env.BACKUP_R2_PILOT_SECRET || getBearerToken(request) !== env.BACKUP_R2_PILOT_SECRET) return json({ error: 'unauthorized' }, 401);
+      if (!env.BACKUP_R2_PILOT) return json({ error: 'pilot bucket unavailable' }, 503);
+      return json(await migrateBackupR2Pilot(env));
+    }
     if (url.pathname === '/users/name-initials' && request.method === 'POST') {
       if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
       const body = await parseJson(request);

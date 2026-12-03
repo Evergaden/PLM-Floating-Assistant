@@ -141,6 +141,14 @@ Invoke-RestMethod -Uri 'https://velvet.qzz.io/insights/ai-status' -Method Get -H
 Invoke-RestMethod -Uri 'https://velvet.qzz.io/insights/rules' -Method Get -Headers $headers
 ```
 
+## R2 云备份试点
+
+试点最多同时启用两份分片快照。Worker 按原协议返回分片，手机远程工作台接口仍返回完整备份。新上传继续写入 D1，旧分片继续保留在 D1，R2 读取失败时自动回退。覆盖或清理旧分片时，D1 触发器会同步撤销对应的 R2 引用。
+
+初始化先执行 `schema.sql`，再单独应用 `migrations/2026-12-03-backup-r2-pilot.sql`。保持 `plm-backup-snapshot-pilot` 为私有 Standard 桶。`backup_r2_pilot_budget.enabled_until` 默认关闭。核对账户免费余量后，可以设置截止时间，例如 `datetime('now', '+7 days')`，或改回 `NULL` 即时停止新 R2 操作。试点桶的 `snapshots/` 副本在 8 天后由 R2 生命周期规则清理。
+
+使用部署密钥 `BACKUP_R2_PILOT_SECRET` 作为 Bearer token 调用 `POST /ops/backup-r2-pilot`，每次最多复制一份。只有回读校验通过、且 D1 分片在复制期间未变化时才启用 R2 读取。试点累计预扣上限为 16 MB、8 次 A 类操作、1,024 次 B 类操作。计数不会自动清零，也包含失败与超时。其他桶或直接调用 R2 的用量仍计入 Cloudflare 账户额度。
+
 ## Endpoints
 
 - `GET /health`
