@@ -1491,13 +1491,18 @@
   async function fetchHomeFinalAuditSnapshot(today, cacheKey) {
     const pageSize = 100;
     const days = homeFinalAuditDays(today);
+    const oldestDay = days[0];
     const counts = new Map(days.map((day) => [day, 0]));
     const projectIds = new Set();
     let total = null;
+    let previousAuditDay = '';
+    let newestFirst = true;
     for (let page = 1; total === null || projectIds.size < total; page += 1) {
       if (page > 1) await wait(HOME_FINAL_AUDIT_PAGE_DELAY_MS);
       if (!canSyncHomeFinalAudit() || homeFinalAuditCacheKey() !== cacheKey) return null;
-      const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + pageSize + '&audit_results=1', { singleAttempt: true, cache: 'no-store' });
+      // The PLM list supports sort_field/sort_asc. Put recent audit rows first so
+      // the 7-day card does not page through older projects on each refresh.
+      const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + pageSize + '&audit_results=1&sort_field=task_second_audit_at&sort_asc=false', { singleAttempt: true, cache: 'no-store' });
       const rows = response?.data?.list;
       const reportedTotal = parseHomePlmTaskCount(response?.data?.total);
       if (response?.success !== true || !Array.isArray(rows) || reportedTotal === null || (total !== null && total !== reportedTotal)) {
@@ -1507,17 +1512,27 @@
       }
       total = reportedTotal;
       if (projectIds.size + rows.length > total || (!rows.length && projectIds.size < total)) throw new Error('PLM 终审列表不完整');
+      let pageHasOlderRows = false;
       for (const row of rows) {
         const id = String(row?.id ?? '').trim();
         if (!id || projectIds.has(id)) throw new Error('PLM 终审列表在分页期间发生变化');
         projectIds.add(id);
         const day = parseLedgerDateFromText(row.task_second_audit_at);
+        if (!day) newestFirst = false;
+        else {
+          if (previousAuditDay && day > previousAuditDay) newestFirst = false;
+          previousAuditDay = day;
+          if (day < oldestDay) pageHasOlderRows = true;
+        }
         if (!counts.has(day)) continue;
         // Use evidence of the next stage because the timestamp alone might also be recorded on rejection.
         if (parseLedgerDateFromText(row.info_audit_at) || row.audit_status_format === '资料复核') {
           counts.set(day, counts.get(day) + 1);
         }
       }
+      // Missing or out-of-order audit dates disable early stopping; keep the full
+      // scan in that case so the dashboard never silently drops a recent result.
+      if (newestFirst && pageHasOlderRows) break;
     }
     const values = days.map((day) => counts.get(day));
     return { today, values, total: values.reduce((sum, count) => sum + count, 0), checkedAt: Date.now() };
