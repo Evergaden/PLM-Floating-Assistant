@@ -133,8 +133,8 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
   position:absolute;
   z-index:1;
   inset:auto 0 0;
-  height:49%;
-  background:linear-gradient(to bottom,transparent 0%,rgb(19 15 29 / 52%) 54%,rgb(19 15 29 / 90%) 100%);
+  height:clamp(36px,29%,44px);
+  background:linear-gradient(to bottom,transparent 0%,rgb(19 15 29 / 64%) 35%,rgb(19 15 29 / 86%) 100%);
   pointer-events:none;
 }
 .gallery-sku-waterfall-name {
