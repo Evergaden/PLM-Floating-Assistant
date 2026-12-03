@@ -7,6 +7,7 @@ import worker from '../src/index.js';
 
 const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../migrations/2026-12-03-backup-r2-pilot.sql', import.meta.url), 'utf8');
+const liveMigration = readFileSync(new URL('../migrations/2026-12-03-backup-r2-live.sql', import.meta.url), 'utf8');
 const backupKey = 'legacy-backup-password';
 const backupId = createHash('sha256').update(backupKey).digest('hex');
 const snapshotId = 'legacy-snapshot-1';
@@ -18,6 +19,8 @@ function setup() {
   db.exec(schema);
   db.exec(migration);
   db.exec(migration);
+  db.exec(liveMigration);
+  db.exec(liveMigration);
   db.exec("UPDATE backup_r2_pilot_budget SET enabled_until = datetime('now', '+7 days')");
 
   function prepare(sql) {
@@ -41,7 +44,7 @@ function setup() {
       assert.equal(options.storageClass, 'Standard');
       const etag = createHash('md5').update(data).digest('hex');
       objects.set(key, { data, etag });
-      return { etag };
+      return { etag, size: data.length };
     },
     async get(key, options) {
       calls.reads += 1;
@@ -50,8 +53,12 @@ function setup() {
       const { range } = options ?? {};
       return {
         etag: object.etag,
+        size: object.data.length,
         text: async () => range ? object.data.slice(range.offset, range.offset + range.length) : object.data,
       };
+    },
+    async delete(keys) {
+      for (const key of [keys].flat()) objects.delete(key);
     },
   };
   const dbBinding = { prepare, batch: async (statements) => Promise.all(statements.map((statement) => statement.run())) };
@@ -60,11 +67,12 @@ function setup() {
     API_KEY: 'legacy-api-key', WORKER_TOKEN_SECRET: 'worker-test-secret',
   };
 
+  const background = [];
   const request = (path, body, headers = { 'x-api-key': env.API_KEY }) => worker.fetch(new Request('https://worker.test' + path, {
     headers: body === undefined ? headers : { 'content-type': 'application/json', ...headers },
     method: body === undefined ? 'GET' : 'POST',
     body: body === undefined ? undefined : JSON.stringify(body),
-  }), env);
+  }), env, { waitUntil: (task) => background.push(task) });
   const legacyChunk = (index) => request(`/backup/load-chunk?backupKey=${backupKey}&snapshotId=${snapshotId}&chunkIndex=${index}`);
   const migrate = () => request('/ops/backup-r2-pilot', {}, { authorization: `Bearer ${env.BACKUP_R2_PILOT_SECRET}` });
   const seed = async () => {
@@ -78,7 +86,10 @@ function setup() {
     } });
     assert.equal(response.status, 200);
   };
-  return { db, bucket, calls, request, legacyChunk, migrate, seed };
+  return {
+    db, bucket, calls, request, legacyChunk, migrate, seed,
+    drain: () => Promise.all(background.splice(0)),
+  };
 }
 
 test('legacy upload, manifest, chunk restore and mobile restore keep their response contracts', async () => {
@@ -138,5 +149,58 @@ test('concurrent migration attempts cannot double-write and changes during uploa
   const budget = db.prepare('SELECT stored_bytes, class_a, class_b FROM backup_r2_pilot_budget').get();
   assert.equal(budget.stored_bytes, parts.join('').length);
   assert.deepEqual([budget.class_a, budget.class_b], [1, 1]);
+  assert.deepEqual(calls, { writes: 1, reads: 1 });
+});
+
+function chunkBody(chunkIndex, data = parts[chunkIndex], mirrorToR2 = true) {
+  return { backupKey, snapshotId, chunkIndex, chunkCount: parts.length, data, mirrorToR2 };
+}
+
+test('a new client copies ciphertext to Standard R2 while legacy clients still read and write the same chunk protocol', async () => {
+  const { db, request, legacyChunk, calls, drain } = setup();
+  db.exec('UPDATE backup_r2_live_state SET enabled = 1');
+  assert.equal((await request('/backup/chunk', chunkBody(0))).status, 200);
+  assert.equal((await request('/backup/chunk', chunkBody(1))).status, 200);
+  assert.equal((await request('/backup/chunk', chunkBody(2, parts[2], false))).status, 200);
+  await drain();
+  assert.deepEqual(calls, { writes: 2, reads: 0 });
+  assert.equal(db.prepare('SELECT writes FROM backup_r2_live_daily_usage').get().writes, 2);
+  assert.equal(db.prepare('SELECT stored_bytes FROM backup_r2_live_state').get().stored_bytes, parts[0].length + parts[1].length);
+  for (const [index, data] of parts.entries()) assert.equal((await (await legacyChunk(index)).json()).data, data);
+  assert.deepEqual(calls, { writes: 2, reads: 2 });
+
+  assert.equal((await request('/backup/chunk', chunkBody(0, 'bmV3', false))).status, 200);
+  assert.equal((await (await legacyChunk(0)).json()).data, 'bmV3');
+  assert.deepEqual(calls, { writes: 2, reads: 2 });
+
+  // A later opt-in can reclaim the stale copy and admit a replacement.
+  await request('/backup/chunk', chunkBody(0, 'bmV3'));
+  await drain();
+  assert.equal((await (await legacyChunk(0)).json()).data, 'bmV3');
+  assert.deepEqual(calls, { writes: 3, reads: 3 });
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM backup_r2_live_chunks').get().count, 2);
+  assert.equal(db.prepare('SELECT stored_bytes FROM backup_r2_live_state').get().stored_bytes, 'bmV3'.length + parts[1].length);
+});
+
+test('live storage and daily request caps and R2 failures fall back to D1', async () => {
+  const { db, bucket, request, legacyChunk, calls, drain } = setup();
+  db.exec('UPDATE backup_r2_live_state SET enabled = 1, stored_bytes = 1000000000');
+  await request('/backup/chunk', chunkBody(0));
+  await drain();
+  assert.deepEqual(calls, { writes: 0, reads: 0 });
+  db.exec("UPDATE backup_r2_live_state SET stored_bytes = 0; INSERT INTO backup_r2_live_daily_usage VALUES (date('now'), 1000, 0)");
+  await request('/backup/chunk', chunkBody(0));
+  await drain();
+  assert.deepEqual(calls, { writes: 0, reads: 0 });
+  db.exec("UPDATE backup_r2_live_daily_usage SET writes = 999 WHERE day = date('now')");
+  await request('/backup/chunk', chunkBody(0));
+  await drain();
+  assert.deepEqual(calls, { writes: 1, reads: 0 });
+  db.exec('UPDATE backup_r2_live_daily_usage SET reads = 3000');
+  assert.equal((await (await legacyChunk(0)).json()).data, parts[0]);
+  assert.deepEqual(calls, { writes: 1, reads: 0 });
+  db.exec('UPDATE backup_r2_live_daily_usage SET reads = 0');
+  bucket.get = async () => { calls.reads += 1; throw new Error('simulated R2 failure'); };
+  assert.equal((await (await legacyChunk(0)).json()).data, parts[0]);
   assert.deepEqual(calls, { writes: 1, reads: 1 });
 });

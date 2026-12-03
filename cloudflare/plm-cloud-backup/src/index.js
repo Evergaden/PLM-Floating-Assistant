@@ -4,6 +4,7 @@ import { BRAND_COMPLIANCE_SEED } from './brand-compliance-seed.js';
 import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
 import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
+import { mirrorBackupR2Chunk, readBackupR2LiveChunk } from './backup-r2-live.js';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -986,7 +987,7 @@ async function handleBackupSave(request, env) {
   return json({ ok: true, userId: identity.userId, bytes: serialized.length, chunked, ...origin });
 }
 
-async function handleBackupChunkSave(request, env) {
+async function handleBackupChunkSave(request, env, ctx) {
   if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
@@ -1031,6 +1032,10 @@ async function handleBackupChunkSave(request, env) {
     `).bind(identity.userId, identity.userId).run();
   } catch (cleanupError) {
     // Best-effort only; never block the chunk upload itself.
+  }
+  if (body.mirrorToR2 === true && env.BACKUP_R2_PILOT && ctx?.waitUntil) {
+    ctx.waitUntil(mirrorBackupR2Chunk(env, { userId: identity.userId, snapshotId, chunkIndex, chunkCount, data })
+      .catch(() => console.warn('R2 backup copy unavailable; D1 chunk retained')));
   }
   return json({ ok: true, userId: identity.userId, snapshotId, chunkIndex, chunkCount, bytes: data.length });
 }
@@ -1080,7 +1085,8 @@ async function handleBackupChunkLoad(request, env) {
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   const chunkIndex = Number(url.searchParams.get('chunkIndex'));
   if (!snapshotId || !Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= MAX_BACKUP_CHUNKS) return json({ error: 'backup chunk metadata invalid' }, 400);
-  const mirror = await readBackupR2Pilot(env, identity.userId, snapshotId, chunkIndex);
+  const mirror = await readBackupR2LiveChunk(env, identity.userId, snapshotId, chunkIndex)
+    || await readBackupR2Pilot(env, identity.userId, snapshotId, chunkIndex);
   const row = mirror ? { chunk_data: mirror.data, chunk_count: mirror.chunkCount } : await env.DB.prepare(`
     SELECT chunk_data, chunk_count
     FROM user_backup_chunks
@@ -8598,7 +8604,7 @@ async function handleCleaningRuleStatusUpdate(request, env) {
   return json({ ok: true, rule });
 }
 
-async function handleRequest(request, env) {
+async function handleRequest(request, env, ctx) {
     if (request.method === 'OPTIONS') return json({ ok: true });
 
     await prepareRequestAuth(request, env);
@@ -8674,7 +8680,7 @@ async function handleRequest(request, env) {
     if (url.pathname === '/tips/manage' && request.method === 'GET') return handleLoadingTipsManage(request, env);
     if (url.pathname === '/tips/save' && request.method === 'POST') return handleLoadingTipSave(request, env);
     if (url.pathname === '/tips/delete' && request.method === 'POST') return handleLoadingTipDelete(request, env);
-    if (url.pathname === '/backup/chunk' && request.method === 'POST') return handleBackupChunkSave(request, env);
+    if (url.pathname === '/backup/chunk' && request.method === 'POST') return handleBackupChunkSave(request, env, ctx);
     if (url.pathname === '/backup/load-chunk' && request.method === 'GET') return handleBackupChunkLoad(request, env);
     if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env);
     if (url.pathname === '/backup/load' && request.method === 'GET') return handleBackupLoad(request, env);
@@ -8703,12 +8709,12 @@ async function handleRequest(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const startedAt = Date.now();
     const requestId = cleanText(request.headers.get('x-plm-request-id'), 120) || crypto.randomUUID();
     const path = new URL(request.url).pathname;
     try {
-      const response = await handleRequest(request, env);
+      const response = await handleRequest(request, env, ctx);
       const headers = new Headers(response.headers);
       headers.set('x-request-id', requestId);
       headers.set('server-timing', 'total;dur=' + (Date.now() - startedAt));

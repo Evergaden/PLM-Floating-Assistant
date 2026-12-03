@@ -149,6 +149,12 @@ Invoke-RestMethod -Uri 'https://velvet.qzz.io/insights/rules' -Method Get -Heade
 
 使用部署密钥 `BACKUP_R2_PILOT_SECRET` 作为 Bearer token 调用 `POST /ops/backup-r2-pilot`，每次最多复制一份。只有回读校验通过、且 D1 分片在复制期间未变化时才启用 R2 读取。试点累计预扣上限为 16 MB、8 次 A 类操作、1,024 次 B 类操作。计数不会自动清零，也包含失败与超时。其他桶或直接调用 R2 的用量仍计入 Cloudflare 账户额度。
 
+## 新版云备份写入 R2
+
+从脚本 3.1.92 开始，自动备份在最后一次触发后等待 60 秒，手动备份立即执行。分片上传由新版脚本请求 R2 副本。Worker 先确保持久写入 D1，再在后台把加密分片写入同一个私有 Standard 桶的 `live/` 前缀。旧脚本仍可用原接口读取分片，R2 不可用时由 D1 返回同一分片，手机远程工作台继续从 D1 组装整份备份。试点 `snapshots/` 前缀的过期规则与 `live/` 独立。
+
+先应用 `migrations/2026-12-03-backup-r2-live.sql`，部署后设置 `backup_r2_live_state.enabled = 1` 开启。将其设为 `0` 可切回 D1。正式路径的上限为同时存储 1 GB，每 UTC 日 1,000 次 A 类写入和 3,000 次 B 类读取。失败和超时也消耗预留额度。失效副本只在确认从 R2 删除后释放存储额度。账户其他用量与手动请求仍需要单独计入账户免费额度。
+
 ## Endpoints
 
 - `GET /health`

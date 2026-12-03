@@ -574,7 +574,7 @@
         try {
           await cloudRequest('/backup/chunk', {
             method: 'POST',
-            body: { backupId, version, snapshotId, chunkIndex, chunkCount, data: chunk },
+            body: { backupId, version, snapshotId, chunkIndex, chunkCount, data: chunk, mirrorToR2: true },
           });
         } catch (error) {
           if (error && error.status === 404) throw createCloudBackupTooLargeError();

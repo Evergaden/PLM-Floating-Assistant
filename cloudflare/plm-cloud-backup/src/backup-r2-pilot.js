@@ -25,10 +25,14 @@ async function readObject(env, object, range) {
 
 export async function readBackupR2Pilot(env, userId, snapshotId, chunkIndex) {
   if (!env.BACKUP_R2_PILOT) return null;
+  return withBackupR2ReadTimeout(() => readPublishedBackup(env, userId, snapshotId, chunkIndex));
+}
+
+export async function withBackupR2ReadTimeout(read) {
   let timeout;
   try {
     return await Promise.race([
-      readPublishedBackup(env, userId, snapshotId, chunkIndex),
+      read(),
       new Promise((resolve) => { timeout = setTimeout(() => resolve(null), READ_TIMEOUT_MS); }),
     ]);
   } catch {

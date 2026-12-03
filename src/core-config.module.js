@@ -318,7 +318,7 @@
   let cloudAuthState = null;
   let cloudAuthExchangePromise = null;
   let cloudApiBase = CLOUD_BACKUP_API_BASE;
-  const CLOUD_BACKUP_DEBOUNCE_MS = 8000;
+  const CLOUD_BACKUP_DEBOUNCE_MS = 60000;
   const CLOUD_BACKUP_KDF_ITERATIONS = 180000;
   const CLOUD_BACKUP_INLINE_LIMIT = 760000;
   const CLOUD_BACKUP_CHUNK_SIZE = 500000;
