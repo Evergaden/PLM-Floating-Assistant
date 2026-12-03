@@ -27,7 +27,7 @@ function makePixelCanvas(width, height) {
   };
   return { getContext: () => context };
 }
-function createCartonFixture(topPanelIndex, bottomPanelIndex) {
+function createCartonFixture(topPanelIndex, bottomPanelIndex, opening = '') {
   const spec = { length: 4, width: 2, height: 6, extraWidths: [] };
   const bodyWidths = [spec.width, spec.length, spec.width, spec.length];
   const scale = 20;
@@ -47,10 +47,18 @@ function createCartonFixture(topPanelIndex, bottomPanelIndex) {
       for (let column = x; column < x + width; column += 1) image.data[(row * image.width + column) * 4 + 3] = 255;
     }
   };
+  const clearRect = (x, y, width, height) => {
+    for (let row = y; row < y + height; row += 1) {
+      for (let column = x; column < x + width; column += 1) image.data[(row * image.width + column) * 4 + 3] = 0;
+    }
+  };
   const panelOffset = (index) => bodyWidths.slice(0, index).reduce((sum, value) => sum + value, 0);
   fillRect(bodyLeft, bodyTop, bodyWidth, bodyHeight);
   fillRect(bodyLeft + panelOffset(topPanelIndex) * scale, bodyTop - spec.width * scale, spec.length * scale, spec.width * scale);
   fillRect(bodyLeft + panelOffset(bottomPanelIndex) * scale, bodyTop + bodyHeight, spec.length * scale, spec.width * scale);
+  const frontPanelLeft = bodyLeft + panelOffset(1) * scale;
+  if (opening === 'window') clearRect(frontPanelLeft + 12, bodyTop + 30, 56, 48);
+  if (opening === 'missing-panel') clearRect(frontPanelLeft, bodyTop, spec.length * scale, bodyHeight);
   return { image, spec, bodyWidths, panelOffset };
 }
 const file = { name: 'carton<&.png' };
@@ -173,6 +181,14 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     assert(outline.some((point) => point.type === 'line' && point.x === clipRects[2].x + clipRects[2].width && point.y === clipRects[2].y + clipRects[2].height), label + ' bottom flap outline');
     if (topPanelIndex === bottomPanelIndex) assert.equal(clipRects[0].x, clipRects[2].x, label + ' keeps both flaps aligned on the same panel');
   }
+  const windowFixture = createCartonFixture(1, 3, 'window');
+  const windowGeometry = geometryContext.analyzeSizeImageGeometry(windowFixture.image, windowFixture.spec);
+  assert.equal(windowGeometry.windowed, true, 'recognizes an enclosed transparent window in a front panel');
+  assert(Math.abs(windowGeometry.pixelsPerCmX - windowGeometry.pixelsPerCmY) / windowGeometry.pixelsPerCmX < .045,
+    'windowed carton uses its full outer body dimensions');
+  const missingPanelFixture = createCartonFixture(1, 3, 'missing-panel');
+  assert.throws(() => geometryContext.analyzeSizeImageGeometry(missingPanelFixture.image, missingPanelFixture.spec),
+    /\u7eb8\u76d2\u4e3b\u4f53\u900f\u660e\u8f6e\u5ed3\u4e0d\u5b8c\u6574/, 'does not treat a missing panel as an open window');
   const workerContext = vm.createContext({ sizeImageWorkerSource: '' });
   [
     'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark',
@@ -193,6 +209,7 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   const workerSource = workerContext.getSizeImageWorkerSource();
   assert(workerSource.includes('topPanelIndex: flapPair.top.panelIndex'), 'worker detects the top flap panel');
   assert(workerSource.includes('bottomPanelIndex: flapPair.bottom.panelIndex'), 'worker detects the bottom flap panel');
+  assert(workerSource.includes('windowed: windowRects.length > 0'), 'worker carries the open-window classification');
   assert(workerSource.includes('panelOffset(topPanelIndex)'), 'worker clips the detected top flap panel');
   assert(workerSource.includes('panelOffset(bottomPanelIndex)'), 'worker clips the detected bottom flap panel');
   new vm.Script(workerSource);

@@ -1450,11 +1450,12 @@
     const flatResultCount = labelSpecs.filter((spec) => session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length;
     const flatOutputCount = pairedLabelActive ? Number(Boolean(session.frontBackResultDataUrl)) : flatResultCount;
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatOutputCount;
+    const cartonWindowStatus = session.cartonHasWindow && session.cartonResultDataUrl ? '\uff0c\u5df2\u8bc6\u522b\u5f00\u7a97\u7eb8\u76d2' : '';
     const status = busy
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
-      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + (getSizeImageExportSettings().outputResolution * 2) + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + '\u3002</div>' : '');
+      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + (getSizeImageExportSettings().outputResolution * 2) + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
     const previewCard = (type, url, detail, labelOverride) => {
       const label = labelOverride || (type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2'));
       return url
@@ -1468,7 +1469,8 @@
         const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
         return previewCard(spec.kind, result && result.dataUrl, detail);
       }).join('');
-    const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
+    const cartonWindowDetail = session.cartonHasWindow ? '\u5f00\u7a97' : '';
+    const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl, cartonWindowDetail) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
     const disabled = (cartonSpec || labelSpec) && !busy ? '' : ' disabled';
     const remarks = getSizeImageRemarks(data);
     syncSizeImageCartonRemark(session, remarks.carton);
@@ -1529,6 +1531,7 @@
       };
     }
     const session = state.sizeImageSessions[sku];
+    if (typeof session.cartonHasWindow !== 'boolean') session.cartonHasWindow = false;
     if (typeof session.includeRemark !== 'boolean') session.includeRemark = true;
     if (typeof session.includeRoundArc !== 'boolean') session.includeRoundArc = true;
     if (session.includeBatchNumberDefaulted === true && session.includeBatchNumberUserSet !== true) {
@@ -1841,6 +1844,7 @@
           session.includeBatchNumber = false;
         }
         if (workerResult.detectedType === 'carton') {
+          session.cartonHasWindow = Boolean(workerResult.geometry && workerResult.geometry.windowed);
           session.cartonResultDataUrl = workerResult.dataUrl;
           session.cartonFile = file;
           session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
@@ -1921,6 +1925,7 @@
       }
       let frontBackPairReady = false;
       if (detectedType === 'carton') {
+        session.cartonHasWindow = Boolean(geometry && geometry.windowed);
         session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
@@ -2153,13 +2158,13 @@
     if (transparentPixels < totalPixels * 0.03 || opaquePixels < totalPixels * 0.05) {
       throw new Error('\u56fe\u7247\u6ca1\u6709\u53ef\u9760\u7684\u900f\u660e\u8f6e\u5ed3\uff0c\u8bf7\u5728 Photoshop \u4e2d\u4fdd\u7559\u900f\u660e\u80cc\u666f\u540e\u5bfc\u51fa PNG\u3002');
     }
-    const maxRow = rows.reduce((max, row) => Math.max(max, row.count), 0);
-    const threshold = maxRow * 0.92;
+    const maxRowSpan = rows.reduce((max, row) => Math.max(max, row.right - row.left + 1), 0);
+    const threshold = maxRowSpan * 0.92;
     let bestStart = -1;
     let bestEnd = -1;
     let start = -1;
     for (let y = 0; y <= height; y += 1) {
-      const active = y < height && rows[y].count >= threshold;
+      const active = y < height && rows[y].right >= rows[y].left && rows[y].right - rows[y].left + 1 >= threshold;
       if (active && start < 0) start = y;
       if (!active && start >= 0) {
         if (bestStart < 0 || y - start > bestEnd - bestStart) {
@@ -2170,16 +2175,12 @@
       }
     }
     if (bestStart < 0 || bestEnd - bestStart < 20) throw new Error('\u65e0\u6cd5\u5b9a\u4f4d\u8fde\u7eed\u7684\u7eb8\u76d2\u4e3b\u4f53\u3002');
-    const sampleRows = rows.slice(bestStart, bestEnd).filter((row) => row.count >= threshold);
+    const sampleRows = rows.slice(bestStart, bestEnd)
+      .filter((row) => row.right >= row.left && row.right - row.left + 1 >= threshold);
     const bodyLeft = Math.min(...sampleRows.map((row) => row.left));
     const bodyRight = Math.max(...sampleRows.map((row) => row.right + 1));
     const bodyWidth = bodyRight - bodyLeft;
     const bodyHeight = bestEnd - bestStart;
-    const physicalBodyWidth = getCartonBodyWidths(spec).reduce((sum, value) => sum + value, 0);
-    const scaleX = bodyWidth / physicalBodyWidth;
-    const scaleY = bodyHeight / spec.height;
-    const scaleDelta = Math.abs(scaleX - scaleY) / Math.max(scaleX, scaleY);
-    if (scaleDelta > 0.045) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u6bd4\u4f8b\u4e0e PLM \u5c3a\u5bf8\u4e0d\u4e00\u81f4\uff0c\u8bf7\u786e\u8ba4 SKU \u548c\u5bfc\u51fa\u56fe\u662f\u5426\u5339\u914d\u3002');
     const bodyWidths = getCartonBodyWidths(spec);
     const panelOffsets = [];
     let panelOffset = 0;
@@ -2187,7 +2188,111 @@
       panelOffsets.push(panelOffset);
       panelOffset += panelWidth;
     });
-    const coverage = (rect) => {
+    const physicalBodyWidth = getCartonBodyWidths(spec).reduce((sum, value) => sum + value, 0);
+    const scaleX = bodyWidth / physicalBodyWidth;
+    const scaleY = bodyHeight / spec.height;
+    const scaleDelta = Math.abs(scaleX - scaleY) / Math.max(scaleX, scaleY);
+    if (scaleDelta > 0.045) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u6bd4\u4f8b\u4e0e PLM \u5c3a\u5bf8\u4e0d\u4e00\u81f4\uff0c\u8bf7\u786e\u8ba4 SKU \u548c\u5bfc\u51fa\u56fe\u662f\u5426\u5339\u914d\u3002');
+    const findInternalTransparentCutouts = (rect) => {
+      const step = Math.max(1, Math.floor(Math.min(rect.width, rect.height) / 120));
+      const columns = Math.max(1, Math.ceil(rect.width / step));
+      const rowCount = Math.max(1, Math.ceil(rect.height / step));
+      const cellCount = columns * rowCount;
+      const transparent = new Uint8Array(cellCount);
+      const outside = new Uint8Array(cellCount);
+      const queue = new Int32Array(cellCount);
+      for (let row = 0; row < rowCount; row += 1) {
+        const y = Math.min(height - 1, Math.floor(rect.y + (row + 0.5) * step));
+        for (let column = 0; column < columns; column += 1) {
+          const x = Math.min(width - 1, Math.floor(rect.x + (column + 0.5) * step));
+          transparent[row * columns + column] = pixels[(y * width + x) * 4 + 3] <= 12 ? 1 : 0;
+        }
+      }
+
+      let head = 0;
+      let tail = 0;
+      const enqueueExterior = (index) => {
+        if (!transparent[index] || outside[index]) return;
+        outside[index] = 1;
+        queue[tail++] = index;
+      };
+      for (let column = 0; column < columns; column += 1) {
+        enqueueExterior(column);
+        enqueueExterior((rowCount - 1) * columns + column);
+      }
+      for (let row = 0; row < rowCount; row += 1) {
+        enqueueExterior(row * columns);
+        enqueueExterior(row * columns + columns - 1);
+      }
+      while (head < tail) {
+        const index = queue[head++];
+        const row = Math.floor(index / columns);
+        const column = index - row * columns;
+        if (column > 0) enqueueExterior(index - 1);
+        if (column + 1 < columns) enqueueExterior(index + 1);
+        if (row > 0) enqueueExterior(index - columns);
+        if (row + 1 < rowCount) enqueueExterior(index + columns);
+      }
+
+      const cutouts = [];
+      for (let index = 0; index < cellCount; index += 1) {
+        if (!transparent[index] || outside[index]) continue;
+        head = 0;
+        tail = 1;
+        queue[0] = index;
+        outside[index] = 1;
+        let count = 0;
+        let minColumn = columns;
+        let maxColumn = -1;
+        let minRow = rowCount;
+        let maxRow = -1;
+        while (head < tail) {
+          const current = queue[head++];
+          const row = Math.floor(current / columns);
+          const column = current - row * columns;
+          count += 1;
+          minColumn = Math.min(minColumn, column);
+          maxColumn = Math.max(maxColumn, column);
+          minRow = Math.min(minRow, row);
+          maxRow = Math.max(maxRow, row);
+          const add = (neighbor) => {
+            if (!transparent[neighbor] || outside[neighbor]) return;
+            outside[neighbor] = 1;
+            queue[tail++] = neighbor;
+          };
+          if (column > 0) add(current - 1);
+          if (column + 1 < columns) add(current + 1);
+          if (row > 0) add(current - columns);
+          if (row + 1 < rowCount) add(current + columns);
+        }
+        const x = rect.x + minColumn * step;
+        const y = rect.y + minRow * step;
+        const right = Math.min(rect.x + rect.width, rect.x + (maxColumn + 1) * step);
+        const bottom = Math.min(rect.y + rect.height, rect.y + (maxRow + 1) * step);
+        const cutoutWidth = right - x;
+        const cutoutHeight = bottom - y;
+        const cutoutArea = Math.min(rect.width * rect.height, count * step * step);
+        const marginX = Math.min(x - rect.x, rect.x + rect.width - right);
+        const marginY = Math.min(y - rect.y, rect.y + rect.height - bottom);
+        if (cutoutWidth < rect.width * 0.18 || cutoutHeight < rect.height * 0.12
+          || cutoutArea < rect.width * rect.height * 0.03 || marginX < rect.width * 0.015
+          || marginY < rect.height * 0.015 || cutoutWidth > rect.width * 0.94
+          || cutoutHeight > rect.height * 0.9) continue;
+        cutouts.push({ x, y, width: cutoutWidth, height: cutoutHeight });
+      }
+      return cutouts;
+    };
+    const windowRects = [];
+    bodyWidths.forEach((panelWidth, panelIndex) => {
+      if (Math.abs(panelWidth - spec.length) / Math.max(spec.length, 0.001) > 0.045) return;
+      windowRects.push(...findInternalTransparentCutouts({
+        x: bodyLeft + panelOffsets[panelIndex] * scaleX,
+        y: bestStart,
+        width: panelWidth * scaleX,
+        height: bodyHeight,
+      }));
+    });
+    const coverage = (rect, allowedCutouts = []) => {
       const x0 = Math.max(0, Math.round(rect.x));
       const y0 = Math.max(0, Math.round(rect.y));
       const x1 = Math.min(width, Math.round(rect.x + rect.width));
@@ -2198,7 +2303,8 @@
       for (let y = y0; y < y1; y += step) {
         for (let x = x0; x < x1; x += step) {
           samples += 1;
-          if (pixels[(y * width + x) * 4 + 3] > 12) hits += 1;
+          if (pixels[(y * width + x) * 4 + 3] > 12 || allowedCutouts.some((cutout) =>
+            x >= cutout.x && x < cutout.x + cutout.width && y >= cutout.y && y < cutout.y + cutout.height)) hits += 1;
         }
       }
       return samples ? hits / samples : 0;
@@ -2234,7 +2340,7 @@
     });
     const flapPair = flapPairs[0];
     if (!flapPair) throw new Error('\u65e0\u6cd5\u627e\u5230\u5b8c\u6574\u7684\u7eb8\u76d2\u4e0a\u4e0b\u76d6\u8f6e\u5ed3\uff0c\u8bf7\u786e\u8ba4\u5bfc\u51fa\u56fe\u5305\u542b\u8fde\u7eed\u7eb8\u76d2\u4e3b\u4f53\u548c\u4e24\u4e2a\u5b8c\u6574\u76d6\u7247\u3002');
-    const bodyCoverage = coverage({ x: bodyLeft, y: bestStart, width: bodyWidth, height: bodyHeight });
+    const bodyCoverage = coverage({ x: bodyLeft, y: bestStart, width: bodyWidth, height: bodyHeight }, windowRects);
     if (bodyCoverage < 0.94) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u900f\u660e\u8f6e\u5ed3\u4e0d\u5b8c\u6574\uff0c\u8bf7\u5bfc\u51fa\u5305\u542b\u5b8c\u6574\u5200\u7ebf\u7684 PNG\u3002');
     return {
       bodyLeft: bodyLeft * source.width / width,
@@ -2243,6 +2349,7 @@
       pixelsPerCmY: scaleY * source.height / height,
       topPanelIndex: flapPair.top.panelIndex,
       bottomPanelIndex: flapPair.bottom.panelIndex,
+      windowed: windowRects.length > 0,
     };
   }
 
