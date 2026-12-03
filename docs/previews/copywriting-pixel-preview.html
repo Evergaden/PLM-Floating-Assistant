@@ -19,8 +19,13 @@
     margin:0;
     padding:16px;
   }
+  .loading-previews {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:16px;
+    width:min(100%,664px);
+  }
   .loading-preview {
-    width:min(100%,324px);
     padding:28px 12px 30px;
     border:1px solid #e3e1ef;
     border-radius:16px;
@@ -34,15 +39,25 @@
     margin:0 auto 12px;
     image-rendering:pixelated;
   }
-  .loading-preview h1 { margin:0; font-size:16px; font-weight:600; line-height:1.5 }
+  .loading-preview h2 { margin:0; font-size:16px; font-weight:600; line-height:1.5 }
   .loading-preview p { margin:7px 0 0; color:#5e657c; font-size:14px; line-height:1.5 }
+  @media (max-width:680px) {
+    .loading-previews { grid-template-columns:1fr; width:min(100%,324px) }
+  }
 </style>
 </head>
 <body>
-<main class="loading-preview">
-  <img src="assets/copywriting-librarian.gif" width="256" height="156" alt="戴紫围巾的像素兔子沿档案架翻找，举起一份蓝色 Word 文件。">
-  <h1>正在唤醒产品文案</h1>
-  <p>图书管理员穿梭档案架寻找 Word</p>
+<main class="loading-previews" aria-label="文案加载动画预览">
+  <section class="loading-preview">
+    <img src="assets/copywriting-librarian.gif" width="256" height="156" alt="戴紫围巾的像素兔子沿档案架翻找，举起一份蓝色 Word 文件。">
+    <h2>正在唤醒产品文案</h2>
+    <p>图书管理员穿梭档案架寻找 Word</p>
+  </section>
+  <section class="loading-preview">
+    <img src="assets/copywriting-archive-cat.gif" width="256" height="156" alt="戴紫帽的像素小猫用鱼竿从档案堆里钓起一份蓝色 Word 文件。">
+    <h2>文案加载中</h2>
+    <p>图书馆馆长在成堆档案里打捞这份 Word</p>
+  </section>
 </main>
 </body>
 </html>
