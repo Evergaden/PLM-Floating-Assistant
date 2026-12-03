@@ -170,6 +170,112 @@
   font-size: 11px;
 }
 
+#plm-floating-helper[data-pfh-theme] button.pfh-feature-tutorial-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pfh-theme-primary, #7c3aed);
+}
+
+#plm-floating-helper[data-pfh-theme] button.pfh-feature-tutorial-trigger:hover:not(:disabled),
+#plm-floating-helper[data-pfh-theme] button.pfh-feature-tutorial-trigger:active:not(:disabled),
+#plm-floating-helper[data-pfh-theme] button.pfh-feature-tutorial-trigger:focus-visible {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pfh-theme-primary-hover, #5c2fae);
+}
+
+#plm-floating-helper button.pfh-feature-tutorial-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-trigger svg {
+  width: 18px;
+  height: 18px;
+}
+
+#plm-floating-helper dialog.pfh-feature-tutorial-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(54rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--pfh-theme-border, #ded7ed);
+  border-radius: 18px;
+  background: var(--pfh-theme-surface, #fff);
+  color: var(--pfh-theme-text, #211633);
+  box-shadow: 0 24px 72px rgba(19, 12, 31, .32);
+}
+
+#plm-floating-helper dialog.pfh-feature-tutorial-dialog::backdrop {
+  background: rgba(20, 12, 34, .52);
+}
+
+#plm-floating-helper .pfh-feature-tutorial-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-card > header h2 {
+  margin: 0 0 0 4px;
+  font-size: 16px;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-player {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #171222;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-player video {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  aspect-ratio: 16 / 9;
+}
+
+#plm-floating-helper[data-pfh-theme] .pfh-feature-tutorial-player button.pfh-feature-tutorial-play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  padding: 9px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--pfh-theme-primary, #6939cf);
+  color: var(--pfh-theme-primary-text, #fff);
+}
+
+#plm-floating-helper .pfh-feature-tutorial-card > [role="status"] {
+  margin: 0;
+}
+
+#plm-floating-helper .pfh-feature-tutorial-card > [role="status"]:empty {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #plm-floating-helper[data-pfh-theme] .pfh-ui-segments button,
   #plm-floating-helper[data-pfh-theme] .pfh-ui-segments .pfh-ui-indicator {

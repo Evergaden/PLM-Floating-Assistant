@@ -105,7 +105,8 @@ queue = [{ sku: 'SKU1', status: 'preparing' }, { sku: 'SKU2', status: 'pending' 
 context.syncLucianExcelProgress(progressPanel);
 const progress = progressPanel.pfhLucianExcelProgress;
 assert.match(progress.innerHTML, /data-action="home-back"[^>]*aria-label="返回主页"/, 'queue header provides the return action');
-assert.match(progress.innerHTML, /href="https:\/\/velvet\.qzz\.io\/tutorials\/v1\/batch-excel\.html" target="_blank" rel="noopener noreferrer"/);
+assert.match(progress.innerHTML, /<button[^>]+data-action="feature-tutorial-open" data-tutorial="batch-excel" aria-haspopup="dialog"/);
+assert.doesNotMatch(progress.innerHTML, /target="_blank"/);
 assert.equal((progress.innerHTML.match(/role="progressbar"/g) || []).length, 1, 'queue exposes one progress indicator');
 assert(css.includes('.u083-log:empty{display:none}'), 'an empty queue log does not look like another progress bar');
 assert(!progress.classList.contains('is-det'), 'queue uses moving segments before first result');

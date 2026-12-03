@@ -51,10 +51,16 @@
     return '<span class="pfh-icon pfh-icon-' + escapeHtml(iconName) + '">' + svg + '</span>';
   }
 
-  function featureTutorialLinkHtml(slug, featureName) {
-    const url = CLOUD_BACKUP_API_BASE + '/tutorials/v1/' + encodeURIComponent(slug) + '.html';
-    const label = escapeHtml('观看「' + featureName + '」视频教程（在新标签页打开）');
-    return '<a class="pfh-icon pfh-icon-default" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="' + label + '" title="' + label + '">' + DEFAULT_ICON_ASSET + '</a>';
+  const FEATURE_TUTORIAL_TITLES = new Map([
+    ['size-image', '尺寸图'],
+    ['parameter-image', '参数图'],
+    ['batch-excel', '批量生成 Excel'],
+    ['single-excel', '单个 SKU 导出 Excel'],
+  ]);
+
+  function featureTutorialButtonHtml(slug) {
+    const label = escapeHtml('观看「' + FEATURE_TUTORIAL_TITLES.get(slug) + '」视频教程');
+    return '<button type="button" class="pfh-feature-tutorial-trigger" data-action="feature-tutorial-open" data-tutorial="' + slug + '" aria-haspopup="dialog" aria-label="' + label + '" title="' + label + '">' + DEFAULT_ICON_ASSET + '</button>';
   }
 
   function modalCloseIconHtml() {

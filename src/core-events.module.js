@@ -147,6 +147,7 @@
     }
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
+    if (action === 'feature-tutorial-open') { openFeatureTutorial(actionTarget); return; }
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
     if (action === 'my-profile-close') {

@@ -1236,7 +1236,7 @@
             fieldHtml(session, 'packageLength', '纸盒正面/长') + fieldHtml(session, 'packageWidth', '纸盒侧面/宽') + fieldHtml(session, 'packageHeight', '纸盒高') + fieldHtml(session, 'productLength', '产品长') + fieldHtml(session, 'productHeight', '产品高') +
           '</div>' +
           '<div class="pfh-parameter-options"><label><input type="checkbox" class="pfh-parameter-side"' + (session.showSide ? ' checked' : '') + '>纸盒展示侧面</label><label><input type="radio" name="pfh-parameter-front" value="length"' + (session.frontIsLength ? ' checked' : '') + '>正面为长</label><label><input type="radio" name="pfh-parameter-front" value="width"' + (!session.frontIsLength ? ' checked' : '') + '>正面为宽</label>' +
-          featureTutorialLinkHtml('parameter-image', '参数图') + '</div>' +
+          featureTutorialButtonHtml('parameter-image') + '</div>' +
           '<div class="pfh-parameter-actions"><button type="button" data-action="parameter-editor-open"' + (!session.file || session.busy || session.saving ? ' disabled' : '') + '>手动修改</button><button type="button" class="is-primary" data-action="parameter-image-save"' + (!session.productResult || session.busy || session.saving ? ' disabled' : '') + '>' + (session.saving ? '正在保存…' : '保存图片') + '</button></div>' +
           '<input type="file" class="pfh-parameter-file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>' +
         '</div><div class="pfh-parameter-previews">' + preview('产品尺寸图', session.productResult) + preview('英文参数图', session.englishResult) + '</div></div>' +

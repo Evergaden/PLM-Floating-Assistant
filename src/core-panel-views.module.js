@@ -567,6 +567,7 @@
     state.userCollapsedPanel = true;
     state.expanded = false;
     const panel = ensurePanel();
+    panel.querySelector('dialog.pfh-feature-tutorial-dialog[open]')?.close();
     panel.classList.add('is-collapsed', 'is-tooltip-suppressed', 'is-hover-resetting');
     suppressPanelTooltips(panel);
     panel.style.display = 'none';
@@ -1573,6 +1574,7 @@
   }
 
   function handleShortcutKeydown(event) {
+    if (event.target?.closest?.('.pfh-feature-tutorial-dialog')) return;
     if (handlePrivacyConsentKeydown(event)) return;
     if (event.isComposing || event.keyCode === 229 || event.repeat) return;
     if (state.shortcutGuideOpen) {
@@ -1722,6 +1724,57 @@
       '</main></div>',
       '</section></div>',
     ].join('');
+  }
+
+  function openFeatureTutorial(trigger) {
+    const slug = trigger.dataset.tutorial;
+    const title = FEATURE_TUTORIAL_TITLES.get(slug);
+    const panel = document.getElementById(PANEL_ID);
+    if (!title || !panel || panel.querySelector('dialog.pfh-feature-tutorial-dialog[open]')) return;
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'pfh-feature-tutorial-dialog';
+    dialog.setAttribute('aria-labelledby', 'pfh-feature-tutorial-title');
+    dialog.innerHTML = '<div class="pfh-feature-tutorial-card">' +
+      '<header><h2 id="pfh-feature-tutorial-title">' + escapeHtml(title + '视频教程') + '</h2>' +
+      '<button type="button" class="pfh-modal-close" aria-label="关闭教程">' + modalCloseIconHtml() + '</button></header>' +
+      '<div class="pfh-feature-tutorial-player"><video controls playsinline preload="none" aria-labelledby="pfh-feature-tutorial-title"></video>' +
+      '<button type="button" class="pfh-feature-tutorial-play" autofocus>播放教程</button></div>' +
+      '<p role="status"></p></div>';
+    const video = dialog.querySelector('video');
+    const play = dialog.querySelector('.pfh-feature-tutorial-play');
+    const status = dialog.querySelector('[role="status"]');
+    const showError = () => {
+      if (!dialog.open) return;
+      status.textContent = '视频暂时无法播放，请重试。';
+      play.hidden = false;
+    };
+    video.src = CLOUD_BACKUP_API_BASE + '/tutorials/v1/' + slug + '.mp4';
+    video.addEventListener('error', showError);
+    video.addEventListener('playing', () => {
+      status.textContent = '';
+      if (document.activeElement === play) video.focus({ preventScroll: true });
+      play.hidden = true;
+    });
+    play.addEventListener('click', () => {
+      status.textContent = '';
+      if (video.error) video.load();
+      video.play().catch(showError);
+    });
+    dialog.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (event.target === dialog || event.target.closest('.pfh-modal-close')) dialog.close();
+    });
+    dialog.addEventListener('keydown', (event) => event.stopPropagation());
+    dialog.addEventListener('close', () => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      dialog.remove();
+      if (state.expanded && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    panel.appendChild(dialog);
+    dialog.showModal();
   }
 
   function renderFirstRunTutorialModal(panel) {
