@@ -358,8 +358,8 @@
 
 #plm-floating-helper[data-view="sizeImage"] .pfh-size-image-preview-type {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  right: 8px;
+  bottom: 8px;
   z-index: 1;
   padding: 3px 7px;
   color: var(--pfh-night-accent, #6d35e8);
