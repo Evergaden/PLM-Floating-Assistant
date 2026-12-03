@@ -1388,6 +1388,9 @@
   const HOME_FINAL_AUDIT_CELLS = 20;
   const HOME_FINAL_AUDIT_REFRESH_MS = 30 * 60 * 1000;
   const HOME_FINAL_AUDIT_PAGE_DELAY_MS = 2500;
+  const HOME_FINAL_AUDIT_PAGE_SIZE = 250;
+  const HOME_FINAL_AUDIT_INCREMENTAL_PAGE_SIZE = 100;
+  const HOME_FINAL_AUDIT_CURSOR_OVERLAP_MS = 5 * 60 * 1000;
   const homeFinalAudit = { cacheKey: '', snapshot: null, pending: false, retryAt: 0, blockedStatus: 0 };
 
   function homeFinalAuditCacheKey() {
@@ -1398,12 +1401,12 @@
       for (const user of [login?.userInfo, login?.user, login?.data?.userInfo, login?.data?.user, login?.data, login]) {
         const account = user?.user_id || user?.username || user?.user_name;
         if (typeof account === 'number' || (typeof account === 'string' && account.trim())) {
-          return 'plm-floating-helper:final-audit:v1:account:' + encodeURIComponent(String(account).trim());
+          return 'plm-floating-helper:final-audit:v2:account:' + encodeURIComponent(String(account).trim());
         }
       }
     } catch (_) { /* Fall back to the signed-in account shown in the PLM header. */ }
     const name = findCurrentPlmUserName();
-    return name ? 'plm-floating-helper:final-audit:v1:name:' + encodeURIComponent(name) : '';
+    return name ? 'plm-floating-helper:final-audit:v2:name:' + encodeURIComponent(name) : '';
   }
 
   function restoreHomeFinalAuditCache(key) {
@@ -1418,9 +1421,12 @@
       if (!saved || !/^\d{4}-\d{2}-\d{2}$/.test(saved.today) ||
           !Number.isSafeInteger(saved.checkedAt) || saved.checkedAt <= (sync.snapshot?.checkedAt || 0) || saved.checkedAt > Date.now() ||
           !Array.isArray(saved.values) || saved.values.length !== homeFinalAuditDays(saved.today).length ||
-          !saved.values.every((n) => Number.isSafeInteger(n) && n >= 0)) return;
+          !saved.values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
+          !Number.isSafeInteger(saved.updateCursorMs) || saved.updateCursorMs <= 0 ||
+          !Array.isArray(saved.countedRows) || !saved.countedRows.every((item) => Array.isArray(item) && item.length === 2 && String(item[0] || '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(item[1]))) return;
       sync.snapshot = { today: saved.today, checkedAt: saved.checkedAt, values: saved.values,
-        total: saved.values.reduce((sum, count) => sum + count, 0) };
+        total: saved.values.reduce((sum, count) => sum + count, 0), updateCursorMs: saved.updateCursorMs,
+        countedRows: saved.countedRows.map((item) => [String(item[0]), item[1]]) };
     } catch (_) { /* Storage may be unavailable in private browsing. */ }
   }
 
@@ -1489,14 +1495,17 @@
   }
 
   async function fetchHomeFinalAuditSnapshot(today, cacheKey) {
-    const pageSize = 100;
+    const pageSize = HOME_FINAL_AUDIT_PAGE_SIZE;
     const days = homeFinalAuditDays(today);
     const oldestDay = days[0];
+    const daySet = new Set(days);
     const counts = new Map(days.map((day) => [day, 0]));
+    const countedRows = new Map();
     const projectIds = new Set();
     let total = null;
     let previousAuditDay = '';
     let newestFirst = true;
+    const updateCursorMs = Date.now();
     for (let page = 1; total === null || projectIds.size < total; page += 1) {
       if (page > 1) await wait(HOME_FINAL_AUDIT_PAGE_DELAY_MS);
       if (!canSyncHomeFinalAudit() || homeFinalAuditCacheKey() !== cacheKey) return null;
@@ -1528,6 +1537,7 @@
         // Use evidence of the next stage because the timestamp alone might also be recorded on rejection.
         if (parseLedgerDateFromText(row.info_audit_at) || row.audit_status_format === '资料复核') {
           counts.set(day, counts.get(day) + 1);
+          countedRows.set(id, [id, day]);
         }
       }
       // Missing or out-of-order audit dates disable early stopping; keep the full
@@ -1535,7 +1545,68 @@
       if (newestFirst && pageHasOlderRows) break;
     }
     const values = days.map((day) => counts.get(day));
-    return { today, values, total: values.reduce((sum, count) => sum + count, 0), checkedAt: Date.now() };
+    return { today, values, total: values.reduce((sum, count) => sum + count, 0), checkedAt: Date.now(), updateCursorMs,
+      countedRows: Array.from(countedRows.values()) };
+  }
+
+  async function fetchHomeFinalAuditDeltaSnapshot(today, cacheKey, previous) {
+    const cursorMs = Number(previous && previous.updateCursorMs) || 0;
+    if (!Number.isSafeInteger(cursorMs) || cursorMs <= 0 || !Array.isArray(previous && previous.countedRows)) return undefined;
+    const days = homeFinalAuditDays(today);
+    const daySet = new Set(days);
+    const countedRows = new Map((previous.countedRows || []).filter((item) => Array.isArray(item) && item.length === 2 &&
+      String(item[0] || '').trim() && daySet.has(item[1])).map((item) => [String(item[0]), [String(item[0]), item[1]]]));
+    const cursorFloor = Math.max(0, cursorMs - HOME_FINAL_AUDIT_CURSOR_OVERLAP_MS);
+    const updateCursorMs = Date.now();
+    const projectIds = new Set();
+    let total = null;
+    let previousUpdatedAt = 0;
+    for (let page = 1; total === null || projectIds.size < total; page += 1) {
+      if (page > 1) await wait(HOME_FINAL_AUDIT_PAGE_DELAY_MS);
+      if (!canSyncHomeFinalAudit() || homeFinalAuditCacheKey() !== cacheKey) return null;
+      const response = await fetchPlmJson('/api/ChemicalNewAll/GetList?page=' + page + '&pageSize=' + HOME_FINAL_AUDIT_INCREMENTAL_PAGE_SIZE + '&audit_results=1&sort_field=update_at&sort_asc=false', { singleAttempt: true, cache: 'no-store' });
+      const rows = response?.data?.list;
+      const reportedTotal = parseHomePlmTaskCount(response?.data?.total);
+      if (response?.success !== true || !Array.isArray(rows) || reportedTotal === null || (total !== null && total !== reportedTotal)) {
+        const status = Number(response?.code) || 0;
+        if ([401, 403, 429].includes(status)) {
+          const error = new Error('PLM 终审列表暂不可用');
+          error.status = status;
+          throw error;
+        }
+        return undefined;
+      }
+      total = reportedTotal;
+      if (projectIds.size + rows.length > total || (!rows.length && projectIds.size < total)) return undefined;
+      let pageHasOlderRows = false;
+      for (const row of rows) {
+        const id = String(row?.id ?? '').trim();
+        const updatedAt = parseLedgerDateTimeMs(row && row.update_at);
+        if (!id || projectIds.has(id) || !updatedAt || (previousUpdatedAt && updatedAt > previousUpdatedAt)) return undefined;
+        projectIds.add(id);
+        previousUpdatedAt = updatedAt;
+        if (updatedAt < cursorFloor) {
+          pageHasOlderRows = true;
+          continue;
+        }
+        const day = parseLedgerDateFromText(row.task_second_audit_at);
+        if (daySet.has(day) && (parseLedgerDateFromText(row.info_audit_at) || row.audit_status_format === '资料复核')) {
+          countedRows.set(id, [id, day]);
+        } else {
+          countedRows.delete(id);
+        }
+      }
+      // Stop after the boundary page. Any newer row is above the saved cursor;
+      // the five-minute overlap protects updates sharing a timestamp boundary.
+      if (pageHasOlderRows) break;
+    }
+    const values = days.map((day) => {
+      let count = 0;
+      countedRows.forEach((item) => { if (item[1] === day) count += 1; });
+      return count;
+    });
+    return { today, values, total: values.reduce((sum, count) => sum + count, 0), checkedAt: Date.now(), updateCursorMs,
+      countedRows: Array.from(countedRows.values()) };
   }
 
   async function syncHomeFinalAudit(card) {
@@ -1549,7 +1620,11 @@
     if (sync.snapshot?.today === today && now - sync.snapshot.checkedAt < HOME_FINAL_AUDIT_REFRESH_MS) return;
     sync.pending = true;
     try {
-      const snapshot = await fetchHomeFinalAuditSnapshot(today, key);
+      let snapshot;
+      if (sync.snapshot && Array.isArray(sync.snapshot.countedRows) && Number.isSafeInteger(sync.snapshot.updateCursorMs)) {
+        snapshot = await fetchHomeFinalAuditDeltaSnapshot(today, key, sync.snapshot);
+      }
+      if (snapshot === undefined) snapshot = await fetchHomeFinalAuditSnapshot(today, key);
       if (snapshot && key === homeFinalAuditCacheKey()) {
         sync.snapshot = snapshot;
         if (key) {
