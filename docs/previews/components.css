@@ -102,7 +102,8 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
   width:min(100%,274px);
 }
 .gallery-sku-waterfall-card {
-  --sku-caption-glass:rgb(250 247 255 / 74%);
+  --sku-caption-glass:rgb(250 247 255 / 49%);
+  --sku-caption-shadow:rgb(250 247 255 / 78%);
   position:relative;
   isolation:isolate;
   display:block;
@@ -116,7 +117,8 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
   text-align:left;
 }
 [data-pfh-theme="night"] .gallery-sku-waterfall-card {
-  --sku-caption-glass:rgb(24 23 36 / 72%);
+  --sku-caption-glass:rgb(24 23 36 / 54%);
+  --sku-caption-shadow:rgb(24 23 36 / 86%);
 }
 .gallery-sku-waterfall-card > :is(img,.gallery-sku-waterfall-placeholder) {
   position:absolute;
@@ -139,8 +141,8 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
   inset:auto 0 0;
   height:clamp(36px,29%,44px);
   background:var(--sku-caption-glass);
-  backdrop-filter:blur(9px) saturate(1.24);
-  mask-image:linear-gradient(to bottom,transparent,#000 10px);
+  backdrop-filter:blur(4px) saturate(1.1);
+  mask-image:linear-gradient(to bottom,transparent,#000 14px);
   pointer-events:none;
 }
 .gallery-sku-waterfall-name {
@@ -153,6 +155,7 @@ main { margin-left:220px; width:calc(100% - 220px); max-width:1480px; padding:cl
   font-weight:550;
   line-height:1.4;
   text-overflow:ellipsis;
+  text-shadow:0 1px 2px var(--sku-caption-shadow),0 0 4px var(--sku-caption-shadow);
   white-space:nowrap;
 }
 .gallery-sku-waterfall-card:hover { border-color:var(--pfh-theme-primary) }
