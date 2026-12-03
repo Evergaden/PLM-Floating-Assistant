@@ -1384,8 +1384,7 @@
     return '<article class="pfh-home-chart"><header><div><h3>新任务趋势</h3><p>' + escapeHtml(chartSummary) + '</p></div></header><div class="pfh-home-chart-canvas"><div class="pfh-home-chart-plot"><svg viewBox="0 0 620 130" preserveAspectRatio="none" role="img" aria-label="新任务趋势图"><defs><linearGradient id="pfh-home-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b50e9" stop-opacity=".25"></stop><stop offset="1" stop-color="#5b50e9" stop-opacity="0"></stop></linearGradient></defs><line x1="0" y1="26" x2="620" y2="26"></line><line x1="0" y1="68" x2="620" y2="68"></line><line x1="0" y1="110" x2="620" y2="110"></line><path class="pfh-home-chart-area" d="' + chart.area + '"></path><path class="pfh-home-chart-line" d="' + chart.line + '"></path></svg><div class="pfh-home-chart-points">' + homeChartPointsHtml(stats, chart) + '</div><div class="pfh-home-chart-tooltip" role="status"><strong></strong><span></span></div></div><div class="pfh-home-chart-labels">' + homeChartLabelsHtml(stats.days, period) + '</div></div></article>';
   }
 
-  const HOME_FINAL_AUDIT_DAYS = 7;
-  const HOME_FINAL_AUDIT_CELLS = 20;
+  const HOME_FINAL_AUDIT_DAYS = 30;
   const HOME_FINAL_AUDIT_REFRESH_MS = 30 * 60 * 1000;
   const HOME_FINAL_AUDIT_PAGE_DELAY_MS = 2500;
   const HOME_FINAL_AUDIT_PAGE_SIZE = 250;
@@ -1401,12 +1400,12 @@
       for (const user of [login?.userInfo, login?.user, login?.data?.userInfo, login?.data?.user, login?.data, login]) {
         const account = user?.user_id || user?.username || user?.user_name;
         if (typeof account === 'number' || (typeof account === 'string' && account.trim())) {
-          return 'plm-floating-helper:final-audit:v2:account:' + encodeURIComponent(String(account).trim());
+          return 'plm-floating-helper:final-audit:v3:account:' + encodeURIComponent(String(account).trim());
         }
       }
     } catch (_) { /* Fall back to the signed-in account shown in the PLM header. */ }
     const name = findCurrentPlmUserName();
-    return name ? 'plm-floating-helper:final-audit:v2:name:' + encodeURIComponent(name) : '';
+    return name ? 'plm-floating-helper:final-audit:v3:name:' + encodeURIComponent(name) : '';
   }
 
   function restoreHomeFinalAuditCache(key) {
@@ -1432,7 +1431,7 @@
 
   function homeFinalAuditCardHtml() {
     return '<article class="pfh-home-chart pfh-home-final-audit"><header><div><h3>每日通过终审</h3>' +
-      '<p data-final-audit-status role="status">近 7 日（周一至周六）</p></div></header>' +
+      '<p data-final-audit-status role="status">近 30 天（含今天）</p></div></header>' +
       '<div class="pfh-final-audit-days" data-final-audit-days></div>' +
       '<p class="pfh-final-audit-scale" data-final-audit-scale></p></article>';
   }
@@ -1445,19 +1444,15 @@
   }
 
   function homeFinalAuditDays(today) {
-    return Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1))
-      .filter((day) => new Date(day + 'T00:00:00Z').getUTCDay() !== 0);
+    return Array.from({ length: HOME_FINAL_AUDIT_DAYS }, (_, index) => shiftDateKey(today, index - HOME_FINAL_AUDIT_DAYS + 1));
   }
 
-  function homeFinalAuditDayHtml(day, today, count, scale) {
-    const label = day === today ? '今天' : Number(day.slice(5, 7)) + '/' + Number(day.slice(8, 10));
-    const cells = Array.from({ length: HOME_FINAL_AUDIT_CELLS }, (_, index) => {
-      // Fill each matrix left to right, starting at the bottom row.
-      const fillIndex = HOME_FINAL_AUDIT_CELLS - 4 * (Math.floor(index / 4) + 1) + index % 4;
-      return '<i' + (count != null && fillIndex < Math.ceil(count / scale) ? ' class="is-filled"' : '') + '></i>';
-    }).join('');
-    return '<div class="pfh-final-audit-day"><span class="pfh-final-audit-count">' + (count ?? '—') + '</span>' +
-      '<span class="pfh-final-audit-matrix" aria-hidden="true">' + cells + '</span><time datetime="' + day + '">' + label + '</time></div>';
+  function homeFinalAuditDayHtml(day, today, count, maximum) {
+    const dayLabel = Number(day.slice(5, 7)) + '月' + Number(day.slice(8, 10)) + '日';
+    const level = count == null || count <= 0 || maximum <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil(count / maximum * 4)));
+    const detail = count == null ? '等待同步' : '通过 ' + count + ' 个项目';
+    const tooltip = dayLabel + (day === today ? '（今天）' : '') + '：' + detail;
+    return '<button type="button" class="pfh-final-audit-cell is-level-' + level + '" title="' + escapeHtml(tooltip) + '" aria-label="' + escapeHtml(tooltip) + '"></button>';
   }
 
   function updateHomeFinalAuditCard(card, today) {
@@ -1468,8 +1463,8 @@
     const savedDays = snapshot ? homeFinalAuditDays(snapshot.today) : [];
     const values = days.map((day) => snapshot?.values[savedDays.indexOf(day)] ?? null);
     const hasData = values.some((value) => value !== null);
-    let note = current ? '近 7 日（周一至周六）共通过 ' + current.total + ' 个项目'
-      : hasData ? '已显示上次统计' : '正在同步近 7 日数据…';
+    let note = current ? '近 30 天共通过 ' + current.total + ' 个项目'
+      : hasData ? '已显示上次统计' : '正在同步近 30 天数据…';
     if (location.hostname !== 'plm.westmonth.com' || !hasCurrentPrivacyConsent()) note = '登录 PLM 并授权后同步';
     else if (navigator.onLine === false) note = hasData ? note + ' · 离线' : '离线 · 等待同步';
     else if (homeFinalAudit.blockedStatus) {
@@ -1483,10 +1478,10 @@
     const stamp = today + ':' + values.join(',');
     if (card.dataset.snapshot === stamp) return;
     card.dataset.snapshot = stamp;
-    const scale = Math.max(1, Math.ceil(Math.max(0, ...values) / HOME_FINAL_AUDIT_CELLS));
+    const maximum = Math.max(0, ...values.filter((value) => value != null));
     card.querySelector('[data-final-audit-days]').innerHTML = days
-      .map((day, index) => homeFinalAuditDayHtml(day, today, values[index], scale)).join('');
-    card.querySelector('[data-final-audit-scale]').textContent = hasData ? '每格' + (scale > 1 ? '约 ' : ' ') + scale + ' 个项目' : '';
+      .map((day, index) => homeFinalAuditDayHtml(day, today, values[index], maximum)).join('');
+    card.querySelector('[data-final-audit-scale]').innerHTML = '<span>少</span><i class="is-level-0"></i><i class="is-level-1"></i><i class="is-level-2"></i><i class="is-level-3"></i><i class="is-level-4"></i><span>多</span>';
   }
 
   function canSyncHomeFinalAudit() {
