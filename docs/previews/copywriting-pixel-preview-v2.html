@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文案加载动画新兔子预览</title>
+<style>
+  :root {
+    color-scheme:light;
+    font-family:"MiSans","Microsoft YaHei",system-ui,sans-serif;
+    color:#252638;
+    background:#f7f7fc;
+  }
+  * { box-sizing:border-box }
+  body {
+    display:grid;
+    place-items:center;
+    min-height:100svh;
+    margin:0;
+    padding:16px;
+  }
+  .loading-previews {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+    width:min(100%,1000px);
+  }
+  .loading-preview {
+    padding:28px 12px 30px;
+    border:1px solid #e3e1ef;
+    border-radius:16px;
+    background:#f4f4fa;
+    text-align:center;
+  }
+  .loading-preview img {
+    display:block;
+    width:min(100%,208px);
+    height:auto;
+    margin:0 auto 12px;
+    image-rendering:pixelated;
+  }
+  .loading-preview h2 { margin:0; font-size:16px; font-weight:600; line-height:1.5 }
+  .loading-preview p { margin:7px 0 0; color:#5e657c; font-size:14px; line-height:1.5 }
+  @media (max-width:900px) {
+    .loading-previews { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,664px) }
+  }
+  @media (max-width:520px) {
+    .loading-previews { grid-template-columns:1fr; width:min(100%,324px) }
+  }
+</style>
+</head>
+<body>
+<main class="loading-previews" aria-label="不同文案加载动画预览">
+  <section class="loading-preview">
+    <img src="assets/copywriting-librarian-v2.gif" width="256" height="156" alt="戴贝雷帽、背青绿色书袋的长耳兔举着放大镜，在档案柜里找到 Word 文件。">
+    <h2>正在唤醒产品文案</h2>
+    <p>长耳兔图书管理员用放大镜翻找 Word</p>
+  </section>
+  <section class="loading-preview">
+    <img src="assets/copywriting-librarian.gif" width="256" height="156" alt="戴紫围巾的像素兔子沿档案架翻找，举起一份蓝色 Word 文件。">
+    <h2>兔子旧版</h2>
+    <p>图书管理员穿梭档案架寻找 Word</p>
+  </section>
+  <section class="loading-preview">
+    <img src="assets/copywriting-archive-cat.gif" width="256" height="156" alt="戴紫帽的像素小猫用鱼竿从档案堆里钓起一份蓝色 Word 文件。">
+    <h2>文案加载中</h2>
+    <p>图书馆馆长在成堆档案里打捞这份 Word</p>
+  </section>
+</main>
+</body>
+</html>
