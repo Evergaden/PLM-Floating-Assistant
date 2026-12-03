@@ -78,13 +78,13 @@ def rabbit_position(frame):
         return 36, "search"
     if frame < 60:
         progress = (frame - 44) / 16
-        return round(36 + 30 * progress), "hop"
+        return round(36 + 14 * progress), "hop"
     if frame < 70:
-        return 66, "search"
+        return 50, "search"
     if frame < 82:
-        return 66, "found"
+        return 50, "found"
     progress = min((frame - 82) / 19, 1)
-    return round(66 + 70 * progress), "leave"
+    return round(50 + 86 * progress), "leave"
 
 
 def make_frame(frame, rabbit):
@@ -95,7 +95,7 @@ def make_frame(frame, rabbit):
     x, action = rabbit_position(frame)
     hop_cycle = (0, 1, 2, 3, 2, 1, 0, 0)
     hop = hop_cycle[frame % len(hop_cycle)] if action == "hop" else (frame // 8 % 2)
-    y = 66 - rabbit.height + hop
+    y = 66 - rabbit.height - hop
 
     if -rabbit.width < x < WIDTH:
         shadow_left = max(4, x + 4)
@@ -105,7 +105,7 @@ def make_frame(frame, rabbit):
         canvas.alpha_composite(rabbit, (x, y))
 
     if action == "search" and frame % 8 in (0, 1, 2):
-        draw_sparkle(draw, x + 28, y + 18, 2)
+        draw_sparkle(draw, x + rabbit.width + 2, y + 22, 2)
 
     if 70 <= frame < 82:
         progress = (frame - 70) / 11
@@ -114,9 +114,9 @@ def make_frame(frame, rabbit):
             draw_sparkle(draw, 114, 28 - (frame - 75) // 2, 1)
     elif frame >= 82 and x < WIDTH:
         document_y = y + 3
-        draw_word(draw, x + 27, document_y)
+        draw_word(draw, x + rabbit.width + 5, document_y)
         if frame % 6 < 2:
-            draw_sparkle(draw, x + 38, document_y - 2, 1)
+            draw_sparkle(draw, x + rabbit.width + 16, document_y - 2, 1)
 
     return canvas
 
@@ -124,11 +124,11 @@ def make_frame(frame, rabbit):
 def main():
     original = Image.open(CHARACTER_PATH).convert("RGBA")
     bounds = original.getchannel("A").getbbox()
-    character = original.crop(bounds).resize((38, 43), Image.Resampling.NEAREST)
+    character = original.crop(bounds).resize((48, 55), Image.Resampling.LANCZOS)
 
     palette_seed_rgba = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw_archive(ImageDraw.Draw(palette_seed_rgba))
-    palette_seed_rgba.alpha_composite(character, (44, 20))
+    palette_seed_rgba.alpha_composite(character, (40, 11))
     palette_seed = Image.new("RGB", (WIDTH, HEIGHT), "#f4f1f8")
     palette_seed.paste(palette_seed_rgba, mask=palette_seed_rgba.getchannel("A"))
     palette = palette_seed.quantize(colors=255, method=Image.Quantize.FASTOCTREE,
