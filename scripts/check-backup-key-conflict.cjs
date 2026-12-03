@@ -42,7 +42,6 @@ function fixture(settings = {}) {
     buildCompactCachePayload: (value) => value,
     buildMinimalCachePayload: (value) => value,
     buildIndexOnlyCachePayload: (value) => value,
-    loadPendingCloudBackup: async () => null,
     uploadCloudBackupEnvelope: async (id) => { requests++; return { ok: true, userId: id }; },
     addLog: () => {},
   });

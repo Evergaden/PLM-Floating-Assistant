@@ -49,6 +49,7 @@ function setup() {
       calls.writes += 1;
       assert.equal(options.storageClass, 'Standard');
       if (data instanceof ReadableStream) data = await new Response(data).text();
+      if (options.sha256) assert.equal(options.sha256, createHash('sha256').update(data).digest('hex'));
       const etag = createHash('md5').update(data).digest('hex');
       objects.set(key, { data, etag });
       return { etag, size: data.length };
@@ -61,6 +62,7 @@ function setup() {
       return {
         etag: object.etag,
         size: object.data.length,
+        body: new Response(object.data).body,
         text: async () => range ? object.data.slice(range.offset, range.offset + range.length) : object.data,
       };
     },
@@ -78,7 +80,7 @@ function setup() {
   const request = (path, body, headers = { 'x-api-key': env.API_KEY }) => worker.fetch(new Request('https://worker.test' + path, {
     headers: body === undefined ? headers : { 'content-type': 'application/json', ...headers },
     method: body === undefined ? 'GET' : 'POST',
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: typeof body === 'string' ? body : body === undefined ? undefined : JSON.stringify(body),
   }), env, { waitUntil: (task) => background.push(task) });
   const legacyChunk = (index) => request(`/backup/load-chunk?backupKey=${backupKey}&snapshotId=${snapshotId}&chunkIndex=${index}`);
   const migrate = () => request('/ops/backup-r2-pilot', {}, { authorization: `Bearer ${env.BACKUP_R2_PILOT_SECRET}` });
@@ -231,4 +233,50 @@ test('live storage and daily request caps and R2 failures fall back to D1', asyn
   bucket.get = async () => { calls.reads += 1; throw new Error('simulated R2 failure'); };
   assert.equal((await (await legacyChunk(0)).json()).data, parts[0]);
   assert.deepEqual(calls, { writes: 1, reads: 1 });
+});
+
+function uploadDirect(request, data, options = {}) {
+  const meta = { backupId, snapshotId, version: '3.1.95', bytes: data.length,
+    sha256: createHash('sha256').update(data).digest('hex'),
+    payload: { backupOwnerName: owner, format: 'plm-backup-v2', encryption: 'aes-256-gcm' }, ...options };
+  return request('/backup/save-r2', data, { 'x-api-key': 'legacy-api-key', 'content-type': 'application/octet-stream',
+    'x-plm-backup-meta': encodeURIComponent(JSON.stringify(meta)) });
+}
+
+test('direct upload stores only metadata in D1 and is compatible with whole, legacy and mobile restores', async () => {
+  const { db, calls, request, legacyChunk, drain } = setup();
+  db.exec('UPDATE backup_r2_live_state SET enabled = 1');
+  const data = 'QUJD'.repeat(125000) + 'REVG';
+  const saved = await (await uploadDirect(request, data)).json();
+  assert.equal(saved.storage, 'r2');
+  assert.equal((await uploadDirect(request, data)).status, 200);
+  await drain();
+  assert.deepEqual(calls, { writes: 1, reads: 0 });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM user_backup_chunks').get().n, 0);
+  const manifest = (await (await request(`/backup/load?backupId=${backupId}`)).json()).payload;
+  assert.equal(manifest.storage, 'r2-direct');
+  assert.equal(manifest.chunkCount, 2);
+  assert.equal(manifest.data, undefined);
+  assert.equal((await (await legacyChunk(1)).json()).data, 'REVG');
+  assert.equal(await (await request(`/backup/load-r2?backupId=${backupId}&snapshotId=${snapshotId}`)).text(), data);
+  const login = await (await request('/remote-api/login', { backupKey, name: owner }, {})).json();
+  const mobile = await (await request('/remote-api/backup', undefined, { authorization: `Bearer ${login.token}` })).json();
+  assert.equal(mobile.payload.data, data);
+  assert.deepEqual(calls, { writes: 1, reads: 3 });
+});
+
+test('refused or interrupted direct uploads keep the previous backup and spend only reserved quota', async () => {
+  const { db, bucket, calls, request, seed } = setup();
+  await seed();
+  db.exec('UPDATE backup_r2_live_state SET enabled = 1, stored_bytes = 1000000000');
+  const pending = 'direct-new-snapshot';
+  assert.equal((await uploadDirect(request, 'QUJD', { snapshotId: pending })).status, 429);
+  assert.equal(calls.writes, 0);
+  db.exec('UPDATE backup_r2_live_state SET stored_bytes = 0');
+  bucket.put = async () => { calls.writes++; throw new Error('interrupted'); };
+  assert.equal((await uploadDirect(request, 'QUJD', { snapshotId: pending })).status, 503);
+  assert.equal(calls.writes, 1);
+  assert.equal(db.prepare('SELECT writes FROM backup_r2_live_daily_usage').get().writes, 1);
+  assert.equal((await (await request(`/backup/load?backupId=${backupId}`)).json()).payload.snapshotId, snapshotId);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM user_backup_chunks').get().n, parts.length);
 });

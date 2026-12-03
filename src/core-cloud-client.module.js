@@ -822,7 +822,7 @@
 
   function cloudTransportOnce(baseUrl, path, options, extraHeaders) {
     const method = (options && options.method) || 'GET';
-    const body = options && options.body ? JSON.stringify(options.body) : null;
+    const body = options?.rawBody ?? (options?.body ? JSON.stringify(options.body) : null);
     const url = baseUrl + path;
     const timeoutMs = Number(options && options.timeoutMs) || 30000;
     const headers = {
@@ -833,6 +833,10 @@
     return new Promise((resolve, reject) => {
       const handleLoad = (response) => {
         const text = response.responseText || '';
+        if (options?.rawResponse && response.status >= 200 && response.status < 300) {
+          resolve({ data: text });
+          return;
+        }
         let data = null;
         try {
           data = text ? JSON.parse(text) : {};
@@ -875,6 +879,7 @@
         body,
       }).then(async (response) => {
         const text = await response.text();
+        if (options?.rawResponse && response.ok) return { data: text };
         let data = {};
         try {
           data = text ? JSON.parse(text) : {};

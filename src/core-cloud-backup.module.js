@@ -552,98 +552,16 @@
     return error;
   }
 
-  async function loadPendingCloudBackup(backupId) {
-    const pending = await getUploadFile('cloud-backup:pending').catch(() => null);
-    return pending?.backupId === backupId && pending.version === SCRIPT_VERSION && pending.envelope?.data
-      && Date.now() - pending.createdAt <= 7 * 24 * 60 * 60 * 1000 ? pending : null;
-  }
-
-  async function clearPendingCloudBackup(snapshotId) {
-    let db;
-    try {
-      db = await openUploadDb();
-      await new Promise((resolve) => {
-        const tx = db.transaction(UPLOAD_DB_STORE, 'readwrite');
-        const pendingStore = tx.objectStore(UPLOAD_DB_STORE);
-        const request = pendingStore.get('cloud-backup:pending');
-        request.onsuccess = () => {
-          if (request.result?.snapshotId === snapshotId) pendingStore.delete('cloud-backup:pending');
-        };
-        tx.oncomplete = tx.onabort = resolve;
-      });
-    } catch (_) { /* A stale checkpoint is harmless after commit. */ }
-    finally { db?.close(); }
-  }
-
-  async function getCloudBackupProgress(backupId, snapshotId, chunkCount) {
-    const query = new URLSearchParams({ backupId, snapshotId, chunkCount: String(chunkCount) });
-    try {
-      const result = await cloudRequest('/backup/progress?' + query, { method: 'GET' });
-      if (typeof result?.revision !== 'string' || !Array.isArray(result.received)) throw new Error('backup progress response invalid');
-      return result;
-    } catch (error) {
-      if (Number(error?.status) !== 404 && Number(error?.status) !== 405) throw error;
-      return null;
-    }
-  }
-
-  async function uploadCloudBackupEnvelope(backupId, backupKey, version, envelope, resume = {}) {
-    const inlineBody = { backupId, version, payload: envelope };
-    if (JSON.stringify(envelope).length <= CLOUD_BACKUP_INLINE_LIMIT) {
-      try {
-        return { ...(await cloudRequest('/backup/save', { method: 'POST', body: inlineBody })), chunked: false };
-      } catch (error) {
-        if (!isCloudBackupIdentityCompatibilityError(error)) throw error;
-        return { ...(await cloudRequest('/backup/save', { method: 'POST', body: { backupKey, version, payload: envelope } })), chunked: false, legacyIdentity: true };
-      }
-    }
-    const data = String(envelope.data || '');
-    const chunkCount = Math.ceil(data.length / CLOUD_BACKUP_CHUNK_SIZE);
-    if (!data || chunkCount > CLOUD_BACKUP_MAX_CHUNKS) throw createCloudBackupTooLargeError();
-    const pending = resume.pending;
-    const snapshotId = pending?.snapshotId || createCloudBackupSnapshotId();
-    let progress = resume.hash ? await getCloudBackupProgress(backupId, snapshotId, chunkCount) : null;
-    const baseRevision = pending?.baseRevision ?? progress?.revision;
-    if (pending && progress && !progress.committed && progress.revision !== baseRevision) {
-      await clearPendingCloudBackup(snapshotId);
-      throw new Error('backup changed since upload began');
-    }
-    if (progress && !pending) {
-      await putUploadFile('cloud-backup:pending', { backupId, version, snapshotId, baseRevision,
-        hash: resume.hash, envelope, createdAt: Date.now() }).catch(() => {});
-    }
-    // Re-upload the same immutable snapshot once if an older server pruned it
-    // while another window was committing its backup. Never retry other conflicts.
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const received = new Set(progress?.received || []);
-      for (let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex += 1) {
-        if (received.has(chunkIndex)) continue;
-        const chunk = data.slice(chunkIndex * CLOUD_BACKUP_CHUNK_SIZE, (chunkIndex + 1) * CLOUD_BACKUP_CHUNK_SIZE);
-        try {
-          await cloudRequest('/backup/chunk', {
-            method: 'POST',
-            body: { backupId, version, snapshotId, chunkIndex, chunkCount, data: chunk, resumable: Boolean(progress) },
-          });
-        } catch (error) {
-          if (error && error.status === 404) throw createCloudBackupTooLargeError();
-          throw error;
-        }
-      }
-      const manifest = { ...envelope, chunked: true, snapshotId, chunkCount, chunkSize: CLOUD_BACKUP_CHUNK_SIZE };
-      delete manifest.data;
-      try {
-        const response = await cloudRequest('/backup/save', {
-          method: 'POST',
-          body: { backupId, version, payload: manifest, mirrorToR2: true, ...(progress ? { baseRevision } : {}) },
-        });
-        if (progress && response?.ok && response.userId === backupId) await clearPendingCloudBackup(snapshotId);
-        return { ...(response || {}), chunked: true, bytes: data.length };
-      } catch (error) {
-        if (progress && /backup changed since upload began/i.test(String(error?.message || ''))) await clearPendingCloudBackup(snapshotId);
-        if (attempt || Number(error && error.status) !== 409 || !/backup chunks incomplete/i.test(String(error && error.message || ''))) throw error;
-        if (progress) progress = await getCloudBackupProgress(backupId, snapshotId, chunkCount);
-      }
-    }
+  async function uploadCloudBackupEnvelope(backupId, version, envelope) {
+    const { data, ...payload } = envelope;
+    if (!data || data.length > CLOUD_BACKUP_CHUNK_SIZE * CLOUD_BACKUP_MAX_CHUNKS) throw createCloudBackupTooLargeError();
+    const digest = await getCloudBackupCryptoApi().subtle.digest('SHA-256', new TextEncoder().encode(data));
+    const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const meta = { backupId, version, snapshotId: createCloudBackupSnapshotId(), bytes: data.length, sha256, payload };
+    return cloudRequest('/backup/save-r2', {
+      method: 'POST', rawBody: data, timeoutMs: 180000,
+      headers: { 'content-type': 'application/octet-stream', 'x-plm-backup-meta': encodeURIComponent(JSON.stringify(meta)) },
+    });
   }
 
   async function loadCloudBackupRecord(backupKey) {
@@ -661,6 +579,13 @@
     const chunkCount = Number(manifest.chunkCount || 0);
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(snapshotId) || !Number.isInteger(chunkCount) || chunkCount <= 0 || chunkCount > CLOUD_BACKUP_MAX_CHUNKS) {
       throw new Error('\u4e91\u5907\u4efd\u5206\u7247\u4fe1\u606f\u65e0\u6548');
+    }
+    if (manifest.storage === 'r2-direct') {
+      const query = new URLSearchParams({ backupId, snapshotId });
+      const { data } = await cloudRequest('/backup/load-r2?' + query, { method: 'GET', rawResponse: true, timeoutMs: 180000 });
+      if (!data || data.length !== manifest.encodedSize) throw new Error('云备份数据不完整');
+      response.payload = { ...manifest, data };
+      return response;
     }
     const chunks = [];
     for (let start = 0; start < chunkCount; start += 4) {
@@ -891,18 +816,6 @@
     state.cloudBackupTimer = window.setTimeout(() => runQueuedCloudBackup(), CLOUD_BACKUP_DEBOUNCE_MS);
   }
 
-  async function schedulePendingCloudBackup() {
-    const key = getCloudBackupKey();
-    if (!key || isCloudBackupKeyConflict()) return;
-    try {
-      const pending = await loadPendingCloudBackup(await getCloudBackupId(key));
-      if (pending) window.setTimeout(() => {
-        if (getCloudBackupKey() === key && !state.cloudBackupQueued && !state.cloudBackupRunning) {
-          return saveCloudBackup({ silent: true, resumeSnapshotId: pending.snapshotId });
-        }
-      }, CLOUD_BACKUP_DEBOUNCE_MS);
-    } catch (_) { /* An unavailable checkpoint must not affect startup. */ }
-  }
 
   async function runQueuedCloudBackup() {
     if (!state.cloudBackupQueued || state.cloudBackupRunning) return;
@@ -947,8 +860,7 @@
       return false;
     }
     state.cloudBackupRunning = true;
-    const resumeSnapshotId = options?.resumeSnapshotId;
-    if (!resumeSnapshotId) setCloudBackupStatus(L.cloudBackupSaving);
+    setCloudBackupStatus(L.cloudBackupSaving);
     if (!(options && options.silent)) showToast(L.cloudBackupSaving);
     const translateDirty = readProductDevelopmentStorage(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, null);
     const translateDirtyAt = Number(translateDirty && translateDirty.updatedAt) || 0;
@@ -967,14 +879,11 @@
       let uploadedMode = '';
       let uploadedHash = '';
       const lastUpload = state.settings.cloudBackupLastUpload || null;
-      const pending = await loadPendingCloudBackup(backupId);
-      if (resumeSnapshotId && pending?.snapshotId !== resumeSnapshotId) return false;
       for (let attemptIndex = 0; attemptIndex < backupAttempts.length; attemptIndex += 1) {
         const attempt = backupAttempts[attemptIndex];
         const attemptPayload = attempt.build();
         const attemptHash = await computeCloudBackupPayloadHash(attemptPayload);
-        if (resumeSnapshotId && pending.hash !== attemptHash) continue;
-        if (attemptIndex > 0 && !resumeSnapshotId) {
+        if (attemptIndex > 0) {
           addLog('warn', '\u4e91\u5907\u4efd' + backupAttempts[attemptIndex - 1].label + '\u5feb\u7167\u8d85\u9650\uff0c\u6539\u7528' + attempt.label + '\u5feb\u7167\u91cd\u8bd5', state.index.length + ' \u4e2a\u7f16\u7801');
         }
         if (lastUpload && lastUpload.backupId === backupId && lastUpload.hash === attemptHash) {
@@ -988,10 +897,8 @@
           break;
         }
         try {
-          const checkpoint = pending?.hash === attemptHash ? pending : null;
-          if (resumeSnapshotId) setCloudBackupStatus(L.cloudBackupSaving);
-          const envelope = checkpoint?.envelope || await encodeCloudBackupPayload(attemptPayload, backupKey);
-          response = await uploadCloudBackupEnvelope(backupId, backupKey, SCRIPT_VERSION, envelope, { hash: attemptHash, pending: checkpoint });
+          const envelope = await encodeCloudBackupPayload(attemptPayload, backupKey);
+          response = await uploadCloudBackupEnvelope(backupId, SCRIPT_VERSION, envelope);
           uploadedMode = attempt.label;
           uploadedHash = attemptHash;
           break;
@@ -1001,9 +908,7 @@
           if (!tooLarge || attemptIndex === backupAttempts.length - 1) throw error;
         }
       }
-      if (resumeSnapshotId && !response) return false;
       if (!response || !response.ok || response.userId !== backupId) throw new Error(response && response.error ? response.error : '云端未确认密钥与备份保存结果，请稍后重新验证');
-      if (pending) await clearPendingCloudBackup(pending.snapshotId);
       if (getCloudBackupKey() !== backupKey) return true;
       myProfile.backupOrigin = null;
       myProfile.backupKey = '';
@@ -1012,7 +917,6 @@
       state.settings.cloudBackupLastUpload = { backupId, hash: uploadedHash, at: Date.now() };
       saveSettings(state.settings);
       const downgraded = uploadedMode && uploadedMode !== '\u5b8c\u6574';
-      const chunked = Boolean(response.chunked);
       const unchanged = Boolean(response.unchanged);
       const translateDirtyAfter = readProductDevelopmentStorage(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, null);
       if (!translateDirtyAfter || Number(translateDirtyAfter.updatedAt) <= translateDirtyAt) writeProductDevelopmentStorage(PRODUCT_DEVELOPMENT_TRANSLATE_BACKUP_DIRTY_KEY, null);
@@ -1022,9 +926,9 @@
         if (!(options && options.silent)) showToast(L.cloudBackupUpToDate);
         return true;
       }
-      const backupModeText = downgraded ? '\uff08' + uploadedMode + (chunked ? '\u00b7\u5206\u7247' : '') + '\uff09' : (chunked ? '\uff08\u5206\u7247\uff09' : '');
+      const backupModeText = downgraded ? '（' + uploadedMode + ' · R2）' : '（R2）';
       setCloudBackupStatus('密钥验证通过 · ' + L.cloudBackupSavedAt + ' ' + new Date().toLocaleTimeString() + '\uff0c' + state.index.length + '\u4e2a\u7f16\u7801' + backupModeText);
-      addLog('success', downgraded ? '\u4e91\u5907\u4efd' + uploadedMode + '\u4e0a\u4f20\u6210\u529f' : '\u4e91\u5907\u4efd\u4e0a\u4f20\u6210\u529f', state.index.length + '\u4e2a\u7f16\u7801' + (chunked ? '\u00b7\u5206\u7247' : ''));
+      addLog('success', downgraded ? '\u4e91\u5907\u4efd' + uploadedMode + '\u4e0a\u4f20\u6210\u529f' : '\u4e91\u5907\u4efd\u4e0a\u4f20\u6210\u529f', state.index.length + '\u4e2a\u7f16\u7801' + ' · R2');
       if (!(options && options.silent)) showToast(L.cloudBackupSaved);
       return true;
     } catch (error) {
@@ -1053,8 +957,10 @@
   function formatCloudBackupSaveError(error) {
     const cloudData = error && error.cloudData ? error.cloudData : {};
     if (/backup changed since upload began/i.test(String(cloudData.error || error?.message || ''))) {
-      return '上传中断期间云端已有更新的备份，已保留云端版本';
+      return '上传期间云端已有更新的备份，已保留云端版本';
     }
+    if (cloudData.error === 'R2 backup limit or upload in progress') return 'R2 备份已达额度或正在上传，请稍后重试';
+    if (/^R2 backup (upload failed|unavailable)$/.test(cloudData.error || '')) return 'R2 暂时不可用，可稍后重试，云端原备份已保留';
     if (cloudData.error === 'backup owner mismatch') {
       return '该备份密钥不可用于当前账号，请更换备份密钥';
     }

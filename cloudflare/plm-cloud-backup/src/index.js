@@ -4,12 +4,12 @@ import { BRAND_COMPLIANCE_SEED } from './brand-compliance-seed.js';
 import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
 import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
-import { mirrorBackupR2Snapshot, readBackupR2LiveChunk } from './backup-r2-live.js';
+import { mirrorBackupR2Snapshot, readBackupR2LiveChunk, readDirectBackupR2, storeDirectBackupR2 } from './backup-r2-live.js';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
-  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id',
+  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id,x-plm-backup-meta',
   'access-control-expose-headers': 'x-request-id,server-timing',
 };
 
@@ -903,6 +903,7 @@ async function handleBackupSave(request, env, ctx) {
   const backupOwnerName = normalizeBackupOwnerName(payload && payload.backupOwnerName);
 
   if (!payload || typeof payload !== 'object') return json({ error: 'payload required' }, 400);
+  if (payload.storage === 'r2-direct') return json({ error: 'use the R2 backup endpoint' }, 400);
   if (!backupOwnerName) return json({ error: 'backup owner name required' }, 400);
 
   let serialized = JSON.stringify(payload);
@@ -1018,6 +1019,66 @@ async function handleBackupSave(request, env, ctx) {
 
 async function backupRevision(row) {
   return row ? sha256Hex(row.payload) : 'empty';
+}
+
+async function handleDirectBackupSave(request, env, ctx) {
+  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
+  if (!env.BACKUP_R2_PILOT) return json({ error: 'R2 backup unavailable' }, 503);
+  const header = request.headers.get('x-plm-backup-meta') || '';
+  let meta;
+  try { if (header.length <= 8192) meta = JSON.parse(decodeURIComponent(header)); } catch (_) { /* Reject below. */ }
+  if (!meta || !request.body) return json({ error: 'backup upload metadata required' }, 400);
+  const identity = await resolveBackupUserId({ backupId: meta.backupId });
+  const snapshotId = normalizeBackupSnapshotId(meta.snapshotId);
+  const owner = normalizeBackupOwnerName(meta.payload?.backupOwnerName);
+  const size = meta.bytes;
+  const checksum = meta.sha256;
+  const length = request.headers.get('content-length');
+  if (identity.error || !snapshotId || !owner || !isEncryptedBackupPayload(meta.payload) || meta.payload.data
+    || !/^[a-f0-9]{64}$/.test(checksum || '') || !Number.isSafeInteger(size) || size < 1 || (length !== null && Number(length) !== size)) {
+    return json({ error: 'backup upload metadata invalid' }, 400);
+  }
+  if (size > MAX_BACKUP_CHUNKS * MAX_BACKUP_CHUNK_CHARS) return json({ error: 'payload too large' }, 413);
+
+  const existing = await env.DB.prepare('SELECT payload, updated_at FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
+  const existingOwner = getBackupOwnerNameFromPayload(existing?.payload);
+  if (existingOwner && existingOwner !== owner) return json({ error: 'backup owner mismatch' }, 409);
+  const origin = existing ? backupOrigin(existing) : { firstBackupAt: new Date().toISOString(), firstBackupExact: true };
+  const prior = parseStoredBackupPayload(existing?.payload);
+  const success = { ok: true, userId: identity.userId, bytes: size, storage: 'r2', ...origin };
+  if (prior?.storage === 'r2-direct' && prior.snapshotId === snapshotId) {
+    return prior.sha256 === checksum && prior.encodedSize === size ? json(success) : json({ error: 'backup snapshot already exists' }, 409);
+  }
+
+  const version = String(meta.version || '').slice(0, 40);
+  const manifest = JSON.stringify({ ...meta.payload, storage: 'r2-direct', chunked: true, snapshotId, sha256: checksum,
+    encodedSize: size, chunkSize: MAX_BACKUP_CHUNK_CHARS, chunkCount: Math.ceil(size / MAX_BACKUP_CHUNK_CHARS),
+    pfhBackupOrigin: { at: origin.firstBackupAt, exact: origin.firstBackupExact } });
+  let result;
+  try {
+    result = await storeDirectBackupR2(env, { userId: identity.userId, snapshotId, size, chunkSize: MAX_BACKUP_CHUNK_CHARS,
+      body: request.body, checksum, previous: existing?.payload ?? null, manifest, version });
+  } catch (_) {
+    return json({ error: 'R2 backup upload failed' }, 503);
+  }
+  if (result === 'limited') return json({ error: 'R2 backup limit or upload in progress' }, 429);
+  if (result !== 'saved') return json({ error: 'backup changed since upload began' }, 409);
+  if (ctx?.waitUntil) ctx.waitUntil(env.DB.prepare(`INSERT INTO plm_users (user_name, script_version, last_backup_at, last_seen_at)
+    VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(user_name) DO UPDATE SET
+    script_version = excluded.script_version, last_backup_at = CURRENT_TIMESTAMP, last_seen_at = CURRENT_TIMESTAMP`)
+    .bind(owner, version).run().catch(() => {}));
+  return json(success);
+}
+
+async function handleDirectBackupLoad(request, env) {
+  if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
+  const url = new URL(request.url);
+  const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
+  const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
+  if (identity.error || !snapshotId) return json({ error: 'backup upload metadata invalid' }, 400);
+  const object = await readDirectBackupR2(env, identity.userId, snapshotId);
+  if (!object) return json({ error: 'R2 backup unavailable' }, 503);
+  return new Response(object.body, { headers: { ...CORS_HEADERS, 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' } });
 }
 
 async function handleBackupProgress(request, env) {
@@ -1933,8 +1994,12 @@ async function loadRemoteBackupEnvelope(env, userId) {
     const snapshotId = normalizeBackupSnapshotId(payload.snapshotId);
     const chunkCount = Number(payload.chunkCount || 0);
     if (!snapshotId || !Number.isInteger(chunkCount) || chunkCount <= 0 || chunkCount > MAX_BACKUP_CHUNKS) return { error: 'backup chunk manifest invalid' };
-    const mirror = await readBackupR2Pilot(env, userId, snapshotId);
-    if (mirror?.chunkCount === chunkCount) {
+    const direct = payload.storage === 'r2-direct';
+    const mirror = direct ? await readDirectBackupR2(env, userId, snapshotId) : await readBackupR2Pilot(env, userId, snapshotId);
+    if (direct) {
+      if (!mirror) return { error: 'R2 backup unavailable', status: 503 };
+      payload.data = await mirror.text();
+    } else if (mirror?.chunkCount === chunkCount) {
       payload.data = mirror.data;
     } else {
       const chunks = await env.DB.prepare(`SELECT chunk_index, chunk_data FROM user_backup_chunks
@@ -1956,7 +2021,7 @@ async function handleRemoteBackup(request, env) {
   if (!claims) return json({ error: 'unauthorized' }, 401);
   const record = await loadRemoteBackupEnvelope(env, claims.sub);
   if (!record) return json({ found: false }, 404);
-  if (record.error) return json({ error: record.error }, 500);
+  if (record.error) return json({ error: record.error }, record.status || 500);
   return json({ found: true, ...record });
 }
 
@@ -8732,6 +8797,8 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/tips/delete' && request.method === 'POST') return handleLoadingTipDelete(request, env);
     if (url.pathname === '/backup/chunk' && request.method === 'POST') return handleBackupChunkSave(request, env);
     if (url.pathname === '/backup/progress' && request.method === 'GET') return handleBackupProgress(request, env);
+    if (url.pathname === '/backup/save-r2' && request.method === 'POST') return handleDirectBackupSave(request, env, ctx);
+    if (url.pathname === '/backup/load-r2' && request.method === 'GET') return handleDirectBackupLoad(request, env);
     if (url.pathname === '/backup/load-chunk' && request.method === 'GET') return handleBackupChunkLoad(request, env);
     if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env, ctx);
     if (url.pathname === '/backup/load' && request.method === 'GET') return handleBackupLoad(request, env);
