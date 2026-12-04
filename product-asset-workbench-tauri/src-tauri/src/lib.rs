@@ -3351,6 +3351,12 @@ fn collect_label_check_files(
     Ok((preview_images, upload_files, psd_files, other_files))
 }
 
+fn label_check_folder_has_files(folder: &Path) -> bool {
+    collect_label_check_files(folder).is_ok_and(|(preview, uploads, psd, other)| {
+        !preview.is_empty() || !uploads.is_empty() || !psd.is_empty() || !other.is_empty()
+    })
+}
+
 fn label_staging_folder(
     product_folder: &Path,
     sku: &str,
@@ -3361,7 +3367,8 @@ fn label_staging_folder(
             .and_then(|value| value.to_str())
             .map(str::to_string)
     });
-    let mut fallback = Vec::new();
+    let mut sku_fallback = Vec::new();
+    let mut asset_fallback = Vec::new();
     let entries = fs::read_dir(product_folder).ok()?;
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
@@ -3375,25 +3382,36 @@ fn label_staging_folder(
             .file_name()
             .and_then(|value| value.to_str())
             .unwrap_or_default();
-        if name.eq_ignore_ascii_case(target_folder_name) {
+        if is_label_archive_folder_name(name, target_folder_name) || name.starts_with("04") {
             continue;
         }
         if expected_name
             .as_deref()
             .is_some_and(|expected| name.eq_ignore_ascii_case(expected))
+            && label_check_folder_has_files(&path)
         {
             return Some(path);
         }
         if organizer_sku(name).as_deref() == Some(sku) {
-            fallback.push(path);
+            sku_fallback.push(path.clone());
+        }
+        if label_check_folder_has_files(&path) {
+            asset_fallback.push(path);
         }
     }
-    fallback.sort_by_key(|path| {
-        path.file_name()
-            .map(|value| value.to_string_lossy().to_lowercase())
-            .unwrap_or_default()
-    });
-    fallback.into_iter().next()
+    let sort_paths = |paths: &mut Vec<PathBuf>| {
+        paths.sort_by_key(|path| {
+            path.file_name()
+                .map(|value| value.to_string_lossy().to_lowercase())
+                .unwrap_or_default()
+        })
+    };
+    sort_paths(&mut sku_fallback);
+    sort_paths(&mut asset_fallback);
+    sku_fallback
+        .into_iter()
+        .find(|path| label_check_folder_has_files(path))
+        .or_else(|| asset_fallback.into_iter().next())
 }
 
 fn is_label_archive_folder_name(name: &str, requested: &str) -> bool {
@@ -3615,9 +3633,6 @@ fn scan_label_check_plan(
             continue;
         };
         let item = build_label_check_item(&product_folder, &source, &target_folder_name, &sku)?;
-        if !has_paper_box_preview(&item.preview_images) {
-            continue;
-        }
         let already_confirmed = history
             .iter()
             .any(|record| record.product_path == path_text(&product_folder) && record.sku == sku);
@@ -3689,8 +3704,12 @@ fn confirm_label_check_at(
         .and_then(|value| value.to_str())
         .unwrap_or_default();
     let expected_sku = sku.to_uppercase();
-    if source_name.eq_ignore_ascii_case(&target_folder_name)
-        || organizer_sku(source_name).as_deref() != Some(expected_sku.as_str())
+    let product_name = product_folder
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default();
+    if is_label_archive_folder_name(source_name, &target_folder_name)
+        || organizer_sku(product_name).as_deref() != Some(expected_sku.as_str())
     {
         return Err("确认请求中的产品目录与 SKU 不匹配".to_string());
     }
@@ -4865,7 +4884,7 @@ mod tests {
     fn scans_and_confirms_label_check_files_with_print_psd_as_byproduct() {
         let root = std::env::temp_dir().join(format!("plm-label-check-test-{}", Uuid::new_v4()));
         let product = root.join("AMZ 强健清新牙膏 SKU00047381");
-        let staging = product.join("AMZ 强健清新牙膏-SKU00047381");
+        let staging = product.join("品牌 产品名-编码");
         let print_psd = "印刷（11.5x15.4cm）MTL00064836 AMZ强健清新牙膏.psd";
         let box_psd = "纸盒（4x4x18.2cm）MTL00065155 AMZ强健清新牙膏.psd";
         fs::create_dir_all(&staging).unwrap();
@@ -4944,7 +4963,7 @@ mod tests {
     }
 
     #[test]
-    fn skips_label_check_products_without_paper_box_preview() {
+    fn keeps_label_check_products_without_paper_box_preview_visible() {
         let root = std::env::temp_dir().join(format!("plm-label-check-no-box-{}", Uuid::new_v4()));
         let product = root.join("AMZ 无纸盒预览 SKU00047382");
         let staging = product.join("AMZ 无纸盒预览-SKU00047382");
@@ -4954,7 +4973,8 @@ mod tests {
         let history = root.join("state").join("label-check.json");
 
         let scan = scan_label_check_plan(&root, "03 纸盒标签", &history).unwrap();
-        assert!(scan.pending.is_empty());
+        assert_eq!(scan.pending.len(), 1);
+        assert_eq!(scan.pending[0].status, "missing-preview");
         assert!(scan.confirmed_items.is_empty());
         fs::remove_dir_all(&root).unwrap();
     }

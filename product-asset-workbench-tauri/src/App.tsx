@@ -2325,7 +2325,7 @@ export default function App() {
               <div>
                 <span className="eyebrow">BOX LABEL CHECK</span>
                 <h2>纸盒标签文件检查</h2>
-                <p>逐个查看暂存目录里的印刷预览图，确认后将正确文件归档到 03 文件夹，并把印刷 PSD 单独移回产品根目录。</p>
+                <p>扫描产品目录中还没放进 03 的纸盒、标签和印刷文件；03 是归档位置，不是扫描入口。确认后再归档正确文件。</p>
               </div>
               <button className="pack-root" onClick={chooseRoot}><FolderOpen size={16} />{root || "选择工作目录"}</button>
             </div>
@@ -2345,7 +2345,7 @@ export default function App() {
               <span className="label-check-drag-note">按住卡片底部的“拖到网盘”把手，拖动当前暂存/入口文件夹；普通卡片区域不会触发拖动。</span>
             </div>
             <div className="label-check-list">
-              {!visibleLabelCheckItems.length && <div className="empty-state"><Eye size={28} /><strong>{labelCheckFilter === "confirmed" ? "还没有已确定卡片" : "点击“扫描待检查产品”开始"}</strong><span>{labelCheckFilter === "confirmed" ? "确认并移动后，卡片会保留在“已确定”筛选中。" : "工作台会查找产品目录中尚未归档的纸盒标签暂存文件，并保留历史确认记录。"}</span></div>}
+              {!visibleLabelCheckItems.length && <div className="empty-state"><Eye size={28} /><strong>{labelCheckFilter === "confirmed" ? "还没有已确定卡片" : "点击“扫描待检查产品”开始"}</strong><span>{labelCheckFilter === "confirmed" ? "确认并移动后，卡片会保留在“已确定”筛选中。" : "会查找产品目录及其入口文件夹中尚未放进 03 的纸盒标签文件；缺少纸盒预览的项目也会列出并提示原因。"}</span></div>}
               {visibleLabelCheckItems.map((item) => {
                 const previewGroups = labelPreviewGroups(item);
                 return (
