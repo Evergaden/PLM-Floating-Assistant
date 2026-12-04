@@ -111,10 +111,22 @@ def make_frame(frame, rabbit):
     return canvas
 
 
+def prepare_character(original):
+    bounds = original.getchannel("A").getbbox()
+    sprite = original.crop(bounds).resize((50, 45), Image.Resampling.NEAREST)
+    alpha = sprite.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
+    colors = sprite.convert("RGB").quantize(
+        colors=16,
+        method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.NONE,
+    ).convert("RGB").convert("RGBA")
+    colors.putalpha(alpha)
+    return colors
+
+
 def main():
     original = Image.open(CHARACTER_PATH).convert("RGBA")
-    bounds = original.getchannel("A").getbbox()
-    character = original.crop(bounds).resize((50, 45), Image.Resampling.LANCZOS)
+    character = prepare_character(original)
 
     palette_seed_rgba = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw_garden(ImageDraw.Draw(palette_seed_rgba))
