@@ -1007,6 +1007,31 @@
     }
   }
 
+  async function deleteCloudBackupData() {
+    const backupKey = getCloudBackupKey();
+    if (!backupKey || backupKey.length < 4) throw new Error('请先在“云备份”设置中配置个人备份密钥。');
+    if (state.cloudBackupRunning || state.cloudBackupDeletionRunning) throw new Error('云备份正在处理中，请稍后重试。');
+    window.clearTimeout(state.cloudBackupTimer);
+    state.cloudBackupQueued = false;
+    state.cloudBackupDeletionRunning = true;
+    try {
+      const backupId = await getCloudBackupId(backupKey);
+      const response = await cloudRequest('/backup/delete', { method: 'POST', body: { backupId } });
+      if (!response || !response.ok) throw new Error(response && response.error || '云端未确认删除结果');
+      state.settings.cloudBackupLastUpload = null;
+      saveSettings(state.settings);
+      if (response.deleted) {
+        setCloudBackupStatus('云端备份已删除；自动备份仍开启');
+      } else {
+        setCloudBackupStatus('未找到可删除的云端备份');
+      }
+      return { deleted: Boolean(response.deleted) };
+    } finally {
+      state.cloudBackupDeletionRunning = false;
+      refreshCloudBackupKeyGuide();
+    }
+  }
+
   function buildPackBoxKey(data) {
     if (!data) return '';
     const source = shouldUseProductSizeForPacking(data)

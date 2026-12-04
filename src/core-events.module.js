@@ -112,7 +112,7 @@
         return;
       }
     }
-    if (['privacy-view-policy', 'privacy-policy-close', 'privacy-policy-open-cleanup', 'privacy-ai-grant', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local'].includes(privacyAction)) {
+    if (['privacy-view-policy', 'privacy-policy-close', 'privacy-policy-open-cleanup', 'privacy-ai-grant', 'privacy-ai-revoke', 'privacy-revoke', 'privacy-clear-local', 'privacy-delete-cloud-backup', 'privacy-cloud-backup-delete-cancel', 'privacy-cloud-backup-delete-confirm'].includes(privacyAction)) {
       handlePrivacyConsentAction(privacyAction, privacyTarget);
       return;
     }

@@ -18,6 +18,12 @@ CREATE TABLE IF NOT EXISTS user_backup_chunks (
 CREATE INDEX IF NOT EXISTS idx_user_backup_chunks_snapshot
 ON user_backup_chunks(user_id, snapshot_id);
 
+CREATE TABLE IF NOT EXISTS user_backup_deletion_locks (
+  user_id TEXT PRIMARY KEY,
+  owner_name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS insight_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   event_type TEXT NOT NULL,

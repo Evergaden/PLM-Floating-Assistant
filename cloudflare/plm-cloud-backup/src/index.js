@@ -871,6 +871,10 @@ async function resolveBackupUserId(input) {
   return { userId: await sha256Hex(backupKey), legacyIdentity: true };
 }
 
+async function isBackupDeletionLocked(env, userId) {
+  return Boolean(await env.DB.prepare('SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?').bind(userId).first());
+}
+
 function backupOrigin(row) {
   if (!row) return { firstBackupAt: '', firstBackupExact: false };
   const payload = parseStoredBackupPayload(row.payload);
@@ -885,6 +889,7 @@ async function handleBackupProfile(request, env) {
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
   if (identity.error) return json({ error: identity.error }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const row = await env.DB.prepare('SELECT payload, updated_at FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   if (!row) return json({ found: false });
   const context = requestAuthContexts.get(request);
@@ -893,11 +898,72 @@ async function handleBackupProfile(request, env) {
   return json({ found: true, ...backupOrigin(row) });
 }
 
+async function handleBackupDelete(request, env) {
+  const context = requestAuthContexts.get(request);
+  if (!requireApiKey(request, env) || !context) return json({ error: 'unauthorized' }, 401);
+  const body = await parseJson(request);
+  const identity = await resolveBackupUserId({ backupId: body && body.backupId });
+  if (identity.error) return json({ error: identity.error }, 400);
+  const ownerName = normalizeBackupOwnerName(context.claims && context.claims.userName);
+  if (!ownerName) return json({ error: 'authenticated PLM user required' }, 401);
+
+  const existing = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
+  if (!existing) return json({ ok: true, found: false, deleted: false });
+  if (getBackupOwnerNameFromPayload(existing.payload) !== ownerName) return json({ error: 'backup owner mismatch' }, 403);
+
+  const lock = await env.DB.prepare(`
+    INSERT INTO user_backup_deletion_locks (user_id, owner_name, created_at)
+    VALUES (?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id) DO UPDATE SET created_at = CURRENT_TIMESTAMP
+    WHERE user_backup_deletion_locks.owner_name = excluded.owner_name
+    RETURNING user_id
+  `).bind(identity.userId, ownerName).first();
+  if (!lock) return json({ error: 'backup owner mismatch' }, 403);
+
+  const current = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
+  if (!current || getBackupOwnerNameFromPayload(current.payload) !== ownerName) {
+    await env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, ownerName).run();
+    return current ? json({ error: 'backup owner mismatch' }, 403) : json({ ok: true, found: false, deleted: false });
+  }
+
+  const { results: objectRows } = await env.DB.prepare(`
+    SELECT object_key FROM backup_r2_pilot_objects WHERE user_id = ?
+    UNION SELECT object_key FROM backup_r2_live_chunks WHERE user_id = ?
+    UNION SELECT object_key FROM backup_r2_live_snapshots WHERE user_id = ?
+  `).bind(identity.userId, identity.userId, identity.userId).all();
+  const objectKeys = Array.from(new Set((objectRows || []).map((row) => String(row.object_key || '')).filter(Boolean)));
+  if (objectKeys.length && !env.BACKUP_R2_PILOT) {
+    return json({ error: 'R2 backup deletion unavailable; retry later' }, 503);
+  }
+  try {
+    for (let index = 0; index < objectKeys.length; index += 100) {
+      await env.BACKUP_R2_PILOT.delete(objectKeys.slice(index, index + 100));
+    }
+  } catch (_) {
+    return json({ error: 'R2 backup deletion incomplete; retry the deletion' }, 503);
+  }
+
+  try {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM user_backup_chunks WHERE user_id = ?').bind(identity.userId),
+      env.DB.prepare('DELETE FROM backup_r2_pilot_objects WHERE user_id = ?').bind(identity.userId),
+      env.DB.prepare('DELETE FROM backup_r2_live_chunks WHERE user_id = ?').bind(identity.userId),
+      env.DB.prepare('DELETE FROM backup_r2_live_snapshots WHERE user_id = ?').bind(identity.userId),
+      env.DB.prepare('DELETE FROM user_backups WHERE user_id = ?').bind(identity.userId),
+      env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, ownerName),
+    ]);
+  } catch (_) {
+    return json({ error: 'backup deletion could not be finalized; retry the deletion' }, 503);
+  }
+  return json({ ok: true, found: true, deleted: true });
+}
+
 async function handleBackupSave(request, env, ctx) {
   if (!requireApiKey(request, env)) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
   if (identity.error) return json({ error: identity.error }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const payload = body && body.payload;
   const version = String((body && body.version) || '').slice(0, 40);
   const backupOwnerName = normalizeBackupOwnerName(payload && payload.backupOwnerName);
@@ -960,19 +1026,22 @@ async function handleBackupSave(request, env, ctx) {
   const write = `
     INSERT INTO user_backups (user_id, payload, version, updated_at)
     SELECT ?, ?, ?, CURRENT_TIMESTAMP
-    WHERE ? = 0 OR ? IS NULL OR EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
+    WHERE (? = 0 OR ? IS NULL OR EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?))
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
     ON CONFLICT(user_id) DO UPDATE SET
       payload = excluded.payload,
       version = excluded.version,
       updated_at = CURRENT_TIMESTAMP
-    WHERE ? = 0 OR user_backups.payload = ?`;
+    WHERE (? = 0 OR user_backups.payload = ?)
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)`;
   const previous = existing?.payload ?? null;
   if (alreadyCommitted) {
     serialized = previous;
   } else if (resumable) {
     const written = await env.DB.prepare(write + ' RETURNING user_id').bind(identity.userId, serialized, version,
-      1, previous, identity.userId, previous, 1, previous).first();
+      1, previous, identity.userId, previous, identity.userId, 1, previous, identity.userId).first();
     if (!written) {
+      if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
       const current = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
       const committed = parseStoredBackupPayload(current?.payload);
       if (!committed?.chunked || committed.snapshotId !== snapshotId || getBackupOwnerNameFromPayload(current.payload) !== backupOwnerName) {
@@ -981,7 +1050,10 @@ async function handleBackupSave(request, env, ctx) {
       serialized = current.payload;
     }
   } else {
-    await env.DB.prepare(write).bind(identity.userId, serialized, version, 0, null, identity.userId, null, 0, null).run();
+    const written = await env.DB.prepare(write).bind(identity.userId, serialized, version, 0, null, identity.userId, null, identity.userId, 0, null, identity.userId).run();
+    if (!Number(written.meta?.changes ?? written.changes) && await isBackupDeletionLocked(env, identity.userId)) {
+      return json({ error: 'backup deletion in progress' }, 423);
+    }
   }
   if (chunked) {
     await env.DB.prepare(`
@@ -1029,6 +1101,7 @@ async function handleDirectBackupSave(request, env, ctx) {
   try { if (header.length <= 8192) meta = JSON.parse(decodeURIComponent(header)); } catch (_) { /* Reject below. */ }
   if (!meta || !request.body) return json({ error: 'backup upload metadata required' }, 400);
   const identity = await resolveBackupUserId({ backupId: meta.backupId });
+  if (!identity.error && await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const snapshotId = normalizeBackupSnapshotId(meta.snapshotId);
   const owner = normalizeBackupOwnerName(meta.payload?.backupOwnerName);
   const size = meta.bytes;
@@ -1061,7 +1134,10 @@ async function handleDirectBackupSave(request, env, ctx) {
   } catch (_) {
     return json({ error: 'R2 backup upload failed' }, 503);
   }
-  if (result === 'limited') return json({ error: 'R2 backup limit or upload in progress' }, 429);
+  if (result === 'limited') {
+    if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
+    return json({ error: 'R2 backup limit or upload in progress' }, 429);
+  }
   if (result !== 'saved') return json({ error: 'backup changed since upload began' }, 409);
   if (ctx?.waitUntil) ctx.waitUntil(env.DB.prepare(`INSERT INTO plm_users (user_name, script_version, last_backup_at, last_seen_at)
     VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(user_name) DO UPDATE SET
@@ -1076,6 +1152,7 @@ async function handleDirectBackupLoad(request, env) {
   const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   if (identity.error || !snapshotId) return json({ error: 'backup upload metadata invalid' }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const object = await readDirectBackupR2(env, identity.userId, snapshotId);
   if (!object) return json({ error: 'R2 backup unavailable' }, 503);
   return new Response(object.body, { headers: { ...CORS_HEADERS, 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' } });
@@ -1090,6 +1167,7 @@ async function handleBackupProgress(request, env) {
   if (identity.error || !snapshotId || !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > MAX_BACKUP_CHUNKS) {
     return json({ error: 'backup chunk metadata invalid' }, 400);
   }
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const row = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   const payload = parseStoredBackupPayload(row?.payload);
   const { results } = await env.DB.prepare(`SELECT chunk_index FROM user_backup_chunks WHERE user_id = ?
@@ -1104,6 +1182,7 @@ async function handleBackupChunkSave(request, env) {
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
   if (identity.error) return json({ error: identity.error }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const snapshotId = normalizeBackupSnapshotId(body && body.snapshotId);
   const chunkIndex = Number(body && body.chunkIndex);
   const chunkCount = Number(body && body.chunkCount);
@@ -1114,15 +1193,19 @@ async function handleBackupChunkSave(request, env) {
   if (!data || data.length > MAX_BACKUP_CHUNK_CHARS) return json({ error: 'backup chunk too large' }, 413);
   const statement = env.DB.prepare(`
     INSERT INTO user_backup_chunks (user_id, snapshot_id, chunk_index, chunk_count, chunk_data, created_at)
-    VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    SELECT ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
+    WHERE NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
     ON CONFLICT(user_id, snapshot_id, chunk_index) DO UPDATE SET
       chunk_count = excluded.chunk_count,
       chunk_data = excluded.chunk_data,
       created_at = CURRENT_TIMESTAMP
     WHERE ? = 0 OR (user_backup_chunks.chunk_count = excluded.chunk_count AND user_backup_chunks.chunk_data = excluded.chunk_data)
     RETURNING chunk_index
-  `).bind(identity.userId, snapshotId, chunkIndex, chunkCount, data, Number(body.resumable === true));
-  if (!await statement.first()) return json({ error: 'backup chunk already has different content' }, 409);
+  `).bind(identity.userId, snapshotId, chunkIndex, chunkCount, data, identity.userId, Number(body.resumable === true));
+  if (!await statement.first()) {
+    if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
+    return json({ error: 'backup chunk already has different content' }, 409);
+  }
   // Reclaim stale snapshots on every chunk write, so an interrupted or failed
   // finalize can never wedge the account at the D1 size limit. Each user keeps
   // the newest two snapshots regardless of age: the 2026-11-10 incident showed
@@ -1166,6 +1249,7 @@ async function handleBackupLoad(request, env) {
     backupKey: url.searchParams.get('backupKey'),
   });
   if (identity.error) return json({ error: identity.error }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
 
   const row = await env.DB.prepare(`
     SELECT payload, version, updated_at
@@ -1193,6 +1277,7 @@ async function handleBackupChunkLoad(request, env) {
     backupKey: url.searchParams.get('backupKey'),
   });
   if (identity.error) return json({ error: identity.error }, 400);
+  if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   const chunkIndex = Number(url.searchParams.get('chunkIndex'));
   if (!snapshotId || !Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= MAX_BACKUP_CHUNKS) return json({ error: 'backup chunk metadata invalid' }, 400);
@@ -1961,6 +2046,7 @@ async function handleRemoteLogin(request, env) {
     return json({ error: 'too many attempts', retryAfter: Number(attempts.locked_until) - now }, 429);
   }
   const userId = await sha256Hex(backupKey);
+  if (await isBackupDeletionLocked(env, userId)) return json({ error: 'backup deletion in progress' }, 423);
   const row = await env.DB.prepare('SELECT payload, version, updated_at FROM user_backups WHERE user_id = ?').bind(userId).first();
   const ownerName = getBackupOwnerNameFromPayload(row && row.payload);
   const valid = Boolean(row && ownerName && ownerName.toLocaleLowerCase() === name.toLocaleLowerCase());
@@ -1986,6 +2072,7 @@ async function handleRemoteLogin(request, env) {
 }
 
 async function loadRemoteBackupEnvelope(env, userId) {
+  if (await isBackupDeletionLocked(env, userId)) return { error: 'backup deletion in progress', status: 423 };
   const row = await env.DB.prepare('SELECT payload, version, updated_at FROM user_backups WHERE user_id = ?').bind(userId).first();
   if (!row) return null;
   const payload = parseStoredBackupPayload(row.payload);
@@ -8800,6 +8887,7 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/backup/save-r2' && request.method === 'POST') return handleDirectBackupSave(request, env, ctx);
     if (url.pathname === '/backup/load-r2' && request.method === 'GET') return handleDirectBackupLoad(request, env);
     if (url.pathname === '/backup/load-chunk' && request.method === 'GET') return handleBackupChunkLoad(request, env);
+    if (url.pathname === '/backup/delete' && request.method === 'POST') return handleBackupDelete(request, env);
     if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env, ctx);
     if (url.pathname === '/backup/load' && request.method === 'GET') return handleBackupLoad(request, env);
     if (url.pathname === '/backup/profile' && request.method === 'GET') return handleBackupProfile(request, env);

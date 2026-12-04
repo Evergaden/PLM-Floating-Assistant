@@ -1,4 +1,4 @@
-  const PRIVACY_POLICY_VERSION = '2026-11-30';
+  const PRIVACY_POLICY_VERSION = '2026-12-04';
   const PRIVACY_CONSENT_KEY = 'plm-floating-helper:privacy-consent:v1';
   const PRIVACY_AI_CONSENT_KEY = 'plm-floating-helper:privacy-ai-consent:v1';
   let privacyConsentRecord;
@@ -70,7 +70,7 @@
       '</ul></section>' +
       '<section><h3>二、处理目的与发送范围</h3><ul>' +
         '<li>产品资料默认由当前浏览器中的脚本处理和缓存，用于搜索、整理、生成图表和恢复工作进度。</li>' +
-        '<li>只有你设置备份密钥并主动保存时，工作资料才会经客户端加密后上传到浮绒云备份服务；云端保存的是加密备份，直到被后续备份覆盖或按请求删除。</li>' +
+        '<li>只有你设置备份密钥并主动保存时，工作资料才会经客户端加密后上传到浮绒云备份服务；云端保存的是加密备份，直到被后续备份覆盖或由你在设置中主动删除。</li>' +
         '<li>只有你主动提交 AI 文案、图片处理或相关分析时，本次选择的文字、图片和必要产品信息才会发送到浮绒云端，再交由当时配置的 AI 服务处理。当前服务支持 ModelScope/Qwen、Gemini 和智谱模型，实际服务商及处理地区以当时配置为准；首次使用 AI 前会单独征求同意，跨境处理如适用会另行说明。</li>' +
         '<li>只有你主动开始上传或提审时，所选文件和对应 SKU 信息才会发送到 PLM 及其配置的对象存储，用于完成该操作。</li>' +
         '<li>用户脚本管理器会按脚本声明加载运行所需的第三方库和在线界面资源；资源托管服务可能收到普通网络请求信息，这些资源请求不附带你的 PLM 商品资料。</li>' +
@@ -78,12 +78,13 @@
       '<section><h3>三、保存时间与范围</h3><ul>' +
         '<li>本机缓存和短时浮绒访问令牌保存在 Tampermonkey/Violentmonkey 存储、当前站点本地存储或浏览器数据库中，直到令牌过期、你清理数据或卸载脚本。</li>' +
         '<li>云备份在被覆盖或删除前保留。权限记录用于提供账号权限；诊断与运行日志按服务维护、安全和排障需要保存并定期清理。</li>' +
-        '<li>“清空本机数据”只清理浮绒在本机保存的数据，不会删除已上传至 PLM/对象存储的文件、PLM 中的资料或云端备份。云端数据删除可通过浮绒内的“提交反馈”联系维护者申请。</li>' +
+        '<li>你可以在“设置 → 数据与备份 → 隐私与数据”删除本人云端备份及其分片和对象存储副本。此操作只删除云备份，不删除权限记录、试用次数、诊断记录、已上传至 PLM/对象存储的文件或 PLM 中已保存的资料。</li>' +
+        '<li>“清空本机数据”只清理浮绒在本机保存的数据，不会删除云端备份或 PLM 中的资料。删除云备份后，如果自动备份仍开启，之后的备份保存可能重新上传数据。</li>' +
       '</ul></section>' +
       '<section><h3>四、你的选择与权利</h3><ul>' +
         '<li>你可以在“设置 → 数据与备份 → 隐私与数据”随时撤回授权。撤回后浮绒立即锁定，后续功能和云端请求暂停；撤回前已完成的数据处理不会因此自动撤销。</li>' +
         '<li>撤回授权不会自动清除已有本机缓存；你可以在同一设置页清空本机数据。清理时页面会刷新，以释放当前页面内存中的缓存；未提交的 PLM 页面编辑可能丢失。</li>' +
-        '<li>如需查询、更正或请求删除云端数据，可在同意后通过浮绒“提交反馈”联系维护者。拒绝本协议时，脚本只开放协议说明和本机清理入口。</li>' +
+        '<li>你可以随时在“设置 → 数据与备份 → 隐私与数据”删除本人云端备份；删除后，权限记录、试用次数、诊断记录及 PLM 中已保存的资料仍会保留。拒绝本协议时，脚本只开放协议说明和本机清理入口。</li>' +
       '</ul></section>' +
       '<p class="pfh-privacy-contact">提供者：浮绒项目维护者。联系途径：浮绒内“提交反馈”。</p>' +
     '</div>';
@@ -132,6 +133,8 @@
       ? '已同意 · ' + (record && record.acceptedAt ? new Date(record.acceptedAt).toLocaleString('zh-CN') : '时间未记录')
       : '尚未确认当前版本';
     const aiAuthorized = hasPrivacyAiConsent();
+    const hasBackupKey = Boolean(typeof getCloudBackupKey === 'function' && getCloudBackupKey());
+    const backupDeleteDisabled = !hasBackupKey || Boolean(state.cloudBackupRunning || state.cloudBackupDeletionRunning);
     return settingsCardHtml('隐私与数据', status,
       '<p class="pfh-about-note">AI 处理' + (aiAuthorized ? '已授权。你可以随时单独撤回。' : '未授权。可在这里授权，也可以在首次使用 AI 时确认。') + '</p>' +
       '<div class="pfh-about-actions">' +
@@ -139,8 +142,20 @@
         (aiAuthorized ? '<button type="button" data-action="privacy-ai-revoke">撤回 AI 授权</button>' : '<button type="button" data-action="privacy-ai-grant">授权 AI 处理</button>') +
         '<button type="button" data-action="privacy-revoke"' + (hasCurrentPrivacyConsent() ? '' : ' disabled') + '>撤回授权并停用</button>' +
         '<button type="button" data-action="privacy-clear-local">清空本机数据</button>' +
+        '<button type="button" class="is-danger" data-action="privacy-delete-cloud-backup"' + (backupDeleteDisabled ? ' disabled' : '') + '>删除云端备份</button>' +
       '</div>' +
-      '<p class="pfh-about-note">协议版本 ' + escapeHtml(PRIVACY_POLICY_VERSION) + '。清空本机会删除脚本缓存、任务暂存文件和本机文件夹授权，并刷新 PLM 页面。云端备份、已上传文件和 PLM 已保存资料会保留。云端数据删除请通过“提交反馈”联系维护者。</p>');
+      '<p class="pfh-about-note">协议版本 ' + escapeHtml(PRIVACY_POLICY_VERSION) + '。清空本机会删除脚本缓存、任务暂存文件和本机文件夹授权，并刷新 PLM 页面。删除云备份仅清除本人备份及其副本，不影响试用次数、权限记录、诊断记录或 PLM 资料。自动备份仍开启时，之后保存可能重新上传。' + (hasBackupKey ? '' : '需先在“云备份”设置中配置个人备份密钥，才能定位并删除备份。') + '</p>');
+  }
+
+  function privacyCloudBackupDeleteModalHtml() {
+    return '<div class="pfh-upload-guide-modal pfh-upload-clear-modal pfh-privacy-cloud-backup-delete-modal"><section role="dialog" aria-modal="true" aria-labelledby="pfh-cloud-backup-delete-title"><header><h3 id="pfh-cloud-backup-delete-title">确认删除云端备份</h3><button type="button" data-action="privacy-cloud-backup-delete-cancel" aria-label="关闭">×</button></header><article><b>将永久删除本账号的云端备份？</b><p>只删除浮绒云备份及其分片和对象存储副本；不会删除试用次数、权限记录、诊断记录、已上传文件或 PLM 已保存资料。此操作无法撤销。自动备份仍开启时，之后保存可能重新上传。</p><p class="pfh-upload-guide-tip" data-cloud-backup-delete-error role="alert" hidden></p><footer><button type="button" data-action="privacy-cloud-backup-delete-cancel">取消</button><button type="button" class="is-danger" data-action="privacy-cloud-backup-delete-confirm">删除备份</button></footer></article></section></div>';
+  }
+
+  function openPrivacyCloudBackupDeleteModal() {
+    const panel = ensurePanel();
+    if (panel.querySelector('.pfh-privacy-cloud-backup-delete-modal')) return;
+    panel.insertAdjacentHTML('beforeend', privacyCloudBackupDeleteModalHtml());
+    panel.querySelector('[data-action="privacy-cloud-backup-delete-cancel"]')?.focus({ preventScroll: true });
   }
 
   function handlePrivacyConsentChange(event) {
@@ -268,6 +283,46 @@
     }
     if (action === 'privacy-welcome-close') {
       collapsePanel(true);
+      return true;
+    }
+    if (action === 'privacy-delete-cloud-backup') {
+      if (!getCloudBackupKey()) {
+        showToast('请先在“云备份”设置中配置个人备份密钥。');
+        return true;
+      }
+      if (state.cloudBackupRunning || state.cloudBackupDeletionRunning) {
+        showToast('云备份正在处理中，请稍后再试。');
+        return true;
+      }
+      openPrivacyCloudBackupDeleteModal();
+      return true;
+    }
+    if (action === 'privacy-cloud-backup-delete-cancel') {
+      ensurePanel().querySelector('.pfh-privacy-cloud-backup-delete-modal')?.remove();
+      return true;
+    }
+    if (action === 'privacy-cloud-backup-delete-confirm') {
+      const panel = ensurePanel();
+      const modal = panel.querySelector('.pfh-privacy-cloud-backup-delete-modal');
+      const button = modal && modal.querySelector('[data-action="privacy-cloud-backup-delete-confirm"]');
+      const message = modal && modal.querySelector('[data-cloud-backup-delete-error]');
+      if (!modal || !button) return true;
+      modal.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+      button.textContent = '正在删除…';
+      if (message) { message.textContent = ''; message.hidden = true; }
+      try {
+        const result = await deleteCloudBackupData();
+        modal.remove();
+        renderShell();
+        showToast(result.deleted ? '云端备份已删除；试用次数和权限记录保留。' : '没有找到可删除的云端备份。');
+      } catch (error) {
+        if (message) {
+          message.textContent = '删除未完成：' + (formatErrorMessage(error) || '请稍后重试。');
+          message.hidden = false;
+        }
+        modal.querySelectorAll('button').forEach((item) => { item.disabled = false; });
+        button.textContent = '重试删除';
+      }
       return true;
     }
     if (action === 'privacy-view-policy') {

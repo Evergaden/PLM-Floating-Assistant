@@ -54,8 +54,9 @@ async function reserveSnapshot(env, key, userId, snapshotId, size, parts, expect
     SELECT ?, ?, ?, ?, ? FROM backup_r2_live_state WHERE id = 1 AND enabled = 1 AND stored_bytes <= ?
       AND COALESCE((SELECT writes FROM backup_r2_live_daily_usage WHERE day = date('now')), 0) < ?
       AND (SELECT payload FROM user_backups WHERE user_id = ?) IS ?
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
     RETURNING object_key`).bind(key, userId, snapshotId, size, JSON.stringify(parts),
-    MAX_STORED_BYTES - size, MAX_DAILY_WRITES, userId, expectedManifest).first();
+    MAX_STORED_BYTES - size, MAX_DAILY_WRITES, userId, expectedManifest, userId).first();
 }
 
 export async function storeDirectBackupR2(env, { userId, snapshotId, size, chunkSize, body, checksum, previous, manifest, version }) {
@@ -80,12 +81,15 @@ export async function storeDirectBackupR2(env, { userId, snapshotId, size, chunk
 
   const [, result] = await env.DB.batch([
     env.DB.prepare(`UPDATE backup_r2_live_snapshots SET etag = ? WHERE object_key = ? AND invalidated = 0
-      AND (SELECT payload FROM user_backups WHERE user_id = ?) IS ?`).bind(object.etag, key, userId, previous),
+      AND (SELECT payload FROM user_backups WHERE user_id = ?) IS ?
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)`).bind(object.etag, key, userId, previous, userId),
     env.DB.prepare(`INSERT INTO user_backups (user_id, payload, version, updated_at)
       SELECT ?, ?, ?, CURRENT_TIMESTAMP FROM backup_r2_live_snapshots
         WHERE object_key = ? AND etag = ? AND invalidated = 0
+          AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
       ON CONFLICT(user_id) DO UPDATE SET payload = excluded.payload, version = excluded.version, updated_at = CURRENT_TIMESTAMP
-        WHERE user_backups.payload IS ?`).bind(userId, manifest, version, key, object.etag, previous),
+        WHERE user_backups.payload IS ?
+          AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)`).bind(userId, manifest, version, key, object.etag, userId, previous, userId),
   ]);
   if (Number(result.meta?.changes ?? result.changes) > 0) return 'saved';
   await env.BACKUP_R2_PILOT.delete(key);
@@ -127,7 +131,8 @@ export async function mirrorBackupR2Snapshot(env, { userId, snapshotId, chunkCou
   ]);
   const ready = object?.etag && object.size === size && await env.DB.prepare(`UPDATE backup_r2_live_snapshots SET etag = ?
     WHERE object_key = ? AND invalidated = 0 AND EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
-    RETURNING object_key`).bind(object.etag, key, userId, manifest).first();
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
+    RETURNING object_key`).bind(object.etag, key, userId, manifest, userId).first();
   if (ready) return;
   await env.BACKUP_R2_PILOT.delete(key);
   await env.DB.prepare('DELETE FROM backup_r2_live_snapshots WHERE object_key = ?').bind(key).run();

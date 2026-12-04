@@ -68,6 +68,7 @@ const CANDIDATE = `WITH manifests AS (
 SELECT m.user_id, m.snapshot_id, m.payload, m.chunk_count
 FROM manifests m JOIN user_backup_chunks c ON c.user_id = m.user_id AND c.snapshot_id = m.snapshot_id
 WHERE NOT EXISTS (SELECT 1 FROM backup_r2_pilot_objects p WHERE p.user_id = m.user_id AND p.snapshot_id = m.snapshot_id)
+  AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks d WHERE d.user_id = m.user_id)
   AND (SELECT COUNT(*) FROM backup_r2_pilot_objects) < ?
   AND EXISTS (SELECT 1 FROM backup_r2_pilot_budget WHERE id = 1 AND enabled_until > CURRENT_TIMESTAMP AND class_a < ? AND class_b < ?)
 GROUP BY m.user_id, m.snapshot_id
@@ -82,10 +83,13 @@ export async function migrateBackupR2Pilot(env) {
   const { user_id: userId, snapshot_id: snapshotId, chunk_count: chunkCount, payload } = candidate;
   const objectKey = `snapshots/${crypto.randomUUID()}`;
   const claim = await env.DB.prepare(`INSERT OR IGNORE INTO backup_r2_pilot_objects (user_id, snapshot_id, object_key)
-    SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM backup_r2_pilot_objects) < ? RETURNING object_key`)
-    .bind(userId, snapshotId, objectKey, MAX_OBJECTS).first();
+    SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM backup_r2_pilot_objects) < ?
+      AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?) RETURNING object_key`)
+    .bind(userId, snapshotId, objectKey, MAX_OBJECTS, userId).first();
   if (!claim) return { status: 'busy' };
 
+  let putAttempted = false;
+  let published = false;
   try {
     const { results: rows } = await env.DB.prepare(`SELECT chunk_index, chunk_count, chunk_data FROM user_backup_chunks
       WHERE user_id = ? AND snapshot_id = ? ORDER BY chunk_index`)
@@ -99,16 +103,23 @@ export async function migrateBackupR2Pilot(env) {
     if (size > MAX_SNAPSHOT_BYTES || !await reserve(env, size, 1, 0)) return { status: 'limited' };
 
     const data = rows.map((row) => row.chunk_data).join('');
+    putAttempted = true;
     const stored = await env.BACKUP_R2_PILOT.put(objectKey, data, { storageClass: 'Standard' });
     if (!stored?.etag || await readObject(env, { object_key: objectKey, etag: stored.etag }) !== data) {
       return { status: 'unverified' };
     }
-    const published = await env.DB.prepare(`UPDATE backup_r2_pilot_objects SET etag = ?, parts_json = ?
+    const publishedRow = await env.DB.prepare(`UPDATE backup_r2_pilot_objects SET etag = ?, parts_json = ?
       WHERE user_id = ? AND snapshot_id = ? AND object_key = ?
         AND EXISTS (SELECT 1 FROM user_backups WHERE user_id = ? AND payload = ?)
-      RETURNING object_key`).bind(stored.etag, JSON.stringify(parts), userId, snapshotId, objectKey, userId, payload).first();
-    return published ? { status: 'migrated', bytes: size, chunkCount } : { status: 'changed' };
+        AND NOT EXISTS (SELECT 1 FROM user_backup_deletion_locks WHERE user_id = ?)
+      RETURNING object_key`).bind(stored.etag, JSON.stringify(parts), userId, snapshotId, objectKey, userId, payload, userId).first();
+    if (!publishedRow) return { status: 'changed' };
+    published = true;
+    return { status: 'migrated', bytes: size, chunkCount };
   } finally {
+    if (putAttempted && !published) {
+      try { await env.BACKUP_R2_PILOT.delete(objectKey); } catch (_) { /* Best-effort cleanup for an unpublished copy. */ }
+    }
     await env.DB.prepare(`DELETE FROM backup_r2_pilot_objects
       WHERE user_id = ? AND snapshot_id = ? AND object_key = ? AND etag = ''`)
       .bind(userId, snapshotId, objectKey).run();
