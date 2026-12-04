@@ -268,6 +268,12 @@
   color: var(--pfh-theme-primary-text, #fff);
 }
 
+/* Keep pointer tracking stable while this transform centers the play control. */
+#plm-floating-helper[data-pfh-theme] .pfh-feature-tutorial-player button.pfh-feature-tutorial-play:hover:not(:disabled),
+#plm-floating-helper[data-pfh-theme] .pfh-feature-tutorial-player button.pfh-feature-tutorial-play:active:not(:disabled) {
+  transform: translate(-50%, -50%);
+}
+
 #plm-floating-helper .pfh-feature-tutorial-card > [role="status"] {
   margin: 0;
 }
