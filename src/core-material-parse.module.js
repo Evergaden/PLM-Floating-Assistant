@@ -352,6 +352,10 @@
   function extractTubeMeasure(text, label) {
     const source = String(text || '');
     const escaped = escapeRegExp(label);
+    if (label === '\u7ba1\u8eab') {
+      const explicitBodyHeight = source.match(/\u7ba1\u8eab\s*\u9ad8\u5ea6[^\d]{0,12}(\d+(?:\.\d+)?)\s*(mm|cm)?/i);
+      if (explicitBodyHeight) return normalizeTubeMeasureValue(explicitBodyHeight[1], explicitBodyHeight[2]);
+    }
     const labelPair = source.match(/\u7ba1\u5f84\s+\u7ba1\u8eab\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/i);
     if (labelPair) return normalizeTubeMeasureValue(label === '\u7ba1\u5f84' ? labelPair[1] : labelPair[2], '');
     const inlinePair = source.match(/\u7ba1\u5f84[^\d]{0,12}(\d+(?:\.\d+)?)\s*(mm|cm)?[^\u7ba1\d]{0,20}\u7ba1\u8eab[^\d]{0,12}(\d+(?:\.\d+)?)\s*(mm|cm)?/i);
