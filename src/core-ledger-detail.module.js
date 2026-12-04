@@ -620,9 +620,14 @@
           const netNotice = !collapsed && section.key === 'netContent'
             ? '<small class="pfh-copywriting-net-notice" style="display:block;margin-top:7px;color:var(--pfh-night-warning,#a06a20);font-size:10px;line-height:1.45;">仅供参考，请注意审查</small>'
             : '';
+          const heading = copywritingSectionHeading(section);
+          const sectionText = String(section.text || '');
+          const headingMarkup = heading
+            ? '<button type="button" class="pfh-copywriting-heading-copy" data-action="copywriting-heading-copy" data-copywriting-key="' + escapeHtml(section.key) + '" title="点击复制英文标题" aria-label="复制英文标题 ' + escapeHtml(heading) + '" style="display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">' + escapeHtml(heading) + '</button>' + escapeHtml(sectionText.slice(sectionText.indexOf(heading) + heading.length))
+            : escapeHtml(sectionText);
           return '<div class="pfh-copywriting-block' + (changed.has(section.key) ? ' is-changed' : '') + '" data-copywriting-key="' + escapeHtml(section.key) + '">' +
             '<div class="pfh-copywriting-block-head"><span><b>' + String(index + 1).padStart(2, '0') + '</b><strong>' + escapeHtml(copywritingSectionDisplayLabel(section)) + '</strong></span><button type="button" data-action="copywriting-section-copy" data-copywriting-key="' + escapeHtml(section.key) + '">' + copywritingCopyIconHtml() + '复制本段</button></div>' +
-            '<pre>' + escapeHtml(section.text) + '</pre>' + netNotice + '</div>';
+            '<pre>' + headingMarkup + '</pre>' + netNotice + '</div>';
         }).join('');
     return '<section class="pfh-copywriting-page' + (collapsed ? ' is-collapsed' : '') + '">' + errorHtml + loadingHtml + updateHtml + missingHtml + '<div class="pfh-copywriting-content is-' + view + (collapsed ? ' is-collapsed' : '') + '">' + contentHtml + '</div></section>';
   }
@@ -638,6 +643,11 @@
     const body = lines.slice(1);
     if (inlineHeading[1]) body.unshift(inlineHeading[1].trim());
     return body.filter(Boolean).join('\n');
+  }
+
+  function copywritingSectionHeading(section) {
+    const firstLine = String(section && section.text || '').split(/\r?\n/, 1)[0].trim();
+    return /^[A-Za-z][A-Za-z0-9 &'()./_-]{0,78}:$/.test(firstLine) ? firstLine : '';
   }
 
   function isToyCopywritingProduct(data) {

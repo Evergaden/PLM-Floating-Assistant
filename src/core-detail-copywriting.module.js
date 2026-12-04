@@ -1156,27 +1156,67 @@
     const existingKeys = new Set(storedSections.map((section) => section.key));
     const complianceSections = formatBrandComplianceSections(data, has24CountryTranslations)
       .filter((section) => section && section.key && !existingKeys.has(section.key));
-    const net = record.fullText && !existingKeys.has('netContent') ? formatCopywritingNetContent(data.netContent) : null;
-    const netSection = net?.text ? { key: 'netContent', label: '净含量', text: net.text } : null;
+    const existingNetSection = storedSections.find((section) => section.key === 'netContent') || null;
+    const imageNetContent = extractInfringementImageNetContent(data && data.infringementCopywriting);
+    const preferredNetSectionText = imageNetContent
+      ? (existingNetSection ? replaceCopywritingNetContentValue(existingNetSection.text, imageNetContent) : imageNetContent)
+      : '';
+    const net = !imageNetContent && record.fullText && !existingKeys.has('netContent') ? formatCopywritingNetContent(data.netContent) : null;
+    const netSection = imageNetContent
+      ? { key: 'netContent', label: '净含量', text: preferredNetSectionText }
+      : (net?.text ? { key: 'netContent', label: '净含量', text: net.text } : null);
     const missingSections = existingKeys.has('netContent') || netSection
       ? record.missingSections.filter((label) => label !== '净含量')
       : record.missingSections;
-    if (netSection && net.warning && !missingSections.includes(net.warning)) missingSections.push(net.warning);
+    if (netSection && net?.warning && !missingSections.includes(net.warning)) missingSections.push(net.warning);
     if (!netSection && !complianceSections.length && !representativesWereHidden && missingSections.length === record.missingSections.length) return record;
-    const sections = storedSections.slice();
-    if (netSection) {
+    const sections = storedSections.map((section) => imageNetContent && section.key === 'netContent'
+      ? { ...section, text: preferredNetSectionText }
+      : section);
+    if (netSection && !existingKeys.has('netContent')) {
       const insertBefore = sections.findIndex(({ key }) => ['origin', 'shelfLife', 'distributedBy', 'address', 'euRep', 'ukRep', 'usRep'].includes(key));
       sections.splice(insertBefore < 0 ? sections.length : insertBefore, 0, netSection);
     }
-    const fullTextWithoutRepresentatives = representativesWereHidden
+    let fullTextWithoutRepresentatives = representativesWereHidden
       ? record.sections.filter((section) => representativeKeys.has(section.key)).reduce((text, section) => text.replace(section.text, ''), record.fullText)
       : record.fullText;
+    if (imageNetContent) {
+      if (existingNetSection && fullTextWithoutRepresentatives.includes(existingNetSection.text)) {
+        fullTextWithoutRepresentatives = fullTextWithoutRepresentatives.replace(existingNetSection.text, preferredNetSectionText);
+      } else if (!fullTextWithoutRepresentatives.includes(preferredNetSectionText)) {
+        fullTextWithoutRepresentatives = [fullTextWithoutRepresentatives, preferredNetSectionText].filter(Boolean).join('\n');
+      }
+    } else if (netSection) {
+      fullTextWithoutRepresentatives = [fullTextWithoutRepresentatives, netSection.text].filter(Boolean).join('\n');
+    }
     return normalizeCopywritingRecord({
       ...record,
       sections: sections.concat(complianceSections),
-      fullText: [fullTextWithoutRepresentatives, netSection?.text, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
+      fullText: [fullTextWithoutRepresentatives, ...complianceSections.map((section) => section.text)].filter(Boolean).join('\n'),
       missingSections,
     });
+  }
+
+  function extractInfringementImageNetContent(value) {
+    const source = String(value || '').replace(/\u00a0/g, ' ').replace(/\r/g, '');
+    if (!source) return '';
+    const quantityPattern = /(\d+(?:\.\d+)?|\.\d+)\s*(PIECES?|PCS?|PATCHES?|CAPSULES?|TABLETS?|SOFTGELS?|GUMMIES?|PAIRS?|UNITS?|FL\.?\s*OZ|OZ|KG|MG|MCG|G|ML|L)\b/i;
+    const formatCandidate = (text) => {
+      const match = String(text || '').match(quantityPattern);
+      return match ? normalizeCopywritingEnglishPunctuation(match[1] + ' ' + match[2].toUpperCase()) : '';
+    };
+    const labeled = source.match(/(?:NET\s*(?:CONTENT|WT|WEIGHT)|净含量)\s*[:：-]?\s*([^\r\n|｜;；]+)/i);
+    if (labeled) {
+      const valueFromLabel = formatCandidate(labeled[1]);
+      if (valueFromLabel) return valueFromLabel;
+    }
+    return source.split(/[\r\n|｜;；]+/).map((part) => formatCandidate(part.trim())).find(Boolean) || '';
+  }
+
+  function replaceCopywritingNetContentValue(value, preferredValue) {
+    const source = String(value || '');
+    const quantityPattern = /(\d+(?:\.\d+)?|\.\d+)\s*(PIECES?|PCS?|PATCHES?|CAPSULES?|TABLETS?|SOFTGELS?|GUMMIES?|PAIRS?|UNITS?|FL\.?\s*OZ|OZ|KG|MG|MCG|G|ML|L)\b/i;
+    return quantityPattern.test(source) ? source.replace(quantityPattern, preferredValue) : preferredValue;
   }
 
   async function hashCopywritingBuffer(arrayBuffer) {

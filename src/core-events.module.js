@@ -923,6 +923,18 @@
       }
       return;
     }
+    if (action === 'copywriting-heading-copy') {
+      const record = getCopywritingDisplayRecord(state.data);
+      const key = actionTarget.getAttribute('data-copywriting-key') || '';
+      const section = record && record.sections ? record.sections.find((item) => item.key === key) : null;
+      const heading = copywritingSectionHeading(section);
+      if (!heading) showToast('没有可复制的英文标题');
+      else {
+        copyText(heading);
+        showToast('英文标题已复制');
+      }
+      return;
+    }
     if (action === 'copywriting-refresh') {
       openCopywritingFromCurrent(true);
       return;

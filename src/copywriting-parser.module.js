@@ -1,5 +1,6 @@
   const COPYWRITING_PARSER_RULE_CACHE_KEY = 'plm-floating-helper:copywriting-parser-rules:v1';
   const COPYWRITING_PARSER_RULE_CHECK_MS = 5 * 60 * 1000;
+  const COPYWRITING_PARSER_CODE_VERSION = 19;
   const builtinCopywritingParserRules = compileCopywritingParserRules(BUILTIN_COPYWRITING_PARSER_RULES);
   const cachedCopywritingParserRules = loadCopywritingParserRules();
   let copywritingParserRules = cachedCopywritingParserRules?.rules || builtinCopywritingParserRules;
@@ -28,14 +29,14 @@
   }
 
   function getCopywritingParserVersion() {
-    return copywritingParserRules.version;
+    return String(Math.max(COPYWRITING_PARSER_CODE_VERSION, Number(copywritingParserRules.version) || 0));
   }
 
   async function refreshCopywritingParserRules() {
     const manifest = await cloudAssetRequest('/assets/manifest.json', 'json');
     const descriptor = manifest?.assets?.copywritingParserRules;
     const version = /^v1\/copywriting-parser-rules\/([1-9]\d*)\.json$/.exec(descriptor?.path || '')?.[1];
-    if (!version || Number(version) < Number(getCopywritingParserVersion()) || !/^[a-f0-9]{64}$/i.test(descriptor.sha256 || '')) {
+    if (!version || Number(version) < Number(copywritingParserRules.version) || !/^[a-f0-9]{64}$/i.test(descriptor.sha256 || '')) {
       throw new Error('云端文案解析规则清单无效');
     }
     const payload = JSON.parse(await fetchCloudAsset(descriptor, 'text'));
@@ -238,8 +239,16 @@
     return splitCopywritingIngredientItems(text)
       .map((item) => normalizeIngredientLocantHyphens(cleanCopywritingLine(item).replace(/^[\s:：.。]+|[\s:：.。]+$/g, '')))
       .filter(Boolean)
-      .join('、')
+      .join(language === 'english' ? ', ' : '、')
       .slice(0, 8000);
+  }
+
+  function normalizeCopywritingEnglishPunctuation(value) {
+    return String(value || '').replace(/[，、。；：！？（）［］【】｛｝“”‘’｜／]/g, (character) => ({
+      '，': ',', '、': ',', '。': '.', '；': ';', '：': ':', '！': '!', '？': '?',
+      '（': '(', '）': ')', '［': '[', '］': ']', '【': '[', '】': ']',
+      '｛': '{', '｝': '}', '“': '"', '”': '"', '‘': "'", '’': "'", '｜': '|', '／': '/',
+    })[character] || character);
   }
 
   function hasSplitCopywritingIngredients(englishLines, chineseLines) {
@@ -266,7 +275,8 @@
     const sections = [];
     const missingSections = [];
     const add = (key, label, text, required) => {
-      const value = String(text || '').trim();
+      const rawValue = String(text || '').trim();
+      const value = key === 'directionsChinese' ? rawValue : normalizeCopywritingEnglishPunctuation(rawValue);
       if (value) sections.push({ key, label, text: value.slice(0, 12000) });
       else if (required !== false) missingSections.push(label);
     };
@@ -322,7 +332,7 @@
     add('shelfLife', '保质期', shelfLines.join('\n'));
     formatBrandComplianceSections(data, has24CountryTranslations).forEach((section) => add(section.key, section.label, section.text));
     return {
-      parserVersion: version,
+      parserVersion: getCopywritingParserVersion(),
       sections,
       fullText: (wordFullText || sections.map((section) => section.text).join('\n')).slice(0, 50000),
       missingSections,
