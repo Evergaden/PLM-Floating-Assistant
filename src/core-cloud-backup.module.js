@@ -970,7 +970,10 @@
     if (cloudData.error === 'backup account mismatch') {
       const currentOwner = String(findCurrentPlmUserName() || '').trim() || '未识别';
       const savedOwner = String(state.settings.cloudBackupOwnerName || '').trim() || '未记录';
-      return '当前 PLM 页面账号“' + currentOwner + '”与本机记忆的备份归属“' + savedOwner + '”不一致。请切回原账号或刷新登录态后重试；这不是密钥强度判断。';
+      if (currentOwner.toLocaleLowerCase() === savedOwner.toLocaleLowerCase()) {
+        return '云端重新核验后的 PLM 身份仍未匹配备份归属。页面与本机都显示“' + currentOwner + '”，但认证资料中的姓名字段可能不同；请确认 PLM 登录账号，暂时不要更换备份密钥。';
+      }
+      return '当前 PLM 页面账号“' + currentOwner + '”与本机记忆的备份归属“' + savedOwner + '”不一致。请切回原账号后重试；这不是密钥强度判断。';
     }
     if (cloudData.error === 'backup key owner mismatch'
       || (cloudData.error === 'backup owner mismatch' && Number(error && error.status) === 409)) {

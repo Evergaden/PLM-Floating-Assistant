@@ -951,7 +951,9 @@
     try {
       return await cloudTransport(path, requestOptions, { Authorization: 'Bearer ' + token });
     } catch (error) {
-      if (Number(error && error.status) !== 401 || requestOptions.__authRetried) throw error;
+      const status = Number(error && error.status);
+      const backupAccountMismatch = status === 403 && error?.cloudData?.error === 'backup account mismatch';
+      if ((status !== 401 && !backupAccountMismatch) || requestOptions.__authRetried) throw error;
       clearCloudAuthToken();
       return cloudTransport(path, { ...requestOptions, __authRetried: true }, {
         Authorization: 'Bearer ' + await ensureCloudAuthToken(true),

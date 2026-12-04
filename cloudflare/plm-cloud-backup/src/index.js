@@ -715,11 +715,19 @@ function requireApiKey(request, env) {
   return Boolean(env.API_KEY && request.headers.get('x-api-key') === env.API_KEY);
 }
 
-function getAuthenticatedBackupOwnerName(request, env) {
-  if (!requireApiKey(request, env)) return '';
+function getAuthenticatedBackupOwnerNames(request, env) {
+  if (!requireApiKey(request, env)) return [];
   const context = requestAuthContexts.get(request);
-  if (!context || context.kind !== 'worker-token') return '';
-  return normalizeBackupOwnerName(context.claims && context.claims.userName);
+  if (!context || context.kind !== 'worker-token') return [];
+  const claims = context.claims || {};
+  // accessNames are verified aliases returned for this same PLM identity.
+  const candidates = [claims.userName, ...(Array.isArray(claims.accessNames) ? claims.accessNames : [])];
+  return [...new Set(candidates.map(normalizeBackupOwnerName).filter(Boolean))];
+}
+
+function matchesAuthenticatedBackupOwnerName(ownerNames, candidate) {
+  const target = normalizeBackupOwnerName(candidate).toLocaleLowerCase();
+  return Boolean(target && (ownerNames || []).some((name) => name.toLocaleLowerCase() === target));
 }
 
 function getAuthObjectCandidates(payload) {
@@ -892,28 +900,32 @@ function backupOrigin(row) {
 }
 
 async function handleBackupProfile(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
   if (identity.error) return json({ error: identity.error }, 400);
   if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const row = await env.DB.prepare('SELECT payload, updated_at FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   if (!row) return json({ found: false });
-  if (authenticatedOwnerName !== getBackupOwnerNameFromPayload(row.payload)) return json({ found: false });
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(row.payload))) return json({ found: false });
   return json({ found: true, ...backupOrigin(row) });
 }
 
 async function handleBackupDelete(request, env) {
-  const ownerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!ownerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId({ backupId: body && body.backupId });
   if (identity.error) return json({ error: identity.error }, 400);
 
   const existing = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   if (!existing) return json({ ok: true, found: false, deleted: false });
-  if (getBackupOwnerNameFromPayload(existing.payload) !== ownerName) return json({ ok: true, found: false, deleted: false });
+  const ownerName = getBackupOwnerNameFromPayload(existing.payload);
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, ownerName)) return json({ ok: true, found: false, deleted: false });
+  const priorLock = await env.DB.prepare('SELECT owner_name FROM user_backup_deletion_locks WHERE user_id = ?').bind(identity.userId).first();
+  const lockOwnerName = String(priorLock && priorLock.owner_name || authenticatedOwnerNames[0]);
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, lockOwnerName)) return json({ error: 'backup owner mismatch' }, 403);
 
   const lock = await env.DB.prepare(`
     INSERT INTO user_backup_deletion_locks (user_id, owner_name, created_at)
@@ -921,12 +933,12 @@ async function handleBackupDelete(request, env) {
     ON CONFLICT(user_id) DO UPDATE SET created_at = CURRENT_TIMESTAMP
     WHERE user_backup_deletion_locks.owner_name = excluded.owner_name
     RETURNING user_id
-  `).bind(identity.userId, ownerName).first();
+  `).bind(identity.userId, lockOwnerName).first();
   if (!lock) return json({ error: 'backup owner mismatch' }, 403);
 
   const current = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   if (!current || getBackupOwnerNameFromPayload(current.payload) !== ownerName) {
-    await env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, ownerName).run();
+    await env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, lockOwnerName).run();
     return current ? json({ error: 'backup owner mismatch' }, 403) : json({ ok: true, found: false, deleted: false });
   }
 
@@ -954,7 +966,7 @@ async function handleBackupDelete(request, env) {
       env.DB.prepare('DELETE FROM backup_r2_live_chunks WHERE user_id = ?').bind(identity.userId),
       env.DB.prepare('DELETE FROM backup_r2_live_snapshots WHERE user_id = ?').bind(identity.userId),
       env.DB.prepare('DELETE FROM user_backups WHERE user_id = ?').bind(identity.userId),
-      env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, ownerName),
+      env.DB.prepare('DELETE FROM user_backup_deletion_locks WHERE user_id = ? AND owner_name = ?').bind(identity.userId, lockOwnerName),
     ]);
   } catch (_) {
     return json({ error: 'backup deletion could not be finalized; retry the deletion' }, 503);
@@ -963,8 +975,8 @@ async function handleBackupDelete(request, env) {
 }
 
 async function handleBackupSave(request, env, ctx) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
   if (identity.error) return json({ error: identity.error }, 400);
@@ -976,7 +988,7 @@ async function handleBackupSave(request, env, ctx) {
   if (!payload || typeof payload !== 'object') return json({ error: 'payload required' }, 400);
   if (payload.storage === 'r2-direct') return json({ error: 'use the R2 backup endpoint' }, 400);
   if (!backupOwnerName) return json({ error: 'backup owner name required' }, 400);
-  if (backupOwnerName !== authenticatedOwnerName) return json({ error: 'backup account mismatch' }, 403);
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, backupOwnerName)) return json({ error: 'backup account mismatch' }, 403);
 
   let serialized = JSON.stringify(payload);
   if (serialized.length > MAX_BACKUP_INLINE_CHARS && !payload.chunked) return json({ error: 'payload too large' }, 413);
@@ -1017,7 +1029,7 @@ async function handleBackupSave(request, env, ctx) {
     return json({ error: 'encrypted backup requires updated client' }, 409);
   }
   const existingOwnerName = getBackupOwnerNameFromPayload(existing && existing.payload);
-  if (existingOwnerName && existingOwnerName !== backupOwnerName) {
+  if (existingOwnerName && !matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, existingOwnerName)) {
     return json({ error: 'backup key owner mismatch' }, 409);
   }
   const resumable = chunked && typeof body.baseRevision === 'string';
@@ -1100,8 +1112,8 @@ async function backupRevision(row) {
 }
 
 async function handleDirectBackupSave(request, env, ctx) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   if (!env.BACKUP_R2_PILOT) return json({ error: 'R2 backup unavailable' }, 503);
   const header = request.headers.get('x-plm-backup-meta') || '';
   let meta;
@@ -1118,12 +1130,12 @@ async function handleDirectBackupSave(request, env, ctx) {
     || !/^[a-f0-9]{64}$/.test(checksum || '') || !Number.isSafeInteger(size) || size < 1 || (length !== null && Number(length) !== size)) {
     return json({ error: 'backup upload metadata invalid' }, 400);
   }
-  if (owner !== authenticatedOwnerName) return json({ error: 'backup account mismatch' }, 403);
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, owner)) return json({ error: 'backup account mismatch' }, 403);
   if (size > MAX_BACKUP_CHUNKS * MAX_BACKUP_CHUNK_CHARS) return json({ error: 'payload too large' }, 413);
 
   const existing = await env.DB.prepare('SELECT payload, updated_at FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   const existingOwner = getBackupOwnerNameFromPayload(existing?.payload);
-  if (existingOwner && existingOwner !== owner) return json({ error: 'backup key owner mismatch' }, 409);
+  if (existingOwner && !matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, existingOwner)) return json({ error: 'backup key owner mismatch' }, 409);
   const origin = existing ? backupOrigin(existing) : { firstBackupAt: new Date().toISOString(), firstBackupExact: true };
   const prior = parseStoredBackupPayload(existing?.payload);
   const success = { ok: true, userId: identity.userId, bytes: size, storage: 'r2', ...origin };
@@ -1155,23 +1167,23 @@ async function handleDirectBackupSave(request, env, ctx) {
 }
 
 async function handleDirectBackupLoad(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   if (identity.error || !snapshotId) return json({ error: 'backup upload metadata invalid' }, 400);
   if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const backup = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
-  if (!backup || getBackupOwnerNameFromPayload(backup.payload) !== authenticatedOwnerName) return json({ error: 'backup not found' }, 404);
+  if (!backup || !matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(backup.payload))) return json({ error: 'backup not found' }, 404);
   const object = await readDirectBackupR2(env, identity.userId, snapshotId);
   if (!object) return json({ error: 'R2 backup unavailable' }, 503);
   return new Response(object.body, { headers: { ...CORS_HEADERS, 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' } });
 }
 
 async function handleBackupProgress(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({ backupId: url.searchParams.get('backupId') });
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
@@ -1182,7 +1194,7 @@ async function handleBackupProgress(request, env) {
   if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const row = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   if (!row) return json({ revision: 'empty', committed: false, received: [] });
-  if (getBackupOwnerNameFromPayload(row.payload) !== authenticatedOwnerName) return json({ error: 'backup not found' }, 404);
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(row.payload))) return json({ error: 'backup not found' }, 404);
   const payload = parseStoredBackupPayload(row?.payload);
   const { results } = await env.DB.prepare(`SELECT chunk_index FROM user_backup_chunks WHERE user_id = ?
     AND snapshot_id = ? AND chunk_count = ? AND chunk_index >= 0 AND chunk_index < ? ORDER BY chunk_index`)
@@ -1192,8 +1204,8 @@ async function handleBackupProgress(request, env) {
 }
 
 async function handleBackupChunkSave(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const body = await parseJson(request);
   const identity = await resolveBackupUserId(body);
   if (identity.error) return json({ error: identity.error }, 400);
@@ -1206,7 +1218,7 @@ async function handleBackupChunkSave(request, env) {
     return json({ error: 'backup chunk metadata invalid' }, 400);
   }
   const existingBackup = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
-  if (existingBackup && getBackupOwnerNameFromPayload(existingBackup.payload) !== authenticatedOwnerName) return json({ error: 'backup not found' }, 404);
+  if (existingBackup && !matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(existingBackup.payload))) return json({ error: 'backup not found' }, 404);
   if (!data || data.length > MAX_BACKUP_CHUNK_CHARS) return json({ error: 'backup chunk too large' }, 413);
   const statement = env.DB.prepare(`
     INSERT INTO user_backup_chunks (user_id, snapshot_id, chunk_index, chunk_count, chunk_data, created_at)
@@ -1259,8 +1271,8 @@ function handleParameterLogo(request, env) {
 }
 
 async function handleBackupLoad(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({
     backupId: url.searchParams.get('backupId'),
@@ -1276,7 +1288,7 @@ async function handleBackupLoad(request, env) {
   `).bind(identity.userId).first();
 
   if (!row) return json({ found: false, userId: identity.userId });
-  if (getBackupOwnerNameFromPayload(row.payload) !== authenticatedOwnerName) return json({ found: false, userId: identity.userId });
+  if (!matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(row.payload))) return json({ found: false, userId: identity.userId });
   const payload = parseStoredBackupPayload(row.payload);
   if (!payload) return json({ error: 'stored backup invalid' }, 500);
   return json({
@@ -1289,8 +1301,8 @@ async function handleBackupLoad(request, env) {
 }
 
 async function handleBackupChunkLoad(request, env) {
-  const authenticatedOwnerName = getAuthenticatedBackupOwnerName(request, env);
-  if (!authenticatedOwnerName) return json({ error: 'unauthorized' }, 401);
+  const authenticatedOwnerNames = getAuthenticatedBackupOwnerNames(request, env);
+  if (!authenticatedOwnerNames.length) return json({ error: 'unauthorized' }, 401);
   const url = new URL(request.url);
   const identity = await resolveBackupUserId({
     backupId: url.searchParams.get('backupId'),
@@ -1299,7 +1311,7 @@ async function handleBackupChunkLoad(request, env) {
   if (identity.error) return json({ error: identity.error }, 400);
   if (await isBackupDeletionLocked(env, identity.userId)) return json({ error: 'backup deletion in progress' }, 423);
   const backup = await env.DB.prepare('SELECT payload FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
-  if (!backup || getBackupOwnerNameFromPayload(backup.payload) !== authenticatedOwnerName) return json({ found: false }, 404);
+  if (!backup || !matchesAuthenticatedBackupOwnerName(authenticatedOwnerNames, getBackupOwnerNameFromPayload(backup.payload))) return json({ found: false }, 404);
   const snapshotId = normalizeBackupSnapshotId(url.searchParams.get('snapshotId'));
   const chunkIndex = Number(url.searchParams.get('chunkIndex'));
   if (!snapshotId || !Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= MAX_BACKUP_CHUNKS) return json({ error: 'backup chunk metadata invalid' }, 400);
