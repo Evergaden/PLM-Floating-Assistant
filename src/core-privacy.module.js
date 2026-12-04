@@ -1,4 +1,4 @@
-  const PRIVACY_POLICY_VERSION = '2026-12-04';
+  const PRIVACY_POLICY_VERSION = '2026-12-04.1';
   const PRIVACY_CONSENT_KEY = 'plm-floating-helper:privacy-consent:v1';
   const PRIVACY_AI_CONSENT_KEY = 'plm-floating-helper:privacy-ai-consent:v1';
   let privacyConsentRecord;
@@ -71,7 +71,7 @@
       '<section><h3>二、处理目的与发送范围</h3><ul>' +
         '<li>产品资料默认由当前浏览器中的脚本处理和缓存，用于搜索、整理、生成图表和恢复工作进度。</li>' +
         '<li>只有你设置备份密钥并主动保存时，工作资料才会经客户端加密后上传到浮绒云备份服务；云端保存的是加密备份，直到被后续备份覆盖或由你在设置中主动删除。</li>' +
-        '<li>只有你主动提交 AI 文案、图片处理或相关分析时，本次选择的文字、图片和必要产品信息才会发送到浮绒云端，再交由当时配置的 AI 服务处理。当前服务支持 ModelScope/Qwen、Gemini 和智谱模型，实际服务商及处理地区以当时配置为准；首次使用 AI 前会单独征求同意，跨境处理如适用会另行说明。</li>' +
+        '<li>你勾选同意本协议时，也授权主动使用 AI 文案、图片处理或相关分析功能。只有你主动提交 AI 操作时，本次选择的文字、图片和必要产品信息才会发送到浮绒云端，交由当时配置的 AI 服务处理。当前服务支持 ModelScope/Qwen、Gemini 和智谱模型，实际服务商及处理地区以当时配置为准，可能涉及境外服务。你可以随时在设置中单独撤回 AI 授权；撤回后其他非 AI 功能仍可使用。</li>' +
         '<li>只有你主动开始上传或提审时，所选文件和对应 SKU 信息才会发送到 PLM 及其配置的对象存储，用于完成该操作。</li>' +
         '<li>用户脚本管理器会按脚本声明加载运行所需的第三方库和在线界面资源；资源托管服务可能收到普通网络请求信息，这些资源请求不附带你的 PLM 商品资料。</li>' +
       '</ul></section>' +
@@ -102,9 +102,9 @@
     return '<section class="pfh-privacy-dialog pfh-privacy-welcome" role="dialog" aria-modal="true" aria-labelledby="pfh-privacy-title">' +
       '<header><h2 id="pfh-privacy-title">欢迎使用浮绒</h2><span class="pfh-privacy-version">隐私授权 · ' + PRIVACY_POLICY_VERSION + '</span></header>' +
       '<p>浮绒只在 PLM 相关页面运行，帮助你整理商品资料、生成图表和推进工作。</p>' +
-      '<p class="pfh-privacy-welcome-note">使用前需要同意隐私协议。你可以先查看协议，也可以直接确认；无需先阅读完整协议。</p>' +
+      '<p class="pfh-privacy-welcome-note">勾选并同意后即可进入，同时授权你主动使用 AI 文案、图片处理和分析功能。AI 只会处理你主动提交的资料；你可以在设置中随时单独撤回 AI 授权。可查看协议，无需先完整阅读。</p>' +
       '<button type="button" class="pfh-privacy-view-link" data-action="privacy-view-policy">查看隐私协议</button>' +
-      '<label class="pfh-privacy-welcome-consent"><input type="checkbox" data-privacy-consent-check><span>我同意《浮绒隐私协议》</span></label>' +
+      '<label class="pfh-privacy-welcome-consent"><input type="checkbox" data-privacy-consent-check><span>我同意《浮绒隐私协议》，并授权按协议处理我主动提交给 AI 的资料</span></label>' +
       '<div class="pfh-privacy-welcome-actions"><button type="button" class="is-primary" data-action="privacy-consent-accept" disabled>同意并进入</button><button type="button" data-action="privacy-welcome-close">想一想，关闭浮绒</button></div>' +
     '</section>';
   }
@@ -348,7 +348,12 @@
     if (action === 'privacy-consent-accept') {
       const checkbox = ensurePanel().querySelector('[data-privacy-consent-check]');
       if (!checkbox || !checkbox.checked) return true;
+      if (!savePrivacyAiConsent()) {
+        showToast('暂时无法保存 AI 授权，请检查用户脚本存储权限后重试。');
+        return true;
+      }
       if (!savePrivacyConsent()) {
+        removePrivacyAiConsent();
         showToast('暂时无法保存授权记录，请检查用户脚本存储权限后重试。');
         return true;
       }
