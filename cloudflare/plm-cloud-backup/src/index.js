@@ -976,7 +976,7 @@ async function handleBackupSave(request, env, ctx) {
   if (!payload || typeof payload !== 'object') return json({ error: 'payload required' }, 400);
   if (payload.storage === 'r2-direct') return json({ error: 'use the R2 backup endpoint' }, 400);
   if (!backupOwnerName) return json({ error: 'backup owner name required' }, 400);
-  if (backupOwnerName !== authenticatedOwnerName) return json({ error: 'backup owner mismatch' }, 403);
+  if (backupOwnerName !== authenticatedOwnerName) return json({ error: 'backup account mismatch' }, 403);
 
   let serialized = JSON.stringify(payload);
   if (serialized.length > MAX_BACKUP_INLINE_CHARS && !payload.chunked) return json({ error: 'payload too large' }, 413);
@@ -1018,7 +1018,7 @@ async function handleBackupSave(request, env, ctx) {
   }
   const existingOwnerName = getBackupOwnerNameFromPayload(existing && existing.payload);
   if (existingOwnerName && existingOwnerName !== backupOwnerName) {
-    return json({ error: 'backup owner mismatch' }, 409);
+    return json({ error: 'backup key owner mismatch' }, 409);
   }
   const resumable = chunked && typeof body.baseRevision === 'string';
   const alreadyCommitted = resumable && existingPayload?.chunked && existingPayload.snapshotId === snapshotId;
@@ -1118,12 +1118,12 @@ async function handleDirectBackupSave(request, env, ctx) {
     || !/^[a-f0-9]{64}$/.test(checksum || '') || !Number.isSafeInteger(size) || size < 1 || (length !== null && Number(length) !== size)) {
     return json({ error: 'backup upload metadata invalid' }, 400);
   }
-  if (owner !== authenticatedOwnerName) return json({ error: 'backup owner mismatch' }, 403);
+  if (owner !== authenticatedOwnerName) return json({ error: 'backup account mismatch' }, 403);
   if (size > MAX_BACKUP_CHUNKS * MAX_BACKUP_CHUNK_CHARS) return json({ error: 'payload too large' }, 413);
 
   const existing = await env.DB.prepare('SELECT payload, updated_at FROM user_backups WHERE user_id = ?').bind(identity.userId).first();
   const existingOwner = getBackupOwnerNameFromPayload(existing?.payload);
-  if (existingOwner && existingOwner !== owner) return json({ error: 'backup owner mismatch' }, 409);
+  if (existingOwner && existingOwner !== owner) return json({ error: 'backup key owner mismatch' }, 409);
   const origin = existing ? backupOrigin(existing) : { firstBackupAt: new Date().toISOString(), firstBackupExact: true };
   const prior = parseStoredBackupPayload(existing?.payload);
   const success = { ok: true, userId: identity.userId, bytes: size, storage: 'r2', ...origin };

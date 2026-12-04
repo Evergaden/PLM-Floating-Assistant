@@ -717,13 +717,13 @@
   }
 
   function notifyCloudBackupKeyConflict() {
-    showToast('备份密钥已由其他账号使用，自动备份已暂停。请打开设置 → 云备份，点击“生成个人密钥并验证”，或填写自己的新密钥', { diagnostic: false });
+    showToast('云端备份归属与当前账号不一致，自动备份已暂停。先点“保存并验证密钥”重新核验，不要急着更换密钥。', { diagnostic: false });
   }
 
   function cloudBackupKeyGuideHtml() {
     const conflict = isCloudBackupKeyConflict();
     return '<div class="pfh-about-note"' + (conflict ? ' role="alert"' : '') + '>' +
-      (conflict ? '此密钥已由其他账号使用，自动备份已暂停。请换一个仅自己使用的密钥，再保存并验证。' :
+      (conflict ? '此前检测到云端备份归属与当前账号不一致。先点击“保存并验证密钥”重新核验当前密钥；只有确认云端记录属于其他账号时才更换密钥。此提示与密钥强度无关。' :
         '每人使用不同的备份密钥，请勿与同事共用。同一账号在其他电脑恢复备份时，请使用自己的同一密钥。请妥善保存，恢复备份时需要它。') +
       '</div><div class="pfh-about-actions"><button type="button" data-action="cloud-backup-rekey"' +
       (state.cloudBackupRunning ? ' disabled' : '') + '>生成个人密钥并验证</button></div>';
@@ -791,7 +791,7 @@
   }
 
   function getCloudBackupStatusText() {
-    if (isCloudBackupKeyConflict()) return '密钥与其他账号冲突，自动备份已暂停，请更换个人密钥';
+    if (isCloudBackupKeyConflict()) return '备份归属待核验，自动备份已暂停；可用“保存并验证密钥”重试';
     return redactCloudBackupOwnerMismatch(state.cloudBackupStatus || state.settings.cloudBackupStatus || L.cloudBackupReady);
   }
 
@@ -835,7 +835,7 @@
       updateCloudBackupKey(input.value);
     }
     try {
-      return await saveCloudBackup({ silent: false });
+      return await saveCloudBackup({ silent: false, retryConflict: true });
     } catch (error) {
       console.warn('VelvetFloat cloud backup failed:', error);
     }
@@ -843,9 +843,14 @@
 
   async function saveCloudBackup(options) {
     const backupKey = getCloudBackupKey();
-    if (isCloudBackupKeyConflict()) {
+    const conflict = isCloudBackupKeyConflict();
+    if (conflict && !(options && options.retryConflict)) {
       if (!(options && options.silent)) notifyCloudBackupKeyConflict();
       return false;
+    }
+    if (conflict && options && options.retryConflict) {
+      state.settings.cloudBackupConflictKeyHash = '';
+      saveSettings(state.settings);
     }
     if (!backupKey) {
       if (!(options && options.silent)) showToast(L.cloudBackupMissingKey);
@@ -929,7 +934,11 @@
       if (!(options && options.silent)) showToast(L.cloudBackupSaved);
       return true;
     } catch (error) {
-      if (error && error.cloudData && error.cloudData.error === 'backup owner mismatch') {
+      const cloudError = error && error.cloudData && error.cloudData.error;
+      const legacyOwnerMismatch = cloudError === 'backup owner mismatch';
+      const keyOwnerMismatch = cloudError === 'backup key owner mismatch'
+        || (legacyOwnerMismatch && Number(error.status) === 409);
+      if (keyOwnerMismatch) {
         state.settings.cloudBackupConflictKeyHash = diagnosticHash(backupKey);
         saveSettings(state.settings);
         if (getCloudBackupKey() === backupKey) {
@@ -958,8 +967,17 @@
     }
     if (cloudData.error === 'R2 backup limit or upload in progress') return 'R2 备份已达额度或正在上传，请稍后重试';
     if (/^R2 backup (upload failed|unavailable)$/.test(cloudData.error || '')) return 'R2 暂时不可用，可稍后重试，云端原备份已保留';
+    if (cloudData.error === 'backup account mismatch') {
+      const currentOwner = String(findCurrentPlmUserName() || '').trim() || '未识别';
+      const savedOwner = String(state.settings.cloudBackupOwnerName || '').trim() || '未记录';
+      return '当前 PLM 页面账号“' + currentOwner + '”与本机记忆的备份归属“' + savedOwner + '”不一致。请切回原账号或刷新登录态后重试；这不是密钥强度判断。';
+    }
+    if (cloudData.error === 'backup key owner mismatch'
+      || (cloudData.error === 'backup owner mismatch' && Number(error && error.status) === 409)) {
+      return '云端已有使用此密钥的其他账号备份，系统未覆盖它。若账号名曾变更，请先确认原账号；若密钥确实共用，再换个人密钥。';
+    }
     if (cloudData.error === 'backup owner mismatch') {
-      return '该备份密钥不可用于当前账号，请更换备份密钥';
+      return '当前登录账号与本机保存的备份归属不一致，请切回原 PLM 账号后重新验证。';
     }
     if (cloudData.error === 'payload too large' || (error && error.message === 'payload too large')) {
       return '\u4e91\u5907\u4efd\u5206\u7ea7\u5feb\u7167\u5747\u8d85\u8fc7\u4e0a\u9650';
