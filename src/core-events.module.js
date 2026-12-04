@@ -1750,6 +1750,10 @@
       state.sizeImageSettingsPendingRegeneration = false;
       state.selectedSku = sku;
       state.data = data ? normalizeData(data) : (currentTab === 'sizeImage' || currentTab === 'parameterImage' ? normalizeData({ sku }) : null);
+      const refreshSeed = data || state.data;
+      window.setTimeout(() => refreshMaterialFromApiWithoutDrawer(sku, refreshSeed).catch((error) => {
+        addLog('warn', 'SKU 列表后台刷新物料失败', sku + ' | ' + formatErrorMessage(error));
+      }), 0);
       state.detailViewPreviousTab = '';
       if (currentTab === 'sizeImage' || currentTab === 'parameterImage') {
         if (currentTab === 'sizeImage' && !isFeatureAccessGranted('size-image')) {
