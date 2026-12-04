@@ -8394,10 +8394,15 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
       }
       #plm-floating-helper .pfh-copywriting-page.is-loading .pfh-copywriting-empty {
         display: flex;
+        flex: 1 1 auto;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 8px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        text-align: center;
       }
       #plm-floating-helper .pfh-copywriting-loading-stack {
         display: flex;
@@ -8406,6 +8411,7 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
         justify-content: center;
         gap: 8px;
         width: 100%;
+        max-width: 100%;
         min-width: 0;
         text-align: center;
       }

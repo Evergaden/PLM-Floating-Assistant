@@ -593,7 +593,7 @@
       const loadingAnimation = message && message.animation
         ? '<img class="pfh-copywriting-loading-animation" src="' + escapeHtml(message.animation) + '" width="192" height="117" alt="" aria-hidden="true" decoding="async" style="display:block;flex:0 0 auto;width:min(192px,100%);max-height:117px;height:auto;margin:0 auto 2px;object-fit:contain;image-rendering:pixelated;">'
         : '<span class="pfh-loading-ring" aria-hidden="true"></span>';
-      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty"><div class="pfh-copywriting-loading-stack" style="' + loadingStackStyle + '">' + loadingAnimation + '<strong>' + escapeHtml(loadingTitle) + '</strong><p>' + escapeHtml(loadingSubtitle) + '</p></div></div></section>';
+      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty" style="display:flex!important;flex:1 1 auto;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%;min-width:0;text-align:center;"><div class="pfh-copywriting-loading-stack" style="' + loadingStackStyle + '">' + loadingAnimation + '<strong>' + escapeHtml(loadingTitle) + '</strong><p>' + escapeHtml(loadingSubtitle) + '</p></div></div></section>';
     }
     const errorHtml = state.copywritingError
       ? '<div class="pfh-copywriting-alert is-error"><strong>文案读取未完成</strong><span>' + escapeHtml(state.copywritingError) + '</span></div>'
