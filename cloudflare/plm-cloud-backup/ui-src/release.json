@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "enforceExactDebtBaselines": true,
-  "version": "2.5.430",
+  "version": "2.5.431",
   "outputDirectory": "static/assets/v15",
   "sources": [
     {
@@ -170,6 +170,10 @@
     },
     {
       "path": "modules/ledger-layout.css",
+      "mode": "module"
+    },
+    {
+      "path": "modules/ndc-markers.css",
       "mode": "module"
     },
     {

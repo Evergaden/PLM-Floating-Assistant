@@ -1,0 +1,43 @@
+/* NDC markers for copywriting records and historical packaging matches. */
+#plm-floating-helper .pfh-copywriting-ndc-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  border: 1px solid rgba(217, 119, 6, .20);
+  border-radius: 999px;
+  background: rgba(255, 247, 237, .86);
+  color: #8a5a12;
+}
+#plm-floating-helper .pfh-copywriting-ndc-banner > span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, .16);
+  color: #a16207;
+  font-size: 10px;
+  line-height: 1.4;
+}
+#plm-floating-helper .pfh-copywriting-ndc-banner > small {
+  color: var(--pfh-night-muted, #7f7894);
+  font-size: 10px;
+  line-height: 1.4;
+}
+#plm-floating-helper .pfh-packaging-naming-history i.is-ndc {
+  background: rgba(245, 158, 11, .16);
+  color: #a16207;
+}
+#plm-floating-helper[data-pfh-theme] .pfh-copywriting-ndc-banner {
+  border-color: var(--pfh-theme-border-strong);
+  background: var(--pfh-theme-surface-alt);
+  color: var(--pfh-theme-text);
+}
+#plm-floating-helper[data-pfh-theme] .pfh-copywriting-ndc-banner > span {
+  background: var(--pfh-theme-primary-soft);
+  color: var(--pfh-theme-primary-hover);
+}
+#plm-floating-helper[data-pfh-theme] .pfh-packaging-naming-history i.is-ndc {
+  background: var(--pfh-theme-primary-soft);
+  color: var(--pfh-theme-primary-hover);
+}

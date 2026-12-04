@@ -1332,6 +1332,14 @@
     };
   }
 
+  function isNdcCopywritingProduct(data) {
+    const source = data && typeof data === 'object' ? data : {};
+    const record = source.copywriting && typeof source.copywriting === 'object' ? source.copywriting : source;
+    if (source.copywritingIngredientSplit || record.ingredientSplit) return true;
+    const sectionKeys = new Set((Array.isArray(record.sections) ? record.sections : []).map((section) => section && section.key));
+    return sectionKeys.has('activeIngredients') && sectionKeys.has('inactiveIngredients');
+  }
+
   function isCopywritingCheckFresh(record, now) {
     const checkedAtMs = Number(record && record.lastCheckedAtMs) || 0;
     const currentTime = Number(now) || Date.now();

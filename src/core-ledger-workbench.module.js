@@ -1540,6 +1540,7 @@
         entries: packagingNamingEntries(history, key),
         brandName: namingProductText(history),
         logo: namingLogoKey(history),
+        ndc: isNdcCopywritingProduct(history),
         updatedAtMs: Number(history.updatedAtMs || item.updatedAtMs || 0),
       };
       packagingNamingHistoryCache.set(item, cached);
@@ -1577,6 +1578,7 @@
           size: candidate.size,
           label: candidate.label,
           brandName: history.brandName,
+          ndc: history.ndc,
           sameLogo: Boolean(currentLogo && history.logo === currentLogo),
           exact: best.max < 0.01,
           max: best.max,
@@ -1623,7 +1625,7 @@
     }).join('');
     const renderRecommendations = (recommendations) => recommendations.length ? recommendations.map((item) =>
       '<button type="button" class="pfh-packaging-naming-history" data-naming-copy="' + escapeHtml(item.code) + '">' +
-        '<span><b>' + escapeHtml(item.code) + '</b><i>' + escapeHtml(item.exact ? '同尺寸' : '相近') + '</i>' + (item.sameLogo ? '<i class="is-logo">同 Logo</i>' : '') + '</span>' +
+        '<span><b>' + escapeHtml(item.code) + '</b><i>' + escapeHtml(item.exact ? '同尺寸' : '相近') + '</i>' + (item.sameLogo ? '<i class="is-logo">同 Logo</i>' : '') + (item.ndc ? '<i class="is-ndc">NDC</i>' : '') + '</span>' +
         '<small>' + escapeHtml(item.label + (/[）)]$/.test(item.label) ? ' ' : '') + '（' + item.size + '）' + (item.brandName ? ' ' + item.brandName : '')) + '</small>' +
       '</button>'
     ).join('') : '<p class="pfh-packaging-naming-empty">暂无同尺寸或偏差 0.5cm 以内的历史文件</p>';

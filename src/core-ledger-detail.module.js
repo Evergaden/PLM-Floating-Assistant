@@ -614,6 +614,9 @@
     const missingHtml = record.missingSections && record.missingSections.length
       ? '<div class="pfh-copywriting-alert is-warning"><strong>部分字段缺失</strong><span>' + escapeHtml(record.missingSections.map((label) => copywritingSectionDisplayLabel('', label)).join('、')) + '</span></div>'
       : '';
+    const ndcHtml = isNdcCopywritingProduct(data)
+      ? '<div class="pfh-copywriting-ndc-banner" role="note" aria-label="NDC 产品"><span>NDC 产品</span><small>活性成分与非活性成分分列</small></div>'
+      : '';
     const contentHtml = view === 'full'
       ? '<div class="pfh-copywriting-full-card"><div class="pfh-copywriting-block-head"><span><b>全文</b><small>全部文案内容</small></span><button type="button" data-action="copywriting-copy">' + copywritingCopyIconHtml() + '复制全文</button></div><pre>' + escapeHtml(record.fullText) + '</pre></div>'
       : visibleSections.map((section, index) => {
@@ -629,7 +632,7 @@
             '<div class="pfh-copywriting-block-head"><span><b>' + String(index + 1).padStart(2, '0') + '</b><strong>' + escapeHtml(copywritingSectionDisplayLabel(section)) + '</strong></span><button type="button" data-action="copywriting-section-copy" data-copywriting-key="' + escapeHtml(section.key) + '">' + copywritingCopyIconHtml() + '复制本段</button></div>' +
             '<pre>' + headingMarkup + '</pre>' + netNotice + '</div>';
         }).join('');
-    return '<section class="pfh-copywriting-page' + (collapsed ? ' is-collapsed' : '') + '">' + errorHtml + loadingHtml + updateHtml + missingHtml + '<div class="pfh-copywriting-content is-' + view + (collapsed ? ' is-collapsed' : '') + '">' + contentHtml + '</div></section>';
+    return '<section class="pfh-copywriting-page' + (collapsed ? ' is-collapsed' : '') + '">' + errorHtml + loadingHtml + updateHtml + missingHtml + ndcHtml + '<div class="pfh-copywriting-content is-' + view + (collapsed ? ' is-collapsed' : '') + '">' + contentHtml + '</div></section>';
   }
 
   function copywritingSectionCopyValue(section) {
