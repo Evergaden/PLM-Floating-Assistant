@@ -1,11 +1,11 @@
 
   const COPYWRITING_LOADING_MESSAGES = Object.freeze([
-    { title: '文案加载中', subtitle: '图书馆馆长在成堆档案里打捞这份 Word' },
-    { title: '正在唤醒产品文案', subtitle: '图书管理员穿梭档案架寻找 Word' },
+    { title: '正在挖掘文案', subtitle: '小兔挥动小铲，正在挖出产品 Word', animation: COPYWRITING_LOADING_ANIMATIONS.bunny },
+    { title: '正在等文案上钩', subtitle: '猫猫守着鱼竿，等产品 Word 上钩', animation: COPYWRITING_LOADING_ANIMATIONS.cat },
   ]);
   const COPYWRITING_NOT_FOUND_MESSAGES = Object.freeze([
-    '图书馆馆长翻遍成堆档案，暂时没捞到这份 Word。点“重新获取”再找一次。',
-    '图书管理员穿梭档案架找了一圈，还是没找到这份 Word。点“重新获取”再找一次。',
+    '小兔翻遍菜地，还是没挖到这份 Word。点“重新获取”再试一次。',
+    '猫猫守着鱼竿等了一会儿，文案还没上钩。点“重新获取”再试一次。',
   ]);
 
   function chooseCopywritingLoadingMessage() {

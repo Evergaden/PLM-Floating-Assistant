@@ -3,6 +3,26 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const outputPath = path.join(root, 'outputs', 'plm-material-summary.user.js');
+const copywritingLoadingAssetModulePath = path.join(root, 'src', 'copywriting-loading-assets.module.js');
+const copywritingLoadingAssets = [
+  ['bunny', path.join(root, 'docs', 'previews', 'assets', 'copywriting-bunny-dig-loading.gif')],
+  ['cat', path.join(root, 'docs', 'previews', 'assets', 'copywriting-archive-cat-loading.gif')],
+];
+const copywritingLoadingAssetModule = [
+  '// Generated from docs/previews/assets by scripts/build-userscript.js.',
+  'const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({',
+  ...copywritingLoadingAssets.map(([name, file]) => {
+    const base64 = fs.readFileSync(file).toString('base64');
+    const chunks = base64.match(/.{1,120}/g) || [];
+    return '  ' + name + ': \'data:image/gif;base64,\' +\n    ' + chunks.map((chunk) => JSON.stringify(chunk)).join(' +\n    ') + ',';
+  }),
+  '});',
+  '',
+].join('\n');
+if (!fs.existsSync(copywritingLoadingAssetModulePath)
+  || fs.readFileSync(copywritingLoadingAssetModulePath, 'utf8') !== copywritingLoadingAssetModule) {
+  fs.writeFileSync(copywritingLoadingAssetModulePath, copywritingLoadingAssetModule, 'utf8');
+}
 const modules = [
   { name: 'network-diagnostics', file: path.join(root, 'src', 'network-diagnostics.module.js') },
   {
@@ -97,6 +117,7 @@ const modules = [
       path.join(root, 'src', 'core-ledger-detail.module.js'),
       path.join(root, 'src', 'core-tools-size-image.module.js'),
       path.join(root, 'src', 'core-ledger-workbench.module.js'),
+      path.join(root, 'src', 'copywriting-loading-assets.module.js'),
       path.join(root, 'src', 'core-detail-copywriting.module.js'),
     ],
     requiredSourceMarkers: ['const state = {', 'function renderShell', 'function renderLedger'],

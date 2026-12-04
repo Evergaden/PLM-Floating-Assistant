@@ -589,7 +589,10 @@
       const message = state.copywritingLoadingMessage;
       const loadingTitle = message && message.title || '正在读取产品文案';
       const loadingSubtitle = message && message.subtitle || state.copywritingStatus || '正在定位产品信息里的 Word 附件...';
-      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty"><span class="pfh-loading-ring" aria-hidden="true"></span><strong>' + escapeHtml(loadingTitle) + '</strong><p>' + escapeHtml(loadingSubtitle) + '</p></div></section>';
+      const loadingAnimation = message && message.animation
+        ? '<img class="pfh-copywriting-loading-animation" src="' + escapeHtml(message.animation) + '" width="256" height="156" alt="" aria-hidden="true" decoding="async" style="display:block;width:min(256px,100%);max-height:156px;height:auto;margin:0 auto 2px;object-fit:contain;image-rendering:pixelated;">'
+        : '<span class="pfh-loading-ring" aria-hidden="true"></span>';
+      return '<section class="pfh-copywriting-page is-loading"><div class="pfh-copywriting-empty">' + loadingAnimation + '<strong>' + escapeHtml(loadingTitle) + '</strong><p>' + escapeHtml(loadingSubtitle) + '</p></div></section>';
     }
     const errorHtml = state.copywritingError
       ? '<div class="pfh-copywriting-alert is-error"><strong>文案读取未完成</strong><span>' + escapeHtml(state.copywritingError) + '</span></div>'

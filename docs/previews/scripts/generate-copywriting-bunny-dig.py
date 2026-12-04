@@ -31,7 +31,6 @@ def draw_plant(draw, x, base, height=8):
 
 
 def draw_garden(draw):
-    draw.rectangle((0, 0, WIDTH - 1, HEIGHT - 1), fill="#f4f1f8")
     draw.rectangle((0, 50, WIDTH - 1, 67), fill="#dfeacb")
     draw.polygon([(0, 56), (127, 53), (127, 66), (0, 68)], fill="#b78a70")
     draw.line((0, 58, 127, 55), fill="#d0a582", width=2)
