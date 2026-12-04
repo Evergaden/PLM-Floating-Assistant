@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026-12-03.3",
+  "dataVersion": "2026-12-04.1",
   "minimumClientVersion": "2.5.105",
   "assets": {
     "runtimeData": {
@@ -49,9 +49,9 @@
       "sha256": "f2cf613d6314538d1b1c063f04aec9999a0c9d6c5eb2b25f453aa7949e46ebcf"
     },
     "copywritingParserRules": {
-      "path": "v1/copywriting-parser-rules/17.json",
+      "path": "v1/copywriting-parser-rules/18.json",
       "bytes": 965,
-      "sha256": "32af07f9d44b122e3d3dbbe2277b6c38f3bf90e189575d19867c87d91bb8dd13"
+      "sha256": "739d4e91f77be1ba1b9a1315166dc9746d66d8504597eb8aea3a59c51c5018e8"
     },
     "uiStyleVersions": {
       "2.5.108": {

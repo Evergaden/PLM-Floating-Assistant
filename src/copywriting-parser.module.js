@@ -277,8 +277,10 @@
     const functionLines = find('functions').map((line) => line.replace(/;\s*$/, '').trim()).filter(Boolean);
     add('functions', '24国语言功效内容', functionLines.join(';  '), false);
     const has24CountryTranslations = functionLines.length > 0;
-    const ingredientLines = find('ingredients');
-    const ingredientChineseLines = find('ingredients', 'chinese');
+    const embeddedEnglishMaterials = splitEmbeddedCopywritingMaterials(find('ingredients'), 'english', { rowLabels, headings });
+    const embeddedChineseMaterials = splitEmbeddedCopywritingMaterials(find('ingredients', 'chinese'), 'chinese', { rowLabels, headings });
+    const ingredientLines = embeddedEnglishMaterials.remainingLines;
+    const ingredientChineseLines = embeddedChineseMaterials.remainingLines;
     const ingredientEnglish = cleanCopywritingIngredientValue(ingredientLines, 'english');
     const ingredientChinese = cleanCopywritingIngredientValue(ingredientChineseLines, 'chinese');
     const ingredientSplit = hasSplitCopywritingIngredients(ingredientLines, ingredientChineseLines);
@@ -291,7 +293,8 @@
       const ingredientSection = preserveCopywritingHeading(ingredientLines, headings.ingredients, 'INGREDIENTS:');
       add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines));
     }
-    const materialEnglish = find('material');
+    const materialRowLines = find('material');
+    const materialEnglish = materialRowLines.length ? materialRowLines : embeddedEnglishMaterials.sectionLines;
     // The file view is used for the English artwork copy.  Do not append the
     // Chinese material cell here; it remains available in the raw full-text view.
     add('material', '材质', materialEnglish.join('\n'), false);
@@ -373,6 +376,55 @@
       if (next >= 0) value = value.slice(0, next);
     }
     return { heading, lines: value.split(/\r?\n/).map(cleanCopywritingLine).filter(Boolean) };
+  }
+
+  function isCopywritingSectionHeadingLine(line, rules) {
+    const value = cleanCopywritingLine(line);
+    if (!value) return false;
+    const headingPatterns = [
+      ...Object.values(rules.headings || {}),
+      ...Object.values(rules.rowLabels || {}),
+      /^ACTIVE\s+INGREDIENTS?\s*[:：]?$/i,
+      /^INACTIVE\s+INGREDIENTS?\s*[:：]?$/i,
+    ];
+    if (headingPatterns.some((pattern) => pattern.test(value))) return true;
+    const prefix = value.match(/^([A-Z][A-Z0-9 /().&-]*?)\s*[:：]/i);
+    return Boolean(prefix && headingPatterns.some((pattern) => pattern.test(prefix[1].trim() + ':')));
+  }
+
+  function splitEmbeddedCopywritingMaterials(lines, language, rules) {
+    const source = (lines || []).map(cleanCopywritingLine).filter(Boolean);
+    const materialMarker = language === 'chinese'
+      ? /(材质|材料)\s*(?:[:：]\s*|$)/
+      : /\b(MATERIALS?)\s*(?:[:：]\s*|$)/i;
+    let startIndex = -1;
+    let markerMatch = null;
+    for (let index = 0; index < source.length; index += 1) {
+      const match = source[index].match(materialMarker);
+      if (match) {
+        startIndex = index;
+        markerMatch = match;
+        break;
+      }
+    }
+    if (startIndex < 0 || !markerMatch) return { remainingLines: source, sectionLines: [] };
+    const line = source[startIndex];
+    const prefix = line.slice(0, markerMatch.index).replace(/[\s、，,;；]+$/g, '');
+    const inlineValue = line.slice(markerMatch.index + markerMatch[0].length).trim();
+    const heading = String(markerMatch[1] || (language === 'chinese' ? '材质' : 'MATERIALS')).toUpperCase() + ':';
+    const sectionLines = [heading];
+    if (inlineValue) sectionLines.push(inlineValue);
+    let endIndex = source.length;
+    for (let index = startIndex + 1; index < source.length; index += 1) {
+      if (isCopywritingSectionHeadingLine(source[index], rules)) {
+        endIndex = index;
+        break;
+      }
+    }
+    return {
+      remainingLines: source.slice(0, startIndex).concat(prefix ? [prefix] : [], source.slice(endIndex)),
+      sectionLines: sectionLines.concat(source.slice(startIndex + 1, endIndex)),
+    };
   }
 
   function preserveCopywritingHeading(lines, headingPattern, fallbackHeading) {

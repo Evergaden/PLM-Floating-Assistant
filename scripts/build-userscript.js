@@ -68,7 +68,13 @@ const modules = [
     name: 'copywriting-parser',
     file: path.join(root, 'src', 'copywriting-parser.module.js'),
     wrapSource(source) {
-      const fallback = JSON.parse(fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules/17.json'), 'utf8'));
+      const rulesDirectory = path.join(root, 'cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules');
+      const rulesFiles = fs.readdirSync(rulesDirectory)
+        .filter((name) => /^[1-9]\d*\.json$/.test(name))
+        .sort((left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10));
+      const latestRulesFile = rulesFiles[rulesFiles.length - 1];
+      if (!latestRulesFile) throw new Error('No versioned copywriting parser rules found');
+      const fallback = JSON.parse(fs.readFileSync(path.join(rulesDirectory, latestRulesFile), 'utf8'));
       return `  const BUILTIN_COPYWRITING_PARSER_RULES = ${JSON.stringify(fallback)};\n${source}`;
     },
     requiredSourceMarkers: ['function parseCopywritingDocxRows', 'function buildMainstreamCopywriting'],
