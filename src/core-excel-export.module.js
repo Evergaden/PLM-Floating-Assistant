@@ -1553,8 +1553,10 @@
     if (cached.copywritingIngredientSplit && cached.copywritingIngredientChinese) return cached.copywritingIngredientChinese;
     return cached.ingredientChinese
       || cached.copywritingIngredientChinese
+      || cached.plmIngredientText
       || cached.ingredientEnglish
       || cached.copywritingIngredientEnglish
+      || cached.plmIngredientEnglishText
       || '';
   }
 

@@ -830,6 +830,8 @@
       copywritingIngredientEnglish: cached.copywritingIngredientEnglish || '',
       copywritingIngredientChinese: cached.copywritingIngredientChinese || '',
       copywritingIngredientSplit: Boolean(cached.copywritingIngredientSplit),
+      plmIngredientText: cached.plmIngredientText || '',
+      plmIngredientEnglishText: cached.plmIngredientEnglishText || '',
       ingredientEnglish: cached.ingredientEnglish || '',
       ingredientChinese: cached.ingredientChinese || '',
       ingredientItems: Array.isArray(cached.ingredientItems) ? cached.ingredientItems : [],
@@ -1344,7 +1346,7 @@
     const text = getVisibleText(drawer);
     const activeTabText = getActiveTabText(drawer);
     const hasMaterialContent = /\u7269\u6599\u7f16\u7801[\s\S]*\u7269\u6599\u540d\u79f0[\s\S]*\u89c4\u683c\u578b\u53f7|\u5305\u88c5\u5c3a\u5bf8|\u5370\u5237\u5c3a\u5bf8|\u51c0\u542b\u91cf/.test(text);
-    const hasProductContent = /PRODUCT\s*NAME|\u5546\u54c1\u540d\u79f0|\u4ea7\u54c1\u540d\u79f0|\u89c4\u683c\u4fe1\u606f|\u6bdb\u91cd|\u51c0\u542b\u91cf|\u6548\u679c\u56fe\u4fe1\u606f/.test(text);
+    const hasProductContent = /PRODUCT\s*NAME|\u5546\u54c1\u540d\u79f0|\u4ea7\u54c1\u540d\u79f0|\u89c4\u683c\u4fe1\u606f|\u6bdb\u91cd|\u51c0\u542b\u91cf|\u6548\u679c\u56fe\u4fe1\u606f|\u6210\u5206|\u6210\u4efd/.test(text);
     const seenMaterial = activeTabText === L.materialTab && hasMaterialContent;
     const seenProduct = activeTabText === L.productTab && hasProductContent;
     const plmIngredientText = seenProduct

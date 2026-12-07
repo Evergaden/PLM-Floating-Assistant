@@ -239,6 +239,39 @@
     return '';
   }
 
+  function normalizeApiIngredientAttributeLabel(value) {
+    return compactText(value).toLowerCase().replace(/[\s_\-:：.．,，()（）\[\]【】]/g, '');
+  }
+
+  function getApiIngredientAttributeTexts(attrs) {
+    const candidates = (Array.isArray(attrs) ? attrs : []).map((attr, index) => {
+      if (!attr || typeof attr !== 'object') return null;
+      const archive = attr.archive_type_attr_data || attr.archiveTypeAttrData || {};
+      const labels = [
+        attr.variable_name, attr.attr_name, attr.attr_name_cn, attr.attr_name_en,
+        attr.name, attr.name_cn, attr.name_en, attr.title, attr.display_name,
+        archive.name, archive.name_cn, archive.name_en,
+      ].map(normalizeApiIngredientAttributeLabel).filter(Boolean);
+      const exact = labels.find((label) => /^(?:成分|成份|主要成分|配料|原料|ingredients?|productingredients?|ingredientsummary|productingredientsummary|composition|productcomposition|inci)$/.test(label));
+      if (!exact) return null;
+      const score = /^(?:成分|成份|主要成分|配料|原料)$/.test(exact) ? 120
+        : /^(?:ingredients?|productingredients?)$/.test(exact) ? 110 : 90;
+      return { attr, index, score };
+    }).filter(Boolean).sort((left, right) => right.score - left.score || left.index - right.index);
+    let chinese = '';
+    let english = '';
+    candidates.forEach(({ attr }) => {
+      const languages = getApiAttributeLanguages(attr);
+      const readLanguage = (languageId) => {
+        const language = languages.find((item) => Number(item && item.language_id) === languageId && item.value !== undefined && item.value !== null);
+        return language ? getApiPreservedScalarText(language.value, 0) : '';
+      };
+      chinese = chinese || readLanguage(1);
+      english = english || readLanguage(2);
+    });
+    return { found: candidates.length > 0, chinese, english };
+  }
+
   function getApiObjectFieldValue(objects, keys) {
     const objectList = Array.isArray(objects) ? objects : (objects && typeof objects === 'object' ? [objects] : []);
     const keyList = Array.isArray(keys) ? keys : (keys ? [keys] : []);
@@ -435,6 +468,7 @@
     const info = getApiPayloadDataObject(infoPayload);
     const attrs = getApiDetailAttributes(contentPayload).concat(getApiDetailAttributes(infoPayload));
     const infringement = extractApiInfringementData(contentPayload);
+    const ingredientTexts = getApiIngredientAttributeTexts(attrs);
     const objects = [product, info];
     const configs = product && (product.language_config || product.languageConfig);
     const outerDimensionFields = [
@@ -509,6 +543,8 @@
       productType: productCategory || getApiObjectFieldValue(objects, ['product_type_name', 'productTypeName', 'product_type', 'productType']),
       plmCategory: productCategory,
       specificationText,
+      plmIngredientText: ingredientTexts.chinese,
+      plmIngredientEnglishText: ingredientTexts.english,
       netContent: specificationNetContent,
       packageNums: outerPackageNums,
       outerPackageNums,
@@ -535,6 +571,7 @@
         englishName: getApiFieldState(englishName, productDetailResolved),
         productSize: getApiFieldState(productNums || productSizeText, productDetailResolved),
         netContent: getApiFieldState(specificationNetContent, productDetailResolved),
+        ingredients: ingredientTexts.found ? getApiFieldState([ingredientTexts.chinese, ingredientTexts.english].filter(Boolean), true) : '',
         ...infringement.apiFieldStates,
       },
     };
@@ -1793,6 +1830,8 @@
       name: normalizeProductNameValue(product && product.chineseName) || normalizeProductNameValue(project && project.name) || normalizeProductNameValue(current.name),
       brand: product && product.brand || project && project.brand || current.brand || '',
       englishName: product && product.englishName || current.englishName || '',
+      plmIngredientText: product && product.plmIngredientText || current.plmIngredientText || '',
+      plmIngredientEnglishText: product && product.plmIngredientEnglishText || current.plmIngredientEnglishText || '',
       productType: product && product.productType || current.productType || '',
       plmCategory: product && product.plmCategory || current.plmCategory || '',
       specificationText: product && product.specificationText || current.specificationText || '',
