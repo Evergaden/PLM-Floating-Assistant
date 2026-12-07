@@ -2608,14 +2608,17 @@
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const sharedCanvas = Boolean(renderOptions && renderOptions.sharedCanvas && renderOptions.canvas);
-    const panelScaleX = sharedCanvas && Number(renderOptions.panelScaleX) > 0 ? Number(renderOptions.panelScaleX) : 1;
+    const panelScale = sharedCanvas && Number(renderOptions.panelScale) > 0 ? Number(renderOptions.panelScale) : 1;
     const canvas = sharedCanvas ? renderOptions.canvas : createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
     if (sharedCanvas) context.save();
     context.scale(renderScale, renderScale);
     if (sharedCanvas) {
-      context.scale(panelScaleX, 1);
-      context.translate(Math.max(0, Number(renderOptions.panelOffsetX) || 0), 0);
+      context.scale(panelScale, panelScale);
+      context.translate(
+        Math.max(0, Number(renderOptions.panelOffsetX) || 0),
+        Math.max(0, Number(renderOptions.panelOffsetY) || 0),
+      );
     }
     else {
       context.fillStyle = '#ffffff';
@@ -2741,6 +2744,7 @@
     const context = canvas.getContext('2d');
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
+    const panelScale = 0.5;
     for (let index = 0; index < panelSpecs.length; index += 1) {
       const spec = panelSpecs[index];
       const file = panelFiles[index];
@@ -2763,8 +2767,9 @@
             ...renderOptions,
             canvas,
             sharedCanvas: true,
-            panelScaleX: 0.5,
+            panelScale,
             panelOffsetX: index * SIZE_IMAGE_BASE_RESOLUTION,
+            panelOffsetY: SIZE_IMAGE_BASE_RESOLUTION * (1 - panelScale),
             skipTraceWatermark: true,
             returnCanvas: true,
           },
