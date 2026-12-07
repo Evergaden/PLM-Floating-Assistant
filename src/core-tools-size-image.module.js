@@ -1455,7 +1455,7 @@
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
-      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + (getSizeImageExportSettings().outputResolution * 2) + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
+      : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + getSizeImageExportSettings().outputResolution + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
     const previewCard = (type, url, detail, labelOverride) => {
       const label = labelOverride || (type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2'));
       return url
@@ -2608,11 +2608,15 @@
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const sharedCanvas = Boolean(renderOptions && renderOptions.sharedCanvas && renderOptions.canvas);
+    const panelScaleX = sharedCanvas && Number(renderOptions.panelScaleX) > 0 ? Number(renderOptions.panelScaleX) : 1;
     const canvas = sharedCanvas ? renderOptions.canvas : createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
     if (sharedCanvas) context.save();
     context.scale(renderScale, renderScale);
-    if (sharedCanvas) context.translate(Math.max(0, Number(renderOptions.panelOffsetX) || 0), 0);
+    if (sharedCanvas) {
+      context.scale(panelScaleX, 1);
+      context.translate(Math.max(0, Number(renderOptions.panelOffsetX) || 0), 0);
+    }
     else {
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
@@ -2733,7 +2737,7 @@
       : panelSpecs.map((spec) => session.flatFiles[spec.key]);
     if (panelFiles.some((file) => !file)) return '';
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
-    const canvas = createSizeImageCanvas(outputResolution * 2, outputResolution);
+    const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -2759,6 +2763,7 @@
             ...renderOptions,
             canvas,
             sharedCanvas: true,
+            panelScaleX: 0.5,
             panelOffsetX: index * SIZE_IMAGE_BASE_RESOLUTION,
             skipTraceWatermark: true,
             returnCanvas: true,

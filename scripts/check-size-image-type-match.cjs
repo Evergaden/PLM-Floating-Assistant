@@ -114,7 +114,7 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     getSizeImageSpec: () => null, detectSizeImageBarcode: () => false,
     isTransparentSizeImageLabel: () => false,
     generateLabelSizeImageJpeg: (_image, _geometry, spec, _data, _remark, _arc, _batch, _custom, options) => {
-      pairedDraws.push({ key: spec.key, offset: options.panelOffsetX, shared: options.sharedCanvas, skipWatermark: options.skipTraceWatermark });
+      pairedDraws.push({ key: spec.key, offset: options.panelOffsetX, scaleX: options.panelScaleX, shared: options.sharedCanvas, skipWatermark: options.skipTraceWatermark });
     },
     exportSizeImageCanvas: (canvas) => canvas.width + 'x' + canvas.height,
   });
@@ -124,9 +124,10 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     frontBackLabelFiles: { front: { name: 'front.png' }, back: { name: 'back.png' } },
     includeRemark: true, includeRoundArc: true, includeBatchNumber: true, labelRemarkTexts: {},
   }, { outputResolution: 3000 });
-  assert.equal(pairedOutput, '6000x3000', 'one dimension renders two panels on one wide canvas');
+  assert.equal(pairedOutput, '3000x3000', 'one dimension renders two squeezed panels on a square canvas');
   assert.deepEqual(pairedDraws.map((item) => item.offset), [0, 3000]);
-  assert(pairedDraws.every((item) => item.key === 'flat-0' && item.shared && item.skipWatermark));
+  assert(pairedDraws.every((item) => item.key === 'flat-0' && item.scaleX === 0.5 && item.shared && item.skipWatermark));
+  assert(source.includes('context.scale(panelScaleX, 1);'), 'shared label panels are squeezed horizontally without changing their vertical scale');
 
   const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });
   vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
