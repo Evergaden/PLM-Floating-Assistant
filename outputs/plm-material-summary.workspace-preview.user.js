@@ -30942,7 +30942,7 @@
     const searchTokens = results.tokens ??= parseSearchTokens(query);
     const allItems = results.items ??= sortSkuListItems(results.matches ?? getFilteredSearchMatches(searchTokens, undefined, false));
     const listMode = getSkuListMode();
-    const pageSize = taskSearch || listMode !== 'waterfall' ? 10 : 20;
+    const pageSize = listMode === 'waterfall' ? 20 : 10;
     const totalPages = Math.max(1, Math.ceil(allItems.length / pageSize));
     state.skuPage = clamp(state.skuPage || 1, 1, totalPages);
     const items = allItems.slice((state.skuPage - 1) * pageSize, state.skuPage * pageSize);
