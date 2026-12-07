@@ -104,10 +104,30 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   assert.equal(layoutContext.isFrontBackLabelLayout({ labelLayout: 'front-back' }, singleLabelSpec), true);
   assert.equal(layoutContext.supportsFrontBackLabelLayout([singleLabelSpec[0], singleLabelSpec[0], singleLabelSpec[0]]), false);
   const pairedDraws = [];
+  const compositeDraws = [];
+  let pairedCanvasCount = 0;
   const pairedContext = vm.createContext({
     SIZE_IMAGE_BASE_RESOLUTION: 3000, SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000, 4500, 6000],
     URL: { createObjectURL: (file) => 'blob:' + file.name, revokeObjectURL() {} },
-    createSizeImageCanvas: (width, height) => ({ width, height, getContext: () => ({ fillRect() {} }) }),
+    createSizeImageCanvas: (width, height) => {
+      const canvasIndex = pairedCanvasCount++;
+      return {
+        width, height,
+        getContext: () => ({
+          fillRect() {}, clearRect() {}, setTransform() {},
+          drawImage(...args) { if (canvasIndex === 0) compositeDraws.push(args); },
+          getImageData(_x, _y, scanWidth, scanHeight) {
+            const data = new Uint8ClampedArray(scanWidth * scanHeight * 4);
+            data.fill(255);
+            for (const [x, y] of [[100, 100], [900, 900]]) {
+              const offset = (y * scanWidth + x) * 4;
+              data[offset] = data[offset + 1] = data[offset + 2] = 0;
+            }
+            return { data };
+          },
+        }),
+      };
+    },
     isFrontBackLabelLayout: (session, specs) => session.labelLayout === 'front-back' && specs.length === 1,
     loadSizeImageSource: async (url) => ({ url, naturalWidth: 350, naturalHeight: 350 }),
     analyzeLabelSizeImageGeometry: (_image, spec) => ({ specKey: spec.key }),
@@ -118,15 +138,18 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     },
     exportSizeImageCanvas: (canvas) => canvas.width + 'x' + canvas.height,
   });
-  vm.runInContext(extract('generateFrontBackLabelSizeImageJpeg', true), pairedContext);
+  vm.runInContext(extract('getSizeImageContentBounds') + '\n' + extract('generateFrontBackLabelSizeImageJpeg', true), pairedContext);
   const pairedOutput = await pairedContext.generateFrontBackLabelSizeImageJpeg(singleLabelSpec, {}, {
     labelLayout: 'front-back', flatFiles: {},
     frontBackLabelFiles: { front: { name: 'front.png' }, back: { name: 'back.png' } },
     includeRemark: true, includeRoundArc: true, includeBatchNumber: true, labelRemarkTexts: {},
   }, { outputResolution: 3000 });
-  assert.equal(pairedOutput, '3000x3000', 'one dimension renders two squeezed panels on a square canvas');
-  assert.deepEqual(pairedDraws.map((item) => item.offset), [0, 3000]);
-  assert(pairedDraws.every((item) => item.key === 'flat-0' && item.scale === 0.5 && item.offsetY === 1500 && item.shared && item.skipWatermark));
+  assert.equal(pairedOutput, '3000x3000', 'one dimension exports a square canvas');
+  assert.equal(compositeDraws.length, 2, 'both label faces are placed on the output canvas');
+  assert(Math.abs(compositeDraws[0][5] - 120) < 1, 'left panel keeps a narrow outer margin');
+  assert(Math.abs(compositeDraws[1][5] - compositeDraws[0][5] - compositeDraws[0][7] - 75) < 1, 'the center gap stays narrow');
+  assert(Math.abs(compositeDraws[1][5] + compositeDraws[1][7] - 2880) < 1, 'right panel keeps a narrow outer margin');
+  assert(pairedDraws.every((item) => item.key === 'flat-0' && item.scale === 1 && item.offset === 0 && item.offsetY === 0 && item.shared && item.skipWatermark));
   assert(source.includes('context.scale(panelScale, panelScale);'), 'shared label panels preserve their aspect ratio while scaling down');
 
   const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });

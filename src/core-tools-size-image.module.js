@@ -2731,6 +2731,46 @@
     return exportSizeImageCanvas(canvas, renderOptions);
   }
 
+  function getSizeImageContentBounds(canvas, scanCanvas) {
+    const width = Number(canvas && canvas.width) || 0;
+    const height = Number(canvas && canvas.height) || 0;
+    if (!width || !height || !scanCanvas) return { x: 0, y: 0, width, height };
+    const scanContext = scanCanvas.getContext('2d');
+    const scanWidth = Number(scanCanvas.width) || 0;
+    const scanHeight = Number(scanCanvas.height) || 0;
+    if (!scanContext || !scanWidth || !scanHeight) return { x: 0, y: 0, width, height };
+    let pixels;
+    try {
+      scanContext.drawImage(canvas, 0, 0, width, height, 0, 0, scanWidth, scanHeight);
+      pixels = scanContext.getImageData(0, 0, scanWidth, scanHeight).data;
+    } catch (_) {
+      return { x: 0, y: 0, width, height };
+    }
+    let left = scanWidth;
+    let top = scanHeight;
+    let right = -1;
+    let bottom = -1;
+    for (let y = 0; y < scanHeight; y += 1) {
+      for (let x = 0; x < scanWidth; x += 1) {
+        const offset = (y * scanWidth + x) * 4;
+        if (pixels[offset] >= 250 && pixels[offset + 1] >= 250 && pixels[offset + 2] >= 250) continue;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+    if (right < left || bottom < top) return { x: 0, y: 0, width, height };
+    const scaleX = width / scanWidth;
+    const scaleY = height / scanHeight;
+    const padding = Math.max(24, Math.round(Math.max(width, height) * 0.015));
+    const x = Math.max(0, Math.floor(left * scaleX) - padding);
+    const y = Math.max(0, Math.floor(top * scaleY) - padding);
+    const rightEdge = Math.min(width, Math.ceil((right + 1) * scaleX) + padding);
+    const bottomEdge = Math.min(height, Math.ceil((bottom + 1) * scaleY) + padding);
+    return { x, y, width: rightEdge - x, height: bottomEdge - y };
+  }
+
   async function generateFrontBackLabelSizeImageJpeg(specs, data, session, renderOptions) {
     if (!isFrontBackLabelLayout(session, specs)) return '';
     const singleSpecPair = specs.length === 1;
@@ -2742,12 +2782,25 @@
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
+    const workCanvas = createSizeImageCanvas(outputResolution, outputResolution);
+    const workContext = workCanvas.getContext('2d');
+    const scanSize = Math.min(1200, outputResolution);
+    const scanCanvas = createSizeImageCanvas(scanSize, scanSize);
+    const outerMargin = Math.round(outputResolution * 0.04);
+    const panelGap = Math.round(outputResolution * 0.025);
+    const slotWidth = (outputResolution - outerMargin * 2 - panelGap) / 2;
+    const slotHeight = outputResolution - outerMargin * 2;
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
-    const panelScale = 0.5;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
     for (let index = 0; index < panelSpecs.length; index += 1) {
       const spec = panelSpecs[index];
       const file = panelFiles[index];
+      workContext.setTransform(1, 0, 0, 1, 0, 0);
+      workContext.clearRect(0, 0, outputResolution, outputResolution);
+      workContext.fillStyle = '#ffffff';
+      workContext.fillRect(0, 0, outputResolution, outputResolution);
       const sourceUrl = URL.createObjectURL(file);
       try {
         const image = await loadSizeImageSource(sourceUrl);
@@ -2765,19 +2818,42 @@
           session.labelRemarkTexts[spec.key],
           {
             ...renderOptions,
-            canvas,
+            outputResolution,
+            canvas: workCanvas,
             sharedCanvas: true,
-            panelScale,
-            panelOffsetX: index * SIZE_IMAGE_BASE_RESOLUTION,
-            panelOffsetY: SIZE_IMAGE_BASE_RESOLUTION * (1 - panelScale),
+            panelScale: 1,
+            panelOffsetX: 0,
+            panelOffsetY: 0,
             skipTraceWatermark: true,
             returnCanvas: true,
           },
+        );
+        const bounds = getSizeImageContentBounds(workCanvas, scanCanvas);
+        const panelScale = Math.min(slotWidth / bounds.width, slotHeight / bounds.height);
+        const drawWidth = bounds.width * panelScale;
+        const drawHeight = bounds.height * panelScale;
+        const slotLeft = outerMargin + index * (slotWidth + panelGap);
+        const drawX = slotLeft + (slotWidth - drawWidth) / 2;
+        const drawY = outerMargin + (slotHeight - drawHeight) / 2;
+        context.drawImage(
+          workCanvas,
+          bounds.x,
+          bounds.y,
+          bounds.width,
+          bounds.height,
+          drawX,
+          drawY,
+          drawWidth,
+          drawHeight,
         );
       } finally {
         URL.revokeObjectURL(sourceUrl);
       }
     }
+    workCanvas.width = 1;
+    workCanvas.height = 1;
+    scanCanvas.width = 1;
+    scanCanvas.height = 1;
     return exportSizeImageCanvas(canvas, renderOptions);
   }
 
