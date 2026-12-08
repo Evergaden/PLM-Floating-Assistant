@@ -105,9 +105,10 @@ const minified = String(result.stdout || '')
 if (!minified) throw new Error('Terser returned an empty output');
 
 const installableSource = `${metadata}\n\n${licenses ? `${licenses}\n\n` : ''}${minified}\n`;
-const maxInstallableCharacters = 2097152;
-if (!preview && installableSource.length > maxInstallableCharacters) {
-  throw new Error(`Installable userscript exceeds ${maxInstallableCharacters} characters: ${installableSource.length}`);
+const maxInstallableBytes = 2097152;
+const installableBytes = Buffer.byteLength(installableSource, 'utf8');
+if (!preview && installableBytes > maxInstallableBytes) {
+  throw new Error(`Installable userscript exceeds ${maxInstallableBytes} UTF-8 bytes: ${installableBytes}`);
 }
 fs.writeFileSync(outputPath, installableSource, 'utf8');
-console.log(`Wrote ${path.relative(root, outputPath)} (${installableSource.length} characters)`);
+console.log(`Wrote ${path.relative(root, outputPath)} (${installableSource.length} characters, ${installableBytes} UTF-8 bytes)`);

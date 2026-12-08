@@ -5,20 +5,28 @@ const root = path.resolve(__dirname, '..');
 const outputPath = path.join(root, 'outputs', 'plm-material-summary.user.js');
 const copywritingLoadingAssetModulePath = path.join(root, 'src', 'copywriting-loading-assets.module.js');
 const copywritingLoadingAssets = [
-  ['bunny', path.join(root, 'docs', 'previews', 'assets', 'copywriting-bunny-dig-loading.gif')],
-  ['cat', path.join(root, 'docs', 'previews', 'assets', 'copywriting-archive-cat-loading.gif')],
+  ['bunny', path.join(root, 'docs', 'previews', 'assets', 'copywriting-bunny-dig-loading.gif'), 'copywriting-bunny-dig-loading-v1.gif'],
+  ['cat', path.join(root, 'docs', 'previews', 'assets', 'copywriting-archive-cat-loading.gif'), 'copywriting-archive-cat-loading-v1.gif'],
+];
+const remoteUserScriptAssetDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'static', 'assets', 'remote', 'userscript');
+const remoteUserScriptAssets = [
+  ...copywritingLoadingAssets.map(([, file, remoteName]) => [file, remoteName]),
+  [path.join(root, 'docs', 'previews', 'assets', 'size-image-artwork-example-v1.webp'), 'size-image-artwork-example-v1.webp'],
+  [path.join(root, 'assets', 'permission-paimon.webp'), 'permission-paimon-v1.webp'],
 ];
 const copywritingLoadingAssetModule = [
   '// Generated from docs/previews/assets by scripts/build-userscript.js.',
   'const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({',
-  ...copywritingLoadingAssets.map(([name, file]) => {
-    const base64 = fs.readFileSync(file).toString('base64');
-    const chunks = base64.match(/.{1,120}/g) || [];
-    return '  ' + name + ': \'data:image/gif;base64,\' +\n    ' + chunks.map((chunk) => JSON.stringify(chunk)).join(' +\n    ') + ',';
-  }),
+  ...copywritingLoadingAssets.map(([name, , remoteName]) =>
+    '  ' + name + ': CLOUD_ASSET_FALLBACK_API_BASE + \'/assets/remote/userscript/' + remoteName + '\','),
   '});',
   '',
 ].join('\n');
+fs.mkdirSync(remoteUserScriptAssetDirectory, { recursive: true });
+remoteUserScriptAssets.forEach(([source, remoteName]) => {
+  if (!fs.existsSync(source)) throw new Error('Missing remote userscript asset source: ' + path.relative(root, source));
+  fs.copyFileSync(source, path.join(remoteUserScriptAssetDirectory, remoteName));
+});
 if (!fs.existsSync(copywritingLoadingAssetModulePath)
   || fs.readFileSync(copywritingLoadingAssetModulePath, 'utf8') !== copywritingLoadingAssetModule) {
   fs.writeFileSync(copywritingLoadingAssetModulePath, copywritingLoadingAssetModule, 'utf8');
