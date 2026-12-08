@@ -1360,10 +1360,11 @@
     showToast('已确认本次数据更新');
   }
 
-  function materialSummaryCardHtml(kind, title, size, code, data) {
+  function materialSummaryCardHtml(kind, title, size, code, data, copySizeValue) {
     if (state.skuEditMode) return materialSummaryEditCardHtml(kind, title, size, code, data);
+    const copySizeAttribute = copySizeValue == null ? '' : ' data-copy-value="' + escapeHtml(copySizeValue) + '"';
     return '<article class="pfh-material-card"><small>' + escapeHtml(title) + '</small>' +
-      '<span role="button" tabindex="0" class="pfh-material-size" data-key="' + kind + 'SizeText" data-material-copy-key="' + kind + 'SizeText" title="左键复制尺寸，右键查看命名与历史编码">' + escapeHtml(size).replace(/\n/g, '<br>') + '</span>' +
+      '<span role="button" tabindex="0" class="pfh-material-size" data-key="' + kind + 'SizeText" data-material-copy-key="' + kind + 'SizeText"' + copySizeAttribute + ' title="左键复制尺寸，右键查看命名与历史编码">' + escapeHtml(size).replace(/\n/g, '<br>') + '</span>' +
       (code ? '<span role="button" tabindex="0" class="pfh-material-code" data-key="' + kind + 'Code" data-material-copy-key="' + kind + 'Code" title="点击复制物料编码">' + escapeHtml(code) + '</span>' : '') + '</article>';
   }
 

@@ -296,7 +296,7 @@
       '<section class="pfh-section pfh-sku-info-section">',
       '<div class="pfh-info-grid">',
       materialSummaryCardHtml('package', state.data.packageSizeLabel || L.packageSize, state.data.packageSizeText || L.noPackage, state.data.packageCode, state.data),
-      materialSummaryCardHtml('print', state.data.printSizeLabel || L.printSize, formatPrintSizeDisplay(state.data) || L.noPrint, state.data.printCode, state.data),
+      materialSummaryCardsHtml('print', state.data),
       accessoryCardsHtml(state.data),
       '</div>',
       '</section>',
@@ -315,6 +315,28 @@
       '</div></div>',
       '<div class="pfh-note"><span class="pfh-note-source">' + escapeHtml(state.data.updatedAt ? (L.updatedAt + ': ' + state.data.updatedAt) : '') + '</span>' + apiReadStatusHtml() + '<span class="pfh-note-toast" aria-live="polite"></span>' + skuDataLogTriggerHtml(state.data) + '<button type="button" data-action="refresh" title="' + escapeHtml(TOOLTIP.refresh) + '">' + iconHtml('refresh') + '</button></div>',
     ].join(''), String(state.data.sku || '') + '|detail');
+  }
+
+  function materialSummaryCardsHtml(kind, data) {
+    const title = kind === 'package' ? (data.packageSizeLabel || L.packageSize) : (data.printSizeLabel || L.printSize);
+    const size = kind === 'package' ? (data.packageSizeText || L.noPackage) : (formatPrintSizeDisplay(data) || L.noPrint);
+    const code = kind === 'package' ? data.packageCode : data.printCode;
+    if (kind !== 'print' || state.skuEditMode) {
+      return materialSummaryCardHtml(kind, title, size, code, data);
+    }
+
+    const sizes = String(data.printSizeText || '').split(/[;；]/).map((value) => value.trim()).filter(Boolean);
+    if (sizes.length < 2) {
+      return materialSummaryCardHtml(kind, title, size, code, data);
+    }
+
+    const labels = String(data.printSizeLabel || '').split(/[;；]/).map((value) => value.trim()).filter(Boolean);
+    const codes = String(data.printCode || '').split(/[;；]/).map((value) => value.trim()).filter(Boolean);
+    return sizes.map((itemSize, index) => {
+      const itemTitle = labels[index] || (labels.length === 1 ? labels[0] : L.printSize);
+      const itemCode = codes.length === sizes.length ? codes[index] : '';
+      return materialSummaryCardHtml('print', itemTitle, itemSize, itemCode, data, itemSize);
+    }).join('');
   }
 
   function productHeroSectionHtml(data, copywritingMode) {
