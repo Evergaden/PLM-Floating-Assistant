@@ -40,6 +40,7 @@
       { id: 'google', label: '谷歌', url: 'https://www.google.com/generate_204' },
       { id: 'update', label: '油叉更新站', url: GREASYFORK_SCRIPT_URL },
       { id: 'cdn', label: 'Excel 等组件下载站', url: EXCELJS_URL },
+      { id: 'zxing', label: '条码解码器下载', url: LAZY_EXTERNAL_SCRIPT_DEFINITIONS.zxing.url },
       { id: 'cloud', label: '权限服务主线路', url: CLOUD_BACKUP_API_BASE + '/health', health: true },
       { id: 'fallback', label: '权限服务备用线路', url: CLOUD_ASSET_FALLBACK_API_BASE + '/health', health: true },
       ...[
@@ -77,7 +78,7 @@
             const status = Number(response.status) || 0;
             if (!status) return finish('unreachable');
             if (status < 200 || status >= 400) return finish('http-error', status);
-            if (target.id === 'cdn' && /content-type:\s*text\/html/i.test(response.responseHeaders || '')) return finish('invalid-response', status);
+            if (['cdn', 'zxing'].includes(target.id) && /content-type:\s*text\/html/i.test(response.responseHeaders || '')) return finish('invalid-response', status);
             if (target.health) {
               try {
                 if (JSON.parse(response.responseText || '{}').ok !== true) return finish('invalid-response', status);

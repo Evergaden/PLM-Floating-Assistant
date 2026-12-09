@@ -86,7 +86,7 @@
     const quiet = Boolean(options && options.quiet);
     const requestedTone = String(options && options.tone || '').trim();
     const tone = requestedTone || (quiet ? 'quiet' : (/失败|错误|异常|不可用|无法|不能为空|请先|缺少|拦截|未找到|没有可/.test(message) ? 'error' : 'success'));
-    if (!quiet && tone === 'error' && /network|failed to fetch|timeout|网络|云端连接|外部连接|加载失败/i.test(message)) offerNetworkDiagnostics('当前操作因通信异常未能完成');
+    if (!(options && options.networkDiagnostic === false) && !quiet && tone === 'error' && /network|failed to fetch|timeout|网络|云端连接|外部连接|加载失败/i.test(message)) offerNetworkDiagnostics('当前操作因通信异常未能完成');
     const duration = message.length > 12 ? 12000 : 7000;
     const item = { message, quiet, tone, duration };
     const panel = ensurePanel();

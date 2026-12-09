@@ -3318,14 +3318,14 @@ self.onmessage = async function(event) {
           const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
           warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图已照常生成，请检查条码是否放错。';
         } else if (failedScans) {
-          warning = '条码扫描组件或图片读取失败，尺寸图已照常生成。请检查网络后重试。';
+          warning = '条码检查未能完成，尺寸图已照常生成。请重新选择图片，或人工核对条码。';
         } else if (unreadableBarcodes) {
           warning = '检测到疑似条码，但未能读出编码。尺寸图已照常生成，请人工核对条码。';
         }
         if (!warning) return;
         session.barcodeCheckWarning = warning;
         if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
-        showToast(warning, { tone: 'error' });
+        showToast(warning, { tone: 'error', networkDiagnostic: false });
       })
       .catch((error) => console.warn('VelvetFloat size image barcode check failed:', error));
   }
