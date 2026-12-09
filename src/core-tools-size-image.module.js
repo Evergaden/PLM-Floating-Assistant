@@ -1432,8 +1432,10 @@
     }
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
-    const labelSpec = labelSpecs[0] || null;
+    const frontBackSpecs = getFrontBackSizeImageSpecs(labelSpecs);
+    const labelSpec = frontBackSpecs[0] || labelSpecs[0] || null;
     const session = ensureSizeImageSession(data.sku);
+    if (session.labelLayout === 'front-back') migrateSingleSpecFrontBackSource(session, frontBackSpecs);
     migrateLegacySizeImageResult(session, labelSpec);
     const transparentLabel = hasTransparentSizeImageLabel(data, labelSpecs);
     if (transparentLabel) {
@@ -1448,7 +1450,10 @@
     const pairedLabelLayout = supportsFrontBackLabelLayout(labelSpecs);
     const pairedLabelActive = pairedLabelLayout && session.labelLayout === 'front-back';
     const flatResultCount = labelSpecs.filter((spec) => session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length;
-    const flatOutputCount = pairedLabelActive ? Number(Boolean(session.frontBackResultDataUrl)) : flatResultCount;
+    const pairedBagResultCount = pairedLabelActive
+      ? labelSpecs.filter((spec) => spec.printedBag && session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length
+      : 0;
+    const flatOutputCount = pairedLabelActive ? Number(Boolean(session.frontBackResultDataUrl)) + pairedBagResultCount : flatResultCount;
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatOutputCount;
     const cartonWindowStatus = session.cartonHasWindow && session.cartonResultDataUrl ? '\uff0c\u5df2\u8bc6\u522b\u5f00\u7a97\u7eb8\u76d2' : '';
     const barcodeWarning = session.barcodeCheckWarning
@@ -1466,7 +1471,11 @@
         : '<div class="pfh-size-image-placeholder is-compact">' + iconHtml(type === 'carton' ? 'box' : 'tag') + '<strong>\u6682\u65e0' + label + (detail ? ' ' + escapeHtml(detail) : '') + '\u9884\u89c8</strong><span>\u53ef\u540c\u65f6\u62d6\u5165\u591a\u5f20\u56fe\u7247</span></div>';
     };
     const flatPreviews = pairedLabelActive
-      ? previewCard('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e')
+      ? previewCard('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e') + labelSpecs.filter((spec) => spec.printedBag).map((spec) => {
+        const result = session.flatResults[spec.key];
+        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
+        return previewCard(spec.kind, result && result.dataUrl, detail);
+      }).join('')
       : labelSpecs.map((spec) => {
         const result = session.flatResults[spec.key];
         const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
@@ -1505,7 +1514,7 @@
         (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
         '<div class="pfh-size-image-remark-editor"><span>\u6807\u9898\u5907\u6ce8</span><div>' + remarkInputs + '</div></div>' +
         '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label>' + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807</span></label>' : '') + '</div>' +
-        (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">' + (labelSpecs.length === 1
+        (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">' + (frontBackSpecs.length === 1
           ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u56fe\uff0c\u6587\u4ef6\u5217\u8868\u7b2c1\u5f20\u4f5c\u4e3a\u6b63\u9762\uff0c\u7b2c2\u5f20\u4f5c\u4e3a\u80cc\u9762\u3002'
           : '\u524d\u540e\u5404\u4e0a\u4f20\u4e00\u5f20\u6807\u7b7e\u56fe\uff1b\u5c3a\u5bf8\u76f8\u540c\u65f6\uff0c\u5728\u5339\u914d\u9879\u4e2d\u5206\u522b\u9009\u62e9\u6b63\u9762\u548c\u80cc\u9762\u3002') + '</small>' : '') +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
@@ -1560,11 +1569,13 @@
 
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
     if (!session.pendingLabelMatches.length) return '';
-    const showPairSides = session.labelLayout === 'front-back' && labelSpecs.length === 2
-      && labelSpecs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag);
+    const frontBackSpecs = getFrontBackSizeImageSpecs(labelSpecs);
+    const showPairSides = session.labelLayout === 'front-back' && frontBackSpecs.length === 2
+      && supportsFrontBackLabelLayout(frontBackSpecs);
     const cartonOption = cartonSpec ? '<option value="carton">纸盒 ' + escapeHtml([cartonSpec.length, cartonSpec.width, cartonSpec.height].map(formatSizeImageNumber).join(' × ')) + ' cm</option>' : '';
     const flatOptions = labelSpecs.map((spec) => {
-      const side = showPairSides ? (spec.index === 0 ? '正面标签 ' : '背面标签 ') : '';
+      const pairIndex = frontBackSpecs.findIndex((item) => item.key === spec.key);
+      const side = showPairSides && pairIndex >= 0 ? (pairIndex === 0 ? '正面标签 ' : '背面标签 ') : '';
       return '<option value="label:' + escapeHtml(spec.key) + '">' + escapeHtml(side + (spec.kind === 'print' ? '印刷 ' : '标签 ') + formatSizeImageNumber(spec.width) + ' × ' + formatSizeImageNumber(spec.height) + ' cm') + '</option>';
     }).join('');
     return '<div class="pfh-size-image-match-list"><strong>请选择图片类型与对应尺寸</strong>' + session.pendingLabelMatches.map((pending) =>
@@ -1723,8 +1734,26 @@
   }
 
   function supportsFrontBackLabelLayout(specs) {
-    return Array.isArray(specs) && (specs.length === 1 || specs.length === 2)
-      && specs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag);
+    const frontBackSpecs = getFrontBackSizeImageSpecs(specs);
+    return (frontBackSpecs.length === 1 || frontBackSpecs.length === 2)
+      && frontBackSpecs.every((spec) => ['label', 'print'].includes(spec.kind));
+  }
+
+  function getFrontBackSizeImageSpecs(specs) {
+    return Array.isArray(specs) ? specs.filter((spec) => spec && !spec.printedBag) : [];
+  }
+
+  function migrateSingleSpecFrontBackSource(session, specs) {
+    if (!session || !Array.isArray(specs) || specs.length !== 1) return;
+    const faceFiles = session.frontBackLabelFiles || {};
+    if (faceFiles.front || faceFiles.back) return;
+    const key = specs[0].key;
+    const existingFront = session.flatFiles && session.flatFiles[key];
+    if (!existingFront) return;
+    session.frontBackLabelFiles = { front: existingFront, back: null };
+    delete session.flatFiles[key];
+    if (session.flatResults) delete session.flatResults[key];
+    session.labelResultDataUrl = '';
   }
 
   function isFrontBackLabelLayout(session, specs) {
@@ -1832,6 +1861,7 @@
     if (!await ensureSizeImageTrialSkuAccess()) return false;
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
+    const frontBackSpecs = getFrontBackSizeImageSpecs(labelSpecs);
     if (!data || !data.sku || !(cartonSpec || labelSpecs.length)) {
       showToast(data ? getSizeImageSpecError(data) : '\u8bf7\u5148\u9009\u62e9 SKU');
       return;
@@ -1846,7 +1876,7 @@
     const sku = data.sku;
     const session = ensureSizeImageSession(sku);
     const pairedLabelLayout = isFrontBackLabelLayout(session, labelSpecs);
-    migrateLegacySizeImageResult(session, labelSpecs[0]);
+    migrateLegacySizeImageResult(session, frontBackSpecs[0] || labelSpecs[0]);
     state.sizeImageBusySku = sku;
     session.fileName = file.name;
     session.error = '';
@@ -1968,16 +1998,26 @@
         session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
-      } else if (pairedLabelLayout && labelSpecs.length === 1) {
-        throw new Error('\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe');
-      } else if (pairedLabelLayout) {
+      } else if (pairedLabelLayout && !matchedLabelSpec.printedBag && frontBackSpecs.length === 1) {
+        const faceFiles = session.frontBackLabelFiles || {};
+        if (faceFiles.front && faceFiles.back) session.frontBackLabelFiles = { front: faceFiles.back, back: file };
+        else if (!faceFiles.front) session.frontBackLabelFiles = { front: file, back: null };
+        else session.frontBackLabelFiles = { front: faceFiles.front, back: file };
+        session.frontBackResultDataUrl = '';
+        session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
+        if (session.frontBackLabelFiles.front && session.frontBackLabelFiles.back) {
+          await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
+          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(frontBackSpecs, data, session, outputSettings);
+          frontBackPairReady = Boolean(session.frontBackResultDataUrl);
+        }
+      } else if (pairedLabelLayout && !matchedLabelSpec.printedBag) {
         session.flatFiles[matchedLabelSpec.key] = file;
         session.flatResults[matchedLabelSpec.key] = { dataUrl: '', kind: matchedLabelSpec.kind, code: matchedLabelSpec.code };
         session.frontBackResultDataUrl = '';
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
-        if (labelSpecs.every((spec) => session.flatFiles[spec.key])) {
+        if (frontBackSpecs.every((spec) => session.flatFiles[spec.key])) {
           await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
-          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(labelSpecs, data, session, outputSettings);
+          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(frontBackSpecs, data, session, outputSettings);
           frontBackPairReady = Boolean(session.frontBackResultDataUrl);
         }
       } else {
@@ -2006,7 +2046,7 @@
         }
       }
       session.error = '';
-      if (!data.isCustomSizeImage && (detectedType === 'carton' || !pairedLabelLayout || frontBackPairReady)) {
+    if (!data.isCustomSizeImage && (detectedType === 'carton' || !pairedLabelLayout || matchedLabelSpec.printedBag || frontBackPairReady)) {
         if (detectedType === 'carton') {
           updateDailyLedgerForSku(sku, { boxFileState: 'done', boxFileDone: true }, getTodayKey());
         } else {
@@ -2015,8 +2055,13 @@
       }
       const usage = await recordSizeImageUsage(true);
       if (usage && !usage.allowed) return false;
-      if (!silent) showToast(pairedLabelLayout && detectedType === 'label' && !frontBackPairReady
-        ? '\u5df2\u8bb0\u5f55' + (matchedLabelSpec.index === 0 ? '\u6b63\u9762' : '\u80cc\u9762') + '\u6807\u7b7e\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762'
+      const pairedFacePending = pairedLabelLayout && detectedType === 'label' && matchedLabelSpec && !matchedLabelSpec.printedBag && !frontBackPairReady;
+      const pairedFaceIndex = matchedLabelSpec ? frontBackSpecs.findIndex((spec) => spec.key === matchedLabelSpec.key) : -1;
+      const pairedFaceLabel = frontBackSpecs.length === 1
+        ? (session.frontBackLabelFiles.back === file ? '\u80cc\u9762' : '\u6b63\u9762')
+        : (pairedFaceIndex === 0 ? '\u6b63\u9762' : '\u80cc\u9762');
+      if (!silent) showToast(pairedFacePending
+        ? '\u5df2\u8bb0\u5f55' + pairedFaceLabel + '\u6807\u7b7e\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762'
         : '\u5df2\u81ea\u52a8\u8bc6\u522b\u4e3a' + (detectedType === 'carton' ? '\u7eb8\u76d2' : (matchedLabelSpec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e')) + '\u5e76\u751f\u6210\u5c3a\u5bf8\u56fe');
       return true;
     } catch (error) {
@@ -2083,9 +2128,10 @@
     const data = getActiveSizeImageData();
     if (!await ensureSizeImageTrialSkuAccess()) return false;
     const specs = getLabelSizeImageSpecs(data);
+    const frontBackSpecs = getFrontBackSizeImageSpecs(specs);
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
-    if (!session || !isFrontBackLabelLayout(session, specs) || specs.length !== 1) return false;
+    if (!session || specs.length !== frontBackSpecs.length || !isFrontBackLabelLayout(session, frontBackSpecs) || frontBackSpecs.length !== 1) return false;
     if (isTransparentSizeImageLabel(data, specs[0])) {
       session.includeRoundArc = false;
       session.includeBatchNumber = false;
@@ -2102,7 +2148,7 @@
     try {
       const outputSettings = getSizeImageExportSettings();
       await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
-      session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(specs, data, session, outputSettings);
+      session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(frontBackSpecs, data, session, outputSettings);
       if (!session.frontBackResultDataUrl) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
       generated = true;
       if (!data.isCustomSizeImage) updateDailyLedgerForSku(sku, { labelFileState: 'done', labelFileDone: true }, getTodayKey());
@@ -2135,7 +2181,8 @@
     if (session) session.barcodeCheckWarning = '';
     if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const labelSpecs = getLabelSizeImageSpecs(getActiveSizeImageData());
-    if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1) {
+    if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1
+      && getFrontBackSizeImageSpecs(labelSpecs).length === labelSpecs.length) {
       await processSingleSpecFrontBackLabelFiles(items, options);
       return;
     }
@@ -2153,13 +2200,19 @@
     if (session) session.processingStep = '';
     if (session && !session.error) {
       const specs = getLabelSizeImageSpecs(getActiveSizeImageData());
-      const paired = isFrontBackLabelLayout(session, specs) && Boolean(session.frontBackResultDataUrl);
-      const flatCount = paired ? 1 : Object.values(session.flatResults).filter((item) => item && item.dataUrl).length;
-      const flatName = paired ? '\u524d\u540e\u6807\u7b7e' : (flatCount ? flatCount + '\u4e2a\u6807\u7b7e/\u5370\u5237' : '');
-      const names = [session.cartonResultDataUrl ? '\u7eb8\u76d2' : '', flatName].filter(Boolean).join('\u548c');
-      if (names) showToast('\u5df2\u751f\u6210' + names + '\u5c3a\u5bf8\u56fe');
+      const pairMode = isFrontBackLabelLayout(session, specs);
+      const paired = pairMode && Boolean(session.frontBackResultDataUrl);
+      const frontBackSpecs = getFrontBackSizeImageSpecs(specs);
+      const bagCount = pairMode ? specs.filter((spec) => spec.printedBag && session.flatResults[spec.key] && session.flatResults[spec.key].dataUrl).length : 0;
+      const flatCount = pairMode ? 0 : Object.values(session.flatResults).filter((item) => item && item.dataUrl).length;
+      const flatNames = [paired ? '\u524d\u540e\u6807\u7b7e' : (flatCount ? flatCount + '\u4e2a\u6807\u7b7e/\u5370\u5237' : ''), bagCount ? bagCount + '\u4e2a\u5370\u5237\u888b' : ''].filter(Boolean);
+      const names = [session.cartonResultDataUrl ? '\u7eb8\u76d2' : '', ...flatNames].filter(Boolean).join('\u548c');
+      const pairSourcePending = isFrontBackLabelLayout(session, specs) && !session.frontBackResultDataUrl && (frontBackSpecs.length === 1
+        ? Boolean(session.frontBackLabelFiles.front || session.frontBackLabelFiles.back)
+        : frontBackSpecs.some((spec) => session.flatFiles[spec.key]));
+      if (names) showToast('\u5df2\u751f\u6210' + names + '\u5c3a\u5bf8\u56fe' + (pairSourcePending ? '\uff1b\u524d\u540e\u6807\u5df2\u8bfb\u53d6\u4e00\u9762\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762' : ''));
+      else if (pairSourcePending) showToast('\u5df2\u8bfb\u53d6\u4e00\u9762\u6807\u7b7e\u56fe\uff0c\u8bf7\u4e0a\u4f20\u53e6\u4e00\u9762');
       else if (session.pendingLabelMatches.length) showToast('请选择图片类型与对应尺寸，可选纸盒、标签或印刷');
-      else if (isFrontBackLabelLayout(session, specs) && Object.keys(session.flatFiles).length) showToast('\u5df2\u8bfb\u53d6\u4e00\u9762\u6807\u7b7e\u56fe\uff0c\u8bf7\u4e0a\u4f20\u53e6\u4e00\u9762');
     }
     if (state.view === 'sizeImage') renderShell();
     if (generated && options && options.focusSave) focusGeneratedAssetSaveButton('size-image-save-all', 'sizeImage');
@@ -2810,9 +2863,10 @@
   }
 
   async function generateFrontBackLabelSizeImageJpeg(specs, data, session, renderOptions) {
-    if (!isFrontBackLabelLayout(session, specs)) return '';
-    const singleSpecPair = specs.length === 1;
-    const panelSpecs = singleSpecPair ? [specs[0], specs[0]] : specs;
+    const frontBackSpecs = getFrontBackSizeImageSpecs(specs);
+    if (!isFrontBackLabelLayout(session, frontBackSpecs)) return '';
+    const singleSpecPair = frontBackSpecs.length === 1;
+    const panelSpecs = singleSpecPair ? [frontBackSpecs[0], frontBackSpecs[0]] : frontBackSpecs;
     const panelFiles = singleSpecPair
       ? [session.frontBackLabelFiles.front, session.frontBackLabelFiles.back]
       : panelSpecs.map((spec) => session.flatFiles[spec.key]);
@@ -3457,17 +3511,17 @@ self.onmessage = async function(event) {
       return;
     }
     const flatSpecs = getLabelSizeImageSpecs(currentData);
-    if (session) migrateLegacySizeImageResult(session, flatSpecs[0]);
+    if (session) migrateLegacySizeImageResult(session, getFrontBackSizeImageSpecs(flatSpecs)[0] || flatSpecs[0]);
     const pairedLabelLayout = Boolean(session && session.labelLayout === 'front-back'
-      && (flatSpecs.length === 1 || flatSpecs.length === 2)
-      && flatSpecs.every((spec) => spec && ['label', 'print'].includes(spec.kind) && !spec.printedBag));
+      && supportsFrontBackLabelLayout(flatSpecs));
     const pairedLabel = pairedLabelLayout && session.frontBackResultDataUrl
       ? [{
         name: sanitizeDownloadFileName('\u524d\u540e\u6807\u7b7e' + (currentData.sizeImageNoSku ? '\u5c3a\u5bf8\u56fe' : (currentData.sizeImageFreeSku || sku)) + '.jpg'),
         dataUrl: session.frontBackResultDataUrl,
       }]
-      : null;
-    const flatFiles = pairedLabel || (session ? flatSpecs.map((spec) => {
+      : [];
+    const standaloneFlatSpecs = pairedLabelLayout ? flatSpecs.filter((spec) => spec.printedBag) : flatSpecs;
+    const flatFiles = pairedLabel.concat(session ? standaloneFlatSpecs.map((spec) => {
       const result = session.flatResults[spec.key];
       if (!result || !result.dataUrl) return null;
       const flatLabel = (result.kind || spec.kind) === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
@@ -3535,15 +3589,20 @@ self.onmessage = async function(event) {
     if (state.sizeImageBusySku === sku) return;
     const data = getActiveSizeImageData();
     const flatSpecs = getLabelSizeImageSpecs(data);
-    migrateLegacySizeImageResult(session, flatSpecs[0]);
-    const pairedSingleSpec = isFrontBackLabelLayout(session, flatSpecs) && flatSpecs.length === 1;
+    const frontBackSpecs = getFrontBackSizeImageSpecs(flatSpecs);
+    migrateLegacySizeImageResult(session, frontBackSpecs[0] || flatSpecs[0]);
+    const pairedSingleSpec = isFrontBackLabelLayout(session, flatSpecs) && frontBackSpecs.length === 1;
+    if (pairedSingleSpec) migrateSingleSpecFrontBackSource(session, frontBackSpecs);
     const frontBackFiles = session.frontBackLabelFiles || {};
     const hasFrontBackFiles = pairedSingleSpec && frontBackFiles.front && frontBackFiles.back;
+    const hasAnyFrontBackFile = pairedSingleSpec && (frontBackFiles.front || frontBackFiles.back);
     const sources = [
       getSizeImageSpec(data) && session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
-      ...(pairedSingleSpec ? [] : flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)),
+      ...(pairedSingleSpec
+        ? flatSpecs.filter((spec) => spec.printedBag).map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)
+        : flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)),
     ].filter(Boolean);
-    if (!sources.length && !hasFrontBackFiles) {
+    if (!sources.length && !hasFrontBackFiles && !hasAnyFrontBackFile) {
       showToast(pairedSingleSpec
         ? '\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe'
         : '\u8bf7\u5148\u5bfc\u5165\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u56fe\u7247');
@@ -3564,7 +3623,7 @@ self.onmessage = async function(event) {
       if (hasFrontBackFiles) {
         try {
           await setSizeImageProcessingStep(session, '\u6b63\u5728\u5408\u6210\u524d\u540e\u6807\u7b7e\u5c3a\u5bf8\u56fe...');
-          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(flatSpecs, data, session, getSizeImageExportSettings());
+          session.frontBackResultDataUrl = await generateFrontBackLabelSizeImageJpeg(frontBackSpecs, data, session, getSizeImageExportSettings());
           if (!session.frontBackResultDataUrl) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
         } catch (error) {
           errors.push(formatSizeImageError(error));
