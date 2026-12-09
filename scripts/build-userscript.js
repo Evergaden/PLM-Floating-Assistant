@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 const outputPath = path.join(root, 'outputs', 'plm-material-summary.user.js');
@@ -8,9 +9,14 @@ const copywritingLoadingAssets = [
   ['bunny', path.join(root, 'docs', 'previews', 'assets', 'copywriting-bunny-dig-loading.gif'), 'copywriting-bunny-dig-loading-v1.gif'],
   ['cat', path.join(root, 'docs', 'previews', 'assets', 'copywriting-archive-cat-loading.gif'), 'copywriting-archive-cat-loading-v1.gif'],
 ];
+const parameterImageFeatureSource = path.join(root, 'src', 'parameter-image.module.js');
+const parameterImageFeatureBytes = fs.readFileSync(parameterImageFeatureSource);
+const parameterImageFeatureHash = crypto.createHash('sha256').update(parameterImageFeatureBytes).digest('hex');
+const parameterImageFeatureAssetName = 'parameter-image-feature-' + parameterImageFeatureHash.slice(0, 16) + '.js';
 const remoteUserScriptAssetDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'static', 'assets', 'remote', 'userscript');
 const remoteUserScriptAssets = [
   ...copywritingLoadingAssets.map(([, file, remoteName]) => [file, remoteName]),
+  [parameterImageFeatureSource, parameterImageFeatureAssetName],
   [path.join(root, 'docs', 'previews', 'assets', 'size-image-artwork-example-v1.webp'), 'size-image-artwork-example-v1.webp'],
   [path.join(root, 'assets', 'permission-paimon.webp'), 'permission-paimon-v1.webp'],
 ];
@@ -43,7 +49,18 @@ const modules = [
     requiredSourceMarkers: ['LAZY_EXTERNAL_SCRIPT_DEFINITIONS', 'ASSIGNED_DESIGN_TASK_ENDPOINT'],
   },
   { name: 'parameter-logo-assets', file: path.join(root, 'src', 'parameter-logo-assets.module.js') },
-  { name: 'parameter-image', file: path.join(root, 'src', 'parameter-image.module.js') },
+  {
+    name: 'parameter-image',
+    file: path.join(root, 'src', 'parameter-image-loader.module.js'),
+    wrapSource(source) {
+      const assetDescriptor = {
+        path: 'remote/userscript/' + parameterImageFeatureAssetName,
+        bytes: parameterImageFeatureBytes.length,
+        sha256: parameterImageFeatureHash,
+      };
+      return '  const PARAMETER_IMAGE_FEATURE_ASSET = Object.freeze(' + JSON.stringify(assetDescriptor) + ');\n' + source;
+    },
+  },
   {
     name: 'core-config',
     file: path.join(root, 'src', 'core-config.module.js'),

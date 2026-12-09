@@ -615,8 +615,24 @@
   };
   state.panelSize = loadPanelSize();
   state.workMode = normalizeProductDevelopmentWorkMode(state.settings && state.settings.workMode);
-  const parameterImageFeature = createParameterImageFeature({
+  const parameterImageFeature = createLazyParameterImageFeature({
     panelId: PANEL_ID,
+    moduleBindings: {
+      DEFAULT_THEME_ID,
+      NIGHT_THEME_ID,
+      THEME_BY_ID,
+      PANEL_ID,
+      SCRIPT_VERSION,
+      applyThemeToPortal,
+      cleanEnglishProductName,
+      ensureCloudUiModuleStyle,
+      escapeHtml,
+      featureTutorialButtonHtml,
+      getActiveTheme,
+      getParameterLogoKey,
+      iconHtml,
+      modalCloseIconHtml,
+    },
     escapeHtml,
     formatNumber: formatSizeImageNumber,
     detailViewTabs: (activeView) => detailViewTabsHtml(activeView),
@@ -633,6 +649,7 @@
     reserveParameterImageTrialExport,
     finishParameterImageTrialExport,
     openParameterImage: (data, trialMode, trigger) => openParameterImageFromHome(data, trialMode, trigger),
+    openParameterImageFallback: (data, trigger) => openParameterImageFromHome(data, !isFeatureAccessGranted('parameter-image'), trigger),
     hasEffectImageAccess: () => isFeatureAccessGranted('parameter-image-effect'),
     isEffectImageAccessLoading: () => state.parameterImageEffectAccessLoading,
     refreshEffectImageAccess: (options) => refreshParameterImageEffectAccess(options),
