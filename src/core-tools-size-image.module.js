@@ -3162,6 +3162,15 @@ self.onmessage = async function(event) {
   }
 
   // ZXing is injected into the PLM page realm; its image and canvas inputs must come from that realm too.
+  function readSizeImageBarcodeDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('无法读取条码图片文件'));
+      reader.readAsDataURL(file);
+    });
+  }
+
   function loadSizeImageBarcodeDecoderImage(sourceUrl) {
     const decoderWindow = sizeImageBarcodeDecoderWindow();
     const decoderDocument = decoderWindow && decoderWindow.document || document;
@@ -3183,7 +3192,8 @@ self.onmessage = async function(event) {
   }
 
   async function detectNativeSizeImageBarcodes(image) {
-    const Detector = typeof window !== 'undefined' && window.BarcodeDetector;
+    const decoderWindow = sizeImageBarcodeDecoderWindow();
+    const Detector = decoderWindow && decoderWindow.BarcodeDetector;
     if (typeof Detector !== 'function' || typeof Detector.getSupportedFormats !== 'function') return [];
     const supported = await Detector.getSupportedFormats();
     const formats = ['code_128', 'code_39', 'codabar', 'ean_13', 'ean_8', 'itf', 'upc_a', 'upc_e']
@@ -3194,7 +3204,7 @@ self.onmessage = async function(event) {
     return (Array.isArray(results) ? results : []).map((item) => String(item && item.rawValue || '').trim()).filter(Boolean);
   }
 
-  async function decodeSizeImageBarcodesWithZxing(sourceUrl) {
+  async function decodeSizeImageBarcodesWithZxing(image) {
     const runtime = await ensureLazyExternalScript('zxing');
     const Reader = runtime && runtime.BrowserMultiFormatOneDReader;
     if (typeof Reader !== 'function') throw new Error('ZXing 条码解码器不可用');
@@ -3205,7 +3215,6 @@ self.onmessage = async function(event) {
     };
     let lastError = null;
     try {
-      const image = await loadSizeImageBarcodeDecoderImage(sourceUrl);
       try {
         const value = extractValue(await reader.decodeFromImageElement(image));
         if (value) return [value];
@@ -3251,11 +3260,19 @@ self.onmessage = async function(event) {
       const image = await loadSizeImageSource(sourceUrl);
       let values = [];
       let scanError = '';
-      try { values = await detectNativeSizeImageBarcodes(image); } catch (error) { scanError = String(error && error.message || error || ''); }
+      let decoderImage = null;
+      try {
+        const dataUrl = await readSizeImageBarcodeDataUrl(file);
+        decoderImage = await loadSizeImageBarcodeDecoderImage(dataUrl);
+        values = await detectNativeSizeImageBarcodes(decoderImage);
+      } catch (error) {
+        scanError = String(error && error.message || error || '');
+        console.warn('VelvetFloat size image barcode source preparation failed:', error);
+      }
       const expected = normalizeSizeImageBarcodeValue(expectedCode);
-      if (!values.some((value) => normalizeSizeImageBarcodeValue(value) === expected)) {
+      if (decoderImage && !values.some((value) => normalizeSizeImageBarcodeValue(value) === expected)) {
         try {
-          const fallbackValues = await decodeSizeImageBarcodesWithZxing(sourceUrl);
+          const fallbackValues = await decodeSizeImageBarcodesWithZxing(decoderImage);
           values = values.concat(fallbackValues);
         } catch (error) {
           scanError = String(error && error.message || error || scanError);
@@ -3299,10 +3316,10 @@ self.onmessage = async function(event) {
         if (mismatches.length) {
           const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
           warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图已照常生成，请检查条码是否放错。';
+        } else if (failedScans) {
+          warning = '条码扫描组件或图片读取失败，尺寸图已照常生成。请检查网络后重试。';
         } else if (unreadableBarcodes) {
           warning = '检测到疑似条码，但未能读出编码。尺寸图已照常生成，请人工核对条码。';
-        } else if (failedScans) {
-          warning = '条码检查未完成，尺寸图已照常生成，请人工核对商品编码。';
         }
         if (!warning) return;
         session.barcodeCheckWarning = warning;
