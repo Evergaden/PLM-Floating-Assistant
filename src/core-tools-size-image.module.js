@@ -3157,6 +3157,31 @@ self.onmessage = async function(event) {
     return String(value || '').normalize('NFKC').replace(/^\](?:A0|A1|C0|C1|d2)/i, '').replace(/[\s\u00a0]+/g, '').trim().toUpperCase();
   }
 
+  function sizeImageBarcodeDecoderWindow() {
+    return typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
+  }
+
+  // ZXing is injected into the PLM page realm; its image and canvas inputs must come from that realm too.
+  function loadSizeImageBarcodeDecoderImage(sourceUrl) {
+    const decoderWindow = sizeImageBarcodeDecoderWindow();
+    const decoderDocument = decoderWindow && decoderWindow.document || document;
+    const image = decoderDocument.createElement('img');
+    return new Promise((resolve, reject) => {
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('ZXing 无法读取图片源'));
+      image.src = sourceUrl;
+    });
+  }
+
+  function createSizeImageBarcodeDecoderCanvas(width, height) {
+    const decoderWindow = sizeImageBarcodeDecoderWindow();
+    const decoderDocument = decoderWindow && decoderWindow.document || document;
+    const canvas = decoderDocument.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
   async function detectNativeSizeImageBarcodes(image) {
     const Detector = typeof window !== 'undefined' && window.BarcodeDetector;
     if (typeof Detector !== 'function' || typeof Detector.getSupportedFormats !== 'function') return [];
@@ -3169,7 +3194,7 @@ self.onmessage = async function(event) {
     return (Array.isArray(results) ? results : []).map((item) => String(item && item.rawValue || '').trim()).filter(Boolean);
   }
 
-  async function decodeSizeImageBarcodesWithZxing(image) {
+  async function decodeSizeImageBarcodesWithZxing(sourceUrl) {
     const runtime = await ensureLazyExternalScript('zxing');
     const Reader = runtime && runtime.BrowserMultiFormatOneDReader;
     if (typeof Reader !== 'function') throw new Error('ZXing 条码解码器不可用');
@@ -3180,6 +3205,7 @@ self.onmessage = async function(event) {
     };
     let lastError = null;
     try {
+      const image = await loadSizeImageBarcodeDecoderImage(sourceUrl);
       try {
         const value = extractValue(await reader.decodeFromImageElement(image));
         if (value) return [value];
@@ -3188,7 +3214,9 @@ self.onmessage = async function(event) {
       }
       const source = getSizeImageSourceDimensions(image);
       for (const angle of [90, 180, 270]) {
-        const rotated = angle % 180 ? createSizeImageCanvas(source.height, source.width) : createSizeImageCanvas(source.width, source.height);
+        const rotated = angle % 180
+          ? createSizeImageBarcodeDecoderCanvas(source.height, source.width)
+          : createSizeImageBarcodeDecoderCanvas(source.width, source.height);
         const context = rotated.getContext('2d');
         if (angle === 90) {
           context.translate(rotated.width, 0);
@@ -3227,7 +3255,7 @@ self.onmessage = async function(event) {
       const expected = normalizeSizeImageBarcodeValue(expectedCode);
       if (!values.some((value) => normalizeSizeImageBarcodeValue(value) === expected)) {
         try {
-          const fallbackValues = await decodeSizeImageBarcodesWithZxing(image);
+          const fallbackValues = await decodeSizeImageBarcodesWithZxing(sourceUrl);
           values = values.concat(fallbackValues);
         } catch (error) {
           scanError = String(error && error.message || error || scanError);
