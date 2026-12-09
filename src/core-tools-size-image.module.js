@@ -1599,6 +1599,7 @@
   }
 
   function isPrintedBagSizeImageData(data) {
+    if (data && data.isPrintedBagOuterPackage) return true;
     const printSource = [
       data && data.printRawText,
       data && data.printSizeLabel,
@@ -1628,7 +1629,10 @@
     // naming and flat-image matching use only the two visible dimensions.
     if (!data) return null;
     const namedPrintedBag = isPrintedBagSizeImageData(data);
-    const sources = [data.printSizeText, namedPrintedBag ? data.packageSizeText : '', data.printRawText];
+    const packagePrintedBag = Boolean(namedPrintedBag && isPrintedBagPackageDimensionData(data));
+    const sources = packagePrintedBag
+      ? [data.packageSizeText, data.printSizeText, data.printRawText]
+      : [data.printSizeText, namedPrintedBag ? data.packageSizeText : '', data.printRawText];
     const pattern = /\d+(?:\.\d+)?\s*[xX\u00d7*]\s*\d+(?:\.\d+)?(?:\s*[xX\u00d7*]\s*\d+(?:\.\d+)?){0,3}\s*(?:cm|mm)?/i;
     for (const source of sources) {
       const match = String(source || '').match(pattern);
@@ -1653,24 +1657,51 @@
     const printedBag = isPrintedBagSizeImageData(data);
     const rawPrintText = String(data.printRawText || '');
     const rawPrintLabel = /\u6807\u7b7e/.test(rawPrintText) && !/(?:\u5370\u5237|\u4e1d\u5370)/.test(rawPrintText) ? '\u6807\u7b7e' : '';
-    const dimensions = [];
-    const printedBagPair = getPrintedBagFlatDimensionPair(data);
-    const pattern = /(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/ig;
-    if (printedBagPair) {
-      dimensions.push({ width: printedBagPair[0], height: printedBagPair[1] });
-    } else {
-      let match;
-      while ((match = pattern.exec(String(data.printSizeText || '')))) {
-        const divisor = String(match[3] || '').toLowerCase() === 'mm' ? 10 : 1;
-        const width = Number(match[1]) / divisor;
-        const height = Number(match[2]) / divisor;
-        if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) dimensions.push({ width, height });
-      }
-    }
     const fallbackLabel = labels[0] || rawPrintLabel || (printedBag ? compactText(data.packageSizeLabel || '\u5370\u5237\u81ea\u7acb\u888b') : '');
     const fallbackCode = codes[0] || (printedBag ? compactText(data.packageCode || '') : '');
+    const printedBagPair = getPrintedBagFlatDimensionPair(data);
+    const printedBagFromPackage = Boolean(printedBagPair && isPrintedBagPackageDimensionData(data));
+    const dimensions = [];
+    if (printedBagPair) {
+      const bagLabelIndex = labels.findIndex((value) => /(?:印刷自立袋|自立印刷袋|自立袋|印刷袋|包装袋|铝箔袋|自封袋|软袋|袋子|袋\/膜类)/.test(value));
+      const bagIndex = bagLabelIndex >= 0 ? bagLabelIndex : 0;
+      dimensions.push({
+        width: printedBagPair[0],
+        height: printedBagPair[1],
+        labelText: printedBagFromPackage
+          ? compactText(data.packageSizeLabel || '印刷袋')
+          : (labels[bagIndex] || compactText(data.packageSizeLabel || '印刷袋')),
+        code: printedBagFromPackage
+          ? (compactText(data.packageCode || '') || fallbackCode)
+          : (codes[bagIndex] || (labels.length === 1 ? fallbackCode : '')),
+        printedBag: true,
+      });
+    }
+    const pattern = /(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/ig;
+    let match;
+    let printDimensionIndex = 0;
+    while ((match = pattern.exec(String(data.printSizeText || '')))) {
+      const divisor = String(match[3] || '').toLowerCase() === 'mm' ? 10 : 1;
+      const width = Number(match[1]) / divisor;
+      const height = Number(match[2]) / divisor;
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) continue;
+      const isDuplicateBagDimension = printedBagPair && (
+        (Math.abs(width - printedBagPair[0]) < 1e-6 && Math.abs(height - printedBagPair[1]) < 1e-6)
+        || (Math.abs(width - printedBagPair[1]) < 1e-6 && Math.abs(height - printedBagPair[0]) < 1e-6)
+      ) && (!printedBagFromPackage || /(?:印刷自立袋|自立印刷袋|自立袋|印刷袋|包装袋|铝箔袋|自封袋|软袋|袋子|袋\/膜类)/.test(labels[printDimensionIndex] || fallbackLabel));
+      if (!isDuplicateBagDimension) {
+        dimensions.push({
+          width,
+          height,
+          labelText: labels[printDimensionIndex] || fallbackLabel,
+          code: codes[printDimensionIndex] || fallbackCode,
+          printedBag: false,
+        });
+      }
+      printDimensionIndex += 1;
+    }
     return dimensions.map((dimension, index) => {
-      const labelText = labels[index] || fallbackLabel;
+      const labelText = dimension.labelText || labels[index] || fallbackLabel;
       const customKind = data.sizeImageCustomFlatKind === 'label' || data.sizeImageCustomFlatKind === 'print' ? data.sizeImageCustomFlatKind : '';
       const kind = customKind || (/\u6807\u7b7e/.test(String(labelText || '')) ? 'label' : 'print');
       return {
@@ -1679,10 +1710,10 @@
         kind,
         index,
         key: 'flat-' + index + '-' + formatSizeImageNumber(dimension.width) + 'x' + formatSizeImageNumber(dimension.height),
-        code: codes[index] || fallbackCode,
+        code: dimension.code || codes[index] || fallbackCode,
         labelText,
         remark: collectSizeImageRemark(labelText, []),
-        printedBag: kind === 'print' && (printedBag || Boolean(printedBagPair)),
+        printedBag: Boolean(dimension.printedBag),
       };
     });
   }
