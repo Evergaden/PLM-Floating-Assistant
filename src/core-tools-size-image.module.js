@@ -1451,6 +1451,9 @@
     const flatOutputCount = pairedLabelActive ? Number(Boolean(session.frontBackResultDataUrl)) : flatResultCount;
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatOutputCount;
     const cartonWindowStatus = session.cartonHasWindow && session.cartonResultDataUrl ? '\uff0c\u5df2\u8bc6\u522b\u5f00\u7a97\u7eb8\u76d2' : '';
+    const barcodeWarning = session.barcodeCheckWarning
+      ? '<div class="pfh-size-image-status is-error" role="alert">' + escapeHtml(session.barcodeCheckWarning) + '</div>'
+      : '';
     const status = busy
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
@@ -1508,7 +1511,7 @@
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
         '<div class="pfh-size-image-actions"><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
-        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
+        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status + barcodeWarning +
       '</div>' + preview + '</div>' +
     '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + sizeImageSettingsModalHtml() + '</div>';
   }
@@ -1533,6 +1536,8 @@
       };
     }
     const session = state.sizeImageSessions[sku];
+    if (typeof session.barcodeCheckWarning !== 'string') session.barcodeCheckWarning = '';
+    if (!Number.isFinite(Number(session.barcodeCheckToken))) session.barcodeCheckToken = 0;
     if (typeof session.cartonHasWindow !== 'boolean') session.cartonHasWindow = false;
     if (typeof session.includeRemark !== 'boolean') session.includeRemark = true;
     if (typeof session.includeRoundArc !== 'boolean') session.includeRoundArc = true;
@@ -2093,9 +2098,10 @@
     const items = Array.from(files || []).filter(Boolean);
     if (!items.length) return;
     const barcodeData = getActiveSizeImageData();
-    if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
+    if (session) session.barcodeCheckWarning = '';
+    if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const labelSpecs = getLabelSizeImageSpecs(getActiveSizeImageData());
     if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1) {
       await processSingleSpecFrontBackLabelFiles(items, options);
@@ -3168,14 +3174,44 @@ self.onmessage = async function(event) {
     const Reader = runtime && runtime.BrowserMultiFormatOneDReader;
     if (typeof Reader !== 'function') throw new Error('ZXing 条码解码器不可用');
     const reader = new Reader();
-    try {
-      const result = await reader.decodeFromImageElement(image);
+    const extractValue = (result) => {
       const value = result && typeof result.getText === 'function' ? result.getText() : result && result.text;
-      return value ? [String(value).trim()] : [];
-    } catch (error) {
-      const name = String(error && (error.name || error.constructor && error.constructor.name) || '');
+      return value ? String(value).trim() : '';
+    };
+    let lastError = null;
+    try {
+      try {
+        const value = extractValue(await reader.decodeFromImageElement(image));
+        if (value) return [value];
+      } catch (error) {
+        lastError = error;
+      }
+      const source = getSizeImageSourceDimensions(image);
+      for (const angle of [90, 180, 270]) {
+        const rotated = angle % 180 ? createSizeImageCanvas(source.height, source.width) : createSizeImageCanvas(source.width, source.height);
+        const context = rotated.getContext('2d');
+        if (angle === 90) {
+          context.translate(rotated.width, 0);
+          context.rotate(Math.PI / 2);
+        } else if (angle === 180) {
+          context.translate(rotated.width, rotated.height);
+          context.rotate(Math.PI);
+        } else {
+          context.translate(0, rotated.height);
+          context.rotate(-Math.PI / 2);
+        }
+        context.drawImage(image, 0, 0, source.width, source.height);
+        try {
+          const value = extractValue(reader.decodeFromCanvas(rotated));
+          if (value) return [value];
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      const name = String(lastError && (lastError.name || lastError.constructor && lastError.constructor.name) || '');
       if (/NotFound|Checksum|Format/i.test(name)) return [];
-      throw error;
+      if (lastError) throw lastError;
+      return [];
     } finally {
       if (reader && typeof reader.reset === 'function') reader.reset();
     }
@@ -3186,35 +3222,64 @@ self.onmessage = async function(event) {
     try {
       const image = await loadSizeImageSource(sourceUrl);
       let values = [];
-      try { values = await detectNativeSizeImageBarcodes(image); } catch (_) {}
+      let scanError = '';
+      try { values = await detectNativeSizeImageBarcodes(image); } catch (error) { scanError = String(error && error.message || error || ''); }
       const expected = normalizeSizeImageBarcodeValue(expectedCode);
       if (!values.some((value) => normalizeSizeImageBarcodeValue(value) === expected)) {
         try {
           const fallbackValues = await decodeSizeImageBarcodesWithZxing(image);
           values = values.concat(fallbackValues);
         } catch (error) {
+          scanError = String(error && error.message || error || scanError);
           console.warn('VelvetFloat size image barcode scan unavailable:', error);
         }
       }
-      return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)));
+      const uniqueValues = Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)));
+      const dimensions = getSizeImageSourceDimensions(image);
+      const barcodePresent = uniqueValues.length > 0 || detectSizeImageBarcode(image, {
+        cropX: 0,
+        cropY: 0,
+        cropWidth: dimensions.width,
+        cropHeight: dimensions.height,
+      });
+      return { values: uniqueValues, barcodePresent, scanError };
     } finally {
       URL.revokeObjectURL(sourceUrl);
     }
   }
 
   function queueSizeImageBarcodeCheck(files, productCode) {
-    const expectedCode = String(productCode || '').trim();
+    const expectedCode = String(productCode || '').trim().toUpperCase();
     const expected = normalizeSizeImageBarcodeValue(expectedCode);
     const images = Array.from(files || []).filter((file) => file && /\.(?:png|jpe?g)$/i.test(file.name || '')
       && (!file.type || /^image\/(?:png|jpeg)$/i.test(file.type)));
     if (!expected || !images.length) return;
-    Promise.all(images.map((file) => readSizeImageBarcodes(file, expectedCode).catch(() => [])))
+    const session = ensureSizeImageSession(expectedCode);
+    const token = Number(session.barcodeCheckToken || 0) + 1;
+    session.barcodeCheckToken = token;
+    Promise.all(images.map((file) => readSizeImageBarcodes(file, expectedCode).catch((error) => {
+      console.warn('VelvetFloat size image barcode check failed:', error);
+      return { values: [], barcodePresent: false, scanError: String(error && error.message || error || '读取失败') };
+    })))
       .then((results) => {
-        const codes = Array.from(new Set(results.flat()));
+        if (session.barcodeCheckToken !== token) return;
+        const codes = Array.from(new Set(results.flatMap((result) => result.values || [])));
         const mismatches = codes.filter((value) => normalizeSizeImageBarcodeValue(value) !== expected);
-        if (!mismatches.length) return;
-        const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
-        showToast('条码与商品编码不一致：' + detected + ' ≠ ' + expectedCode + '。尺寸图已继续生成，请核对。');
+        const unreadableBarcodes = results.filter((result) => result.barcodePresent && !(result.values || []).length).length;
+        const failedScans = results.filter((result) => result.scanError && !(result.values || []).length).length;
+        let warning = '';
+        if (mismatches.length) {
+          const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
+          warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图已照常生成，请检查条码是否放错。';
+        } else if (unreadableBarcodes) {
+          warning = '检测到疑似条码，但未能读出编码。尺寸图已照常生成，请人工核对条码。';
+        } else if (failedScans) {
+          warning = '条码检查未完成，尺寸图已照常生成，请人工核对商品编码。';
+        }
+        if (!warning) return;
+        session.barcodeCheckWarning = warning;
+        if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
+        showToast(warning, { tone: 'error' });
       })
       .catch((error) => console.warn('VelvetFloat size image barcode check failed:', error));
   }
