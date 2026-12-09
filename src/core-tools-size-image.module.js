@@ -1960,16 +1960,19 @@
         if (preferredLabelKey) {
           matchedLabelSpec = labelSpecs.find((spec) => spec.key === preferredLabelKey) || null;
           if (!matchedLabelSpec) throw new Error('\u9009\u62e9\u7684\u6807\u7b7e\u5c3a\u5bf8\u5df2\u5931\u6548\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u3002');
-          geometry = analyzeLabelSizeImageGeometry(image, matchedLabelSpec, true);
+          geometry = analyzeLabelSizeImageGeometry(image, matchedLabelSpec);
         } else {
+          let ratioMismatchError = null;
           const matches = labelSpecs.map((spec) => {
             try {
               return { spec, geometry: analyzeLabelSizeImageGeometry(image, spec) };
-            } catch (_) {
+            } catch (error) {
+              if (/\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM/.test(String(error && error.message || error))) ratioMismatchError = error;
               return null;
             }
           }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-          if (!matches.length && labelSpecs.length === 1) throw new Error('\u56fe\u7247\u6bd4\u4f8b\u4e0e PLM \u4e2d\u7684\u6807\u7b7e\u6216\u5370\u5237\u5c3a\u5bf8\u4e0d\u5339\u914d\u3002');
+          if (!matches.length && ratioMismatchError) throw ratioMismatchError;
+          if (!matches.length && labelSpecs.length === 1) throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8\u4e0d\u7b26\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
           const first = matches[0];
           const second = matches[1];
           const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= 0.012);
@@ -2465,7 +2468,7 @@
     return candidates.sort((a, b) => a.matchDelta - b.matchDelta)[0];
   }
 
-  function analyzeLabelSizeImageGeometry(image, spec, allowMismatch) {
+  function analyzeLabelSizeImageGeometry(image, spec) {
     const maxSide = 1600;
     const source = getSizeImageSourceDimensions(image);
     const ratio = Math.min(1, maxSide / Math.max(source.width, source.height));
@@ -2503,8 +2506,16 @@
     const cropHeight = bottom - top + 1;
     const sourceRatio = cropWidth / cropHeight;
     const ratioMatch = matchFlatSizeImageRatio(sourceRatio, spec);
-    if (!allowMismatch && ratioMatch.matchDelta > 0.065) {
-      throw new Error('\u56fe\u7247\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u5339\u914d\u3002');
+    const observedRatio = ratioMatch.rotated ? 1 / sourceRatio : sourceRatio;
+    const panelCount = Math.max(1, Number(ratioMatch.panelCount) || 1);
+    const expectedArtworkWidth = Number(spec.width) * panelCount;
+    const estimatedWidth = observedRatio * Number(spec.height) / panelCount;
+    const widthDelta = Math.abs(estimatedWidth - Number(spec.width));
+    const estimatedHeight = expectedArtworkWidth / observedRatio;
+    const heightDelta = Math.abs(estimatedHeight - Number(spec.height));
+    const dimensionDelta = Math.min(widthDelta, heightDelta);
+    if (dimensionDelta > 0.1 || ratioMatch.matchDelta > 0.065) {
+      throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u7b26\uff08\u81f3\u5c11\u4e00\u8fb9\u9700\u8c03\u6574\u7ea6 ' + formatSizeImageNumber(dimensionDelta) + ' cm\uff09\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
     }
     return {
       cropX: left * source.width / width,
@@ -2896,7 +2907,7 @@
       const sourceUrl = URL.createObjectURL(file);
       try {
         const image = await loadSizeImageSource(sourceUrl);
-        const geometry = analyzeLabelSizeImageGeometry(image, spec, !singleSpecPair);
+        const geometry = analyzeLabelSizeImageGeometry(image, spec);
         if (!getSizeImageSpec(data) && spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
         const transparent = isTransparentSizeImageLabel(data, spec);
         generateLabelSizeImageJpeg(
@@ -3030,12 +3041,17 @@ self.onmessage = async function(event) {
       if (preferredLabelKey) {
         matchedLabelSpec = labelSpecs.find((spec) => spec.key === preferredLabelKey) || null;
         if (!matchedLabelSpec) throw new Error('选择的标签尺寸已失效，请重新选择');
-        geometry = analyzeLabelSizeImageGeometry(image, matchedLabelSpec, true);
+        geometry = analyzeLabelSizeImageGeometry(image, matchedLabelSpec);
       } else {
+        let ratioMismatchError = null;
         const matches = labelSpecs.map((spec) => {
-          try { return { spec, geometry: analyzeLabelSizeImageGeometry(image, spec) }; } catch (_) { return null; }
+          try { return { spec, geometry: analyzeLabelSizeImageGeometry(image, spec) }; } catch (error) {
+            if (/画稿比例与 PLM/.test(String(error && error.message || error))) ratioMismatchError = error;
+            return null;
+          }
         }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-        if (!matches.length && labelSpecs.length === 1) throw new Error('图片比例与 PLM 中的标签或印刷尺寸不匹配');
+        if (!matches.length && ratioMismatchError) throw ratioMismatchError;
+        if (!matches.length && labelSpecs.length === 1) throw new Error('画稿比例与 PLM 标签尺寸不符。尺寸图未生成，也未拉伸画稿；请核对尺寸后重传。');
         const first = matches[0];
         const second = matches[1];
         const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= .012);
