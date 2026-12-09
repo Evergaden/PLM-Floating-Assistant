@@ -1651,7 +1651,8 @@
     const labels = String(data.printSizeLabel || '').split(/\s*[\uff1b;]\s*/).filter(Boolean);
     const codes = String(data.printCode || '').split(/\s*[\uff1b;]\s*/).filter(Boolean);
     const printedBag = isPrintedBagSizeImageData(data);
-    const rawPrintLabel = /\u6807\u7b7e/.test(String(data.printRawText || '')) ? '\u6807\u7b7e' : '';
+    const rawPrintText = String(data.printRawText || '');
+    const rawPrintLabel = /\u6807\u7b7e/.test(rawPrintText) && !/(?:\u5370\u5237|\u4e1d\u5370)/.test(rawPrintText) ? '\u6807\u7b7e' : '';
     const dimensions = [];
     const printedBagPair = getPrintedBagFlatDimensionPair(data);
     const pattern = /(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/ig;
@@ -1671,7 +1672,7 @@
     return dimensions.map((dimension, index) => {
       const labelText = labels[index] || fallbackLabel;
       const customKind = data.sizeImageCustomFlatKind === 'label' || data.sizeImageCustomFlatKind === 'print' ? data.sizeImageCustomFlatKind : '';
-      const kind = customKind || (/\u6807\u7b7e/.test([labelText, data.printSizeLabel, data.printRawText].filter(Boolean).join(' ')) && !data.isTubePrint ? 'label' : 'print');
+      const kind = customKind || (/\u6807\u7b7e/.test(String(labelText || '')) ? 'label' : 'print');
       return {
         width: dimension.width,
         height: dimension.height,
