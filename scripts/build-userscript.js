@@ -13,6 +13,113 @@ const parameterImageFeatureSource = path.join(root, 'src', 'parameter-image.modu
 const parameterImageFeatureBytes = fs.readFileSync(parameterImageFeatureSource);
 const parameterImageFeatureHash = crypto.createHash('sha256').update(parameterImageFeatureBytes).digest('hex');
 const parameterImageFeatureAssetName = 'parameter-image-feature-' + parameterImageFeatureHash.slice(0, 16) + '.js';
+const productDevelopmentPrefillPricingFiles = [
+  path.join(root, 'src', 'product-development', 'pd-prefill.module.js'),
+  path.join(root, 'src', 'product-development', 'pd-pricing-drafts.module.js'),
+];
+const productDevelopmentPrefillPricingExports = [
+  'productDevelopmentApplyProductDetailLocalValues',
+  'productDevelopmentApplyReworkProductLookup',
+  'productDevelopmentAttributeOptions',
+  'productDevelopmentCalculateTierPrices',
+  'productDevelopmentEnsureMaterialDrafts',
+  'productDevelopmentEntryEnglishProductName',
+  'productDevelopmentFetchReworkProductData',
+  'productDevelopmentIsEntryProductName',
+  'productDevelopmentMarkProductDetailDirty',
+  'productDevelopmentMaterialBaseName',
+  'productDevelopmentMaterialDraftIssues',
+  'productDevelopmentMaterialNumberText',
+  'productDevelopmentMaterialPackSpec',
+  'productDevelopmentNormalizeMaterialDrafts',
+  'productDevelopmentNormalizeReworkProductCode',
+  'productDevelopmentOrganizationDefaultForDefinition',
+  'productDevelopmentOrganizationDefaults',
+  'productDevelopmentPage1FieldValue',
+  'productDevelopmentPrefillOptions',
+  'productDevelopmentPrefillProductFieldValue',
+  'productDevelopmentPrefillText',
+  'productDevelopmentPricingInputForSku',
+  'productDevelopmentPricingPriceText',
+  'productDevelopmentProcurementFieldValue',
+  'productDevelopmentReadBomRows',
+  'productDevelopmentReadonlyDimensionText',
+  'productDevelopmentReadonlyValueText',
+  'productDevelopmentReadyBomDrafts',
+  'productDevelopmentRecalculateMaterialDraft',
+  'productDevelopmentReferencePackagingRows',
+  'productDevelopmentRefreshDerivedDimensions',
+  'productDevelopmentRememberLocalProductField',
+  'productDevelopmentRememberLocalProductName',
+  'productDevelopmentReworkLookupPaperBoxDimensions',
+  'productDevelopmentRoundUnitPrice',
+  'productDevelopmentRunProductDetailPlmSave',
+  'productDevelopmentSaveBomLocally',
+  'productDevelopmentSaveBomToPlm',
+  'productDevelopmentSearchSuppliers',
+  'productDevelopmentSetMaterialEnabled',
+  'productDevelopmentSyncCostTierPrices',
+  'productDevelopmentSyncDefaultCostPrice',
+  'productDevelopmentSyncMaterialDimensions',
+  'productDevelopmentSyncProcurementPrice',
+  'productDevelopmentSyncReworkOuterDimensions',
+  'saveProductDevelopmentPricingInput',
+];
+const productDevelopmentPrefillPricingDependencies = [
+  'PRODUCT_DEVELOPMENT_BOX_QUANTITY_OPTIONS',
+  'PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS',
+  'PRODUCT_DEVELOPMENT_MATERIAL_DRAFT_VERSION',
+  'PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS',
+  'PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS',
+  'PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS',
+  'PRODUCT_DEVELOPMENT_PREFILL_PROCUREMENT_FIELDS',
+  'PRODUCT_DEVELOPMENT_PRICING_DRAFT_KEY',
+  'PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT',
+  'calculateLocalPackRecommendation',
+  'clearProductDevelopmentReadonlyDetailCacheWriteTimer',
+  'document',
+  'escapeHtml',
+  'fetchPlmApiJson',
+  'fetchPlmJson',
+  'formatErrorMessage',
+  'formatPlmApiMessage',
+  'getProductDevelopmentReviewDraft',
+  'getProductDevelopmentTaskBySku',
+  'getProductDevelopmentTaskMeta',
+  'productDevelopmentCleanText',
+  'productDevelopmentCloneValue',
+  'productDevelopmentHandleChange',
+  'productDevelopmentIsSupplement',
+  'productDevelopmentNormalizeBrandValue',
+  'productDevelopmentNormalizeCategoryPathValue',
+  'productDevelopmentProductFieldCollections',
+  'productDevelopmentReadonlyAttrValue',
+  'productDevelopmentReadonlyAttrs',
+  'productDevelopmentReadonlyBomRow',
+  'productDevelopmentReadonlyList',
+  'productDevelopmentReadonlyPayloadData',
+  'productDevelopmentReferenceLabel',
+  'productDevelopmentSetProductAttrValue',
+  'readProductDevelopmentStorage',
+  'renderShell',
+  'saveProductDevelopmentReadonlyDetailCache',
+  'scheduleProductDevelopmentReadonlyDetailCache',
+  'showToast',
+  'state',
+  'window',
+  'writeProductDevelopmentStorage',
+];
+const productDevelopmentPrefillPricingRawSource = productDevelopmentPrefillPricingFiles
+  .map((file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trimEnd())
+  .join('\n');
+const productDevelopmentPrefillPricingFeatureSource = Buffer.from(
+  '(() => {\n' + productDevelopmentPrefillPricingRawSource + '\nreturn Object.freeze({\n'
+  + productDevelopmentPrefillPricingExports.map((name) => '  ' + JSON.stringify(name) + ': ' + name + ',').join('\n')
+  + '\n});\n})()\n',
+  'utf8',
+);
+const productDevelopmentPrefillPricingFeatureHash = crypto.createHash('sha256').update(productDevelopmentPrefillPricingFeatureSource).digest('hex');
+const productDevelopmentPrefillPricingFeatureAssetName = 'product-development-drafts-' + productDevelopmentPrefillPricingFeatureHash.slice(0, 16) + '.js';
 const remoteUserScriptAssetDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'static', 'assets', 'remote', 'userscript');
 const remoteUserScriptAssets = [
   ...copywritingLoadingAssets.map(([, file, remoteName]) => [file, remoteName]),
@@ -33,6 +140,7 @@ remoteUserScriptAssets.forEach(([source, remoteName]) => {
   if (!fs.existsSync(source)) throw new Error('Missing remote userscript asset source: ' + path.relative(root, source));
   fs.copyFileSync(source, path.join(remoteUserScriptAssetDirectory, remoteName));
 });
+fs.writeFileSync(path.join(remoteUserScriptAssetDirectory, productDevelopmentPrefillPricingFeatureAssetName), productDevelopmentPrefillPricingFeatureSource);
 if (!fs.existsSync(copywritingLoadingAssetModulePath)
   || fs.readFileSync(copywritingLoadingAssetModulePath, 'utf8') !== copywritingLoadingAssetModule) {
   fs.writeFileSync(copywritingLoadingAssetModulePath, copywritingLoadingAssetModule, 'utf8');
@@ -85,8 +193,7 @@ const modules = [
       path.join(root, 'src', 'product-development', 'pd-permission-art.module.js'),
       path.join(root, 'src', 'product-development', 'pd-access.module.js'),
       path.join(root, 'src', 'product-development', 'pd-task-sync.module.js'),
-      path.join(root, 'src', 'product-development', 'pd-prefill.module.js'),
-      path.join(root, 'src', 'product-development', 'pd-pricing-drafts.module.js'),
+      path.join(root, 'src', 'product-development', 'pd-prefill-pricing-loader.module.js'),
       path.join(root, 'src', 'product-development', 'pd-dom.module.js'),
       path.join(root, 'src', 'product-development', 'pd-task-views.module.js'),
       path.join(root, 'src', 'product-development', 'pd-review-copywriting.module.js'),
@@ -100,6 +207,18 @@ const modules = [
       path.join(root, 'src', 'product-development', 'pd-batch-runners.module.js'),
       path.join(root, 'src', 'product-development', 'pd-dispatcher.module.js'),
     ],
+    wrapSource(source) {
+      const descriptor = {
+        path: 'remote/userscript/' + productDevelopmentPrefillPricingFeatureAssetName,
+        bytes: productDevelopmentPrefillPricingFeatureSource.length,
+        sha256: productDevelopmentPrefillPricingFeatureHash,
+      };
+      const wrappers = productDevelopmentPrefillPricingExports.map((name) =>
+        '  function ' + name + '(...args) { return productDevelopmentPrefillPricingModuleCall(' + JSON.stringify(name) + ', args); }').join('\n');
+      return '  const PRODUCT_DEVELOPMENT_PREFILL_PRICING_DEPENDENCIES = Object.freeze(' + JSON.stringify(productDevelopmentPrefillPricingDependencies) + ');\n'
+        + '  const PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET = Object.freeze(' + JSON.stringify(descriptor) + ');\n'
+        + source + '\n' + wrappers;
+    },
     requiredSourceMarkers: [
       'function setupProductDevelopmentTaskTabs',
       'function productDevelopmentTaskTabsHtml',

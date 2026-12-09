@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.2.24
+// @version      3.2.25
 // @description  VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.2.24';
+  const SCRIPT_VERSION = '3.2.25';
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = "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";
   // <local-image-cache-module>
@@ -4175,6 +4175,8 @@
   }
   // </product-development-ingredient-templates-module>
   // <product-development-module>
+  const PRODUCT_DEVELOPMENT_PREFILL_PRICING_DEPENDENCIES = Object.freeze(["PRODUCT_DEVELOPMENT_BOX_QUANTITY_OPTIONS","PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS","PRODUCT_DEVELOPMENT_MATERIAL_DRAFT_VERSION","PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS","PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS","PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS","PRODUCT_DEVELOPMENT_PREFILL_PROCUREMENT_FIELDS","PRODUCT_DEVELOPMENT_PRICING_DRAFT_KEY","PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT","calculateLocalPackRecommendation","clearProductDevelopmentReadonlyDetailCacheWriteTimer","document","escapeHtml","fetchPlmApiJson","fetchPlmJson","formatErrorMessage","formatPlmApiMessage","getProductDevelopmentReviewDraft","getProductDevelopmentTaskBySku","getProductDevelopmentTaskMeta","productDevelopmentCleanText","productDevelopmentCloneValue","productDevelopmentHandleChange","productDevelopmentIsSupplement","productDevelopmentNormalizeBrandValue","productDevelopmentNormalizeCategoryPathValue","productDevelopmentProductFieldCollections","productDevelopmentReadonlyAttrValue","productDevelopmentReadonlyAttrs","productDevelopmentReadonlyBomRow","productDevelopmentReadonlyList","productDevelopmentReadonlyPayloadData","productDevelopmentReferenceLabel","productDevelopmentSetProductAttrValue","readProductDevelopmentStorage","renderShell","saveProductDevelopmentReadonlyDetailCache","scheduleProductDevelopmentReadonlyDetailCache","showToast","state","window","writeProductDevelopmentStorage"]);
+  const PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET = Object.freeze({"path":"remote/userscript/product-development-drafts-8d5b8c852ba15fb4.js","bytes":115701,"sha256":"8d5b8c852ba15fb419f908e0e5d62a9fd44ba4bbd271ee97e19b95bb21725f5e"});
   const PRODUCT_DEVELOPMENT_VERSION = '1.33.0';
   const PRODUCT_DEVELOPMENT_TEMPLATE_VERSION = 'copywriting-templates-v1';
   const PRODUCT_DEVELOPMENT_DEFAULT_COPYWRITING_TEMPLATE_ID = 'capsule';
@@ -6436,1782 +6438,180 @@
       .filter((fields) => Array.isArray(fields))
       .flat();
   }
+  function createLazyProductDevelopmentPrefillPricingModule() {
+    const cacheKey = 'plm-floating-helper:product-development-prefill-pricing-module:v1';
+    let feature = null;
+    let loadPromise = null;
+    let loadError = '';
 
-  function productDevelopmentPrefillHasValue(source, key) {
-    return Boolean(source && typeof source === 'object' && Object.prototype.hasOwnProperty.call(source, key));
-  }
-
-  function productDevelopmentPrefillText(value, maxLength) {
-    if (Array.isArray(value)) value = value.map((item) => productDevelopmentPrefillText(item, maxLength)).filter(Boolean).join(' / ');
-    else if (value && typeof value === 'object') {
-      if (productDevelopmentPrefillHasValue(value, 'displayValue')) value = value.displayValue;
-      else if (productDevelopmentPrefillHasValue(value, 'label')) value = value.label;
-      else if (productDevelopmentPrefillHasValue(value, 'value')) value = value.value;
+    async function verifySource(source) {
+      const text = String(source || '');
+      const bytes = new TextEncoder().encode(text);
+      if (bytes.byteLength !== PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET.bytes) throw new Error('产品开发表单模块大小校验失败');
+      if (!window.crypto || !window.crypto.subtle) throw new Error('当前浏览器无法校验产品开发表单模块');
+      const digest = await sha256Asset(bytes);
+      if (!digest || digest !== PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET.sha256) throw new Error('产品开发表单模块完整性校验失败');
+      return text;
     }
-    return String(value === null || value === undefined ? '' : value)
-      .replace(/\r\n?/g, '\n')
-      .replace(/\u00a0/g, ' ')
-      .trim()
-      .slice(0, maxLength || 12000);
-  }
 
-  function productDevelopmentPrefillLocalAttrValue(detail, definition) {
-    const attrId = Number(definition && definition.attrId);
-    const localValues = detail && detail.productDetailLocalValues && typeof detail.productDetailLocalValues === 'object'
-      ? detail.productDetailLocalValues
-      : {};
-    const entry = Number.isFinite(attrId) && attrId > 0 ? localValues[attrId + '@1'] : null;
-    if (entry && typeof entry === 'object') return productDevelopmentPrefillHasValue(entry, 'displayValue') && productDevelopmentPrefillText(entry.displayValue) ? entry.displayValue : entry.value;
-    return undefined;
-  }
-
-  function productDevelopmentPrefillProductFieldValue(detail, definition) {
-    if (definition && definition.key === 'specification') productDevelopmentSyncSpecificationFromCopy(detail);
-    if (definition && ['firstPrice', 'secondPrice', 'thirdPrice'].includes(definition.key)) productDevelopmentSyncCostTierPrices(detail);
-    if (definition && ['procurementPrice', 'costPrice'].includes(definition.key)) productDevelopmentSyncProcurementPrice(detail);
-    if (definition && ['outerLength', 'outerWidth', 'outerHeight', 'outerVolume', 'standardPackingQuantity'].includes(definition.key)) {
-      productDevelopmentSyncReworkOuterDimensions(detail);
-      productDevelopmentRefreshDerivedDimensions(detail);
-    }
-    const localValue = productDevelopmentPrefillLocalAttrValue(detail, definition);
-    if (localValue !== undefined) return localValue;
-    const fields = productDevelopmentProductFieldCollections(detail);
-    const attrId = Number(definition && definition.attrId);
-    const field = fields.find((item) => item && (
-      Number.isFinite(attrId) && attrId > 0 && Number(item.attrId) === attrId
-      || String(item.key || '') === String(definition && definition.key || '')
-    ));
-    if (!field) return '';
-    if (productDevelopmentPrefillText(field.displayValue)) return field.displayValue;
-    return field.value === undefined ? '' : field.value;
-  }
-
-  function productDevelopmentSyncSpecificationFromCopy(detail) {
-    if (!detail || !detail.sku) return;
-    const sku = String(detail.sku).trim().toUpperCase();
-    const review = typeof state !== 'undefined' && state.productDevelopmentReview && state.productDevelopmentReview.sku === sku
-      ? state.productDevelopmentReview
-      : typeof getProductDevelopmentReviewDraft === 'function' ? getProductDevelopmentReviewDraft(sku) : null;
-    if (!review || String(review.sku || '').toUpperCase() !== sku) return;
-    const text = review.editorDocument && typeof review.editorDocument.replacementEn === 'string'
-      ? review.editorDocument.replacementEn
-      : review.plainTextCopy || review.approvedPlainText || review.finalCopy || (review.items || []).map((item) => item.replacementEn || item.sourceText || '').join('\n');
-    const lines = String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const amount = '(\\d+(?:\\.\\d+)?)\\s*(ml|kg|g|l|capsules?|tablets?|gummies|patch(?:es)?|pieces?|pcs?)\\b';
-    const marked = lines.flatMap((line, index) => /\bnet\s*(?:content|contents|wt\.?|weight)\b|净含量/i.test(line) ? [line + ' ' + (lines[index + 1] || '')] : []);
-    const candidates = marked.length ? marked : lines.filter((line) => new RegExp('^(?:NET\\s*(?:WT\\.?|CONTENTS?)\\s*[:：]?\\s*)?' + amount, 'i').test(line));
-    const matches = candidates.map((line) => line.match(new RegExp('(?:^|[^a-z0-9.])' + amount, 'i'))).filter(Boolean).filter((match) => Number(match[1]) > 0);
-    const contents = Array.from(new Set(matches.map((match) => {
-      const unit = match[2].toLowerCase();
-      const normalizedUnit = ['patch', 'patches', 'piece', 'pieces', 'pc', 'pcs'].includes(unit)
-        ? 'PCS'
-        : ({ l: 'L', capsules: '粒', capsule: '粒', tablets: '片', tablet: '片', gummies: '粒' }[unit] || unit);
-      return Number(match[1]) + normalizedUnit;
-    })));
-    const fields = productDevelopmentProductFieldCollections(detail);
-    const definition = { attrId: 119 };
-    const previous = productDevelopmentPrefillLocalAttrValue(detail, definition);
-    // A cleared/ambiguous source must not silently retain a previously derived value.
-    const derivedBefore = detail.productDetailLocalValues && detail.productDetailLocalValues['119@1']?.source === '当前英文文案';
-    if (contents.length !== 1 && !derivedBefore) return;
-    const field = fields.find((item) => item.key === 'specification' || Number(item.attrId) === 119);
-    const old = String(previous !== undefined ? previous : field && (field.displayValue || field.value) || '');
-    const box = detail.materialDrafts && detail.materialDrafts.box;
-    const hasBox = box && box.enabled !== false || (detail.bomRows || []).some((row) => /纸盒/.test(String(row.name || '') + ' ' + String(row.category || '')));
-    const unit = hasBox ? '盒' : (old.match(/\/\s*(盒|瓶|袋|支|罐|包|套|个)/) || [])[1];
-    const specification = contents.length === 1 ? contents[0] + (unit ? '/' + unit : '') : '';
-    productDevelopmentRememberLocalProductField(detail, definition, specification, specification, '当前英文文案');
-    fields.filter((item) => item.key === 'specification' || Number(item.attrId) === 119).forEach((item) => { item.value = specification; item.displayValue = specification; item.source = '当前英文文案'; });
-  }
-
-  function productDevelopmentSyncCostTierPrices(detail, scope) {
-    if (!detail) return;
-    const fields = productDevelopmentProductFieldCollections(detail);
-    const costField = fields.find((field) => Number(field.attrId) === 153 || field.key === 'costPrice');
-    const local = productDevelopmentPrefillLocalAttrValue(detail, { attrId: 153 });
-    const raw = productDevelopmentPrefillText(local !== undefined ? local : costField && (costField.displayValue || costField.value)).replace(/,/g, '');
-    const cost = raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Number(raw) : null;
-    for (const [key, attrId, increase] of [['thirdPrice',156,2], ['secondPrice',155,3], ['firstPrice',154,4]]) {
-      const value = cost === null ? '' : productDevelopmentRoundUnitPrice(cost + increase);
-      productDevelopmentRememberLocalProductField(detail, { attrId }, value, value, '成本价自动计算');
-      fields.filter((field) => Number(field.attrId) === attrId).forEach((field) => { field.value = value; field.displayValue = value; });
-      if (scope) scope.querySelectorAll('[data-form-group="prefill"][data-form-key="' + key + '"]').forEach((input) => { input.value = value; input.closest('label')?.classList.toggle('is-missing', value === ''); });
-    }
-  }
-
-  function productDevelopmentSyncProcurementPrice(detail, scope) {
-    productDevelopmentApplyBomUnitPrice(detail);
-    if (!detail) return;
-    if (detail.productDetailProcurementPriceSource === 'manual') {
-      productDevelopmentSyncDefaultCostPrice(detail, productDevelopmentPrefillLocalAttrValue(detail, { attrId: 152 }), scope);
-      return;
-    }
-    const raw = productDevelopmentPrefillText(productDevelopmentProcurementFieldValue(detail, 'materialPrice')).replace(/,/g, '');
-    if (raw === '' && !productDevelopmentPrefillHasValue(detail.productDetailLocalProcurement, 'materialPrice')) return;
-    const unitPrice = productDevelopmentRoundUnitPrice(raw);
-    const price = unitPrice !== '' ? (Number(unitPrice) + 0.5).toFixed(2) : '';
-    const definition = { attrId: 152 };
-    if (String(productDevelopmentPrefillLocalAttrValue(detail, definition) ?? '') !== price) {
-      productDevelopmentRememberLocalProductField(detail, definition, price, price, '采购单价 + 0.5');
-      productDevelopmentProductFieldCollections(detail).filter((field) => Number(field.attrId) === 152).forEach((field) => { field.value = price; field.displayValue = price; });
-    }
-    if (scope) scope.querySelectorAll('[data-form-group="prefill"][data-form-key="procurementPrice"]').forEach((input) => { input.value = price; });
-    productDevelopmentSyncDefaultCostPrice(detail, price, scope);
-  }
-
-  function productDevelopmentSyncDefaultCostPrice(detail, price, scope) {
-    const raw = productDevelopmentPrefillText(price).replace(/,/g, '');
-    if (!detail || !raw || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 2.35) return;
-    const existing = detail.productDetailLocalValues && detail.productDetailLocalValues['153@1'];
-    if (existing && (!existing.source || existing.source === '手动成本价')) return;
-    const definition = { attrId: 153 };
-    if (String(productDevelopmentPrefillLocalAttrValue(detail, definition) ?? '') !== '4') {
-      productDevelopmentRememberLocalProductField(detail, definition, '4', '4', '采购价默认成本');
-      productDevelopmentProductFieldCollections(detail).filter((field) => Number(field.attrId) === 153 || field.key === 'costPrice').forEach((field) => { field.value = '4'; field.displayValue = '4'; });
-    }
-    if (scope) scope.querySelectorAll('[data-form-group="prefill"][data-form-key="costPrice"]').forEach((input) => { input.value = '4'; input.closest('label')?.classList.remove('is-missing'); });
-    productDevelopmentSyncCostTierPrices(detail, scope);
-  }
-
-  function productDevelopmentIsEntryProductName(value) {
-    return /[（(]\s*入口\s*[）)]/i.test(productDevelopmentPrefillText(value, 300));
-  }
-
-  function productDevelopmentEntryEnglishProductName(detail, task, meta) {
-    const localPage1 = detail && detail.productDetailLocalPage1 && typeof detail.productDetailLocalPage1 === 'object'
-      ? detail.productDetailLocalPage1
-      : {};
-    const localNames = detail && detail.productDetailLocalNames && typeof detail.productDetailLocalNames === 'object'
-      ? detail.productDetailLocalNames
-      : {};
-    const names = [
-      detail && detail.name,
-      detail && detail.productNameCn,
-      detail && detail.productNameEn,
-      task && task.name,
-      task && task.productName,
-      task && task.productNameCn,
-      task && task.productNameEn,
-      meta && meta.productNameCn,
-      meta && meta.productNameEn,
-      localPage1.productNameCn,
-      localPage1.productNameEn,
-      localNames.productNameCn,
-      localNames.productNameEn,
-    ];
-    return names.some(productDevelopmentIsEntryProductName) ? 'Dietary Supplement' : '';
-  }
-
-  function productDevelopmentPage1FieldValue(detail, key) {
-    const localPage1 = detail && detail.productDetailLocalPage1 && typeof detail.productDetailLocalPage1 === 'object'
-      ? detail.productDetailLocalPage1
-      : {};
-    const task = getProductDevelopmentTaskBySku(detail && detail.sku) || state.productDevelopmentSelectedTask || {};
-    const meta = getProductDevelopmentTaskMeta(task, detail);
-    const entryEnglishProductName = productDevelopmentEntryEnglishProductName(detail, task, meta);
-    // The local product fields above the form are the visible source of these values.
-    // Old page-1 edits can remain in cache, but must not mask newer local changes.
-    if (['productNameCn', 'productNameEn', 'brand'].includes(key) && productDevelopmentPrefillHasValue(meta, key)) {
-      if (key === 'brand') return productDevelopmentNormalizeBrandValue(meta[key]);
-      return key === 'productNameEn' && entryEnglishProductName ? entryEnglishProductName : meta[key];
-    }
-    if (productDevelopmentPrefillHasValue(localPage1, key)) {
-      if (key === 'categoryPath') return productDevelopmentNormalizeCategoryPathValue(localPage1[key]);
-      if (key === 'brand') return productDevelopmentNormalizeBrandValue(localPage1[key]);
-      if (key === 'productNameEn' && entryEnglishProductName) return entryEnglishProductName;
-      return localPage1[key];
-    }
-    const info = detail && detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {};
-    const group = info.product_group && typeof info.product_group === 'object' ? info.product_group : {};
-    if (key === 'categoryPath') return productDevelopmentNormalizeCategoryPathValue(detail && (detail.categoryName || info.category_name || task.plmCategory) || '');
-    if (key === 'productNameCn') return detail && detail.productDetailLocalNames && productDevelopmentPrefillHasValue(detail.productDetailLocalNames, key)
-      ? detail.productDetailLocalNames[key]
-      : meta.productNameCn || detail && detail.productNameCn || '';
-    if (key === 'productNameEn') return detail && detail.productDetailLocalNames && productDevelopmentPrefillHasValue(detail.productDetailLocalNames, key)
-      ? entryEnglishProductName || detail.productDetailLocalNames[key]
-      : entryEnglishProductName || meta.productNameEn || detail && detail.productNameEn || '';
-    if (key === 'brand') return productDevelopmentNormalizeBrandValue(meta.brand || detail && detail.brand || info.brand_name || info.brandName || '');
-    if (key === 'productGroupPath') return info.product_group_path || info.product_group_full_name || info.product_group_name || group.path || group.full_name || group.name || detail && detail.productGroupName || '';
-    return '';
-  }
-
-  function productDevelopmentProcurementRow(detail) {
-    const info = detail && detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {};
-    const candidates = [
-      info.product_procure_infos,
-      info.productProcureInfos,
-      detail && detail.productProcureInfos,
-      detail && detail.productProcureInfo,
-    ];
-    const row = candidates.find((value) => Array.isArray(value) && value.length) || candidates.find((value) => value && typeof value === 'object' && !Array.isArray(value));
-    return Array.isArray(row) ? row[0] || {} : row && typeof row === 'object' ? row : {};
-  }
-
-  function productDevelopmentProcurementFieldValue(detail, key) {
-    if (key === 'materialPrice') productDevelopmentApplyBomUnitPrice(detail);
-    const local = detail && detail.productDetailLocalProcurement && typeof detail.productDetailLocalProcurement === 'object'
-      ? detail.productDetailLocalProcurement
-      : {};
-    if (productDevelopmentPrefillHasValue(local, key)) {
-      if (key === 'processType' && (!productDevelopmentPrefillText(local[key]) || (local[key] === '直采' && detail.productDetailProcurementProcessTypeSource !== 'manual'))) return PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT.processType;
-      const legacyDefault = key === 'quantity' && String(local[key]) === '100'
-        && detail.productDetailProcurementQuantitySource !== 'manual'
-        && (detail.productDetailProcurementQuantitySource === 'default' || detail.productDevelopmentReworkLookup);
-      return legacyDefault ? PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT.quantity : key === 'materialPrice' ? productDevelopmentRoundUnitPrice(local[key]) : local[key];
-    }
-    if (key === 'processType') return PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT.processType;
-    if (key === 'quantity') return PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT.quantity;
-    const row = productDevelopmentProcurementRow(detail);
-    const candidates = {
-      supplier: ['company_supplier_name', 'companySupplierName', 'supplier_name', 'supplierName', 'supplier', 'company_supplier_id'],
-      processType: ['process_type_name', 'processTypeName', 'process_type', 'processType'],
-      processFee: ['process_fee', 'processFee'],
-      taxRate: ['tax_rate_name', 'taxRateName', 'tax_rate', 'taxRate', 'tax_rate_id'],
-      quantity: ['quantity', 'purchase_quantity', 'purchaseQuantity'],
-      materialPrice: ['material_price', 'materialPrice', 'unit_price', 'unitPrice'],
-    }[key] || [];
-    const sourceKey = candidates.find((candidate) => row[candidate] !== undefined && row[candidate] !== null && row[candidate] !== '');
-    return sourceKey ? (key === 'materialPrice' ? productDevelopmentRoundUnitPrice(row[sourceKey]) : row[sourceKey]) : (PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT[key] || '');
-  }
-
-  function productDevelopmentRoundUnitPrice(value) {
-    const text = String(value ?? '').trim().replace(/,/g, '');
-    const number = Number(text);
-    if (!text || !Number.isFinite(number) || number < 0) return '';
-    return (Math.round((number + Number.EPSILON * Math.max(1, number)) * 100) / 100).toFixed(2);
-  }
-
-  function productDevelopmentApplyBomUnitPrice(detail) {
-    const lookup = detail && detail.productDevelopmentReworkLookup;
-    const referenceCode = productDevelopmentNormalizeReworkProductCode(lookup && lookup.code);
-    const activeReferenceCode = productDevelopmentNormalizeReworkProductCode(detail && detail.reworkProductCode);
-    if (detail && detail.productDetailProcurementPriceSource === 'reference'
-      && lookup && lookup.status === 'ready'
-      && referenceCode && referenceCode === activeReferenceCode
-      && productDevelopmentReworkLookupNumber(lookup.data && lookup.data.procurementPrice) !== null) return;
-    const rows = detail && Array.isArray(detail.bomRows) ? detail.bomRows : [];
-    const materials = rows.filter((row) => Number(row.typeValue) === 2 && row.isPricing !== false && row.isPricing !== 0);
-    if (!materials.length) return;
-    let total = 0;
-    for (const row of materials) {
-      const price = String(row.price ?? '').trim();
-      const usage = String(row.usage ?? '').trim();
-      if (!price || !usage || !Number.isFinite(Number(price)) || !Number.isFinite(Number(usage)) || Number(price) < 0 || Number(usage) < 0) return;
-      total += Number(price) * Number(usage);
-    }
-    const signature = JSON.stringify(materials.map((row) => [row.joinId, row.code, row.price, row.usage]));
-    if (detail.productDetailBomPriceSignature === signature) return;
-    detail.productDetailBomPriceSignature = signature;
-    if (!detail.productDetailLocalProcurement) detail.productDetailLocalProcurement = {};
-    const price = productDevelopmentRoundUnitPrice(total);
-    if (String(detail.productDetailLocalProcurement.materialPrice ?? '') !== price) detail.productDetailProcurementPriceSource = 'default';
-    detail.productDetailLocalProcurement.materialPrice = price;
-  }
-
-  // Fixed lists observed in the logged-in PLM drawer on 2026-11-13. Supplier choices use its live search API.
-  function productDevelopmentPrefillOptions(field, detail) {
-    const fixed = {
-      processType: ['直采', '来料加工', '仅加工'],
-      taxRate: ['不含税', '0.00%', '1.00%', '1.50%', '2.00%', '3.00%', '4.00%', '5.00%', '6.00%', '6.50%', '7.00%', '7.50%', '8.00%', '8.50%', '9.00%', '10.00%', '11.00%', '12.00%', '13.00%'],
-      productProductionLine: ['软管', '针管', '牙胶', '膏霜灌装', '水类灌装', '粉末类', '蜡基类', '其他手工', '鼻通', '粉底'],
-    };
-    const fromPlm = detail && detail.prefillOptions && detail.prefillOptions[field.attrId];
-    return Array.isArray(fromPlm) && fromPlm.length ? fromPlm : (fixed[field.key] || []).map((label) => ({ label, value: label }));
-  }
-
-  function productDevelopmentAttributeOptions(attr) {
-    const list = (value) => { if (Array.isArray(value)) return value; try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch (_) { return []; } };
-    return list(attr.option_list_json).concat(list(attr.multi_attr_value_options_json).flatMap((group) => list(group.options))).map((option) => ({
-      value: option.value === undefined ? option.id : option.value,
-      label: String((option.option_label_list || []).find((item) => Number(item.language_id) === 1)?.label || (option.option_label_list || [])[0]?.label || option.mult_attr_value_name || option.label || option.value || ''),
-    })).filter((option) => option.value !== undefined && option.label);
-  }
-
-  function productDevelopmentSearchSuppliers(input) {
-    window.clearTimeout(input.pfhSupplierTimer);
-    const query = String(input.value || '').trim();
-    const sku = input.getAttribute('data-form-sku');
-    const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[sku];
-    if (!detail) return;
-    input.pfhSupplierQuery = query;
-    input.pfhSupplierTimer = window.setTimeout(async () => {
+    async function readCachedSource() {
       try {
-        input.setAttribute('aria-busy', 'true');
-        const payload = await fetchPlmJson('/api/ProjectFormData/GetSrmSupplierDataSourceList?page=1&pageSize=20&status=1&name=' + encodeURIComponent(query));
-        if (payload && payload.success === false) throw new Error('供应商查询失败');
-        if (!input.isConnected || input.pfhSupplierQuery !== query || state.productDevelopmentTaskFormData[sku] !== detail) return;
-        const list = payload && payload.data && payload.data.list;
-        detail.productDevelopmentSupplierOptions = (Array.isArray(list) ? list : []).map((item) => ({ label: String(item.company_supplier_name || ''), value: item.company_supplier_id })).filter((item) => item.label && item.value);
-        const datalist = document.getElementById(input.getAttribute('list'));
-        if (datalist) datalist.innerHTML = detail.productDevelopmentSupplierOptions.map((item) => '<option value="' + escapeHtml(item.label) + '"></option>').join('');
-        input.title = detail.productDevelopmentSupplierOptions.length ? '请从候选供应商中选择' : '没有匹配的供应商';
-        if (detail.productDevelopmentSupplierOptions.some((item) => item.label === input.value)) productDevelopmentHandleChange({ target: input });
+        let cached = null;
+        if (typeof GM_getValue === 'function') cached = await GM_getValue(cacheKey, null);
+        else if (typeof localStorage !== 'undefined') cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (!cached || cached.sha256 !== PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET.sha256 || typeof cached.source !== 'string') return '';
+        return await verifySource(cached.source);
       } catch (_) {
-        if (input.isConnected && input.pfhSupplierQuery === query) input.title = '供应商查询失败，请重新输入后重试';
-      } finally { if (input.pfhSupplierQuery === query) input.removeAttribute('aria-busy'); }
-    }, 250);
-  }
-
-  function productDevelopmentApplyProductDetailLocalValues(detail) {
-    if (!detail || typeof detail !== 'object') return detail;
-    productDevelopmentSyncReworkOuterDimensions(detail);
-    productDevelopmentRefreshDerivedDimensions(detail);
-    productDevelopmentSyncSpecificationFromCopy(detail);
-    const localValues = detail.productDetailLocalValues && typeof detail.productDetailLocalValues === 'object'
-      ? detail.productDetailLocalValues
-      : {};
-    Object.keys(localValues).forEach((key) => {
-      const item = localValues[key];
-      if (!item || typeof item !== 'object') return;
-      const match = key.match(/^(\d+)@(\d+)$/);
-      if (!match) return;
-      const attrId = Number(match[1]);
-      const languageId = Number(match[2]);
-      productDevelopmentSetProductAttrValue(detail, attrId, languageId, item.value);
-      productDevelopmentProductFieldCollections(detail).filter((field) => Number(field && field.attrId) === attrId).forEach((field) => {
-        field.value = productDevelopmentCloneValue(item.value);
-        field.displayValue = productDevelopmentCleanText(item.displayValue !== undefined ? item.displayValue : item.value, 800);
-        field.status = field.displayValue ? '已填写（本地）' : '待补充';
-        field.source = field.displayValue ? '本地人工填写（未写入）' : '待人工补充';
-      });
-    });
-    return detail;
-  }
-
-  function productDevelopmentRememberLocalProductField(detail, field, value, displayValue, source) {
-    const attrId = Number(field && field.attrId);
-    if (!detail || !Number.isFinite(attrId) || attrId <= 0) return false;
-    const languageId = 1;
-    if (!detail.productDetailLocalValues || typeof detail.productDetailLocalValues !== 'object') detail.productDetailLocalValues = Object.create(null);
-    detail.productDetailLocalValues[attrId + '@' + languageId] = {
-      value: productDevelopmentCloneValue(value),
-      displayValue: productDevelopmentCleanText(displayValue !== undefined ? displayValue : value, 800),
-      source: productDevelopmentCleanText(source, 80),
-    };
-    productDevelopmentSetProductAttrValue(detail, attrId, languageId, value);
-    return true;
-  }
-
-  function productDevelopmentReworkLookupState(detail) {
-    const source = detail && detail.productDevelopmentReworkLookup && typeof detail.productDevelopmentReworkLookup === 'object'
-      ? detail.productDevelopmentReworkLookup
-      : {};
-    const data = source.data && typeof source.data === 'object'
-      ? source.data
-      : (source.procurementPrice !== undefined ? source : null);
-    return {
-      status: ['loading', 'ready', 'error'].includes(String(source.status || '')) ? String(source.status) : 'idle',
-      code: productDevelopmentNormalizeReworkProductCode(source.code),
-      message: productDevelopmentPrefillText(source.message, 800),
-      updatedAt: Number(source.updatedAt) || 0,
-      data,
-    };
-  }
-
-
-  function productDevelopmentClearReworkLocalProductFields(detail) {
-    if (!detail || !detail.productDetailLocalValues || typeof detail.productDetailLocalValues !== 'object') return;
-    const attrIds = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.map((definition) => Number(definition.attrId))
-      .concat([301, 457, 522, 587, 652, 717, 1183]);
-    Array.from(new Set(attrIds)).forEach((attrId) => {
-      const key = attrId + '@1';
-      const entry = detail.productDetailLocalValues[key];
-      if (entry && ['返工编码 API', '对标编码 API'].includes(entry.source)) delete detail.productDetailLocalValues[key];
-    });
-  }
-
-  function productDevelopmentApplyReworkProductLookup(detail, lookup) {
-    if (!detail || !lookup || typeof lookup !== 'object') return null;
-    const referenceLabel = productDevelopmentReferenceLabel(detail);
-    const packing = productDevelopmentReworkLookupPacking(detail, lookup);
-    const enriched = {
-      ...productDevelopmentCloneValue(lookup),
-      standardPackingQuantity: packing.quantity,
-      standardPackingSource: packing.source,
-      unitDimensions: packing.unitDimensions,
-    };
-    productDevelopmentClearReworkLocalProductFields(detail);
-    const preserveManualPrice = detail.productDetailProcurementPriceSource === 'manual';
-    const setField = (key, value, displayValue) => {
-      if (!productDevelopmentReworkLookupValuePresent(value) && !productDevelopmentReworkLookupValuePresent(displayValue)) return false;
-      const definition = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.find((item) => item.key === key);
-      if (!definition) return false;
-      const rawValue = productDevelopmentReworkLookupValuePresent(value) ? value : displayValue;
-      const textValue = productDevelopmentPrefillText(productDevelopmentReworkLookupValuePresent(displayValue) ? displayValue : rawValue, 800);
-      productDevelopmentRememberLocalProductField(detail, definition, rawValue, textValue, referenceLabel + '编码 API');
-      productDevelopmentProductFieldCollections(detail).filter((field) => Number(field && field.attrId) === Number(definition.attrId)).forEach((field) => {
-        field.value = productDevelopmentCloneValue(rawValue);
-        field.displayValue = textValue;
-        field.status = '已预填（' + referenceLabel + '编码）';
-        field.source = referenceLabel + '编码 API';
-      });
-      return true;
-    };
-    setField('specification', enriched.specification, enriched.specification);
-    setField('roughWeight', enriched.roughWeight, enriched.roughWeight);
-    setField('outerLength', enriched.outerLength, enriched.outerLength);
-    setField('outerWidth', enriched.outerWidth, enriched.outerWidth);
-    setField('outerHeight', enriched.outerHeight, enriched.outerHeight);
-    setField('outerVolume', enriched.outerVolume, enriched.outerVolume);
-    productDevelopmentSyncReworkOuterDimensions(detail, enriched);
-    setField('productProductionLine', enriched.productLineValue, enriched.productLine);
-    setField('minimumOrderQuantity', '1000', '1000');
-    if (!preserveManualPrice) setField('procurementPrice', enriched.procurementPrice, enriched.procurementPrice);
-    setField('costPrice', enriched.costPrice, enriched.costPrice);
-    setField('firstPrice', enriched.firstPrice, enriched.firstPrice);
-    setField('secondPrice', enriched.secondPrice, enriched.secondPrice);
-    setField('thirdPrice', enriched.thirdPrice, enriched.thirdPrice);
-    setField('standardPackingQuantity', enriched.standardPackingQuantity, enriched.standardPackingQuantity);
-    if (!detail.productDetailLocalProcurement || typeof detail.productDetailLocalProcurement !== 'object') detail.productDetailLocalProcurement = Object.create(null);
-    const quantity = productDevelopmentProcurementFieldValue(detail, 'quantity');
-    Object.assign(detail.productDetailLocalProcurement, {
-      ...PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT,
-      quantity,
-      materialPrice: preserveManualPrice
-        ? productDevelopmentProcurementFieldValue(detail, 'materialPrice')
-        : enriched.procurementPrice,
-    });
-    if (detail.productDetailProcurementQuantitySource !== 'manual') detail.productDetailProcurementQuantitySource = 'default';
-    detail.reworkProductCode = enriched.code;
-    detail.productDevelopmentReworkLookup = {
-      ...(detail.productDevelopmentReworkLookup || {}),
-      status: 'ready',
-      code: enriched.code,
-      updatedAt: Date.now(),
-      data: productDevelopmentCloneValue(enriched),
-    };
-    if (!preserveManualPrice) detail.productDetailProcurementPriceSource = 'reference';
-    if (Array.isArray(detail.bomRows) && detail.bomRows.length) {
-      delete detail.productDetailBomPriceSignature;
-      productDevelopmentSyncProcurementPrice(detail);
-    }
-    productDevelopmentMarkProductDetailDirty(detail);
-    return enriched;
-  }
-
-  function productDevelopmentRememberLocalProductName(detail, key, value) {
-    if (!detail || !['productNameCn', 'productNameEn'].includes(key)) return false;
-    if (!detail.productDetailLocalNames || typeof detail.productDetailLocalNames !== 'object') detail.productDetailLocalNames = {};
-    detail.productDetailLocalNames[key] = productDevelopmentCleanText(value, 180);
-    const languageId = key === 'productNameEn' ? 2 : 1;
-    const languageConfig = Array.isArray(detail.productInfo && detail.productInfo.language_config)
-      ? detail.productInfo.language_config
-      : [];
-    let language = languageConfig.find((item) => Number(item && item.language_id) === languageId);
-    if (!language) {
-      language = { language_id: languageId, product_name: '', product_remark: null };
-      languageConfig.push(language);
-    }
-    language.product_name = detail.productDetailLocalNames[key];
-    detail.productInfo = detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {};
-    detail.productInfo.language_config = languageConfig;
-    return true;
-  }
-
-  function productDevelopmentMarkProductDetailDirty(detail) {
-    if (!detail) return;
-    detail.productDetailDraftDirty = true;
-    detail.productDetailSaveState = 'dirty';
-    detail.productDetailPlmSaveState = '';
-    detail.productDetailPlmSaveMessage = '';
-    detail.cacheSource = 'local-cache';
-  }
-
-  function productDevelopmentReadonlyOptionLabel(attr, rawValue) {
-    const values = Array.isArray(rawValue) ? rawValue : [rawValue];
-    const labels = [];
-    const options = Array.isArray(attr && attr.option_list_json) ? attr.option_list_json : [];
-    const multiGroups = Array.isArray(attr && attr.multi_attr_value_options_json) ? attr.multi_attr_value_options_json : [];
-    const multiOptions = multiGroups.flatMap((group) => Array.isArray(group && group.options) ? group.options : []);
-    values.forEach((value) => {
-      const key = String(value);
-      const option = options.find((item) => String(item && item.value) === key);
-      const multi = multiOptions.find((item) => String(item && (item.id !== undefined ? item.id : item.value)) === key);
-      const optionLabel = option && Array.isArray(option.option_label_list) && option.option_label_list[0] && option.option_label_list[0].label;
-      labels.push(String(optionLabel || multi && multi.mult_attr_value_name || value || '').trim());
-    });
-    return labels.filter(Boolean).join('、');
-  }
-
-  function productDevelopmentOrganizationDefaultForDefinition(definition, attr) {
-    const key = String(definition && definition.key || '').trim();
-    const fallback = PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS[key]
-      || Object.values(PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS).find((item) => Number(item.attrId) === Number(definition && definition.attrId)
-        || item.label === String(definition && definition.label || '').trim());
-    if (!fallback) return null;
-    let options = attr && attr.option_list_json;
-    if (typeof options === 'string') {
-      try { options = JSON.parse(options); } catch (error) { options = []; }
-    }
-    const defaultOption = (Array.isArray(options) ? options : []).find((option) => option && (
-      option.is_def === true || option.is_default === true || option.isDefault === true
-    ));
-    const rawValue = defaultOption && defaultOption.value !== undefined ? defaultOption.value : fallback.value;
-    const optionLabel = defaultOption && Array.isArray(defaultOption.option_label_list)
-      ? defaultOption.option_label_list.find((item) => Number(item && item.language_id || 1) === 1) || defaultOption.option_label_list[0]
-      : null;
-    return {
-      ...fallback,
-      value: Array.isArray(rawValue) ? rawValue.slice() : [rawValue],
-      displayValue: productDevelopmentCleanText(optionLabel && optionLabel.label || fallback.displayValue, 100),
-      source: defaultOption ? 'PLM 默认选项' : 'HAR 默认选项',
-    };
-  }
-
-
-  function productDevelopmentOrganizationDefaults(attrs) {
-    return Object.keys(PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS).map((key) => {
-      const definition = PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS[key];
-      const attr = (Array.isArray(attrs) ? attrs : []).find((item) => Number(item && item.attr_id) === Number(definition.attrId)
-        || String(item && item.variable_name || '') === key);
-      return productDevelopmentOrganizationDefaultForDefinition(definition, attr);
-    }).filter(Boolean);
-  }
-
-  function productDevelopmentReadonlyValueText(value, attr) {
-    if (value === null || value === undefined || value === '') return '';
-    if (Array.isArray(value)) {
-      const label = productDevelopmentReadonlyOptionLabel(attr, value);
-      return label || value.map((item) => productDevelopmentReadonlyValueText(item, attr)).filter(Boolean).join('、');
-    }
-    if (typeof value === 'object') {
-      const fileName = value.file_name || value.fileName || value.original_file_name || value.originalFileName;
-      if (fileName) return String(fileName);
-      return Object.values(value).map((item) => productDevelopmentReadonlyValueText(item, attr)).filter(Boolean).join('、');
-    }
-    const text = String(value).replace(/\r\n?/g, '\n').trim();
-    if (!text || text === '[]' || text === '{}') return '';
-    return text.length > 800 ? text.slice(0, 800) + '…' : text;
-  }
-
-  function productDevelopmentReadonlyDimensionText(value) {
-    const text = productDevelopmentCleanText(value, 200);
-    const match = text.match(/(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*(\d+(?:\.\d+)?)/i);
-    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
-  }
-
-  function productDevelopmentNormalizeReworkProductCode(value) {
-    return String(value || '').trim().toUpperCase();
-  }
-
-  function productDevelopmentReworkLookupValuePresent(value) {
-    return value !== null && value !== undefined && value !== '' && Boolean(productDevelopmentPrefillText(value));
-  }
-
-  function productDevelopmentReworkLookupNumber(value) {
-    if (value === null || value === undefined || String(value).trim() === '') return null;
-    const number = Number(String(value).replace(/,/g, '').trim());
-    return Number.isFinite(number) ? number : null;
-  }
-
-  function productDevelopmentReworkLookupValue(source, keys) {
-    if (!source || typeof source !== 'object') return undefined;
-    const candidates = Array.isArray(keys) ? keys : [keys];
-    for (const key of candidates) {
-      const name = String(key || '').trim();
-      if (!name || !Object.prototype.hasOwnProperty.call(source, name)) continue;
-      const value = source[name];
-      if (productDevelopmentReworkLookupValuePresent(value)) return value;
-    }
-    return undefined;
-  }
-
-  function productDevelopmentReworkLookupAttr(attrs, attrId, key) {
-    return (Array.isArray(attrs) ? attrs : []).find((item) => Number(item && item.attr_id) === Number(attrId)
-      || String(item && item.variable_name || '') === String(key || '')) || null;
-  }
-
-  function productDevelopmentReworkLookupField(attrs, source, attrId, key, fallbackKeys) {
-    const attr = productDevelopmentReworkLookupAttr(attrs, attrId, key);
-    let raw = attr ? productDevelopmentReadonlyAttrValue(attr, 1) : undefined;
-    if (!productDevelopmentReworkLookupValuePresent(raw)) raw = productDevelopmentReworkLookupValue(source, fallbackKeys || [key]);
-    const displayValue = attr
-      ? productDevelopmentReadonlyValueText(raw, attr)
-      : productDevelopmentPrefillText(raw, 800);
-    return {
-      attr,
-      value: productDevelopmentCloneValue(raw),
-      displayValue,
-    };
-  }
-
-  function productDevelopmentReworkLookupDimensions(value) {
-    if (Array.isArray(value)) {
-      const direct = value.slice(0, 3).map(productDevelopmentReworkLookupNumber);
-      if (direct.length === 3 && direct.every((item) => item !== null && item > 0)) return direct;
-    } else if (value && typeof value === 'object') {
-      const direct = ['length', 'width', 'height'].map((key) => productDevelopmentReworkLookupNumber(value[key]));
-      if (direct.every((item) => item !== null && item > 0)) return direct;
-    }
-    const parsed = productDevelopmentReadonlyDimensionText(productDevelopmentPrefillText(value, 240));
-    return parsed && parsed.every((item) => Number.isFinite(item) && item > 0) ? parsed : null;
-  }
-
-  function productDevelopmentReworkLookupObjectDimensions(source, keyGroups) {
-    const values = (Array.isArray(keyGroups) ? keyGroups : []).map((keys) => productDevelopmentReworkLookupValue(source, keys));
-    const dimensions = values.map(productDevelopmentReworkLookupNumber);
-    return dimensions.length === 3 && dimensions.every((item) => item !== null && item > 0) ? dimensions : null;
-  }
-
-  function productDevelopmentReworkLookupPackagingType(specification) {
-    const text = String(specification || '').replace(/\s+/g, '');
-    if (/(?:\/|／)盒/.test(text)) return 'box';
-    if (/(?:\/|／)瓶/.test(text)) return 'bottle';
-    return '';
-  }
-
-  function productDevelopmentReworkLookupPaperBoxDimensions(detail) {
-    const draft = detail && detail.materialDrafts && detail.materialDrafts.box;
-    if (draft && draft.enabled !== false) {
-      const dimensions = productDevelopmentReworkLookupObjectDimensions(draft, [
-        ['length'], ['width'], ['height'],
-      ]) || productDevelopmentReworkLookupDimensions(draft.specification);
-      if (dimensions) return dimensions;
-    }
-    const rows = detail && Array.isArray(detail.bomRows) ? detail.bomRows : [];
-    for (const row of rows) {
-      if (!row || !(/纸盒/.test(String((row.name || '') + (row.category || '') + (row.specification || '')))
-        || productDevelopmentMaterialRowKind(row) === 'box')) continue;
-      const dimensions = productDevelopmentReworkLookupObjectDimensions(row, [
-        ['length', 'material_length', 'materialLength'],
-        ['width', 'material_width', 'materialWidth'],
-        ['height', 'material_height', 'materialHeight'],
-      ]) || productDevelopmentReworkLookupDimensions(row.specification);
-      if (dimensions) return dimensions;
-    }
-    return null;
-  }
-
-  function productDevelopmentSyncReworkOuterDimensions(detail, lookupOverride, scope) {
-    if (!detail) return false;
-    const lookup = lookupOverride || productDevelopmentReworkLookupState(detail).data;
-    const draft = detail.materialDrafts && detail.materialDrafts.box;
-    const draftDimensions = draft && draft.enabled !== false
-      ? ['length', 'width', 'height'].map((key) => productDevelopmentReworkLookupNumber(draft[key])) : null;
-    const hasPartialDraft = draftDimensions && draftDimensions.some((value) => value !== null && value > 0)
-      && !draftDimensions.every((value) => value !== null && value > 0);
-    const dimensions = hasPartialDraft ? draftDimensions : productDevelopmentReworkLookupPaperBoxDimensions(detail);
-    if (!dimensions && !lookup) return false;
-    const keys = ['outerLength', 'outerWidth', 'outerHeight', 'outerVolume'];
-    const complete = dimensions && dimensions.every((value) => value !== null && value > 0);
-    const values = dimensions ? dimensions.concat(complete ? Number((dimensions[0] * dimensions[1] * dimensions[2]).toFixed(2)) : null) : keys.map((key) => lookup[key]);
-    const referenceLabel = productDevelopmentReferenceLabel(detail);
-    const source = dimensions ? 'BOM 纸盒尺寸' : referenceLabel + '编码 API';
-    let changed = false;
-    keys.forEach((key, index) => {
-      const value = values[index];
-      if (!productDevelopmentReworkLookupValuePresent(value)) return;
-      const definition = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.find((item) => item.key === key);
-      if (!definition) return;
-      const entry = detail.productDetailLocalValues && detail.productDetailLocalValues[definition.attrId + '@1'];
-      if (entry && (!entry.source || /manual|人工/.test(entry.source))) return;
-      // Without a box, preserve manual outer dimensions; only undo our own override.
-      if (!dimensions && (!entry || entry.source !== 'BOM 纸盒尺寸')) return;
-      if (entry && entry.source === source && String(entry.value) === String(value)) return;
-      const text = productDevelopmentPrefillText(value, 800);
-      productDevelopmentRememberLocalProductField(detail, definition, value, text, source);
-      productDevelopmentProductFieldCollections(detail).filter((field) => Number(field && field.attrId) === Number(definition.attrId)).forEach((field) => {
-        field.value = productDevelopmentCloneValue(value);
-        field.displayValue = text;
-        field.status = dimensions ? '已预填（BOM 纸盒）' : '已预填（' + referenceLabel + '编码）';
-        field.source = source;
-      });
-      if (scope && scope.querySelectorAll) scope.querySelectorAll('[data-form-group="prefill"][data-form-key="' + key + '"]').forEach((input) => {
-        input.value = text;
-        const label = input.closest('.pfh-product-development-form-field');
-        if (label) label.classList.toggle('is-missing', !text);
-      });
-      changed = true;
-    });
-    if (changed) productDevelopmentMarkProductDetailDirty(detail);
-    return changed;
-  }
-
-  function productDevelopmentRefreshDerivedDimensions(detail, scope) {
-    if (!detail) return;
-    const fields = productDevelopmentProductFieldCollections(detail);
-    const dimensions = ['outerLength', 'outerWidth', 'outerHeight'].map((key) => {
-      const definition = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.find((item) => item.key === key);
-      const local = productDevelopmentPrefillLocalAttrValue(detail, definition);
-      const field = fields.find((item) => item.key === key || definition && Number(item.attrId) === Number(definition.attrId));
-      return productDevelopmentReworkLookupNumber(local !== undefined ? local : field && (field.value === undefined ? field.displayValue : field.value));
-    });
-    const complete = dimensions.every((value) => value !== null && value > 0);
-    const recommendation = complete ? calculateLocalPackRecommendation(dimensions.join('x')) : null;
-    const values = {
-      outerVolume: complete ? Number((dimensions[0] * dimensions[1] * dimensions[2]).toFixed(2)) : '',
-      standardPackingQuantity: complete ? recommendation && recommendation.packCount || 0 : '',
-    };
-    Object.entries(values).forEach(([key, value]) => {
-      const definition = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.find((item) => item.key === key);
-      if (!definition) return;
-      productDevelopmentRememberLocalProductField(detail, definition, value, String(value), '长宽高实时计算');
-      fields.filter((item) => Number(item.attrId) === Number(definition.attrId)).forEach((item) => {
-        item.value = value; item.displayValue = String(value); item.source = '长宽高实时计算';
-      });
-      if (scope && scope.querySelectorAll) scope.querySelectorAll('[data-form-group="prefill"][data-form-key="' + key + '"]').forEach((input) => {
-        input.value = String(value);
-        const label = input.closest('.pfh-product-development-form-field');
-        if (label) label.classList.toggle('is-missing', value === '');
-      });
-    });
-  }
-
-  function productDevelopmentReworkLookupUnitDimensions(detail, lookup) {
-    const paperBoxDimensions = productDevelopmentReworkLookupPaperBoxDimensions(detail);
-    if (paperBoxDimensions && lookup && lookup.packagingType !== 'bottle') {
-      return { dimensions: paperBoxDimensions, source: '纸盒尺寸' };
-    }
-    return {
-      dimensions: lookup && Array.isArray(lookup.outerDimensions) ? lookup.outerDimensions.slice() : null,
-      source: productDevelopmentReferenceLabel(detail) + '产品外长宽高',
-    };
-  }
-
-  function productDevelopmentReworkLookupPackingCount(cartonDimensions, unitDimensions) {
-    if (!Array.isArray(cartonDimensions) || cartonDimensions.length !== 3 || !Array.isArray(unitDimensions) || unitDimensions.length !== 3) return null;
-    if (!cartonDimensions.every((item) => Number.isFinite(Number(item)) && Number(item) > 0)
-      || !unitDimensions.every((item) => Number.isFinite(Number(item)) && Number(item) > 0)) return null;
-    const permutations = [
-      [0, 1, 2], [0, 2, 1], [1, 0, 2],
-      [1, 2, 0], [2, 0, 1], [2, 1, 0],
-    ];
-    let maximum = 0;
-    permutations.forEach((permutation) => {
-      const count = cartonDimensions.reduce((total, carton, index) => total * Math.floor(Number(carton) / Number(unitDimensions[permutation[index]])), 1);
-      if (Number.isFinite(count) && count > maximum) maximum = count;
-    });
-    return maximum > 0 ? maximum : null;
-  }
-
-  function productDevelopmentReworkLookupPacking(detail, lookup) {
-    const unit = productDevelopmentReworkLookupUnitDimensions(detail, lookup);
-    const calculated = productDevelopmentReworkLookupPackingCount(lookup && lookup.cartonDimensions, unit.dimensions);
-    if (calculated) return { quantity: calculated, source: unit.source + ' × 箱规', unitDimensions: unit.dimensions };
-    const fallback = productDevelopmentReworkLookupNumber(lookup && lookup.sourceStandardPackingQuantity);
-    return {
-      quantity: fallback && fallback > 0 ? fallback : '',
-      source: fallback && fallback > 0 ? productDevelopmentReferenceLabel(detail) + '产品原标准装箱数（未取得可计算尺寸）' : '待补充箱规或尺寸',
-      unitDimensions: unit.dimensions,
-    };
-  }
-
-  function productDevelopmentReworkLookupCheckPayload(payload, label) {
-    if (payload && payload.success === false) {
-      const message = typeof formatPlmApiMessage === 'function'
-        ? formatPlmApiMessage(payload.msg) || formatPlmApiMessage(payload.message)
-        : String(payload.msg || payload.message || '');
-      throw new Error(message || label + '接口返回失败');
-    }
-    return payload;
-  }
-
-  async function productDevelopmentFetchReworkProductData(code, detail, task) {
-    const normalizedCode = productDevelopmentNormalizeReworkProductCode(code);
-    const referenceLabel = productDevelopmentReferenceLabel(detail, task);
-    if (!normalizedCode) throw new Error('请先填写' + referenceLabel + '产品编码');
-    const listPayload = productDevelopmentReworkLookupCheckPayload(
-      await fetchPlmJson('/api/Product/GetProductList?page=1&pageSize=20&codes=' + encodeURIComponent(normalizedCode)),
-      referenceLabel + '产品查询',
-    );
-    const list = productDevelopmentReadonlyList(listPayload);
-    const exactProduct = (Array.isArray(list) ? list : []).find((item) => [
-      item && item.code,
-      item && item.style_code,
-      item && item.product_code,
-      item && item.jst_old_code,
-    ].some((value) => productDevelopmentNormalizeReworkProductCode(value) === normalizedCode));
-    const product = exactProduct || (Array.isArray(list) && list.length === 1 ? list[0] : null);
-    if (!product) throw new Error('PLM 中没有找到' + referenceLabel + '产品编码“' + normalizedCode + '”');
-    const productId = String(productDevelopmentReworkLookupValue(product, ['product_id', 'productId', 'product_main_id', 'productMainId']) || '').trim();
-    const productVersionId = String(productDevelopmentReworkLookupValue(product, ['product_version_id', 'productVersionId', 'version_id', 'versionId']) || '').trim();
-    const categoryId = String(productDevelopmentReworkLookupValue(product, ['category_id', 'categoryId']) || '').trim();
-    if (!/^\d+$/.test(productId) || !/^\d+$/.test(productVersionId) || !/^\d+$/.test(categoryId)) {
-      throw new Error(referenceLabel + '产品“' + normalizedCode + '”缺少产品版本或类目 ID');
-    }
-    const referenceProjectId = String(productDevelopmentReworkLookupValue(product, ['project_id', 'projectId']) || '').trim();
-    const readReferenceBom = !productDevelopmentIsSupplement(detail, task) && /^\d+$/.test(referenceProjectId)
-      ? productDevelopmentReadBomRows(referenceProjectId).then((rows) => ({ rows, status: 'ready' })).catch(() => ({ rows: [], status: 'error' }))
-      : Promise.resolve({ rows: [], status: 'unavailable' });
-    const [pricePayload, contentPayload, referenceBom] = await Promise.all([
-      fetchPlmJson('/api/Product/GetProductPriceInfo?type=1&product_version_id=' + encodeURIComponent(productVersionId))
-        .then((payload) => productDevelopmentReworkLookupCheckPayload(payload, referenceLabel + '采购价查询')),
-      fetchPlmJson('/api/Product/GetDetailContent?is_edit=true&product_id=' + encodeURIComponent(productId) + '&category_id=' + encodeURIComponent(categoryId) + '&product_version_id=' + encodeURIComponent(productVersionId))
-        .then((payload) => productDevelopmentReworkLookupCheckPayload(payload, referenceLabel + '产品详情查询')),
-      readReferenceBom,
-    ]);
-    const attrs = productDevelopmentReadonlyAttrs(contentPayload);
-    if (!attrs.length) throw new Error(referenceLabel + '产品“' + normalizedCode + '”没有读取到建品详情字段');
-    const priceData = productDevelopmentReadonlyPayloadData(pricePayload) || {};
-    const priceFromApi = productDevelopmentReworkLookupValue(priceData, ['procurement_price', 'procurementPrice', 'purchase_price', 'purchasePrice']);
-    const priceFromProduct = productDevelopmentReworkLookupValue(product, ['procurement_price', 'procurementPrice', 'purchase_price', 'purchasePrice']);
-    const procurementPrice = productDevelopmentReworkLookupNumber(priceFromApi) !== null
-      ? productDevelopmentReworkLookupNumber(priceFromApi)
-      : productDevelopmentReworkLookupNumber(priceFromProduct);
-    if (procurementPrice === null) throw new Error(referenceLabel + '产品“' + normalizedCode + '”没有可用采购价');
-    const specification = productDevelopmentReworkLookupField(attrs, product, 119, 'specification', ['spec_model', 'specification']);
-    const roughWeight = productDevelopmentReworkLookupField(attrs, product, 122, 'rough_weight', ['rough_weight', 'roughWeight']);
-    const outerLength = productDevelopmentReworkLookupField(attrs, product, 133, 'long_outer_packaging', ['long_outer_packaging', 'outer_length', 'outerLength']);
-    const outerWidth = productDevelopmentReworkLookupField(attrs, product, 134, 'wide_outer_packaging', ['wide_outer_packaging', 'outer_width', 'outerWidth']);
-    const outerHeight = productDevelopmentReworkLookupField(attrs, product, 135, 'high_outer_packaging', ['high_outer_packaging', 'outer_height', 'outerHeight']);
-    const outerVolume = productDevelopmentReworkLookupField(attrs, product, 136, 'volume_outer_packaging', ['volume_outer_packaging', 'outer_volume', 'outerVolume']);
-    const productLine = productDevelopmentReworkLookupField(attrs, product, 131, 'product_production_line', ['product_production_line', 'productProductionLine', 'production_line', 'productionLine', 'product_production_line_name']);
-    const costPrice = productDevelopmentReworkLookupField(attrs, product, 153, 'cost_rice', ['cost_rice', 'cost_price', 'costPrice']);
-    const firstPrice = productDevelopmentReworkLookupField(attrs, product, 154, 'first_price', ['first_price', 'firstPrice']);
-    const secondPrice = productDevelopmentReworkLookupField(attrs, product, 155, 'second_price', ['second_price', 'secondPrice']);
-    const thirdPrice = productDevelopmentReworkLookupField(attrs, product, 156, 'third_price', ['third_price', 'thirdPrice']);
-    const sourceStandardPacking = productDevelopmentReworkLookupField(attrs, product, 123, 'standard_packing_quantity', ['standard_packing_quantity', 'standardPackingQuantity']);
-    const boxGauge = productDevelopmentReworkLookupField(attrs, product, 149, 'box_gauge', ['product_carton_specification_format', 'product_carton_specification', 'box_gauge', 'boxGauge']);
-    const outerDimensions = [outerLength, outerWidth, outerHeight].map((field) => productDevelopmentReworkLookupNumber(field.value));
-    const normalizedOuterDimensions = outerDimensions.every((item) => item !== null && item > 0) ? outerDimensions : null;
-    const calculatedVolume = normalizedOuterDimensions
-      ? Number((normalizedOuterDimensions[0] * normalizedOuterDimensions[1] * normalizedOuterDimensions[2]).toFixed(2))
-      : '';
-    const cartonCandidates = [
-      boxGauge.displayValue,
-      productDevelopmentReworkLookupValue(product, ['product_carton_specification_format']),
-      productDevelopmentReworkLookupValue(product, ['product_carton_specification']),
-    ];
-    const cartonDimensions = cartonCandidates.map(productDevelopmentReworkLookupDimensions).find(Boolean) || null;
-    const resolvedSpecification = specification.displayValue || productDevelopmentPrefillText(specification.value, 800);
-    return {
-      code: normalizedCode,
-      productCode: productDevelopmentReworkLookupValue(product, ['code', 'style_code', 'product_code']) || normalizedCode,
-      productId,
-      productVersionId,
-      referenceProjectId,
-      bomRows: referenceBom.rows,
-      bomLookupStatus: referenceBom.status,
-      categoryId,
-      productNameCn: productDevelopmentPrefillText(productDevelopmentReworkLookupValue(product, ['cn_name', 'product_name', 'productName']), 180),
-      specification: resolvedSpecification,
-      packagingType: productDevelopmentReworkLookupPackagingType(resolvedSpecification),
-      roughWeight: roughWeight.value,
-      outerLength: outerLength.value,
-      outerWidth: outerWidth.value,
-      outerHeight: outerHeight.value,
-      outerVolume: productDevelopmentReworkLookupValuePresent(outerVolume.value) ? outerVolume.value : calculatedVolume,
-      outerDimensions: normalizedOuterDimensions,
-      productLineValue: productLine.value,
-      productLine: productLine.displayValue || productDevelopmentPrefillText(productLine.value, 800),
-      costPrice: costPrice.value,
-      firstPrice: firstPrice.value,
-      secondPrice: secondPrice.value,
-      thirdPrice: thirdPrice.value,
-      sourceStandardPackingQuantity: sourceStandardPacking.value,
-      boxGauge: boxGauge.displayValue || productDevelopmentPrefillText(boxGauge.value, 800),
-      cartonDimensions,
-      procurementPrice,
-      fetchedAt: Date.now(),
-    };
-  }
-
-  function productDevelopmentMaterialNumber(value) {
-    const text = String(value === null || value === undefined ? '' : value).trim().replace(/,/g, '');
-    if (!text) return null;
-    const number = Number(text);
-    return Number.isFinite(number) && number > 0 ? number : null;
-  }
-
-  function productDevelopmentMaterialNumberText(value, digits) {
-    const number = productDevelopmentMaterialNumber(value);
-    if (number === null) return '';
-    const precision = Number.isInteger(digits) ? digits : 6;
-    return String(Number(number.toFixed(precision)));
-  }
-
-  function productDevelopmentPricingNumber(value) {
-    const text = String(value === null || value === undefined ? '' : value).trim().replace(/,/g, '');
-    if (!text) return null;
-    const number = Number(text);
-    return Number.isFinite(number) && number >= 0 ? number : null;
-  }
-
-  function productDevelopmentPricingTaxRatePercent(value) {
-    const text = String(value === null || value === undefined ? '' : value).trim();
-    if (!text) return null;
-    const hasPercent = /%/.test(text);
-    const number = Number(text.replace(/%/g, '').trim());
-    if (!Number.isFinite(number) || number < 0) return null;
-    const percent = hasPercent || number > 1 ? number : number * 100;
-    return percent >= 0 && percent <= 100 ? percent : null;
-  }
-
-  function productDevelopmentPricingInputValue(value, sku) {
-    const source = value && typeof value === 'object' ? value : {};
-    return {
-      sku: String(sku === undefined ? source.sku : sku || '').trim().toUpperCase(),
-      fullPackagePrice: String(source.fullPackagePrice === null || source.fullPackagePrice === undefined ? '' : source.fullPackagePrice).trim().replace(/,/g, '').slice(0, 40),
-      taxRatePercent: String(source.taxRatePercent === null || source.taxRatePercent === undefined ? '' : source.taxRatePercent).trim().replace(/%/g, '').slice(0, 20),
-    };
-  }
-
-  function loadProductDevelopmentPricingDrafts() {
-    const value = readProductDevelopmentStorage(PRODUCT_DEVELOPMENT_PRICING_DRAFT_KEY, {});
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  }
-
-  function saveProductDevelopmentPricingInput(value) {
-    const input = productDevelopmentPricingInputValue(value);
-    const drafts = loadProductDevelopmentPricingDrafts();
-    const key = input.sku || '_default';
-    drafts[key] = {
-      fullPackagePrice: input.fullPackagePrice,
-      taxRatePercent: input.taxRatePercent,
-    };
-    writeProductDevelopmentStorage(PRODUCT_DEVELOPMENT_PRICING_DRAFT_KEY, drafts);
-    state.productDevelopmentPricingInput = input;
-    return input;
-  }
-
-  function productDevelopmentPricingDetailValue(detail, key) {
-    if (!detail || detail.error) return '';
-    const definition = PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.find((item) => item.key === key);
-    return definition ? productDevelopmentPrefillProductFieldValue(detail, definition) : '';
-  }
-
-  function productDevelopmentPricingInputForSku(sku, detail) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    const current = state.productDevelopmentPricingInput && typeof state.productDevelopmentPricingInput === 'object'
-      ? productDevelopmentPricingInputValue(state.productDevelopmentPricingInput)
-      : null;
-    if (current && current.sku === normalizedSku) {
-      const detailPrice = productDevelopmentPricingDetailValue(detail, 'procurementPrice');
-      const detailTaxRate = productDevelopmentPricingTaxRatePercent(productDevelopmentProcurementFieldValue(detail, 'taxRate'));
-      if (!current.fullPackagePrice && detailPrice) current.fullPackagePrice = String(detailPrice).trim();
-      if (!current.taxRatePercent && detailTaxRate !== null) current.taxRatePercent = String(detailTaxRate);
-      state.productDevelopmentPricingInput = current;
-      return current;
-    }
-    const drafts = loadProductDevelopmentPricingDrafts();
-    const saved = drafts[normalizedSku] || (!normalizedSku ? drafts._default : null) || {};
-    const detailPrice = productDevelopmentPricingDetailValue(detail, 'procurementPrice');
-    const detailTaxRate = productDevelopmentPricingTaxRatePercent(productDevelopmentProcurementFieldValue(detail, 'taxRate'));
-    const input = productDevelopmentPricingInputValue({
-      sku: normalizedSku,
-      fullPackagePrice: String(saved.fullPackagePrice || '').trim() || detailPrice,
-      taxRatePercent: String(saved.taxRatePercent || '').trim() || (detailTaxRate === null ? '' : detailTaxRate),
-    });
-    state.productDevelopmentPricingInput = input;
-    return input;
-  }
-
-  function productDevelopmentCalculateTierPrices(fullPackagePrice, taxRatePercent) {
-    const fullPrice = productDevelopmentPricingNumber(fullPackagePrice);
-    const taxRate = productDevelopmentPricingTaxRatePercent(taxRatePercent);
-    if (fullPrice === null || fullPrice <= 0 || taxRate === null || taxRate < 0 || taxRate > 100) return null;
-    const thirdPrice = Number(((fullPrice * (1 + taxRate / 100) + 3) / 0.7).toFixed(2));
-    return {
-      thirdPrice,
-      secondPrice: Number((thirdPrice + 1).toFixed(2)),
-      firstPrice: Number((thirdPrice + 2).toFixed(2)),
-    };
-  }
-
-  function productDevelopmentPricingPriceText(value) {
-    const number = productDevelopmentPricingNumber(value);
-    return number === null ? '' : number.toFixed(2);
-  }
-
-  function productDevelopmentMaterialDimensions(value) {
-    const text = productDevelopmentCleanText(value, 240);
-    const match = productDevelopmentMaterialDimensionMatch(text);
-    if (!match) return { length: '', width: '', height: '' };
-    const sharedUnit = match[6] || match[4] || match[2] || 'cm';
-    const dimension = (number, unit) => number ? productDevelopmentMaterialNumberText(Number(number) / (/^(?:mm|毫米)$/i.test(unit || sharedUnit) ? 10 : 1), 6) : '';
-    return {
-      length: dimension(match[1], match[2]),
-      width: dimension(match[3], match[4]),
-      height: dimension(match[5], match[6]),
-    };
-  }
-
-  function productDevelopmentMaterialDimensionMatch(value) {
-    return String(value || '').match(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|毫米|厘米)?\s*[x×*]\s*(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|毫米|厘米)?(?:\s*[x×*]\s*(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|毫米|厘米)?)?/i);
-  }
-
-  function productDevelopmentSyncMaterialDimensions(kind, draft, changedKey, detail) {
-    if (!draft || !['box', 'label'].includes(kind)) return;
-    const keys = kind === 'box' ? ['length', 'width', 'height'] : ['length', 'width'];
-    const specification = String(draft.specification || '');
-    if (changedKey === 'specification') {
-      const dimensions = productDevelopmentMaterialDimensions(specification);
-      const complete = keys.every((key) => dimensions[key]);
-      keys.forEach((key) => { draft[key] = complete ? dimensions[key] : ''; });
-      return;
-    }
-    if (!keys.includes(changedKey)) return;
-    draft[changedKey] = productDevelopmentMaterialNumberText(draft[changedKey], 6);
-    const values = keys.map((key) => productDevelopmentMaterialNumberText(draft[key], 6));
-    const dimensionText = values.every(Boolean) ? values.join('x') + 'cm' : '';
-    const match = productDevelopmentMaterialDimensionMatch(specification);
-    if (match) {
-      draft.specification = specification.slice(0, match.index) + dimensionText + specification.slice(match.index + match[0].length);
-    } else if (dimensionText) {
-      draft.specification = [specification, dimensionText].filter(Boolean).join('，');
-    }
-  }
-
-  function productDevelopmentMaterialRowText(row) {
-    return [row && row.name, row && row.category, row && row.specification]
-      .map((value) => String(value || ''))
-      .join(' ');
-  }
-
-  function productDevelopmentMaterialRowKind(row) {
-    if (!row) return '';
-    const text = productDevelopmentMaterialRowText(row);
-    const materialTypeText = String(row.materialType === null || row.materialType === undefined ? '' : row.materialType).trim();
-    const materialType = materialTypeText === '' ? null : Number(materialTypeText);
-    if (materialType === 6 || /说明书|使用说明/.test(text)) return 'instruction';
-    if (materialType === 0 || /纸盒/.test(text)) return 'box';
-    if (materialType === 1 || /标签/.test(text)) return 'label';
-    return '';
-  }
-
-  function productDevelopmentMaterialExistingRow(detail, kind) {
-    const rows = detail && Array.isArray(detail.bomRows) ? detail.bomRows : [];
-    return rows.find((row) => productDevelopmentMaterialRowKind(row) === kind) || null;
-  }
-
-  function productDevelopmentMaterialReferenceRow(detail, kind) {
-    const reference = detail && detail.productDevelopmentReworkLookup && detail.productDevelopmentReworkLookup.data;
-    const referenceRows = reference && Array.isArray(reference.bomRows) ? reference.bomRows : [];
-    return referenceRows.find((row) => productDevelopmentMaterialRowKind(row) === kind)
-      || productDevelopmentMaterialExistingRow(detail, kind);
-  }
-
-  function productDevelopmentMaterialReferenceRemark(row) {
-    const explicit = productDevelopmentCleanText(row && (row.remark || row.remarks || row.note), 180);
-    if (explicit) return explicit;
-    const match = String(row && row.name || '').match(/[（(]([^（）()]*)[）)]\s*$/);
-    return productDevelopmentCleanText(match && match[1], 180);
-  }
-
-  function productDevelopmentMaterialBaseName(task, detail) {
-    const meta = getProductDevelopmentTaskMeta(task, detail);
-    return productDevelopmentCleanText(
-      detail && detail.productDetailLocalNames && detail.productDetailLocalNames.productNameCn || meta.productNameCn || detail && detail.productNameCn || task && task.name || detail && detail.name || detail && detail.sku,
-      180,
-    );
-  }
-
-  function productDevelopmentMaterialPackSpec(detail, kind) {
-    const rows = detail && Array.isArray(detail.bomRows) ? detail.bomRows : [];
-    if (kind === 'instruction') {
-      const instruction = rows.find((row) => productDevelopmentMaterialRowKind(row) === 'instruction');
-      return productDevelopmentCleanText(instruction && instruction.specification || PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS.instruction.defaultSpecification, 160);
-    }
-    if (detail && typeof productDevelopmentPrefillProductFieldValue === 'function' && typeof productDevelopmentProductFieldCollections === 'function') {
-      const current = productDevelopmentPrefillProductFieldValue(detail, { key: 'specification', attrId: 119 });
-      if (productDevelopmentCleanText(current, 160)) return productDevelopmentCleanText(current, 160);
-    }
-    const finishedProduct = rows.find((row) => row && row.type === '成品' && row.specification);
-    if (finishedProduct) return productDevelopmentCleanText(finishedProduct.specification, 160);
-    const specification = Array.isArray(detail && detail.requiredFields)
-      ? detail.requiredFields.find((field) => field && field.key === 'specification')
-      : null;
-    return productDevelopmentCleanText(specification && (specification.displayValue || specification.value), 160);
-  }
-
-  function productDevelopmentMaterialDefaultName(kind, baseName, draft) {
-    const base = productDevelopmentCleanText(baseName, 180);
-    const shelfLife = productDevelopmentCleanText(draft.shelfLife || (draft.isSupplement !== false ? '食品两年' : ''), 40);
-    if (kind === 'instruction') return productDevelopmentCleanText(draft.defaultName || PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS.instruction.defaultName, 240);
-    if (draft.isSupplement === false) {
-      const remark = productDevelopmentCleanText(draft.referenceRemark || shelfLife, 180);
-      return base + (kind === 'label' ? '标签' : '纸盒') + (remark ? '（' + remark + '）' : '');
-    }
-    if (kind === 'label') {
-      const shape = productDevelopmentCleanText(draft.labelShape || '圆弧', 40);
-      return [base, '标签（' + shape + ' ' + shelfLife + '）'].filter(Boolean).join('');
-    }
-    const insertCard = draft.insertCard ? '内卡 ' : '';
-    return [base, '纸盒（' + insertCard + shelfLife + '）'].filter(Boolean).join('');
-  }
-
-  function productDevelopmentMaterialDefaultSpecification(kind, draft) {
-    const packSpec = productDevelopmentCleanText(draft.packSpec, 160);
-    if (kind === 'instruction') return packSpec || PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS.instruction.defaultSpecification;
-    const length = productDevelopmentMaterialNumberText(draft.length, 6);
-    const width = productDevelopmentMaterialNumberText(draft.width, 6);
-    const height = productDevelopmentMaterialNumberText(draft.height, 6);
-    const adhesive = productDevelopmentCleanText(draft.adhesive || (draft.isSupplement !== false ? '玻璃加粘' : ''), 60);
-    const dimensionText = kind === 'box'
-      ? (length && width && height ? length + 'x' + width + 'x' + height + 'cm' : '')
-      : (length && width ? length + 'x' + width + 'cm' + (adhesive ? '（' + adhesive + '）' : '') : '');
-    return [packSpec, dimensionText].filter(Boolean).join('，');
-  }
-
-  function productDevelopmentCalculatePaperBoxPrice(draft) {
-    const length = productDevelopmentMaterialNumber(draft && draft.length);
-    const width = productDevelopmentMaterialNumber(draft && draft.width);
-    const height = productDevelopmentMaterialNumber(draft && draft.height);
-    const quantity = Number(draft && draft.quantity || 0);
-    const rule = PRODUCT_DEVELOPMENT_BOX_QUANTITY_OPTIONS.find((item) => item.value === quantity);
-    if (length === null || width === null || height === null || !rule) return '';
-    const front = 2 * (length + width) + 1.5;
-    const side = height + 2 * width + 3;
-    const raw = front * side / 10000 * rule.factor;
-    let price = Math.max(raw, rule.minPrice);
-    if (draft.thicken) price *= 1.2;
-    if (draft.insertCard) price *= 2;
-    if (draft.multiPage) price += 0.02;
-    return String(Number(price.toFixed(2)));
-  }
-
-  function productDevelopmentCalculateLabelPrice(draft) {
-    const length = productDevelopmentMaterialNumber(draft && draft.length);
-    const width = productDevelopmentMaterialNumber(draft && draft.width);
-    if (length === null || width === null) return '';
-    const price = Math.max((length / 100) * (width / 100) * 9, 0.04);
-    return String(Number(price.toFixed(6)));
-  }
-
-  function productDevelopmentCalculateMaterialPrice(kind, draft) {
-    if (kind === 'box') return productDevelopmentCalculatePaperBoxPrice(draft);
-    if (kind === 'label') return productDevelopmentCalculateLabelPrice(draft);
-    return productDevelopmentMaterialNumberText(draft && draft.price, 6);
-  }
-
-  function productDevelopmentNormalizeMaterialDraft(rawValue, kind, detail, task) {
-    const defaults = PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS[kind];
-    const source = rawValue && typeof rawValue === 'object' ? rawValue : {};
-    const existing = productDevelopmentMaterialExistingRow(detail, kind);
-    const isSupplement = productDevelopmentIsSupplement(detail, task);
-    const referenceRemark = productDevelopmentMaterialReferenceRemark(productDevelopmentMaterialReferenceRow(detail, kind));
-    const existingMaterialId = String(existing && existing.materialId || '').trim();
-    const existingJoinId = String(existing && existing.joinId || '').trim();
-    const sourceMaterialId = String(source.materialId || '').trim();
-    const sourceJoinId = String(source.joinId || '').trim();
-    const legacyMismatchedDraft = Number(source.schemaVersion || 0) < PRODUCT_DEVELOPMENT_MATERIAL_DRAFT_VERSION
-      && existing
-      && ((sourceMaterialId && existingMaterialId && sourceMaterialId !== existingMaterialId)
-        || (sourceJoinId && existingJoinId && sourceJoinId !== existingJoinId));
-    const raw = { ...source };
-    if (legacyMismatchedDraft) {
-      ['materialId', 'code', 'joinId', 'packSpec', 'materialName', 'specification', 'length', 'width', 'height', 'price', 'nameSource', 'specificationSource'].forEach((key) => delete raw[key]);
-    }
-    const hasExisting = Boolean(existing);
-    const dimensions = productDevelopmentMaterialDimensions(existing && existing.specification);
-    const referenceRow = productDevelopmentMaterialReferenceRow(detail, kind);
-    const referenceDimensions = productDevelopmentMaterialDimensions(referenceRow && referenceRow.specification);
-    const referenceDimensionValue = (key) => {
-      const direct = productDevelopmentMaterialNumberText(referenceRow && referenceRow[key], 6);
-      return direct || referenceDimensions[key] || '';
-    };
-    const baseName = productDevelopmentMaterialBaseName(task, detail);
-    const packSpec = productDevelopmentCleanText(productDevelopmentMaterialPackSpec(detail, kind) || raw.packSpec || defaults.defaultSpecification, 160);
-    const hasName = Object.prototype.hasOwnProperty.call(raw, 'materialName');
-    const hasSpecification = Object.prototype.hasOwnProperty.call(raw, 'specification');
-    const nameSource = String(raw.nameSource || (hasName ? 'manual' : existing && existing.name ? 'plm' : 'generated'));
-    const specificationSource = String(raw.specificationSource || (hasSpecification ? 'manual' : 'generated'));
-    const hasExplicitEnabled = Object.prototype.hasOwnProperty.call(raw, 'enabled') || Object.prototype.hasOwnProperty.call(raw, 'removed');
-    const dimensionValue = (rawKey, existingValue, parsedValue) => {
-      if (Object.prototype.hasOwnProperty.call(raw, rawKey)) return raw[rawKey];
-      if (existingValue !== undefined && existingValue !== null && String(existingValue).trim() !== '') return existingValue;
-      if (String(specificationSource) !== 'manual') return parsedValue || referenceDimensionValue(rawKey);
-      return parsedValue;
-    };
-    const draft = {
-      schemaVersion: PRODUCT_DEVELOPMENT_MATERIAL_DRAFT_VERSION,
-      kind,
-      enabled: hasExplicitEnabled
-        ? raw.enabled !== false && raw.removed !== true
-        : (kind === 'instruction' ? hasExisting : true),
-      label: defaults.label,
-      materialType: raw.materialType !== undefined
-        ? String(raw.materialType)
-        : (existing && String(existing.materialType || '').trim() !== '' ? String(existing.materialType) : String(defaults.materialType)),
-      categoryId: String(raw.categoryId || existing && existing.categoryId || defaults.categoryId),
-      categoryPath: productDevelopmentCleanText(raw.categoryPath || defaults.categoryPath, 160),
-      supplierId: String(raw.supplierId || existing && existing.supplierId || defaults.supplierId),
-      supplier: productDevelopmentCleanText(raw.supplier || existing && existing.supplier || defaults.supplier, 180),
-      usage: String(raw.usage || defaults.usage || '1'),
-      projectId: String(raw.projectId || detail && detail.projectId || task && task.projectId || ''),
-      productCode: String(raw.productCode || detail && detail.sku || task && task.sku || '').trim().toUpperCase(),
-      materialId: productDevelopmentCleanText(raw.materialId || existing && existing.materialId, 80),
-      code: productDevelopmentCleanText(raw.code || existing && existing.code, 100),
-      joinId: productDevelopmentCleanText(raw.joinId || existing && existing.joinId, 100),
-      pics: Array.isArray(raw.pics) ? raw.pics.slice(0, 3) : (Array.isArray(existing && existing.pics) ? existing.pics.slice(0, 3) : []),
-      packSpec,
-      isSupplement,
-      referenceRemark: productDevelopmentCleanText(isSupplement ? referenceRemark || raw.referenceRemark : referenceRemark.replace(/食品两年/g, '').trim(), 180),
-      shelfLife: productDevelopmentCleanText(isSupplement ? raw.shelfLife || defaults.shelfLife : (raw.shelfLife && raw.shelfLife !== '食品两年' ? raw.shelfLife : ''), 40),
-      labelShape: productDevelopmentCleanText(isSupplement ? raw.labelShape || defaults.labelShape : (/圆弧/.test(referenceRemark) ? '圆弧' : raw.labelShape && raw.labelShape !== defaults.labelShape ? raw.labelShape : ''), 40),
-      adhesive: productDevelopmentCleanText(isSupplement ? raw.adhesive || defaults.adhesive : (/玻璃加粘/.test(referenceRemark) ? '玻璃加粘' : raw.adhesive && raw.adhesive !== defaults.adhesive ? raw.adhesive : ''), 60),
-      defaultName: productDevelopmentCleanText(defaults.defaultName, 240),
-      length: kind === 'instruction' ? '' : productDevelopmentMaterialNumberText(dimensionValue('length', existing && existing.length, dimensions.length), 6),
-      width: kind === 'instruction' ? '' : productDevelopmentMaterialNumberText(dimensionValue('width', existing && existing.width, dimensions.width), 6),
-      height: kind === 'box'
-        ? productDevelopmentMaterialNumberText(dimensionValue('height', existing && existing.height, dimensions.height), 6)
-        : '',
-      quantity: kind === 'box' ? Math.max(1, Math.min(7, Number(raw.quantity || 1) || 1)) : '',
-      multiPage: kind === 'box' ? Boolean(raw.multiPage) : false,
-      insertCard: kind === 'box' ? (raw.insertCard !== undefined ? Boolean(raw.insertCard) : Boolean(existing && /内卡/.test(existing.name || ''))) : false,
-      thicken: kind === 'box' ? Boolean(raw.thicken) : false,
-      nameSource,
-      specificationSource,
-      materialName: hasName
-        ? productDevelopmentCleanText(raw.materialName, 240)
-        : productDevelopmentCleanText(existing && existing.name, 240),
-      specification: hasSpecification
-        ? productDevelopmentCleanText(raw.specification, 240)
-        : productDevelopmentCleanText(existing && existing.specification, 240),
-      price: productDevelopmentCleanText(raw.price !== undefined ? raw.price : existing && existing.price, 40),
-    };
-    if (!isSupplement) draft.materialName = String(draft.materialName || '').replace(/食品两年/g, '').replace(/[（(]\s*[）)]/g, '').replace(/\s+([）)])/g, '$1').trim();
-    if (draft.nameSource === 'generated' || (!draft.materialName && draft.nameSource !== 'manual')) draft.materialName = productDevelopmentMaterialDefaultName(kind, baseName, draft);
-    if (!draft.specification && draft.specificationSource !== 'manual') draft.specification = productDevelopmentMaterialDefaultSpecification(kind, draft);
-    if (kind !== 'instruction') {
-      const specificationDimensions = productDevelopmentMaterialDimensions(draft.specification);
-      const dimensionKeys = kind === 'box' ? ['length', 'width', 'height'] : ['length', 'width'];
-      if (draft.specificationSource !== 'manual') productDevelopmentSyncMaterialDimensions(kind, draft, 'length', detail);
-      else if (dimensionKeys.every((key) => specificationDimensions[key])) productDevelopmentSyncMaterialDimensions(kind, draft, 'specification', detail);
-    }
-    productDevelopmentSyncMaterialPackSpecification(kind, draft, detail);
-    const calculatedPrice = productDevelopmentCalculateMaterialPrice(kind, draft);
-    if (calculatedPrice !== '') draft.price = calculatedPrice;
-    return draft;
-  }
-
-  function productDevelopmentNormalizeMaterialDrafts(value, detail, task) {
-    const source = value && typeof value === 'object' ? value : {};
-    return {
-      box: productDevelopmentNormalizeMaterialDraft(source.box, 'box', detail, task),
-      label: productDevelopmentNormalizeMaterialDraft(source.label, 'label', detail, task),
-      instruction: productDevelopmentNormalizeMaterialDraft(source.instruction, 'instruction', detail, task),
-    };
-  }
-
-  function productDevelopmentEnsureMaterialDrafts(detail, task) {
-    if (!detail || typeof detail !== 'object') return { value: { box: {}, label: {}, instruction: {} }, changed: false };
-    const normalized = productDevelopmentNormalizeMaterialDrafts(detail.materialDrafts, detail, task);
-    const previous = JSON.stringify(detail.materialDrafts || null);
-    const next = JSON.stringify(normalized);
-    if (previous !== next) detail.materialDrafts = normalized;
-    return { value: normalized, changed: previous !== next };
-  }
-
-  function productDevelopmentSetMaterialEnabled(sku, kind, enabled) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    if (!normalizedSku || !['box', 'label', 'instruction'].includes(kind)) return false;
-    const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-    if (!detail) return false;
-    const task = getProductDevelopmentTaskBySku(normalizedSku) || state.productDevelopmentSelectedTask || {};
-    productDevelopmentEnsureMaterialDrafts(detail, task);
-    const draft = detail.materialDrafts && detail.materialDrafts[kind];
-    if (!draft) return false;
-    draft.enabled = Boolean(enabled);
-    if (kind === 'box') productDevelopmentSyncReworkOuterDimensions(detail);
-    detail.bomDraftDirty = true;
-    detail.bomDraftSaveState = 'dirty';
-    detail.bomPlmSaveState = '';
-    detail.bomPlmSaveMessage = '';
-    detail.cacheSource = 'local-cache';
-    scheduleProductDevelopmentReadonlyDetailCache(normalizedSku, detail);
-    const title = kind === 'box' ? '纸盒' : kind === 'label' ? '标签' : '说明书';
-    state.productDevelopmentStatus = (enabled ? '已恢复' : '已移除') + title + '本地填写卡片';
-    showToast(state.productDevelopmentStatus);
-    renderShell();
-    return true;
-  }
-
-  function productDevelopmentRecalculateMaterialDraft(kind, draft, detail, task) {
-    if (!draft) return;
-    const baseName = productDevelopmentMaterialBaseName(task, detail);
-    const calculatedPrice = productDevelopmentCalculateMaterialPrice(kind, draft);
-    draft.price = calculatedPrice;
-    if (draft.nameSource !== 'manual') draft.materialName = productDevelopmentMaterialDefaultName(kind, baseName, draft);
-    if (draft.specificationSource !== 'manual') {
-      if (kind !== 'instruction' && draft.specification) productDevelopmentSyncMaterialDimensions(kind, draft, 'length', detail);
-      else draft.specification = productDevelopmentMaterialDefaultSpecification(kind, draft);
-    }
-    productDevelopmentSyncMaterialPackSpecification(kind, draft, detail);
-  }
-
-  function productDevelopmentSyncMaterialPackSpecification(kind, draft, detail) {
-    if (!draft || !['box', 'label'].includes(kind)) return;
-    const prefix = /^\s*\d+(?:\.\d+)?\s*(?:ml|kg|g|l|粒|片|个|袋|支|capsules?|tablets?|gummies|pcs?)\s*\/\s*[^\s，,;；]+/i;
-    const current = String(productDevelopmentMaterialPackSpec(detail, kind) || '').match(prefix);
-    if (!current) return;
-    const packSpec = current[0].trim();
-    draft.packSpec = packSpec;
-    let body = String(draft.specification || '').replace(prefix, '').replace(/^[\s，,;；]+/, '');
-    if (draft.specificationSource !== 'manual') {
-      const quantity = packSpec.match(/^\s*(\d+(?:\.\d+)?\s*(?:ml|kg|g|l|粒|片|个|袋|支|capsules?|tablets?|gummies|pcs?))\s*\//i);
-      const leading = body.match(/^\s*(\d+(?:\.\d+)?\s*(?:ml|kg|g|l|粒|片|个|袋|支|capsules?|tablets?|gummies|pcs?))\s*([，,;；])/i);
-      if (quantity && leading && quantity[1].replace(/\s/g, '').toLowerCase() === leading[1].replace(/\s/g, '').toLowerCase()) body = body.slice(leading[0].length).trim();
-    }
-    draft.specification = [packSpec, body].filter(Boolean).join('，');
-  }
-
-  function productDevelopmentMaterialDraftIssues(kind, draft) {
-    const errors = {};
-    if (!productDevelopmentCleanText(draft && draft.materialName, 240)) errors.materialName = '请填写物料名称';
-    const specification = String(draft && draft.specification || '').trim();
-    if (!specification) errors.specification = '请补全规格型号';
-    if (kind !== 'instruction') {
-      if (!/^\d+(?:\.\d+)?\s*(?:ml|kg|g|l|粒|片|个|袋|支|capsules?|tablets?|gummies|pcs?)\s*\//i.test(specification)) errors.specification = '规格需以当前产品规格开头，如 80ml/盒';
-      if (draft && draft.packSpec && !specification.startsWith(draft.packSpec + '，')) errors.specification = '请补全当前产品规格及物料尺寸';
-      const parsed = productDevelopmentMaterialDimensions(specification);
-      ['length', 'width'].concat(kind === 'box' ? ['height'] : []).forEach((field) => {
-        if (productDevelopmentMaterialNumber(draft && draft[field]) === null) errors[field] = '请填写大于 0 的尺寸';
-        if (!parsed[field] || Number(parsed[field]) !== Number(draft && draft[field])) errors.specification = '规格中的尺寸需完整并与长宽高一致';
-      });
-    }
-    if (productDevelopmentMaterialNumber(draft && draft.price) === null) errors.price = '请补全尺寸以计算采购价';
-    return errors;
-  }
-
-  function productDevelopmentApiNumber(value, fallback) {
-    if (value === null || value === undefined || String(value).trim() === '') return fallback;
-    const number = Number(value);
-    return Number.isFinite(number) ? number : fallback;
-  }
-
-  function productDevelopmentMaterialDraftPayload(draft) {
-    const projectId = productDevelopmentApiNumber(draft.projectId, draft.projectId);
-    const categoryId = productDevelopmentApiNumber(draft.categoryId, draft.categoryId);
-    const supplierId = productDevelopmentApiNumber(draft.supplierId, draft.supplierId);
-    const materialId = productDevelopmentApiNumber(draft.materialId, null);
-    return {
-      id: materialId,
-      pics: Array.isArray(draft.pics) ? draft.pics.slice(0, 3) : [],
-      material_name: draft.materialName,
-      project_id: projectId,
-      category_id: categoryId,
-      specification: draft.specification,
-      w: productDevelopmentApiNumber(draft.width, null),
-      h: productDevelopmentApiNumber(draft.height, null),
-      l: productDevelopmentApiNumber(draft.length, null),
-      product_code: draft.productCode,
-      default_supplier_id: supplierId,
-      sale_price: productDevelopmentApiNumber(draft.price, 0),
-      material_type: draft.materialType === '' || draft.materialType === null || draft.materialType === undefined
-        ? null
-        : productDevelopmentApiNumber(draft.materialType, null),
-    };
-  }
-
-  function productDevelopmentMaterialDraftMissingFields(kind, draft) {
-    const title = kind === 'box' ? '纸盒' : kind === 'label' ? '标签' : '说明书';
-    const missing = [];
-    if (!productDevelopmentCleanText(draft && draft.materialName, 240)) missing.push(title + '物料名称');
-    if (!productDevelopmentCleanText(draft && draft.specification, 240)) missing.push(title + '规格型号');
-    else if (productDevelopmentMaterialDraftIssues(kind, draft).specification) missing.push(title + '规格型号不符合规则');
-    if (kind !== 'instruction') {
-      ['length', 'width'].concat(kind === 'box' ? ['height'] : []).forEach((field) => {
-        if (productDevelopmentMaterialNumber(draft && draft[field]) === null) missing.push(title + field);
-      });
-    }
-    if (productDevelopmentMaterialNumber(draft && draft.price) === null) missing.push(title + '采购价');
-    return missing;
-  }
-
-  function productDevelopmentMaterialBatchPayload(row) {
-    const joinId = productDevelopmentApiNumber(row && row.joinId, null);
-    if (joinId === null || !row) return null;
-    const isFinishedProduct = Number(row.typeValue) === 1 || row.type === '成品';
-    const code = productDevelopmentCleanText(row.code || (isFinishedProduct ? row.productCode : ''), 100);
-    if (!code) return null;
-    const materialId = productDevelopmentApiNumber(row.materialId, null);
-    const productMainId = productDevelopmentApiNumber(row.productMainId, null);
-    const materialType = row.materialType === '' || row.materialType === null || row.materialType === undefined
-      ? null
-      : productDevelopmentApiNumber(row.materialType, null);
-    const hasTypeValue = row.typeValue !== '' && row.typeValue !== null && row.typeValue !== undefined;
-    const type = hasTypeValue && Number.isFinite(Number(row.typeValue)) ? Number(row.typeValue) : (row.type === '成品' ? 1 : 2);
-    return {
-      id: joinId,
-      pics: row.pics === null ? null : (Array.isArray(row.pics) ? row.pics.slice(0, 20) : []),
-      code,
-      material_id: materialId,
-      material_type: materialType,
-      usage_value: productDevelopmentApiNumber(row.usage, 1),
-      product_main_id: productMainId,
-      type,
-    };
-  }
-
-  function productDevelopmentBomPricingPayload(row) {
-    const joinId = productDevelopmentApiNumber(row && row.joinId, null);
-    const price = productDevelopmentMaterialNumber(row && row.price);
-    if (joinId === null || price === null) return null;
-    return {
-      id: joinId,
-      suggested_purchase_price: price,
-      is_pricing: 0,
-      usage_value: productDevelopmentApiNumber(row.usage, 1),
-      material_purchase_price: price,
-    };
-  }
-
-  function productDevelopmentApiList(payload) {
-    return productDevelopmentReadonlyList(payload);
-  }
-
-  async function productDevelopmentResolveProductMainId(task, detail, rows) {
-    const sku = String(detail && detail.sku || task && task.sku || '').trim().toUpperCase();
-    const existing = (Array.isArray(rows) ? rows : []).find((row) => row && (Number(row.typeValue) === 1 || row.type === '成品') && String(row.code || '').trim().toUpperCase() === sku && row.productMainId);
-    if (existing && existing.productMainId) return String(existing.productMainId);
-    const direct = detail && (detail.productMainId || detail.product_main_id)
-      || task && (task.productMainId || task.product_main_id)
-      || state.data && (state.data.productMainId || state.data.product_main_id);
-    const foreignProduct = (Array.isArray(rows) ? rows : []).some((row) => row && (Number(row.typeValue) === 1 || row.type === '成品') && String(row.code || '').trim().toUpperCase() !== sku);
-    if (direct && !foreignProduct && productDevelopmentIsSupplement(detail, task)) return String(direct);
-    if (!sku) return '';
-    const payload = await fetchPlmJson('/api/ProjectFormData/GetProductList?type=1&codes_precise=' + encodeURIComponent(sku));
-    const list = productDevelopmentApiList(payload);
-    const product = list.find((item) => String(item && (item.code || item.product_code || '')).trim().toUpperCase() === sku);
-    return String(product && (product.id || product.product_main_id || product.productMainId) || '').trim();
-  }
-
-  async function productDevelopmentReadBomRows(projectId) {
-    const paths = [
-      '/api/ChemicalNewAll/GetProjectPMJoinList?id=' + encodeURIComponent(projectId),
-      '/api/ChemicalNewDevTask/GetProjectPMJoinList?id=' + encodeURIComponent(projectId),
-    ];
-    const results = await Promise.allSettled(paths.map((path) => fetchPlmJson(path)));
-    const fulfilled = results.filter((result) => result.status === 'fulfilled');
-    if (!fulfilled.length) throw (results[0] && results[0].reason) || new Error('BOM 读取接口不可用');
-    const rows = [];
-    const seen = new Set();
-    fulfilled.forEach((result) => {
-      productDevelopmentReadonlyList(result.value).forEach((source) => {
-        const row = productDevelopmentReadonlyBomRow(source);
-        if (!row.code && !row.name) return;
-        const key = row.joinId || [row.typeValue, row.materialId, row.productMainId, row.code, row.name].join('|');
-        if (seen.has(key)) return;
-        seen.add(key);
-        rows.push(row);
-      });
-    });
-    return rows;
-  }
-
-  function productDevelopmentReferencePackagingRows(detail, task) {
-    if (productDevelopmentIsSupplement(detail, task)) return [];
-    const reference = productDevelopmentReworkLookupState(detail).data;
-    const rows = reference && Array.isArray(reference.bomRows) ? reference.bomRows : [];
-    const seen = new Set();
-    return rows.filter((row) => {
-      if (!row || Number(row.typeValue) === 1 || row.type === '成品' || productDevelopmentMaterialRowKind(row)) return false;
-      const code = String(row.code || '').trim();
-      if (!code || seen.has(code.toUpperCase()) || !/^2-/i.test(code) && !/包材|瓶|罐|盖|软管|包装容器/.test([row.category, row.name].join(' '))) return false;
-      seen.add(code.toUpperCase());
-      return true;
-    });
-  }
-
-  function productDevelopmentReadyBomDrafts(detail) {
-    const skipped = [];
-    const drafts = ['box', 'label', 'instruction'].map((kind) => [kind, detail.materialDrafts[kind]])
-      .filter(([, draft]) => draft && draft.enabled !== false).filter(([kind, draft]) => {
-        const missing = productDevelopmentMaterialDraftMissingFields(kind, draft);
-        if (missing.length) skipped.push((kind === 'box' ? '纸盒' : kind === 'label' ? '标签' : '说明书') + '（缺少：' + missing.join('、') + '）');
-        return !missing.length;
-      });
-    return { drafts, skipped };
-  }
-
-  async function productDevelopmentSaveBomToPlm(sku) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    const task = getProductDevelopmentTaskBySku(normalizedSku) || state.productDevelopmentSelectedTask || {};
-    const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-    if (!detail) throw new Error('当前 SKU 详情还未读取完成');
-    if (detail.bomExtraCodes && Object.values(detail.bomExtraCodes).some((value) => String(value || '').trim())) throw new Error('包材和内料编码请使用“填入 PLM 表单”，核对后在 PLM 点击批量保存');
-    if (typeof fetchPlmApiJson !== 'function') throw new Error('当前脚本没有可用的 PLM 写入请求能力');
-    const projectId = String(detail.projectId || task.projectId || task.rowId || '').trim();
-    if (!/^\d+$/.test(projectId)) throw new Error('当前开发任务缺少有效项目 ID');
-    productDevelopmentEnsureMaterialDrafts(detail, task);
-    const { drafts, skipped } = productDevelopmentReadyBomDrafts(detail);
-    const referenceCode = getProductDevelopmentTaskMeta(task, detail).reworkProductCode;
-    const packagingRows = productDevelopmentReferencePackagingRows(detail, task).filter((row) => {
-      const ready = /^\d+$/.test(String(row.materialId || '')) && row.materialType !== '' && row.materialType !== null && row.materialType !== undefined;
-      if (!ready) skipped.push('对标包材 ' + row.code + '（缺少物料 ID 或类型）');
-      return ready;
-    });
-    if (!productDevelopmentIsSupplement(detail, task) && referenceCode && !packagingRows.length) skipped.push('对标包材（尚未读取到完整资料）');
-    if (!drafts.length && !packagingRows.length) {
-      detail.bomPlmSaveMessage = '没有可保存的完整物料；已跳过：' + skipped.join('、');
-      return { skipped, rows: detail.bomRows || [] };
-    }
-    let rows = Array.isArray(detail.bomRows) ? detail.bomRows.slice() : [];
-    const productMainId = await productDevelopmentResolveProductMainId(task, detail, rows);
-    if (!productMainId) {
-      throw new Error('未找到当前 SKU 的已建品主产品，无法绑定 BOM');
-    }
-    const hasProduct = rows.some((row) => (Number(row && row.typeValue) === 1 || row && row.type === '成品') && String(row.code || '').toUpperCase() === normalizedSku);
-    if (!hasProduct && productMainId) {
-      await fetchPlmApiJson('/api/ChemicalNewBom/AddBatchProjectPMJoin', {
-        project_id: productDevelopmentApiNumber(projectId, projectId),
-        material_ids: [],
-        product_ids: [productDevelopmentApiNumber(productMainId, productMainId)],
-      });
-      rows = await productDevelopmentReadBomRows(projectId);
-    }
-    for (const [, draft] of drafts) {
-      const response = await fetchPlmApiJson('/api/ChemicalNewBom/SaveMaterialDraftOfProduct', productDevelopmentMaterialDraftPayload(draft));
-      const data = response && response.data && typeof response.data === 'object' ? response.data : {};
-      if (data.id !== undefined && data.id !== null) draft.materialId = String(data.id);
-      if (data.code) draft.code = productDevelopmentCleanText(data.code, 100);
-    }
-    rows = await productDevelopmentReadBomRows(projectId);
-    const missingMaterialIds = Array.from(new Set(drafts
-      .map(([, draft]) => String(draft.materialId || '').trim()).concat(packagingRows.map((row) => String(row.materialId || '').trim()))))
-      .filter((materialId) => materialId && !rows.some((row) => String(row.materialId || '').trim() === materialId));
-    if (missingMaterialIds.length) {
-      await fetchPlmApiJson('/api/ChemicalNewBom/AddBatchProjectPMJoin', {
-        project_id: productDevelopmentApiNumber(projectId, projectId),
-        material_ids: missingMaterialIds.map((value) => productDevelopmentApiNumber(value, value)),
-        product_ids: [],
-      });
-      rows = await productDevelopmentReadBomRows(projectId);
-    }
-    drafts.forEach(([, draft]) => {
-      const row = rows.find((item) => String(item.materialId || '').trim() === String(draft.materialId || '').trim() || String(item.code || '').trim() === String(draft.code || '').trim());
-      if (!row) return;
-      draft.joinId = row.joinId;
-      draft.code = row.code || draft.code;
-      draft.materialId = row.materialId || draft.materialId;
-    });
-    const batchMaterials = rows.map((row) => {
-      const packaging = packagingRows.find((item) => String(item.materialId) === String(row.materialId));
-      return productDevelopmentMaterialBatchPayload(packaging ? { ...row, typeValue: 2, type: '物料', materialType: packaging.materialType } : row);
-    }).filter(Boolean);
-    const savedDraftJoinIds = drafts.map(([, draft]) => String(draft.joinId || '').trim()).filter(Boolean);
-    const productBinding = batchMaterials.find((item) => Number(item.type) === 1 && String(item.code).toUpperCase() === normalizedSku);
-    if (!productBinding) throw new Error('未读取到成品绑定行，物料未提交，请刷新 BOM 后重试');
-    if (packagingRows.some((row) => !batchMaterials.some((item) => Number(item.type) === 2 && String(item.material_id) === String(row.materialId)))) throw new Error('对标包材未出现在当前 BOM 中，请刷新后重试');
-    if (savedDraftJoinIds.some((joinId) => !batchMaterials.some((item) => String(item.id) === joinId))) throw new Error('PLM 已保存物料，但未读取到对应 BOM 绑定行，请刷新后重试');
-    const syncPayload = await fetchPlmApiJson('/api/ChemicalNewBom/MaterialBatchSaveAndSyncToProduct', {
-      project_id: productDevelopmentApiNumber(projectId, projectId),
-      materials: batchMaterials,
-      effect_picture_files: [],
-    });
-    const pricing = rows.map(productDevelopmentBomPricingPayload).filter(Boolean);
-    if (pricing.length) await fetchPlmApiJson('/api/ChemicalNewBom/SaveBomPricing', pricing);
-    detail.bomRows = rows;
-    detail.bomDraftDirty = skipped.length > 0;
-    detail.bomDraftSavedAt = new Date().toLocaleString();
-    detail.bomDraftSaveState = 'saved';
-    detail.bomDraftSaveMessage = '已同步 PLM · ' + detail.bomDraftSavedAt;
-    const syncMessage = syncPayload && typeof syncPayload.data === 'string' ? syncPayload.data : '';
-    detail.bomPlmSaveMessage = syncMessage && /未建品|无法同步图片/.test(syncMessage)
-      ? 'BOM 已保存到 PLM；项目未建品，图片同步已跳过'
-      : 'BOM 已保存到 PLM';
-    detail.bomPlmSaveState = 'saved';
-    if (skipped.length) detail.bomPlmSaveMessage += '；已跳过：' + skipped.join('、');
-    detail.cacheSource = 'local-cache';
-    saveProductDevelopmentReadonlyDetailCache(normalizedSku, detail);
-    return { warning: syncMessage, rows, skipped };
-  }
-
-  function productDevelopmentSaveBomLocally(sku, scope) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-    if (!detail) {
-      showToast('当前 SKU 详情还未读取完成');
-      return false;
-    }
-    productDevelopmentEnsureMaterialDrafts(detail, getProductDevelopmentTaskBySku(normalizedSku) || state.productDevelopmentSelectedTask || {});
-    detail.bomDraftDirty = false;
-    detail.bomDraftSavedAt = new Date().toLocaleString();
-    detail.bomDraftSaveState = 'saved';
-    detail.bomDraftSaveMessage = 'BOM 已自动保存到本地';
-    detail.bomPlmSaveState = '';
-    detail.cacheSource = 'local-cache';
-    clearProductDevelopmentReadonlyDetailCacheWriteTimer(normalizedSku);
-    saveProductDevelopmentReadonlyDetailCache(normalizedSku, detail);
-    const status = scope && scope.querySelector('.pfh-product-development-material-save-status');
-    if (status) { status.textContent = detail.bomDraftSaveMessage; status.classList.remove('is-dirty', 'is-error'); status.classList.add('is-saved'); }
-    return true;
-  }
-
-  function productDevelopmentProductDetailMissingFields(detail) {
-    const missing = [];
-    const checks = [];
-    PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS.forEach((definition) => checks.push({
-      label: definition.label,
-      value: productDevelopmentPage1FieldValue(detail, definition.key),
-    }));
-    PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS.forEach((definition) => checks.push({
-      label: definition.label,
-      value: productDevelopmentPrefillProductFieldValue(detail, definition),
-    }));
-    PRODUCT_DEVELOPMENT_PREFILL_PROCUREMENT_FIELDS.forEach((definition) => checks.push({
-      label: definition.label,
-      value: productDevelopmentProcurementFieldValue(detail, definition.key),
-    }));
-    checks.forEach((item) => {
-      if (!productDevelopmentPrefillText(item.value)) missing.push(item.label);
-    });
-    return Array.from(new Set(missing));
-  }
-
-
-  function productDevelopmentProductDetailLanguageConfig(detail, task) {
-    const info = detail && detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {};
-    const source = Array.isArray(info.language_config) ? productDevelopmentCloneValue(info.language_config) : [];
-    const languages = Array.isArray(source) ? source : [];
-    const resolvedTask = task || getProductDevelopmentTaskBySku(detail && detail.sku) || {};
-    const meta = getProductDevelopmentTaskMeta(resolvedTask, detail);
-    const entryEnglishProductName = productDevelopmentEntryEnglishProductName(detail, resolvedTask, meta);
-    const localNames = detail && detail.productDetailLocalNames && typeof detail.productDetailLocalNames === 'object'
-      ? detail.productDetailLocalNames
-      : {};
-    const ensureLanguage = (languageId, fallbackName) => {
-      let language = languages.find((item) => Number(item && item.language_id) === languageId);
-      if (!language) {
-        language = { language_id: languageId, product_name: fallbackName || '', product_remark: null };
-        languages.push(language);
+        return '';
       }
-      return language;
-    };
-    const cn = Object.prototype.hasOwnProperty.call(localNames, 'productNameCn')
-      ? localNames.productNameCn
-      : detail && detail.productNameCn || '';
-    const en = entryEnglishProductName || (Object.prototype.hasOwnProperty.call(localNames, 'productNameEn')
-      ? localNames.productNameEn
-      : detail && detail.productNameEn || '');
-    const chinese = ensureLanguage(1, cn);
-    if (cn !== '') chinese.product_name = productDevelopmentCleanText(cn, 180);
-    const existingEnglish = languages.some((item) => Number(item && item.language_id) === 2);
-    if (en || existingEnglish) {
-      const english = ensureLanguage(2, en);
-      if (en !== '') english.product_name = productDevelopmentCleanText(en, 180);
     }
-    return languages;
-  }
 
-  function productDevelopmentBuildProductDetailPayload(detail, task) {
-    productDevelopmentSyncCostTierPrices(detail);
-    productDevelopmentSyncProcurementPrice(detail);
-    const source = detail && detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {};
-    const sku = productDevelopmentCleanText(detail && detail.sku || task && task.sku, 100).toUpperCase();
-    const productId = productDevelopmentApiNumber(detail && detail.productId || source.product_id, null);
-    if (productId === null) throw new Error('当前项目尚未建品，PLM 暂无可保存的产品 ID，请先在 PLM 建品页完成建品');
-    const attrValues = Array.isArray(detail && detail.productAttrValues)
-      ? detail.productAttrValues
-      : [];
-    if (!attrValues.length) throw new Error('未读取到完整建品字段，请先刷新当前 SKU 详情后再保存');
-    const missing = productDevelopmentProductDetailMissingFields(detail);
-    if (missing.length) throw new Error('请先补充建品必填项：' + missing.join('、'));
-    const infoValue = (key, fallback) => source[key] !== undefined && source[key] !== null && source[key] !== ''
-      ? productDevelopmentCloneValue(source[key])
-      : productDevelopmentCloneValue(fallback);
-    const product = {
-      language_config: productDevelopmentProductDetailLanguageConfig(detail, task),
-      product_id: productId,
-      code: infoValue('code', sku),
-      product_type: infoValue('product_type', infoValue('type', 1)),
-      same_style_code: infoValue('same_style_code', null),
-      is_AMZ: infoValue('is_AMZ', false),
-      brand_id: infoValue('brand_id', null),
-      category_id: infoValue('category_id', productDevelopmentApiNumber(detail && detail.categoryId || task && task.categoryId, null)),
-      product_group_id: infoValue('product_group_id', productDevelopmentApiNumber(detail && detail.productGroupId || task && task.productGroupId, null)),
-      product_main_group_id: infoValue('product_main_group_id', null),
-      jst_old_code: infoValue('jst_old_code', sku),
-      virtual_classification: infoValue('virtual_classification', 1),
-      financial_settlement_classification: infoValue('financial_settlement_classification', 1),
-      basic_unit_id: infoValue('basic_unit_id', 11),
-      basic_unit_name: infoValue('basic_unit_name', 'pcs'),
-      purchase_unit_id: infoValue('purchase_unit_id', infoValue('basic_unit_id', 11)),
-      purchase_unit_name: infoValue('purchase_unit_name', infoValue('basic_unit_name', 'pcs')),
-      sale_unit_id: infoValue('sale_unit_id', infoValue('basic_unit_id', 11)),
-      sale_unit_name: infoValue('sale_unit_name', infoValue('basic_unit_name', 'pcs')),
-      purchase_conversion: infoValue('purchase_conversion', 1),
-      sale_conversion: infoValue('sale_conversion', 1),
-      style_code: infoValue('style_code', sku),
-      is_SRS: infoValue('is_SRS', false),
-      srs_code: infoValue('srs_code', null),
-      data_source: infoValue('data_source', 0),
-      srs_product_code: infoValue('srs_product_code', sku),
-      srs_store_information: infoValue('srs_store_information', null),
-      srs_store_supplier: infoValue('srs_store_supplier', null),
-      product_version_id: infoValue('product_version_id', productDevelopmentApiNumber(detail && detail.productVersionId, null)),
-      procurement_price: productDevelopmentPrefillProductFieldValue(detail, { key: 'procurementPrice', attrId: 152 }) || null,
-      invoice_category: infoValue('invoice_category', ''),
-      invoice_item_name: infoValue('invoice_item_name', detail && detail.productNameCn || sku),
-      product_procure_infos: infoValue('product_procure_infos', []),
-      is_need_to_process_product_procure_infos: infoValue('is_need_to_process_product_procure_infos', true),
-      attr_values: attrValues.map((item) => ({
-        attr_id: Number(item && item.attr_id),
-        language_id: Number(item && item.language_id || 1),
-        value: productDevelopmentCloneValue(item && item.value),
-      })).filter((item) => Number.isFinite(item.attr_id) && item.attr_id > 0),
-    };
-    if (!product.category_id) throw new Error('建品资料缺少分类 ID，无法保存到 PLM');
-    const unitPrice = productDevelopmentProcurementFieldValue(detail, 'materialPrice');
-    if (unitPrice !== '' && Number.isFinite(Number(unitPrice)) && Array.isArray(product.product_procure_infos) && product.product_procure_infos[0]) product.product_procure_infos[0].material_price = Number(unitPrice);
-    return product;
-  }
+    async function saveCachedSource(source) {
+      const cached = { sha256: PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET.sha256, source };
+      try {
+        if (typeof GM_setValue === 'function') await GM_setValue(cacheKey, cached);
+        else if (typeof localStorage !== 'undefined') localStorage.setItem(cacheKey, JSON.stringify(cached));
+      } catch (_) {}
+    }
 
-  async function productDevelopmentSaveProductDetailToPlm(sku) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    const task = getProductDevelopmentTaskBySku(normalizedSku) || state.productDevelopmentSelectedTask || {};
-    const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-    if (!detail) throw new Error('当前 SKU 详情还未读取完成');
-    if (typeof fetchPlmApiJson !== 'function') throw new Error('当前脚本没有可用的 PLM 写入请求能力');
-    const projectId = String(detail.projectId || task.projectId || task.rowId || '').trim();
-    if (!/^\d+$/.test(projectId)) throw new Error('当前开发任务缺少有效项目 ID');
-    productDevelopmentApplyProductDetailLocalValues(detail);
-    const product = productDevelopmentBuildProductDetailPayload(detail, task);
-    const response = await fetchPlmApiJson('/api/ChemicalNewDevTask/SaveProductDetail', {
-      id: productDevelopmentApiNumber(projectId, projectId),
-      product,
-    }, { timeout: 120000 });
-    const saved = response && response.data && typeof response.data === 'object' ? response.data : {};
-    if (saved.id !== undefined && saved.id !== null) detail.productId = String(saved.id);
-    if (saved.product_version_id !== undefined && saved.product_version_id !== null) detail.productVersionId = String(saved.product_version_id);
-    detail.productInfo = {
-      ...(detail.productInfo && typeof detail.productInfo === 'object' ? detail.productInfo : {}),
-      product_id: detail.productId || product.product_id,
-      product_version_id: detail.productVersionId || product.product_version_id,
-      category_id: product.category_id,
-      code: product.code,
-      language_config: product.language_config,
-    };
-    detail.productDetailDraftDirty = false;
-    detail.productDetailSavedAt = new Date().toLocaleString();
-    detail.productDetailSaveState = 'saved';
-    detail.productDetailSaveMessage = '建品资料已保存到 PLM · ' + detail.productDetailSavedAt;
-    detail.productDetailPlmSaveState = 'saved';
-    detail.productDetailPlmSaveMessage = '建品资料已保存到 PLM';
-    detail.cacheSource = 'local-cache';
-    saveProductDevelopmentReadonlyDetailCache(normalizedSku, detail);
-    return { response, product };
-  }
+    async function fetchSource() {
+      const cached = await readCachedSource();
+      if (cached) return cached;
+      const responseBytes = await fetchCloudAsset(PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET, 'arraybuffer');
+      if (!(responseBytes instanceof ArrayBuffer)) throw new Error('产品开发表单模块响应格式错误');
+      const digest = await sha256Asset(responseBytes);
+      if (!digest || digest !== PRODUCT_DEVELOPMENT_PREFILL_PRICING_ASSET.sha256) throw new Error('产品开发表单模块完整性校验失败');
+      const source = new TextDecoder('utf-8', { fatal: true }).decode(responseBytes);
+      const verified = await verifySource(source);
+      await saveCachedSource(verified);
+      return verified;
+    }
 
-  function productDevelopmentRunProductDetailPlmSave(sku) {
-    const normalizedSku = String(sku || '').trim().toUpperCase();
-    if (!normalizedSku || state.productDevelopmentProductSaveSku) return;
-    if (typeof window.confirm === 'function' && !window.confirm('确认只将当前建品资料保存到 PLM？本次不会保存或修改 BOM。')) return;
-    state.productDevelopmentProductSaveSku = normalizedSku;
-    state.productDevelopmentStatus = '正在保存建品资料到 PLM…';
-    state.productDevelopmentError = '';
-    renderShell();
-    productDevelopmentSaveProductDetailToPlm(normalizedSku).then(() => {
-      const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-      const message = detail && detail.productDetailPlmSaveMessage || '建品资料已保存到 PLM';
-      state.productDevelopmentStatus = message;
-      showToast(message);
-    }).catch((error) => {
-      const detail = state.productDevelopmentTaskFormData && state.productDevelopmentTaskFormData[normalizedSku];
-      if (detail) {
-        detail.productDetailPlmSaveState = 'error';
-        detail.productDetailPlmSaveMessage = '保存建品资料失败：' + formatErrorMessage(error);
-        detail.cacheSource = 'local-cache';
-        scheduleProductDevelopmentReadonlyDetailCache(normalizedSku, detail);
+    function instantiate(source) {
+      const bindings = productDevelopmentPrefillPricingModuleBindings();
+      const factory = new Function(...PRODUCT_DEVELOPMENT_PREFILL_PRICING_DEPENDENCIES, 'return ' + String(source) + ';');
+      return factory(...bindings);
+    }
+
+    function renderCurrentView() {
+      if (typeof renderShell === 'function') renderShell();
+    }
+
+    function load() {
+      if (feature) return Promise.resolve(feature);
+      if (loadPromise) return loadPromise;
+      loadError = '';
+      loadPromise = fetchSource()
+        .then((source) => {
+          const loaded = instantiate(source);
+          if (!loaded || typeof loaded.productDevelopmentPrefillText !== 'function'
+            || typeof loaded.productDevelopmentPricingInputForSku !== 'function') {
+            throw new Error('产品开发表单模块接口不完整');
+          }
+          feature = loaded;
+          renderCurrentView();
+          return feature;
+        })
+        .catch((error) => {
+          feature = null;
+          loadError = String(error && error.message || error || '未知错误');
+          loadPromise = null;
+          if (typeof addLog === 'function') addLog('error', '产品开发表单模块加载失败', loadError);
+          renderCurrentView();
+          throw error;
+        });
+      return loadPromise;
+    }
+
+    function call(name, args) {
+      if (feature && typeof feature[name] === 'function') return feature[name](...args);
+      load().then((loaded) => {
+        if (typeof loaded[name] === 'function') loaded[name](...args);
+      }).catch(() => {});
+      return undefined;
+    }
+
+    function statusHtml() {
+      if (feature) return '';
+      if (loadError) {
+        return '<section class="pfh-section"><div class="pfh-empty" role="status">产品开发表单模块加载失败，可检查网络后重试。<button type="button" data-action="product-development-drafts-retry">重试加载</button></div></section>';
       }
-      state.productDevelopmentError = formatErrorMessage(error);
-      state.productDevelopmentStatus = '';
-      showToast(state.productDevelopmentError);
-    }).finally(() => {
-      state.productDevelopmentProductSaveSku = '';
-      renderShell();
+      return '<section class="pfh-section"><div class="pfh-empty" role="status"><span class="pfh-loading-ring" aria-hidden="true"></span>正在加载产品开发表单…</div></section>';
+    }
+
+    return Object.freeze({
+      isReady() { return Boolean(feature); },
+      load,
+      call,
+      statusHtml,
     });
+  }
+
+  function productDevelopmentPrefillPricingModuleBindings() {
+    return [
+      PRODUCT_DEVELOPMENT_BOX_QUANTITY_OPTIONS,
+      PRODUCT_DEVELOPMENT_MATERIAL_DEFAULTS,
+      PRODUCT_DEVELOPMENT_MATERIAL_DRAFT_VERSION,
+      PRODUCT_DEVELOPMENT_ORGANIZATION_DEFAULTS,
+      PRODUCT_DEVELOPMENT_PREFILL_PAGE1_FIELDS,
+      PRODUCT_DEVELOPMENT_PREFILL_PAGE2_FIELDS,
+      PRODUCT_DEVELOPMENT_PREFILL_PROCUREMENT_FIELDS,
+      PRODUCT_DEVELOPMENT_PRICING_DRAFT_KEY,
+      PRODUCT_DEVELOPMENT_REWORK_DEFAULT_PROCUREMENT,
+      calculateLocalPackRecommendation,
+      clearProductDevelopmentReadonlyDetailCacheWriteTimer,
+      document,
+      escapeHtml,
+      fetchPlmApiJson,
+      fetchPlmJson,
+      formatErrorMessage,
+      formatPlmApiMessage,
+      getProductDevelopmentReviewDraft,
+      getProductDevelopmentTaskBySku,
+      getProductDevelopmentTaskMeta,
+      productDevelopmentCleanText,
+      productDevelopmentCloneValue,
+      productDevelopmentHandleChange,
+      productDevelopmentIsSupplement,
+      productDevelopmentNormalizeBrandValue,
+      productDevelopmentNormalizeCategoryPathValue,
+      productDevelopmentProductFieldCollections,
+      productDevelopmentReadonlyAttrValue,
+      productDevelopmentReadonlyAttrs,
+      productDevelopmentReadonlyBomRow,
+      productDevelopmentReadonlyList,
+      productDevelopmentReadonlyPayloadData,
+      productDevelopmentReferenceLabel,
+      productDevelopmentSetProductAttrValue,
+      readProductDevelopmentStorage,
+      renderShell,
+      saveProductDevelopmentReadonlyDetailCache,
+      scheduleProductDevelopmentReadonlyDetailCache,
+      showToast,
+      state,
+      window,
+      writeProductDevelopmentStorage,
+    ];
+  }
+
+  const productDevelopmentPrefillPricingModule = createLazyProductDevelopmentPrefillPricingModule();
+
+  function ensureProductDevelopmentPrefillPricingModule() {
+    if (productDevelopmentPrefillPricingModule.isReady()) return true;
+    productDevelopmentPrefillPricingModule.load().catch(() => {});
+    return false;
+  }
+
+  function productDevelopmentPrefillPricingModuleStatusHtml() {
+    return productDevelopmentPrefillPricingModule.statusHtml();
+  }
+
+  function loadProductDevelopmentPrefillPricingModule() {
+    return productDevelopmentPrefillPricingModule.load();
+  }
+
+  function productDevelopmentPrefillPricingModuleCall(name, args) {
+    return productDevelopmentPrefillPricingModule.call(name, args);
   }
 
   function productDevelopmentDomWait(milliseconds) {
@@ -10032,6 +8432,13 @@
     const data = state.data;
     if (!data || !data.sku) return false;
     const sku = String(data.sku).trim().toUpperCase();
+    const detail = panel.querySelector('.pfh-detail');
+    if (!detail) return false;
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      detail.classList.remove('is-loading');
+      updateAssistantDetailMarkup(detail, '<div class="pfh-detail-view-frame pfh-cw-task-frame">' + detailViewTabsHtml(tab.id) + '<div class="pfh-detail-scroll pfh-cw-task-content">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div></div>', sku + '|' + tab.id + '|draft-module');
+      return true;
+    }
     // Keep the design SKU list and work mode; only share the development editor session.
     if (state.productDevelopmentTaskSelectedSku !== sku || !state.productDevelopmentSelectedTask) {
       const task = getProductDevelopmentTaskBySku(sku) || { ...data, sku, projectId: data.projectId || data.projectRowId || '' };
@@ -10057,7 +8464,6 @@
       if (cachedDetail) state.productDevelopmentTaskFormData[sku] = cachedDetail;
     }
     state.productDevelopmentTaskView = tab.view;
-    const detail = panel.querySelector('.pfh-detail');
     const feature = productDevelopmentFeatureForView(tab.view);
     const body = feature && !productDevelopmentHasAccess(feature)
       ? '<div class="pfh-empty">该功能为 Pro 权益。<button type="button" data-action="pro-upgrade-preview">查看 Pro 方案</button></div>'
@@ -10083,6 +8489,11 @@
   function renderProductDevelopmentTaskDetail(panel, statusText, task) {
     const detail = panel && panel.querySelector('.pfh-detail');
     if (!detail) return;
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      detail.classList.remove('is-loading');
+      detail.innerHTML = '<div class="pfh-detail-scroll">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div>';
+      return;
+    }
     const view = normalizeProductDevelopmentTaskTab(state.productDevelopmentTaskView);
     state.productDevelopmentTaskView = view;
     if (view === 'detail') {
@@ -10118,6 +8529,17 @@
   function renderProductDevelopmentTaskWorkspace(panel, statusText) {
     const list = panel && panel.querySelector('.pfh-list');
     const detail = panel && panel.querySelector('.pfh-detail');
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      if (list) {
+        list.innerHTML = '<div class="pfh-empty" role="status">正在准备产品开发表单…</div>';
+        list.removeAttribute('aria-hidden');
+      }
+      if (detail) {
+        detail.classList.remove('is-loading');
+        detail.innerHTML = '<div class="pfh-detail-scroll">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div>';
+      }
+      return;
+    }
     if (list) {
       renderProductDevelopmentTaskSidebarList(panel);
       list.removeAttribute('aria-hidden');
@@ -10268,7 +8690,10 @@
     state.productDevelopmentTaskError = '';
     expandPanel();
     renderShell('正在读取本人开发任务…');
-    loadProductDevelopmentTasks({ force: true }).then((rows) => {
+    loadProductDevelopmentPrefillPricingModule().then(() => {
+      if (state.view !== 'productDevelopmentTasks') return null;
+      return loadProductDevelopmentTasks({ force: true });
+    }).then((rows) => {
       if (state.view !== 'productDevelopmentTasks') return;
       const selected = getProductDevelopmentTaskBySku(state.productDevelopmentTaskSelectedSku);
       const first = selected || (Array.isArray(rows) ? rows[0] : null);
@@ -17025,11 +15450,18 @@
   }
 
   function productDevelopmentViewHtml(statusText) {
-    if (state.productDevelopmentView === 'materials') return productDevelopmentMaterialsViewHtml(statusText);
+    if (state.productDevelopmentView === 'materials') {
+      if (!ensureProductDevelopmentPrefillPricingModule()) return productDevelopmentPrefillPricingModuleStatusHtml();
+      return productDevelopmentMaterialsViewHtml(statusText);
+    }
     return homeViewHtml(statusText);
   }
 
   function productDevelopmentHandleAction(action, actionTarget, introConfirmed = false) {
+    if (action === 'product-development-drafts-retry') {
+      loadProductDevelopmentPrefillPricingModule().catch(() => {});
+      return true;
+    }
     if (action === 'product-development-placeholder' || (action === 'product-development-task-tab' && actionTarget && actionTarget.getAttribute('data-product-development-tab') === 'placeholder')) {
       showProductDevelopmentPlaceholderDialog(actionTarget);
       return true;
@@ -17312,9 +15744,19 @@
       return true;
     }
     if (action === 'product-development-materials-view') {
-      productDevelopmentSweepMaterialsFromCaches();
       state.productDevelopmentView = 'materials';
       state.productDevelopmentError = '';
+      if (!ensureProductDevelopmentPrefillPricingModule()) {
+        renderShell();
+        loadProductDevelopmentPrefillPricingModule().then(() => {
+          if (state.workMode === 'product-development' && state.productDevelopmentView === 'materials') {
+            productDevelopmentSweepMaterialsFromCaches();
+            renderShell();
+          }
+        }).catch(() => {});
+        return true;
+      }
+      productDevelopmentSweepMaterialsFromCaches();
       renderShell();
       return true;
     }
@@ -17856,6 +16298,52 @@
     }
     return true;
   }
+  function productDevelopmentApplyProductDetailLocalValues(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentApplyProductDetailLocalValues", args); }
+  function productDevelopmentApplyReworkProductLookup(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentApplyReworkProductLookup", args); }
+  function productDevelopmentAttributeOptions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentAttributeOptions", args); }
+  function productDevelopmentCalculateTierPrices(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentCalculateTierPrices", args); }
+  function productDevelopmentEnsureMaterialDrafts(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentEnsureMaterialDrafts", args); }
+  function productDevelopmentEntryEnglishProductName(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentEntryEnglishProductName", args); }
+  function productDevelopmentFetchReworkProductData(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentFetchReworkProductData", args); }
+  function productDevelopmentIsEntryProductName(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentIsEntryProductName", args); }
+  function productDevelopmentMarkProductDetailDirty(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentMarkProductDetailDirty", args); }
+  function productDevelopmentMaterialBaseName(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentMaterialBaseName", args); }
+  function productDevelopmentMaterialDraftIssues(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentMaterialDraftIssues", args); }
+  function productDevelopmentMaterialNumberText(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentMaterialNumberText", args); }
+  function productDevelopmentMaterialPackSpec(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentMaterialPackSpec", args); }
+  function productDevelopmentNormalizeMaterialDrafts(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentNormalizeMaterialDrafts", args); }
+  function productDevelopmentNormalizeReworkProductCode(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentNormalizeReworkProductCode", args); }
+  function productDevelopmentOrganizationDefaultForDefinition(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentOrganizationDefaultForDefinition", args); }
+  function productDevelopmentOrganizationDefaults(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentOrganizationDefaults", args); }
+  function productDevelopmentPage1FieldValue(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPage1FieldValue", args); }
+  function productDevelopmentPrefillOptions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPrefillOptions", args); }
+  function productDevelopmentPrefillProductFieldValue(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPrefillProductFieldValue", args); }
+  function productDevelopmentPrefillText(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPrefillText", args); }
+  function productDevelopmentPricingInputForSku(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPricingInputForSku", args); }
+  function productDevelopmentPricingPriceText(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentPricingPriceText", args); }
+  function productDevelopmentProcurementFieldValue(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentProcurementFieldValue", args); }
+  function productDevelopmentReadBomRows(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReadBomRows", args); }
+  function productDevelopmentReadonlyDimensionText(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReadonlyDimensionText", args); }
+  function productDevelopmentReadonlyValueText(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReadonlyValueText", args); }
+  function productDevelopmentReadyBomDrafts(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReadyBomDrafts", args); }
+  function productDevelopmentRecalculateMaterialDraft(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRecalculateMaterialDraft", args); }
+  function productDevelopmentReferencePackagingRows(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReferencePackagingRows", args); }
+  function productDevelopmentRefreshDerivedDimensions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRefreshDerivedDimensions", args); }
+  function productDevelopmentRememberLocalProductField(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRememberLocalProductField", args); }
+  function productDevelopmentRememberLocalProductName(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRememberLocalProductName", args); }
+  function productDevelopmentReworkLookupPaperBoxDimensions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentReworkLookupPaperBoxDimensions", args); }
+  function productDevelopmentRoundUnitPrice(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRoundUnitPrice", args); }
+  function productDevelopmentRunProductDetailPlmSave(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentRunProductDetailPlmSave", args); }
+  function productDevelopmentSaveBomLocally(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSaveBomLocally", args); }
+  function productDevelopmentSaveBomToPlm(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSaveBomToPlm", args); }
+  function productDevelopmentSearchSuppliers(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSearchSuppliers", args); }
+  function productDevelopmentSetMaterialEnabled(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSetMaterialEnabled", args); }
+  function productDevelopmentSyncCostTierPrices(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSyncCostTierPrices", args); }
+  function productDevelopmentSyncDefaultCostPrice(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSyncDefaultCostPrice", args); }
+  function productDevelopmentSyncMaterialDimensions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSyncMaterialDimensions", args); }
+  function productDevelopmentSyncProcurementPrice(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSyncProcurementPrice", args); }
+  function productDevelopmentSyncReworkOuterDimensions(...args) { return productDevelopmentPrefillPricingModuleCall("productDevelopmentSyncReworkOuterDimensions", args); }
+  function saveProductDevelopmentPricingInput(...args) { return productDevelopmentPrefillPricingModuleCall("saveProductDevelopmentPricingInput", args); }
   // </product-development-module>
   // <copywriting-parser-module>
   const BUILTIN_COPYWRITING_PARSER_RULES = {"schemaVersion":1,"version":19,"rowLabels":{"contentNote":"^内容说明$","productName":"^产品名称$","functionsHeading":"^24国语言功效标题","functions":"^24国语言功效内容","ingredients":"^成分(?:表|活性(?:成分)?[/／、]?非活性成分)","material":"^(?:材质|材料)$","directions":"^(?:[AB][.．、]?\\s*)?(?:建议使用方法|使用方法|食用方法)","warning":"^警告语$","email":"^美国不良事故联系人邮箱$","including":"^(?:包含|包括|内含|INCLUDING)[:：]?$","origin":"^原产国$","shelfLife":"^保质期$"},"headings":{"productName":"^PRODUCT\\s+NAME\\s*[:：]?$","ingredients":"^INGREDIENTS?\\s*[:：]?$","directions":"^DIRECTIONS(?:\\s+OF\\s+SAFE\\s+USE)?\\s*[:：]?$","warning":"^WARNINGS?\\s*[:：]?$","email":"^E-?MAIL\\s*[:：]?$","including":"^INCLUDING\\s*[:：]?$"}};

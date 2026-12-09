@@ -248,6 +248,13 @@
     const data = state.data;
     if (!data || !data.sku) return false;
     const sku = String(data.sku).trim().toUpperCase();
+    const detail = panel.querySelector('.pfh-detail');
+    if (!detail) return false;
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      detail.classList.remove('is-loading');
+      updateAssistantDetailMarkup(detail, '<div class="pfh-detail-view-frame pfh-cw-task-frame">' + detailViewTabsHtml(tab.id) + '<div class="pfh-detail-scroll pfh-cw-task-content">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div></div>', sku + '|' + tab.id + '|draft-module');
+      return true;
+    }
     // Keep the design SKU list and work mode; only share the development editor session.
     if (state.productDevelopmentTaskSelectedSku !== sku || !state.productDevelopmentSelectedTask) {
       const task = getProductDevelopmentTaskBySku(sku) || { ...data, sku, projectId: data.projectId || data.projectRowId || '' };
@@ -273,7 +280,6 @@
       if (cachedDetail) state.productDevelopmentTaskFormData[sku] = cachedDetail;
     }
     state.productDevelopmentTaskView = tab.view;
-    const detail = panel.querySelector('.pfh-detail');
     const feature = productDevelopmentFeatureForView(tab.view);
     const body = feature && !productDevelopmentHasAccess(feature)
       ? '<div class="pfh-empty">该功能为 Pro 权益。<button type="button" data-action="pro-upgrade-preview">查看 Pro 方案</button></div>'
@@ -299,6 +305,11 @@
   function renderProductDevelopmentTaskDetail(panel, statusText, task) {
     const detail = panel && panel.querySelector('.pfh-detail');
     if (!detail) return;
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      detail.classList.remove('is-loading');
+      detail.innerHTML = '<div class="pfh-detail-scroll">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div>';
+      return;
+    }
     const view = normalizeProductDevelopmentTaskTab(state.productDevelopmentTaskView);
     state.productDevelopmentTaskView = view;
     if (view === 'detail') {
@@ -334,6 +345,17 @@
   function renderProductDevelopmentTaskWorkspace(panel, statusText) {
     const list = panel && panel.querySelector('.pfh-list');
     const detail = panel && panel.querySelector('.pfh-detail');
+    if (!ensureProductDevelopmentPrefillPricingModule()) {
+      if (list) {
+        list.innerHTML = '<div class="pfh-empty" role="status">正在准备产品开发表单…</div>';
+        list.removeAttribute('aria-hidden');
+      }
+      if (detail) {
+        detail.classList.remove('is-loading');
+        detail.innerHTML = '<div class="pfh-detail-scroll">' + productDevelopmentPrefillPricingModuleStatusHtml() + '</div>';
+      }
+      return;
+    }
     if (list) {
       renderProductDevelopmentTaskSidebarList(panel);
       list.removeAttribute('aria-hidden');
@@ -484,7 +506,10 @@
     state.productDevelopmentTaskError = '';
     expandPanel();
     renderShell('正在读取本人开发任务…');
-    loadProductDevelopmentTasks({ force: true }).then((rows) => {
+    loadProductDevelopmentPrefillPricingModule().then(() => {
+      if (state.view !== 'productDevelopmentTasks') return null;
+      return loadProductDevelopmentTasks({ force: true });
+    }).then((rows) => {
       if (state.view !== 'productDevelopmentTasks') return;
       const selected = getProductDevelopmentTaskBySku(state.productDevelopmentTaskSelectedSku);
       const first = selected || (Array.isArray(rows) ? rows[0] : null);

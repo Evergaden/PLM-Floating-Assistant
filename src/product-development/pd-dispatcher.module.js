@@ -1,10 +1,17 @@
 
   function productDevelopmentViewHtml(statusText) {
-    if (state.productDevelopmentView === 'materials') return productDevelopmentMaterialsViewHtml(statusText);
+    if (state.productDevelopmentView === 'materials') {
+      if (!ensureProductDevelopmentPrefillPricingModule()) return productDevelopmentPrefillPricingModuleStatusHtml();
+      return productDevelopmentMaterialsViewHtml(statusText);
+    }
     return homeViewHtml(statusText);
   }
 
   function productDevelopmentHandleAction(action, actionTarget, introConfirmed = false) {
+    if (action === 'product-development-drafts-retry') {
+      loadProductDevelopmentPrefillPricingModule().catch(() => {});
+      return true;
+    }
     if (action === 'product-development-placeholder' || (action === 'product-development-task-tab' && actionTarget && actionTarget.getAttribute('data-product-development-tab') === 'placeholder')) {
       showProductDevelopmentPlaceholderDialog(actionTarget);
       return true;
@@ -287,9 +294,19 @@
       return true;
     }
     if (action === 'product-development-materials-view') {
-      productDevelopmentSweepMaterialsFromCaches();
       state.productDevelopmentView = 'materials';
       state.productDevelopmentError = '';
+      if (!ensureProductDevelopmentPrefillPricingModule()) {
+        renderShell();
+        loadProductDevelopmentPrefillPricingModule().then(() => {
+          if (state.workMode === 'product-development' && state.productDevelopmentView === 'materials') {
+            productDevelopmentSweepMaterialsFromCaches();
+            renderShell();
+          }
+        }).catch(() => {});
+        return true;
+      }
+      productDevelopmentSweepMaterialsFromCaches();
       renderShell();
       return true;
     }
