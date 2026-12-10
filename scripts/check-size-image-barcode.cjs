@@ -98,7 +98,7 @@ async function workerRender(image, cartonSpec, includeBatchNumber) {
   for (let y = 110; y < 190; y += 20) blankCtx.fillRect(10, y, 600, 2);
   assert(!detect(blank), 'text and table rules must not count as a barcode');
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'label' }, true));
-  assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'label' }, true));
+  assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'label' }, true), 'barcoded labels use the full date-code remark even when a carton exists');
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print' }, true));
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print', printedBag: true }, false), 'printed bags use the full date-code remark');
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'print', printedBag: true }, false), 'printed bag remark is independent of carton dimensions');
@@ -108,7 +108,7 @@ async function workerRender(image, cartonSpec, includeBatchNumber) {
   await workerRender(sampleBarcode(true), null, true);
   assert(texts.includes('（生产日期+截止日期+批次号）'), 'worker full date note');
   await workerRender(sampleBarcode(true), { length: 10, width: 5, height: 5 }, true);
-  assert(texts.includes('（批次号）'), 'carton product keeps existing note');
+  assert(texts.includes('（生产日期+截止日期+批次号）'), 'barcoded label with carton uses the full date note');
   await workerRender(sampleBarcode(true), null, false);
   assert(!texts.some((text) => text.includes('批次号')), 'unchecked batch option hides the note');
 
@@ -118,15 +118,17 @@ async function workerRender(image, cartonSpec, includeBatchNumber) {
     const cropped = createCanvas(Math.round(image.width * 0.88), image.height);
     cropped.getContext('2d').drawImage(image, 0, 0);
     assert(!detect(cropped), 'same label with barcode removed');
-    const spec = { key: 'flat', kind: 'label', width: 16.9, height: 6.2 };
-    const geometry = context.analyzeLabelSizeImageGeometry(image, spec, true);
+    const spec = { key: 'flat', kind: 'label', width: image.width / 100, height: image.height / 100 };
+    const geometry = context.analyzeLabelSizeImageGeometry(image, spec);
     geometry.hasBarcode = context.detectSizeImageBarcode(image, geometry);
     texts.length = 0;
-    const output = context.generateLabelSizeImageJpeg(image, geometry, spec, { brand: 'OTHER' }, true, true, true, '', { returnCanvas: true, traceWatermark: {} });
+    const output = context.generateLabelSizeImageJpeg(image, geometry, spec, { brand: 'OTHER', carton: {} }, true, true, true, '', { returnCanvas: true, traceWatermark: {} });
     assert(texts.includes('（生产日期+截止日期+批次号）'), 'main-thread full date note');
     if (process.argv[3]) fs.writeFileSync(process.argv[3], output.toBuffer('image/jpeg'));
     await workerRender(image, null, true);
     assert(texts.includes('（生产日期+截止日期+批次号）'), 'worker recognizes supplied label');
+    await workerRender(image, { length: 10, width: 5, height: 5 }, true);
+    assert(texts.includes('（生产日期+截止日期+批次号）'), 'worker recognizes supplied label when carton dimensions exist');
   }
   console.log('Size-image barcode and batch-note checks passed');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

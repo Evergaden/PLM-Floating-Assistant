@@ -2025,7 +2025,7 @@
         }
       } else {
         const customRemark = session.labelRemarkTexts[matchedLabelSpec.key];
-        geometry.hasBarcode = !cartonSpec && matchedLabelSpec.kind === 'label' && detectSizeImageBarcode(image, geometry);
+        geometry.hasBarcode = matchedLabelSpec.kind === 'label' && detectSizeImageBarcode(image, geometry);
         const renderOptions = { ...outputSettings };
         if (productImageAsset && productImageAsset.image) renderOptions.productImage = productImageAsset.image;
         const dataUrl = generateLabelSizeImageJpeg(
@@ -2908,7 +2908,7 @@
       try {
         const image = await loadSizeImageSource(sourceUrl);
         const geometry = analyzeLabelSizeImageGeometry(image, spec);
-        if (!getSizeImageSpec(data) && spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
+        if (spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
         const transparent = isTransparentSizeImageLabel(data, spec);
         generateLabelSizeImageJpeg(
           image,
@@ -3070,7 +3070,7 @@ self.onmessage = async function(event) {
       ? ((payload.renderMeta && payload.renderMeta.carton) || {})
       : ((payload.renderMeta && payload.renderMeta.labels && payload.renderMeta.labels[key]) || {});
     renderOptions.outputResolution = Number(payload.outputResolution) || 3000;
-    if (detectedType === 'label' && !cartonSpec && matchedLabelSpec.kind === 'label') {
+    if (detectedType === 'label' && matchedLabelSpec.kind === 'label') {
       geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
       if (geometry.hasBarcode) renderOptions.batchNoteText = getLabelBatchNoteText(true);
     }
@@ -3211,7 +3211,8 @@ self.onmessage = async function(event) {
           if (runLength > maxRun || position === length) {
             const end = runStart;
             const span = end - start;
-            if (start >= 0 && bars >= 20 && span >= 70 && light > 0 && pale / light >= 0.85) {
+            // Downscaled print artwork has antialiased light runs; allow up to 25% gray pixels.
+            if (start >= 0 && bars >= 20 && span >= 70 && light > 0 && pale / light >= 0.75) {
               const offset = Math.max(12, Math.ceil(span * 0.025));
               if (cross >= offset && cross + offset < crossLength) {
                 const parallel = [-offset, -Math.ceil(offset / 2), Math.ceil(offset / 2), offset].every((delta) => {
@@ -3443,8 +3444,9 @@ self.onmessage = async function(event) {
     const brand = String(data && data.brand || '').trim().toUpperCase();
     const flatSpec = spec || getLabelSizeImageSpec(data);
     if (flatSpec && flatSpec.kind === 'print' && flatSpec.printedBag) return true;
-    return !getSizeImageSpec(data) && Boolean(flatSpec && flatSpec.kind === 'label') &&
-      (Boolean(hasBarcode) || ['DOCTEAT', 'GOOGEER', 'BUSHAID'].some((name) => brand.includes(name)));
+    if (flatSpec && flatSpec.kind === 'label' && hasBarcode) return true;
+    return Boolean(!getSizeImageSpec(data) && flatSpec && flatSpec.kind === 'label' &&
+      ['DOCTEAT', 'GOOGEER', 'BUSHAID'].some((name) => brand.includes(name)));
   }
 
   function getSizeImageTitle(type, data, includeRemark, includeRoundArc, customRemark, spec) {
