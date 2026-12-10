@@ -3310,7 +3310,10 @@ self.onmessage = async function(event) {
     const runtime = await ensureLazyExternalScript('zxing');
     const Reader = runtime && runtime.BrowserMultiFormatOneDReader;
     if (typeof Reader !== 'function') throw new Error('ZXing 条码解码器不可用');
-    const reader = new Reader();
+    const hintTypes = runtime && runtime.DecodeHintType;
+    // @zxing/browser 0.2.1 does not re-export DecodeHintType; TRY_HARDER is enum value 3 in its bundled @zxing/library.
+    const tryHarderHint = hintTypes && hintTypes.TRY_HARDER !== undefined ? hintTypes.TRY_HARDER : 3;
+    const reader = new Reader(new Map([[tryHarderHint, true]]));
     const extractValue = (result) => {
       const value = result && typeof result.getText === 'function' ? result.getText() : result && result.text;
       return value ? String(value).trim() : '';
@@ -3347,8 +3350,9 @@ self.onmessage = async function(event) {
           lastError = error;
         }
       }
+      const kind = String(lastError && typeof lastError.getKind === 'function' ? lastError.getKind() : '');
       const name = String(lastError && (lastError.name || lastError.constructor && lastError.constructor.name) || '');
-      if (/NotFound|Checksum|Format/i.test(name)) return [];
+      if (/NotFound|Checksum|Format/i.test(kind + ' ' + name)) return [];
       if (lastError) throw lastError;
       return [];
     } finally {
