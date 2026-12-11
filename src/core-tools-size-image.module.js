@@ -2766,10 +2766,14 @@
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
     if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
-    const cornerRadius = spec.kind === 'label' && includeRoundArc ? Math.min(18, Math.max(6, drawScale * 0.08)) : 0;
+    const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc);
+    const cornerRadius = spec.kind === 'label' && includeRoundArc && !circularLabel
+      ? Math.min(18, Math.max(6, drawScale * 0.08))
+      : 0;
     context.save();
     context.beginPath();
-    if (cornerRadius) traceSizeImageRoundedRect(context, artX, artY, artWidth, artHeight, cornerRadius);
+    if (circularLabel) traceSizeImageCirclePath(context, artX, artY, artWidth, artHeight);
+    else if (cornerRadius) traceSizeImageRoundedRect(context, artX, artY, artWidth, artHeight, cornerRadius);
     else context.rect(artX, artY, artWidth, artHeight);
     context.clip();
     context.imageSmoothingEnabled = true;
@@ -2784,7 +2788,11 @@
     context.restore();
     context.strokeStyle = '#000000';
     context.lineWidth = 1;
-    if (cornerRadius) {
+    if (circularLabel) {
+      context.beginPath();
+      traceSizeImageCirclePath(context, artX + 0.5, artY + 0.5, artWidth - 1, artHeight - 1);
+      context.stroke();
+    } else if (cornerRadius) {
       context.beginPath();
       traceSizeImageRoundedRect(context, artX + 0.5, artY + 0.5, artWidth - 1, artHeight - 1, Math.max(0, cornerRadius - 0.5));
       context.stroke();
@@ -2986,6 +2994,8 @@
       isDoubleSidedPrintedBagSizeImage,
       drawSizeImageContained,
       drawPrintedBagSealDimension,
+      isCircularSizeImageLabel,
+      traceSizeImageCirclePath,
       traceSizeImageRoundedRect,
       traceCartonSizeImageOutline,
       matchFlatSizeImageRatio,
@@ -3485,6 +3495,23 @@ self.onmessage = async function(event) {
     context.lineTo(x, y + r);
     context.quadraticCurveTo(x, y, x + r, y);
     context.closePath();
+  }
+
+  function isCircularSizeImageLabel(spec, includeRoundArc) {
+    const width = Number(spec && spec.width);
+    const height = Number(spec && spec.height);
+    return Boolean(spec && spec.kind === 'label' && includeRoundArc
+      && width > 0 && height > 0
+      && Math.abs(width - height) / Math.max(width, height) <= 0.01);
+  }
+
+  function traceSizeImageCirclePath(context, x, y, width, height) {
+    const diameter = Math.min(width, height);
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+    const radius = diameter / 2;
+    context.moveTo(centerX + radius, centerY);
+    context.arc(centerX, centerY, radius, 0, Math.PI * 2);
   }
 
   function drawSizeImageLine(context, x1, y1, x2, y2) {

@@ -74,7 +74,7 @@ const context = vm.createContext({
   formatSizeImageNumber: (number) => String(number), showToast: () => {},
   processSizeImageFile: async (...args) => calls.push(args),
 });
-vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPendingSizeImageMatch', true), context);
+vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPendingSizeImageMatch', true), context);
 (async () => {
   const specs = [{ key: 'flat-0', kind: 'label', width: 10, height: 4.3 }];
   const html = context.sizeImagePendingMatchHtml(session, { length: 3.8, width: 3.8, height: 11 }, specs);
@@ -97,12 +97,49 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
   assert.equal(calls.length, count);
 
   const layoutContext = vm.createContext({});
-  vm.runInContext(extract('supportsFrontBackLabelLayout') + '\n' + extract('isFrontBackLabelLayout'), layoutContext);
+  vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('supportsFrontBackLabelLayout') + '\n' + extract('isFrontBackLabelLayout'), layoutContext);
   const singleLabelSpec = [{ key: 'flat-0', kind: 'label', width: 3.5, height: 3.5, printedBag: false }];
   assert.equal(layoutContext.supportsFrontBackLabelLayout(singleLabelSpec), true, 'one label size supports two uploaded faces');
   assert.equal(layoutContext.supportsFrontBackLabelLayout([{ ...singleLabelSpec[0], kind: 'print' }]), true, 'one print size can also pair two faces');
   assert.equal(layoutContext.isFrontBackLabelLayout({ labelLayout: 'front-back' }, singleLabelSpec), true);
   assert.equal(layoutContext.supportsFrontBackLabelLayout([singleLabelSpec[0], singleLabelSpec[0], singleLabelSpec[0]]), false);
+  const circleContext = vm.createContext({});
+  vm.runInContext(extract('isCircularSizeImageLabel') + '\n' + extract('traceSizeImageCirclePath'), circleContext);
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, true), true, 'square labels with the round-arc option use a circular outline');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 6.5 }, true), false, 'rectangular labels retain rounded corners');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, false), false, 'disabled round-arc setting keeps square labels square');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'print', width: 5, height: 5 }, true), false, 'print panels are never treated as circular labels');
+  const circlePath = [];
+  circleContext.traceSizeImageCirclePath({
+    moveTo: (...args) => circlePath.push(['moveTo', ...args]),
+    arc: (...args) => circlePath.push(['arc', ...args]),
+  }, 10, 20, 100, 100);
+  assert.deepEqual(circlePath[1], ['arc', 60, 70, 50, 0, Math.PI * 2], 'circle path follows the label diameter');
+  assert(source.includes('const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc);'), 'label rendering selects a circular outline for round square labels');
+  const circleArcs = [];
+  let rectangleCount = 0;
+  const labelCanvasContext = {
+    scale() {}, save() {}, restore() {}, fillRect() {}, fillText() {}, measureText: () => ({ width: 30 }),
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {}, drawImage() {}, stroke() {},
+    arc: (...args) => circleArcs.push(args), rect: () => { rectangleCount += 1; }, strokeRect: () => { rectangleCount += 1; },
+    translate() {}, rotate() {}, setLineDash() {}, quadraticCurveTo() {},
+  };
+  const labelRendererContext = vm.createContext({
+    SIZE_IMAGE_BASE_RESOLUTION: 3000, SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000],
+    createSizeImageCanvas: (width, height) => ({ width, height, getContext: () => labelCanvasContext }),
+    clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
+    formatSizeImageNumber: (value) => String(value), getSizeImageTitle: () => '标签',
+    isDoubleSidedPrintedBagSizeImage: () => false, drawSizeImageLine: () => {},
+    exportSizeImageCanvas: () => 'rendered',
+  });
+  vm.runInContext([
+    extract('isCircularSizeImageLabel'), extract('traceSizeImageCirclePath'), extract('generateLabelSizeImageJpeg'),
+  ].join('\n'), labelRendererContext);
+  const circularSpec = { kind: 'label', width: 5, height: 5 };
+  const circularGeometry = { panelCount: 1, rotated: false, cropX: 0, cropY: 0, cropWidth: 350, cropHeight: 350 };
+  assert.equal(labelRendererContext.generateLabelSizeImageJpeg({}, circularGeometry, circularSpec, {}, false, true, false, '', { outputResolution: 3000 }), 'rendered');
+  assert.equal(circleArcs.length, 2, 'circular artwork clip and outline are both round');
+  assert.equal(rectangleCount, 0, 'circular labels do not receive a square outline');
   const pairedDraws = [];
   const compositeDraws = [];
   let pairedCanvasCount = 0;
@@ -138,7 +175,7 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     },
     exportSizeImageCanvas: (canvas) => canvas.width + 'x' + canvas.height,
   });
-  vm.runInContext(extract('getSizeImageContentBounds') + '\n' + extract('generateFrontBackLabelSizeImageJpeg', true), pairedContext);
+  vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('getSizeImageContentBounds') + '\n' + extract('generateFrontBackLabelSizeImageJpeg', true), pairedContext);
   const pairedOutput = await pairedContext.generateFrontBackLabelSizeImageJpeg(singleLabelSpec, {}, {
     labelLayout: 'front-back', flatFiles: {},
     frontBackLabelFiles: { front: { name: 'front.png' }, back: { name: 'back.png' } },
@@ -218,6 +255,7 @@ vm.runInContext(extract('sizeImagePendingMatchHtml') + '\n' + extract('confirmPe
     'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark',
     'exportSizeImageCanvas', 'getSizeImageSourceDimensions', 'getCartonBodyWidths', 'drawSizeImageLine',
     'isDoubleSidedPrintedBagSizeImage', 'drawSizeImageContained', 'drawPrintedBagSealDimension',
+    'isCircularSizeImageLabel', 'traceSizeImageCirclePath',
     'traceSizeImageRoundedRect', 'traceCartonSizeImageOutline', 'matchFlatSizeImageRatio',
     'analyzeSizeImageGeometry', 'analyzeLabelSizeImageGeometry', 'hasSizeImageBarcodePixels',
     'detectSizeImageBarcode', 'getLabelBatchNoteText', 'cartonBottomLabelPositions',
