@@ -3477,9 +3477,15 @@ self.onmessage = async function(event) {
     if (!includeRemark) return base;
     const remarks = getSizeImageRemarks(data);
     const legacyCombined = type !== 'carton' && spec && /[；;]/.test(String(data && data.printSizeLabel || '')) && customRemark === remarks.label;
-    const sourceRemark = legacyCombined ? getSizeImageSpecRemark(data, spec) : typeof customRemark === 'string' ? customRemark.trim() : (type === 'carton' ? remarks.carton : spec ? getSizeImageSpecRemark(data, spec) : remarks.label);
-    const roundArcRemark = type === 'label' && includeRoundArc && !String(sourceRemark || '').includes('\u5706\u5f27') ? '\u5706\u5f27' : '';
-    const remark = [sourceRemark, roundArcRemark].filter(Boolean).join(' ');
+    const rawSourceRemark = legacyCombined ? getSizeImageSpecRemark(data, spec) : typeof customRemark === 'string' ? customRemark.trim() : (type === 'carton' ? remarks.carton : spec ? getSizeImageSpecRemark(data, spec) : remarks.label);
+    const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc);
+    const sourceRemark = circularLabel ? String(rawSourceRemark || '').replace(/\u5706\u5f27/g, '\u5f02\u5f62') : rawSourceRemark;
+    const shapeRemark = type === 'label' && includeRoundArc
+      ? circularLabel
+        ? (String(sourceRemark || '').includes('\u5f02\u5f62') ? '' : '\u5f02\u5f62')
+        : (String(sourceRemark || '').includes('\u5706\u5f27') ? '' : '\u5706\u5f27')
+      : '';
+    const remark = [sourceRemark, shapeRemark].filter(Boolean).join(' ');
     return remark ? base + '\uff08' + remark + '\uff09' : base;
   }
 

@@ -9,7 +9,7 @@ function extract(name) {
   return source.slice(from, source.indexOf('\n  }', from) + 4);
 }
 const context = vm.createContext({ cleanCopywritingLine: (text) => text.trim() });
-for (const name of ['collectSizeImageRemark', 'getSizeImageRemarks', 'getSizeImageSpecRemark', 'getSizeImageTitle']) vm.runInContext(extract(name), context);
+for (const name of ['collectSizeImageRemark', 'getSizeImageRemarks', 'getSizeImageSpecRemark', 'isCircularSizeImageLabel', 'getSizeImageTitle']) vm.runInContext(extract(name), context);
 const labels = ['标签（圆弧 玻璃 食品2年）', '标签（圆弧 玻璃 食品2年）（仅限返工使用）'];
 const data = { printSizeLabel: labels.join('；'), sizeImageCustomFlatTitle: labels.join('；') };
 const specs = labels.map((labelText, index) => ({ index, labelText, kind: 'label', remark: context.collectSizeImageRemark(labelText, []) }));
@@ -23,6 +23,9 @@ assert(!first.includes('返工'));
 data.sizeImageCustomFlatRemark = combined;
 assert.equal(context.getSizeImageTitle('label', data, true, true, combined, specs[0]), first, 'legacy custom form combined remarks must be separated');
 assert.equal(context.getSizeImageTitle('label', data, true, true, '我的备注', specs[0]), '标签（我的备注 圆弧）');
+const circularLabelSpec = { index: 0, labelText: '标签（圆弧）', kind: 'label', width: 5, height: 5, remark: '' };
+assert.equal(context.getSizeImageTitle('label', {}, true, true, '圆弧 玻璃', circularLabelSpec), '标签（异形 玻璃）', 'circular label titles use the non-standard shape remark');
+assert.equal(context.getSizeImageTitle('label', {}, true, true, '', circularLabelSpec), '标签（异形）', 'circular labels receive the automatic shape remark');
 assert.equal(context.getSizeImageTitle('label', data, false, true, combined, specs[0]), '标签');
 const plain = { printSizeLabel: '标签；标签（仅限返工使用）' };
 assert.equal(context.getSizeImageTitle('label', plain, true, false, undefined, { index: 0, labelText: '标签', remark: '' }), '标签', 'empty per-label remark must not inherit another label');
