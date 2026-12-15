@@ -3744,6 +3744,14 @@ fn confirm_label_check_at(
     if item.status != "ready" {
         return Err(item.message);
     }
+    let (_, renamed_source) = folder_organizer_target(product_folder)
+        .ok_or_else(|| "无法根据产品目录生成入口文件夹名称".to_string())?;
+    if renamed_source != source && renamed_source.exists() {
+        return Err(format!(
+            "正确命名的文件夹已存在，未移动文件：{}",
+            path_text(&renamed_source)
+        ));
+    }
     let target = label_archive_folder(source, &target_folder_name);
     let target_was_present = target.exists();
     if target_was_present && !target.is_dir() {
@@ -3780,13 +3788,30 @@ fn confirm_label_check_at(
         moves.push((source_file, target_file));
         moved_psd_files.push(file.name.clone());
     }
+    if renamed_source != source {
+        if let Err(error) = fs::rename(source, &renamed_source) {
+            rollback_label_moves(&moves);
+            if !target_was_present {
+                let _ = fs::remove_dir(&target);
+            }
+            return Err(format!("入口文件夹改名失败：{error}"));
+        }
+        moves.push((source.to_path_buf(), renamed_source.clone()));
+    }
     let record = LabelCheckRecord {
         sku: expected_sku,
         brand: item.brand,
         product_name: item.product_name,
         product_path: item.product_path,
-        source_path: item.source_path,
-        target_path: item.target_path,
+        source_path: path_text(&renamed_source),
+        target_path: path_text(
+            &renamed_source.join(
+                target
+                    .file_name()
+                    .and_then(|value| value.to_str())
+                    .unwrap_or(&target_folder_name),
+            ),
+        ),
         confirmed_at_ms: label_check_now_ms(),
         moved_files,
         moved_psd_files,
@@ -3817,6 +3842,15 @@ fn confirm_label_check_at(
         record.moved_files.len(),
         path_text(&target)
     )];
+    if renamed_source != source {
+        logs.push(format!(
+            "入口文件夹已改名：{}",
+            renamed_source
+                .file_name()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+        ));
+    }
     if !record.moved_psd_files.is_empty() {
         logs.push(format!(
             "{} 个 PSD 副产品已移回产品根目录",

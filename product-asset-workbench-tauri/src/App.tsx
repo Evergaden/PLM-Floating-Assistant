@@ -1715,7 +1715,7 @@ export default function App() {
     if (item.status !== "ready") return notify(item.message);
     const targetFolderName = labelCheckTargetFolder.trim();
     if (!targetFolderName) return notify("请输入 03 纸盒标签名称");
-    if (!window.confirm(`确认 ${item.sku} 的纸盒标签文件？\n\nJPG/PNG 仅用于检查预览；印刷 PSD 会移到产品根目录，其余正确文件会移入“${targetFolderName}”。`)) return;
+    if (!window.confirm(`确认 ${item.sku} 的纸盒标签文件？\n\nJPG/PNG 仅用于检查预览；印刷 PSD 会移到产品根目录，其余正确文件会移入“${targetFolderName}”，入口文件夹也会按产品名称和 SKU 自动改名。`)) return;
     setLabelCheckBusy(true);
     try {
       const result = await invoke<LabelCheckConfirmResult>("confirm_label_check", {
