@@ -3297,6 +3297,19 @@ fn is_label_named_file(name: &str) -> bool {
         .any(|keyword| name.contains(keyword))
 }
 
+fn is_label_reference_or_infringement_file(name: &str) -> bool {
+    [
+        "侵权",
+        "版权",
+        "创作完成日期",
+        "创作日期截图",
+        "创建时间",
+        "完成日期截图",
+    ]
+        .iter()
+        .any(|keyword| name.contains(keyword))
+}
+
 fn has_paper_box_preview(files: &[LabelCheckFile]) -> bool {
     files
         .iter()
@@ -3325,6 +3338,11 @@ fn collect_label_check_files(
         let Some(file) = label_check_file(&path) else {
             continue;
         };
+        // Copyright/infringement references and creation-date screenshots are
+        // evidence images, not the box, label, or print files to archive.
+        if is_label_reference_or_infringement_file(&file.name) {
+            continue;
+        }
         // Only files whose names explicitly identify 标签、印刷或纸盒 are part of
         // this workflow. Generic layer exports such as 图层1.png are ignored.
         if !is_label_named_file(&file.name) {
@@ -3367,6 +3385,7 @@ fn label_staging_folder(
             .and_then(|value| value.to_str())
             .map(str::to_string)
     });
+    let original_entry_name = "品牌 产品名-编码";
     let mut sku_fallback = Vec::new();
     let mut asset_fallback = Vec::new();
     let entries = fs::read_dir(product_folder).ok()?;
@@ -3382,7 +3401,12 @@ fn label_staging_folder(
             .file_name()
             .and_then(|value| value.to_str())
             .unwrap_or_default();
-        if is_label_archive_folder_name(name, target_folder_name) || name.starts_with("04") {
+        if is_label_archive_folder_name(name, target_folder_name)
+            || name.starts_with("04")
+            || ["版权", "侵权", "copyright", "infringement"]
+                .iter()
+                .any(|keyword| name.to_lowercase().contains(&keyword.to_lowercase()))
+        {
             continue;
         }
         if expected_name
@@ -3390,6 +3414,9 @@ fn label_staging_folder(
             .is_some_and(|expected| name.eq_ignore_ascii_case(expected))
             && label_check_folder_has_files(&path)
         {
+            return Some(path);
+        }
+        if name.eq_ignore_ascii_case(original_entry_name) && label_check_folder_has_files(&path) {
             return Some(path);
         }
         if organizer_sku(name).as_deref() == Some(sku) {
