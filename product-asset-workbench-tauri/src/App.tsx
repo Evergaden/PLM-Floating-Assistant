@@ -1739,6 +1739,48 @@ export default function App() {
     }
   }
 
+  async function batchConfirmReadyLabelChecks() {
+    const readyItems = labelCheckItems.filter((item) => item.status === "ready");
+    if (!readyItems.length) return notify("没有通过检查、可自动处理的产品");
+    const targetFolderName = labelCheckTargetFolder.trim();
+    if (!targetFolderName) return notify("请输入 03 纸盒标签名称");
+    if (!window.confirm(`自动处理 ${readyItems.length} 个通过检查的产品？\n\n正确文件将移入“${targetFolderName}”，印刷 PSD 移回产品根目录；PSD 文件名保留，入口文件夹按产品名称和 SKU 改名。未通过或冲突的项目不会移动。`)) return;
+    setLabelCheckBusy(true);
+    setLabelCheckLogs([`开始批量处理：${readyItems.length} 个可确认产品`]);
+    let succeeded = 0;
+    const failures: string[] = [];
+    try {
+      for (const item of readyItems) {
+        try {
+          const result = await invoke<LabelCheckConfirmResult>("confirm_label_check", {
+            root,
+            targetFolderName,
+            sourcePath: item.sourcePath,
+            sku: item.sku,
+          });
+          succeeded += 1;
+          setLabelCheckLogs((current) => [...current, ...result.logs]);
+        } catch (error) {
+          const detail = `${item.sku}：${String(error)}`;
+          failures.push(detail);
+          setLabelCheckLogs((current) => [...current, `批量处理失败：${detail}`]);
+        }
+      }
+      const refreshed = await invoke<LabelCheckScanResult>("scan_label_check", { root, targetFolderName });
+      setLabelCheckItems(refreshed.pending);
+      setLabelCheckRecords(refreshed.confirmed);
+      setLabelCheckConfirmedItems(refreshed.confirmedItems);
+      setLabelCheckHistoryPath(refreshed.historyPath);
+      setLabelCheckLogs((current) => [...current, ...refreshed.logs]);
+      notify(`批量处理完成：成功 ${succeeded}/${readyItems.length}${failures.length ? `，失败 ${failures.length} 个，详见日志` : ""}`);
+    } catch (error) {
+      setLabelCheckLogs((current) => [...current, `重新扫描失败：${String(error)}`]);
+      notify(`批量处理完成：成功 ${succeeded}/${readyItems.length}；重新扫描失败`);
+    } finally {
+      setLabelCheckBusy(false);
+    }
+  }
+
   async function dragLabelCheckProduct(item: LabelCheckItem, iconPath: string) {
     if (labelCheckDraggingSku) return;
     const uploadFolder = item.sourcePath;
@@ -2332,6 +2374,7 @@ export default function App() {
             <div className="label-check-toolbar">
               <label className="label-check-target"><span>归档目标文件夹</span><input value={labelCheckTargetFolder} onChange={(event) => setLabelCheckTargetFolder(event.target.value)} onBlur={() => localStorage.setItem(LABEL_CHECK_TARGET_KEY, labelCheckTargetFolder.trim() || DEFAULT_LABEL_CHECK_TARGET)} /></label>
               <button className="secondary" onClick={scanLabelCheck} disabled={labelCheckBusy}><ScanLine size={16} />{labelCheckBusy ? "处理中…" : "扫描待检查产品"}</button>
+              <button className="primary" onClick={batchConfirmReadyLabelChecks} disabled={labelCheckBusy || !labelCheckItems.some((item) => item.status === "ready")}><Check size={16} />批量处理可确认项（{labelCheckItems.filter((item) => item.status === "ready").length}）</button>
               <button className="primary" onClick={copyLabelCheckCodes} disabled={labelCheckBusy || !labelCheckRecords.length}><Copy size={16} />复制全部已确认编码</button>
             </div>
             <div className="label-check-summary"><span>待检查 {labelCheckItems.length} 个</span><span>已确认 {labelCheckRecords.length} 个</span><span>左右展示纸盒与标签/印刷 JPG/PNG</span><span>印刷 PSD 为副产品；纸盒 PSD 是正确文件</span></div>
