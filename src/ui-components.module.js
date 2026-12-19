@@ -5,6 +5,24 @@
     }[char]));
   }
 
+  function featureIntroHtml({ titleId, title, description, icon, chip, steps, detailHtml, statusHtml, actionsHtml, noteHtml = '' }) {
+    const stepColors = ['violet', 'cyan', 'coral'];
+    const stepsHtml = steps.map(([label, copy], index) =>
+      '<article><span class="pfh-effect-intro-step-number is-' + stepColors[index] + '">0' + (index + 1) +
+      '</span><span class="pfh-effect-intro-step-title">' + escapeHtml(label) +
+      '</span><span class="pfh-effect-intro-step-copy">' + escapeHtml(copy) + '</span></article>'
+    ).join('');
+    return '<section class="pfh-effect-intro-card" role="document">' +
+      '<header class="pfh-effect-intro-hero"><button type="button" class="pfh-modal-close pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">' +
+      modalCloseIconHtml() + '</button><div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml(icon) +
+      '</div><h2 id="' + escapeHtml(titleId) + '">' + escapeHtml(title) + '</h2><p>' + escapeHtml(description) +
+      '</p><span class="pfh-effect-intro-hero-chip">' + escapeHtml(chip) + '</span></header>' +
+      '<div class="pfh-effect-intro-body"><div class="pfh-effect-intro-steps">' + stepsHtml + '</div>' + detailHtml +
+      '<footer class="pfh-effect-intro-footer">' + statusHtml + '<div class="pfh-effect-intro-actions">' +
+      '<button type="button" class="pfh-effect-intro-secondary" data-effect-intro-close>稍后</button>' +
+      actionsHtml + '</div></footer>' + noteHtml + '</div></section>';
+  }
+
   function uiHintHtml(id, label, description) {
     const target = escapeHtml(id);
     return '<span class="pfh-ui-hint"><button type="button" data-ui-hint popovertarget="' + target +

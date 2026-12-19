@@ -116,6 +116,14 @@
       handlePrivacyConsentAction(privacyAction, privacyTarget);
       return;
     }
+    const noShelfLifeAnchorImage = state.view === 'sizeImage'
+      && event.target && event.target.closest && event.target.closest('[data-no-shelf-life-anchor="true"]');
+    if (noShelfLifeAnchorImage) {
+      event.preventDefault();
+      event.stopPropagation();
+      setSizeImageNoShelfLifeAnchorFromClick(noShelfLifeAnchorImage, event);
+      return;
+    }
     const offlineTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const offlineAction = offlineTarget && offlineTarget.getAttribute('data-action') || '';
     if (typeof isWestmonthLoginPage === 'function' && isWestmonthLoginPage() && (/^(?:upload|magic-upload|scan|refresh|sku-color-scan)/.test(offlineAction) || /^product-development-(?:product-fill-page[12]|product-save-plm|bom-fill-plm|bom-save-plm|tasks-refresh|context-refresh)/.test(offlineAction))) {
@@ -147,6 +155,14 @@
     }
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
+    if (action === 'image-trace-watermark-decode') {
+      const panel = ensurePanel();
+      const input = panel.querySelector('[name="pfh-image-trace-code"]');
+      const result = panel.querySelector('[data-image-trace-result]');
+      const decoded = decodeImageTraceWatermark(input && input.value);
+      if (result) result.textContent = decoded || '无法解析，请粘贴完整的 PFH 混淆码并保持字母大小写。';
+      return;
+    }
     if (action === 'feature-tutorial-open') { openFeatureTutorial(actionTarget); return; }
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
@@ -1001,6 +1017,15 @@
       saveSizeImageSettings();
       return;
     }
+    if (action === 'size-image-controls-toggle') {
+      const expanded = actionTarget.getAttribute('aria-expanded') === 'true';
+      setSizeImageControlsCollapsed(ensurePanel(), expanded);
+      return;
+    }
+    if (action === 'size-image-preview-select') {
+      setSizeImagePreviewIndex(ensurePanel(), Number(actionTarget.getAttribute('data-size-image-preview-index')));
+      return;
+    }
     if (action === 'size-image-custom-close') {
       if (actionTarget.classList.contains('pfh-size-image-custom-layer') && event.target !== actionTarget) return;
       closeSizeImageCustomEditor();
@@ -1037,6 +1062,10 @@
       regenerateCurrentSizeImages();
       return;
     }
+    if (action === 'size-image-swap-front-back') {
+      swapSizeImageFrontBack();
+      return;
+    }
     if (action === 'size-image-confirm-match') {
       confirmPendingSizeImageMatch(actionTarget.getAttribute('data-pending-id') || '');
       return;
@@ -1046,7 +1075,7 @@
       return;
     }
     if (action === 'excel-generate' || action === 'export-submit') {
-      if (state.exportType === 'toy-label') generateToyLabelFromCurrent({ skipExcelPrepare: true });
+      if (state.exportType === 'toy-label') generateToyLabelFromCurrent({ skipExcelPrepare: true, skipBomUpload: true });
       else generateExcelFromCurrent();
       return;
     }
@@ -1101,6 +1130,10 @@
       state.copywritingMode = false;
       expandPanel();
       renderShell();
+      return;
+    }
+    if (action === 'tools-file-review-open') {
+      openProductDevelopmentToolFileReview(actionTarget);
       return;
     }
     if (action === 'unit-converter-clear') {
@@ -2163,7 +2196,7 @@
     event.stopPropagation();
     drop.classList.add('is-paste-received');
     window.setTimeout(() => drop.classList.remove('is-paste-received'), 360);
-    processSizeImageFiles(imageFiles);
+    processSizeImageFiles(imageFiles, { collapseControlsOnPaste: true });
   }
 
   function getClipboardUploadFiles(event) {
@@ -2368,6 +2401,12 @@
       setWorkspaceLayoutEnabled(event.target.checked === true);
       return;
     }
+    if (event.target?.classList?.contains('pfh-auto-open-project-detail-enabled')) {
+      state.settings.autoOpenProjectDetail = event.target.checked === true;
+      if (state.settings.autoOpenProjectDetail) state.suppressedManualProjectDetail = null;
+      saveSettings(state.settings);
+      return;
+    }
     if (event.target?.classList?.contains('pfh-pixel-room-animation')) {
       state.settings.pixelRoomAnimation = event.target.checked === true;
       saveSettings(state.settings);
@@ -2452,6 +2491,20 @@
       const session = ensureSizeImageSession(sku);
       session.includeBatchNumber = Boolean(event.target.checked);
       session.includeBatchNumberUserSet = true;
+      regenerateCurrentSizeImages();
+      return;
+    }
+    if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-no-shelf-life-input')) {
+      const sku = getActiveSizeImageSku();
+      if (!sku) return;
+      const session = ensureSizeImageSession(sku);
+      session.noShelfLifeEnabled = Boolean(event.target.checked);
+      session.noShelfLifeUserSet = true;
+      if (session.noShelfLifeEnabled && !session.noShelfLifeAnchor) {
+        renderShell();
+        showToast('\u65e0\u4fdd\u8d28\u671f\u5df2\u5f00\u542f\uff0c\u8bf7\u70b9\u51fb\u7eb8\u76d2\u9884\u89c8\u4e2d\u7684\u865a\u7ebf\u6846\u4f4d\u7f6e');
+        return;
+      }
       regenerateCurrentSizeImages();
       return;
     }

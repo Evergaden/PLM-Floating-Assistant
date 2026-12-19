@@ -1,7 +1,7 @@
 
   function normalizeToolsActiveTool(value) {
     const tool = String(value || '').trim().toLowerCase();
-    if (tool === 'code' || tool === 'copywriting') return tool;
+    if (tool === 'code' || tool === 'copywriting' || tool === 'filereview') return tool;
     return 'unit';
   }
 
@@ -26,6 +26,7 @@
 
   const SIZE_IMAGE_BASE_RESOLUTION = 3000;
   const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);
+  const SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE = new WeakMap();
 
   function getSizeImageExportSettings() {
     const settings = state.settings || {};
@@ -199,13 +200,15 @@
       ['unit', 'calculator', '厘米换算英寸'],
       ['code', 'tag', '编码格式化'],
       ['copywriting', 'sparkle', '批量文案补全'],
+      ['filereview', 'taskPlan', '文件审核'],
     ];
     const content = activeTool === 'unit'
       ? unitConverterToolPanelHtml()
-      : (activeTool === 'code' ? codeFormatterToolPanelHtml() : toyCopywritingBatchCardHtml());
+      : (activeTool === 'code' ? codeFormatterToolPanelHtml()
+        : (activeTool === 'copywriting' ? toyCopywritingBatchCardHtml() : productDevelopmentFileReviewToolPanelHtml()));
     const nav = navItems.map((item) => '<button type="button" data-action="tools-select" data-tool="' + item[0] + '" class="' + (item[0] === activeTool ? 'is-active' : '') + '" aria-current="' + (item[0] === activeTool ? 'page' : 'false') + '">' + iconHtml(item[1]) + '<span>' + item[2] + '</span></button>').join('');
     return '<div class="pfh-detail-scroll"><section class="pfh-mini-tool-page pfh-tools-page">' +
-      '<div class="pfh-mini-tool-head pfh-tools-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div><small>QUICK TOOLS</small><h2>小工具</h2><p>厘米换算、编码格式化和批量玩具文案补全，统一在这里切换。</p></div></div>' +
+      '<div class="pfh-mini-tool-head pfh-tools-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div><small>QUICK TOOLS</small><h2>小工具</h2><p>厘米换算、编码整理、文案补全和包装文件审核，统一在这里切换。</p></div></div>' +
       '<div class="pfh-tools-workbench"><aside class="pfh-tools-sidebar"><div class="pfh-tools-sidebar-head"><small>TOOLS</small><strong>工具列表</strong></div><nav class="pfh-tools-nav" aria-label="小工具列表">' + nav + '</nav></aside><main class="pfh-tools-content">' + content + '</main></div>' +
       '</section></div>';
   }
@@ -1376,7 +1379,7 @@
     if (preview) preview.style.display = 'none';
     if (detail) detail.pfhDetailRenderHtml = null;
     if (status) status.textContent = '尺寸修改后将更新预览';
-    panel.querySelectorAll('[data-action="size-image-regenerate"], [data-action="size-image-save-all"], [data-action="size-image-confirm-match"], .pfh-size-image-file-input').forEach((element) => { element.disabled = true; });
+    panel.querySelectorAll('[data-action="size-image-regenerate"], [data-action="size-image-save-all"], [data-action="size-image-confirm-match"], [data-action="size-image-swap-front-back"], .pfh-size-image-file-input').forEach((element) => { element.disabled = true; });
     const pick = panel.querySelector('[data-action="size-image-pick"]');
     if (pick && !state.sizeImageBusySku) pick.disabled = false;
   }
@@ -1432,17 +1435,20 @@
     }
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
+    const noShelfLifeProduct = Boolean(cartonSpec && !state.sizeImageFreeMode && isNonChemicalCompositionProduct(data));
     const frontBackSpecs = getFrontBackSizeImageSpecs(labelSpecs);
     const labelSpec = frontBackSpecs[0] || labelSpecs[0] || null;
     const session = ensureSizeImageSession(data.sku);
+    const noShelfLifeEnabled = noShelfLifeProduct && session.noShelfLifeEnabled !== false;
+    const noShelfLifeAnchorPending = noShelfLifeEnabled && Boolean(session.cartonFile) && !session.noShelfLifeAnchor;
     if (session.labelLayout === 'front-back') migrateSingleSpecFrontBackSource(session, frontBackSpecs);
     migrateLegacySizeImageResult(session, labelSpec);
     const transparentLabel = hasTransparentSizeImageLabel(data, labelSpecs);
     if (transparentLabel) {
       session.includeRoundArc = false;
-      session.includeBatchNumber = false;
     }
     const transparentOptionAttrs = transparentLabel ? ' disabled title="\u900f\u660e\u6807\u7b7e\u5df2\u81ea\u52a8\u53d6\u6d88\u8be5\u9009\u9879"' : '';
+    const batchNumberOptionTitle = transparentLabel ? ' title="\u900f\u660e\u6807\u7b7e\u5355\u72ec\u8df3\u8fc7\u6279\u6b21\u53f7\uff1b\u6b64\u9009\u9879\u4ecd\u63a7\u5236\u5370\u5237\u548c\u5176\u4ed6\u6807\u7b7e"' : '';
     const busy = state.sizeImageBusySku === data.sku;
     const cartonDimension = cartonSpec ? [cartonSpec.length, cartonSpec.width, cartonSpec.height].concat(cartonSpec.extraWidths || []).map(formatSizeImageNumber).join(' \u00d7 ') + ' cm' : '';
     const labelDimensions = labelSpecs.map((spec) => (spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e') + ' ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm');
@@ -1457,33 +1463,70 @@
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatOutputCount;
     const cartonWindowStatus = session.cartonHasWindow && session.cartonResultDataUrl ? '\uff0c\u5df2\u8bc6\u522b\u5f00\u7a97\u7eb8\u76d2' : '';
     const barcodeWarning = session.barcodeCheckWarning
-      ? '<div class="pfh-size-image-status is-error" role="alert">' + escapeHtml(session.barcodeCheckWarning) + '</div>'
+      ? '<div class="pfh-size-image-status is-error pfh-size-image-barcode-warning" role="alert">' + escapeHtml(session.barcodeCheckWarning) + '</div>'
       : '';
     const status = busy
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
       : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + getSizeImageExportSettings().outputResolution + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
-    const previewCard = (type, url, detail, labelOverride) => {
+    const previewItems = [];
+    const addPreviewItem = (type, url, detail, labelOverride) => {
+      if (!url) return;
       const label = labelOverride || (type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2'));
-      return url
-        ? '<div class="pfh-size-image-preview"><span class="pfh-size-image-preview-type">' + label + (detail ? ' ' + escapeHtml(detail) : '') + '\u9884\u89c8</span><img src="' + url + '" alt="' + escapeHtml(data.sku + ' ' + label + '\u5c3a\u5bf8\u56fe') + '"></div>'
-        : '<div class="pfh-size-image-placeholder is-compact">' + iconHtml(type === 'carton' ? 'box' : 'tag') + '<strong>\u6682\u65e0' + label + (detail ? ' ' + escapeHtml(detail) : '') + '\u9884\u89c8</strong><span>\u53ef\u540c\u65f6\u62d6\u5165\u591a\u5f20\u56fe\u7247</span></div>';
+      previewItems.push({
+        url,
+        label,
+        detail: detail || '',
+        alt: data.sku + ' ' + label + (detail ? ' ' + detail : '') + ' \u5c3a\u5bf8\u56fe',
+        noShelfLifeAnchor: type === 'carton' && noShelfLifeEnabled && Boolean(session.cartonFile),
+      });
     };
-    const flatPreviews = pairedLabelActive
-      ? previewCard('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e') + labelSpecs.filter((spec) => spec.printedBag).map((spec) => {
-        const result = session.flatResults[spec.key];
-        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
-        return previewCard(spec.kind, result && result.dataUrl, detail);
-      }).join('')
-      : labelSpecs.map((spec) => {
-        const result = session.flatResults[spec.key];
-        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
-        return previewCard(spec.kind, result && result.dataUrl, detail);
-      }).join('');
     const cartonWindowDetail = session.cartonHasWindow ? '\u5f00\u7a97' : '';
-    const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl, cartonWindowDetail) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
+    if (cartonSpec || state.sizeImageFreeMode) addPreviewItem('carton', session.cartonResultDataUrl, cartonWindowDetail);
+    if (pairedLabelActive) {
+      addPreviewItem('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e');
+      labelSpecs.filter((spec) => spec.printedBag).forEach((spec) => {
+        const result = session.flatResults[spec.key];
+        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+      });
+    } else {
+      labelSpecs.forEach((spec) => {
+        const result = session.flatResults[spec.key];
+        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+      });
+    }
+    const activePreviewIndex = previewItems.length
+      ? Math.max(0, Math.min(previewItems.length - 1, Number.isFinite(Number(session.previewIndex)) ? Math.trunc(Number(session.previewIndex)) : 0))
+      : 0;
+    session.previewIndex = activePreviewIndex;
+    const activePreview = previewItems[activePreviewIndex] || null;
+    const controlsCollapsed = session.controlsCollapsed === true;
+    const controlsCollapsedAttrs = controlsCollapsed
+      ? ' style="pointer-events:none" aria-hidden="true" inert'
+      : '';
+    const controlsClass = 'pfh-size-image-controls' + (controlsCollapsed ? ' is-collapsed' : '');
+    const controlsToggle = '<div class="pfh-size-image-preview-switcher pfh-size-image-controls-toggle"><button type="button" data-action="size-image-controls-toggle" aria-controls="pfh-size-image-controls-panel" aria-expanded="' + (controlsCollapsed ? 'false' : 'true') + '" aria-label="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '" title="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '">' + sizeImageControlsToggleIconHtml(controlsCollapsed) + '</button></div>';
+    const saveButton = '<button type="button" class="pfh-size-image-canvas-save" data-action="size-image-save-all"' + (resultCount && !busy && !noShelfLifeAnchorPending && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '<span>另存尺寸图 JPG</span></button>';
+    const previewVisible = !(state.sizeImageFreeMode && state.sizeImageFreeDirty);
+    const previewThumbnails = previewVisible ? previewItems.map((item, index) => {
+      const itemTitle = [item.label, item.detail].filter(Boolean).join(' ');
+      return '<button type="button" class="pfh-size-image-thumbnail' + (index === activePreviewIndex ? ' is-active' : '') + '" data-action="size-image-preview-select" data-size-image-preview-index="' + index + '" data-size-image-preview-alt="' + escapeHtml(item.alt) + '" data-size-image-preview-label="' + escapeHtml(itemTitle) + '"' + (item.noShelfLifeAnchor ? ' data-size-image-preview-no-shelf-life-anchor="true"' : '') + ' aria-label="' + escapeHtml(itemTitle) + '" aria-pressed="' + (index === activePreviewIndex ? 'true' : 'false') + '"><img src="' + escapeHtml(item.url) + '" alt=""><span>' + escapeHtml(itemTitle) + '</span></button>';
+    }).join('') : '';
+    const activeAnchorAttrs = activePreview && activePreview.noShelfLifeAnchor
+      ? ' data-no-shelf-life-anchor="true" title="\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u865a\u7ebf\u6846\u4f4d\u7f6e\uff0c\u91cd\u65b0\u70b9\u51fb\u53ef\u66f4\u6539" style="cursor:crosshair"'
+      : '';
+    const preview = '<div class="pfh-size-image-preview-canvas' + (previewVisible ? '' : ' is-stale') + '" data-size-image-preview-index="' + activePreviewIndex + '">' +
+      (previewVisible && activePreview
+        ? '<img class="pfh-size-image-main-preview" src="' + escapeHtml(activePreview.url) + '" alt="' + escapeHtml(activePreview.alt) + '"' + activeAnchorAttrs + '>'
+        : '<div class="pfh-size-image-preview-empty"><strong>' + (previewVisible ? '\u7b49\u5f85\u5c3a\u5bf8\u56fe\u751f\u6210' : '\u5c3a\u5bf8\u4fee\u6539\u540e\u5c06\u66f4\u65b0\u9884\u89c8') + '</strong><span>' + (previewVisible ? '\u9009\u62e9\u5e95\u56fe\u540e\u5c06\u5728\u8fd9\u91cc\u663e\u793a' : '\u5b8c\u6210\u5c3a\u5bf8\u540e\u91cd\u65b0\u751f\u6210') + '</span></div>') +
+      controlsToggle + saveButton + barcodeWarning + (previewThumbnails ? '<div class="pfh-size-image-thumbnails">' + previewThumbnails + '</div>' : '') + '</div>';
     const disabled = (cartonSpec || labelSpec) && !busy ? '' : ' disabled';
+    const noShelfLifeHint = noShelfLifeEnabled
+      ? '<small class="pfh-size-image-pair-hint">' + (session.noShelfLifeAnchor
+        ? '\u5df2\u8bb0\u5f55\u65e5\u671f\u6279\u53f7\u4f4d\u7f6e\uff1b\u53ef\u518d\u6b21\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u7684\u865a\u7ebf\u6846\u4fee\u6539\u4f4d\u7f6e\u3002'
+        : '\u8bf7\u70b9\u51fb\u7eb8\u76d2\u9884\u89c8\u4e2d\u865a\u7ebf\u6846\u7684\u4f4d\u7f6e\uff0c\u751f\u6210\u53ea\u542b\u751f\u4ea7\u65e5\u671f\u548c\u6279\u53f7\u7684\u5907\u6ce8\u3002') + '</small>'
+      : '';
     const remarks = getSizeImageRemarks(data);
     syncSizeImageCartonRemark(session, remarks.carton);
     labelSpecs.forEach((spec) => {
@@ -1510,23 +1553,101 @@
       (state.sizeImageFreeMode || data.isCustomSizeImage ? '' : featureTutorialButtonHtml('size-image')) +
       '<div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-settings-button" data-action="size-image-settings-open" title="尺寸图设置">' + iconHtml('settings') + '<span>设置</span></button></div></header>' +
       (!(cartonSpec || labelSpec) && !state.sizeImageFreeMode ? '<div class="pfh-size-image-status is-error">' + escapeHtml(getSizeImageSpecError(data)) + '</div>' : '') +
-      '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div class="pfh-size-image-controls">' +
+      '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div id="pfh-size-image-controls-panel" class="' + controlsClass + '"' + controlsCollapsedAttrs + '><div class="pfh-size-image-controls-card">' +
         (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
         '<div class="pfh-size-image-remark-editor"><span>\u6807\u9898\u5907\u6ce8</span><div>' + remarkInputs + '</div></div>' +
-        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label>' + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807</span></label>' : '') + '</div>' +
+        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + batchNumberOptionTitle + '><span>\u6279\u6b21\u53f7</span></label>' + (noShelfLifeProduct ? '<label><input type="checkbox" class="pfh-size-image-no-shelf-life-input"' + (noShelfLifeEnabled ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u65e0\u4fdd\u8d28\u671f</span></label>' : '') + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807</span></label>' : '') + '</div>' + noShelfLifeHint +
         (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">' + (frontBackSpecs.length === 1
-          ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u56fe\uff0c\u6587\u4ef6\u5217\u8868\u7b2c1\u5f20\u4f5c\u4e3a\u6b63\u9762\uff0c\u7b2c2\u5f20\u4f5c\u4e3a\u80cc\u9762\u3002'
+          ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u7b2c1\u5f20\u653e\u5de6\u4fa7\u6b63\u9762\uff0c\u7b2c2\u5f20\u653e\u53f3\u4fa7\u80cc\u9762\uff1b\u900f\u660e PNG \u7eb8\u76d2\u5355\u72ec\u4e0a\u4f20\u3002'
           : '\u524d\u540e\u5404\u4e0a\u4f20\u4e00\u5f20\u6807\u7b7e\u56fe\uff1b\u5c3a\u5bf8\u76f8\u540c\u65f6\uff0c\u5728\u5339\u914d\u9879\u4e2d\u5206\u522b\u9009\u62e9\u6b63\u9762\u548c\u80cc\u9762\u3002') + '</small>' : '') +
+        (pairedLabelActive && frontBackSpecs.length === 1 && session.frontBackLabelFiles.front && session.frontBackLabelFiles.back && session.frontBackResultDataUrl
+          ? '<button type="button" class="pfh-size-image-settings-custom" data-action="size-image-swap-front-back"' + (busy ? ' disabled' : '') + '>\u21c4 \u4e92\u6362\u5de6\u53f3\u4f4d\u7f6e\uff08\u5de6\u6b63\u53f3\u80cc\uff09</button>'
+          : '') +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
-        '<div class="pfh-size-image-actions"><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
-        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status + barcodeWarning +
-      '</div>' + preview + '</div>' +
+        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
+      '</div></div>' + preview + '</div>' +
     '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + sizeImageSettingsModalHtml() + '</div>';
   }
 
   function syncSizeImageCartonRemark(session, remark) {
     if (!session.cartonRemarkEdited) session.cartonRemarkText = remark || '';
+  }
+
+  function setSizeImagePreviewIndex(panel, requestedIndex) {
+    const workspace = panel && panel.querySelector('.pfh-size-image-workspace');
+    const canvas = workspace && workspace.querySelector('.pfh-size-image-preview-canvas');
+    const thumbnails = workspace ? Array.from(workspace.querySelectorAll('.pfh-size-image-thumbnail')) : [];
+    const data = getActiveSizeImageData();
+    if (!canvas || !thumbnails.length || !data || !data.sku) return false;
+    const requested = Number(requestedIndex);
+    if (!Number.isFinite(requested)) return false;
+    const index = Math.max(0, Math.min(thumbnails.length - 1, Math.trunc(requested)));
+    const thumbnail = thumbnails[index];
+    const thumbnailImage = thumbnail.querySelector('img');
+    const mainImage = canvas.querySelector('.pfh-size-image-main-preview');
+    if (!thumbnailImage || !mainImage) return false;
+
+    const session = ensureSizeImageSession(data.sku);
+    const title = thumbnail.getAttribute('data-size-image-preview-label') || thumbnail.getAttribute('aria-label') || '';
+    const alt = thumbnail.getAttribute('data-size-image-preview-alt') || title;
+    const hasNoShelfLifeAnchor = thumbnail.getAttribute('data-size-image-preview-no-shelf-life-anchor') === 'true';
+    const src = thumbnailImage.getAttribute('src') || '';
+    if (!src) return false;
+
+    session.previewIndex = index;
+    canvas.setAttribute('data-size-image-preview-index', String(index));
+    mainImage.setAttribute('src', src);
+    mainImage.setAttribute('alt', alt);
+    mainImage.removeAttribute('data-no-shelf-life-anchor');
+    mainImage.removeAttribute('title');
+    mainImage.style.cursor = '';
+    if (hasNoShelfLifeAnchor) {
+      mainImage.setAttribute('data-no-shelf-life-anchor', 'true');
+      mainImage.setAttribute('title', '\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u865a\u7ebf\u6846\u4f4d\u7f6e\uff0c\u91cd\u65b0\u70b9\u51fb\u53ef\u66f4\u6539');
+      mainImage.style.cursor = 'crosshair';
+    }
+    thumbnails.forEach((button, buttonIndex) => {
+      const active = buttonIndex === index;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    return true;
+  }
+
+  function setSizeImageControlsCollapsed(panel, collapsed) {
+    const workspace = panel && panel.querySelector('.pfh-size-image-workspace');
+    const controls = workspace && workspace.querySelector('.pfh-size-image-controls');
+    const toggle = workspace && workspace.querySelector('[data-action="size-image-controls-toggle"]');
+    const data = getActiveSizeImageData();
+    if (!workspace || !controls || !toggle || !data || !data.sku) return false;
+
+    const nextCollapsed = Boolean(collapsed);
+    ensureSizeImageSession(data.sku).controlsCollapsed = nextCollapsed;
+    controls.classList.toggle('is-collapsed', nextCollapsed);
+    if (nextCollapsed) {
+      controls.setAttribute('aria-hidden', 'true');
+      controls.setAttribute('inert', '');
+      controls.style.pointerEvents = 'none';
+    } else {
+      controls.removeAttribute('aria-hidden');
+      controls.removeAttribute('inert');
+      controls.style.pointerEvents = '';
+    }
+    const label = nextCollapsed ? '展开编辑栏' : '收起编辑栏';
+    toggle.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+    toggle.innerHTML = sizeImageControlsToggleIconHtml(nextCollapsed);
+    return true;
+  }
+
+  function sizeImageControlsToggleIconHtml(collapsed) {
+    const direction = collapsed
+      ? '<path d="m13 8 4 4-4 4"></path>'
+      : '<path d="m17 8-4 4 4 4"></path>';
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path>' + direction + '</svg>';
   }
 
   function getSizeImageDefaultBatchNumber(sku) {
@@ -1538,13 +1659,20 @@
 
   function ensureSizeImageSession(sku) {
     const defaultBatchNumber = getSizeImageDefaultBatchNumber(sku);
+    const sizeImageData = state.sizeImageCustomData && state.sizeImageCustomData.sku === sku
+      ? state.sizeImageCustomData
+      : (state.data && state.data.sku === sku ? state.data : loadData(sku));
+    const defaultNoShelfLife = sku !== '__PFH_FREE_SIZE__' && isNonChemicalCompositionProduct(sizeImageData);
     if (!state.sizeImageSessions[sku]) {
       state.sizeImageSessions[sku] = {
-        includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber,
+        includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber, previewIndex: 0,
         includeBatchNumberDefaulted: true, includeBatchNumberUserSet: false, labelLayout: 'single',
+        noShelfLifeEnabled: defaultNoShelfLife, noShelfLifeUserSet: false, noShelfLifeAnchor: null,
       };
     }
     const session = state.sizeImageSessions[sku];
+    if (!Number.isFinite(Number(session.previewIndex)) || Number(session.previewIndex) < 0) session.previewIndex = 0;
+    if (typeof session.controlsCollapsed !== 'boolean') session.controlsCollapsed = false;
     if (typeof session.barcodeCheckWarning !== 'string') session.barcodeCheckWarning = '';
     if (!Number.isFinite(Number(session.barcodeCheckToken))) session.barcodeCheckToken = 0;
     if (typeof session.cartonHasWindow !== 'boolean') session.cartonHasWindow = false;
@@ -1557,6 +1685,9 @@
       session.includeBatchNumberDefaulted = true;
       session.includeBatchNumberUserSet = false;
     }
+    if (session.noShelfLifeUserSet !== true) session.noShelfLifeEnabled = defaultNoShelfLife;
+    else if (typeof session.noShelfLifeEnabled !== 'boolean') session.noShelfLifeEnabled = defaultNoShelfLife;
+    if (!Object.prototype.hasOwnProperty.call(session, 'noShelfLifeAnchor')) session.noShelfLifeAnchor = null;
     if (session.labelLayout !== 'front-back') session.labelLayout = 'single';
     if (typeof session.frontBackResultDataUrl !== 'string') session.frontBackResultDataUrl = '';
     if (!session.frontBackLabelFiles || typeof session.frontBackLabelFiles !== 'object') session.frontBackLabelFiles = {};
@@ -1565,6 +1696,29 @@
     if (!session.labelRemarkTexts || typeof session.labelRemarkTexts !== 'object') session.labelRemarkTexts = {};
     if (!Array.isArray(session.pendingLabelMatches)) session.pendingLabelMatches = [];
     return session;
+  }
+
+  function setSizeImageNoShelfLifeAnchorFromClick(image, event) {
+    const data = getActiveSizeImageData();
+    const sku = data && data.sku ? String(data.sku) : '';
+    const session = sku && ensureSizeImageSession(sku);
+    if (!session || !session.noShelfLifeEnabled || state.sizeImageBusySku === sku || !image || !event) return;
+    const rect = image.getBoundingClientRect();
+    const naturalWidth = Number(image.naturalWidth) || 3000;
+    const naturalHeight = Number(image.naturalHeight) || 3000;
+    if (!(rect.width > 0) || !(rect.height > 0)) return;
+    const scale = Math.min(rect.width / naturalWidth, rect.height / naturalHeight);
+    const drawnWidth = naturalWidth * scale;
+    const drawnHeight = naturalHeight * scale;
+    const drawnLeft = rect.left + (rect.width - drawnWidth) / 2;
+    const drawnTop = rect.top + (rect.height - drawnHeight) / 2;
+    const x = (Number(event.clientX) - drawnLeft) / drawnWidth;
+    const y = (Number(event.clientY) - drawnTop) / drawnHeight;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
+    session.noShelfLifeAnchor = { x, y };
+    session.error = '';
+    showToast('\u5df2\u8bb0\u5f55\u4f4d\u7f6e\uff0c\u6b63\u5728\u751f\u6210\u751f\u4ea7\u65e5\u671f\u548c\u6279\u53f7\u5907\u6ce8');
+    regenerateCurrentSizeImages();
   }
 
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
@@ -1910,11 +2064,11 @@
         await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u56de\u586b Worker \u751f\u6210\u7684 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
         if (workerResult.transparent) {
           session.includeRoundArc = false;
-          session.includeBatchNumber = false;
         }
         if (workerResult.detectedType === 'carton') {
           session.cartonHasWindow = Boolean(workerResult.geometry && workerResult.geometry.windowed);
           session.cartonResultDataUrl = workerResult.dataUrl;
+          if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
           session.cartonFile = file;
           session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
         } else {
@@ -1971,8 +2125,16 @@
               return null;
             }
           }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-          if (!matches.length && ratioMismatchError) throw ratioMismatchError;
-          if (!matches.length && labelSpecs.length === 1) throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8\u4e0d\u7b26\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+          if (!matches.length && ratioMismatchError) {
+            if (cartonError) throw new Error('\u7eb8\u76d2\u8f6e\u5ed3\u8bc6\u522b\u5931\u8d25\uff1a' + String(cartonError.message || cartonError) + '\uff1b' + String(ratioMismatchError.message || ratioMismatchError));
+            throw ratioMismatchError;
+          }
+          if (!matches.length && labelSpecs.length === 1) {
+            const flatType = labelSpecs[0].kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
+            const flatError = new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM ' + flatType + '\u5c3a\u5bf8\u4e0d\u7b26\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+            if (cartonError) throw new Error('\u7eb8\u76d2\u8f6e\u5ed3\u8bc6\u522b\u5931\u8d25\uff1a' + String(cartonError.message || cartonError) + '\uff1b' + flatError.message);
+            throw flatError;
+          }
           const first = matches[0];
           const second = matches[1];
           const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= 0.012);
@@ -1993,12 +2155,17 @@
       await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u7ed8\u5236 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
       if (detectedType === 'label' && isTransparentSizeImageLabel(data, matchedLabelSpec)) {
         session.includeRoundArc = false;
-        session.includeBatchNumber = false;
       }
       let frontBackPairReady = false;
       if (detectedType === 'carton') {
         session.cartonHasWindow = Boolean(geometry && geometry.windowed);
-        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
+        if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
+        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, {
+          ...outputSettings,
+          noShelfLife: Boolean(isNonChemicalCompositionProduct(data) && session.noShelfLifeEnabled),
+          noShelfLifeProduct: isNonChemicalCompositionProduct(data),
+          noShelfLifeAnchor: session.noShelfLifeAnchor,
+        });
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
       } else if (pairedLabelLayout && !matchedLabelSpec.printedBag && frontBackSpecs.length === 1) {
@@ -2035,7 +2202,7 @@
           data,
           session.includeRemark,
           session.includeRoundArc,
-          session.includeBatchNumber,
+          isTransparentSizeImageLabel(data, matchedLabelSpec) ? false : session.includeBatchNumber,
           customRemark,
           renderOptions,
         );
@@ -2137,7 +2304,6 @@
     if (!session || specs.length !== frontBackSpecs.length || !isFrontBackLabelLayout(session, frontBackSpecs) || frontBackSpecs.length !== 1) return false;
     if (isTransparentSizeImageLabel(data, specs[0])) {
       session.includeRoundArc = false;
-      session.includeBatchNumber = false;
     }
     state.sizeImageBusySku = sku;
     session.error = '';
@@ -2171,6 +2337,45 @@
     return generated;
   }
 
+  async function swapSizeImageFrontBack() {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) return;
+    const data = getActiveSizeImageData();
+    const sku = getActiveSizeImageSku();
+    const session = sku && ensureSizeImageSession(sku);
+    const specs = getFrontBackSizeImageSpecs(getLabelSizeImageSpecs(data));
+    const files = session && session.frontBackLabelFiles;
+    if (!session || specs.length !== 1 || !files || !files.front || !files.back || !session.frontBackResultDataUrl
+      || !isFrontBackLabelLayout(session, getLabelSizeImageSpecs(data)) || state.sizeImageBusySku === sku) return;
+
+    const previousFiles = { front: files.front, back: files.back };
+    const previousResult = session.frontBackResultDataUrl;
+    const previousFileName = session.fileName || '';
+    session.frontBackLabelFiles = { front: previousFiles.back, back: previousFiles.front };
+    session.fileName = [session.frontBackLabelFiles.front.name, session.frontBackLabelFiles.back.name].filter(Boolean).join(' / ');
+    session.error = '';
+    state.sizeImageBusySku = sku;
+    session.processingStep = '\u6b63\u5728\u4e92\u6362\u5e76\u5408\u6210\u6b63\u53cd\u9762...';
+    if (state.view === 'sizeImage') renderShell();
+    await yieldSizeImageUi();
+    try {
+      await setSizeImageProcessingStep(session, '\u6b63\u5728\u91cd\u65b0\u5408\u6210\u5de6\u53f3\u6807\u7b7e...');
+      const result = await generateFrontBackLabelSizeImageJpeg(specs, data, session, getSizeImageExportSettings());
+      if (!result) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
+      session.frontBackResultDataUrl = result;
+      showToast('\u5df2\u4e92\u6362\u6b63\u53cd\u9762\uff1a\u5de6\u4fa7\u6b63\u9762\uff0c\u53f3\u4fa7\u80cc\u9762');
+    } catch (error) {
+      session.frontBackLabelFiles = previousFiles;
+      session.frontBackResultDataUrl = previousResult;
+      session.fileName = previousFileName;
+      session.error = formatSizeImageError(error);
+      showToast(session.error);
+    } finally {
+      if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
+      session.processingStep = '';
+      if (state.view === 'sizeImage') renderShell();
+    }
+  }
+
   async function processSizeImageFiles(files, options) {
     if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
       showToast('请先填写有效尺寸');
@@ -2182,11 +2387,17 @@
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
     if (session) session.barcodeCheckWarning = '';
-    if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const labelSpecs = getLabelSizeImageSpecs(getActiveSizeImageData());
-    if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1
-      && getFrontBackSizeImageSpecs(labelSpecs).length === labelSpecs.length) {
+    const singleSpecFrontBack = Boolean(session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1
+      && getFrontBackSizeImageSpecs(labelSpecs).length === labelSpecs.length);
+    const canCheckBarcode = barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku;
+    if (!singleSpecFrontBack && canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
+    if (singleSpecFrontBack && items.length === 2) {
       await processSingleSpecFrontBackLabelFiles(items, options);
+      if (session && !session.error && session.frontBackResultDataUrl && options && options.collapseControlsOnPaste) {
+        setSizeImageControlsCollapsed(document.getElementById(PANEL_ID), true);
+      }
+      if (canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
       return;
     }
     if (session) {
@@ -2199,6 +2410,7 @@
     }
     let generated = false;
     for (const file of items) generated = (await processSizeImageFile(file, '', true)) === true || generated;
+    if (singleSpecFrontBack && canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
     if (session) session.processingStep = '';
     if (session && !session.error) {
@@ -2216,6 +2428,9 @@
       if (names) showToast('\u5df2\u751f\u6210' + names + '\u5c3a\u5bf8\u56fe' + (pairSourcePending ? '\uff1b\u524d\u540e\u6807\u5df2\u8bfb\u53d6\u4e00\u9762\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762' : ''));
       else if (pairSourcePending) showToast('\u5df2\u8bfb\u53d6\u4e00\u9762\u6807\u7b7e\u56fe\uff0c\u8bf7\u4e0a\u4f20\u53e6\u4e00\u9762');
       else if (session.pendingLabelMatches.length) showToast('请选择图片类型与对应尺寸，可选纸盒、标签或印刷');
+    }
+    if (generated && session && options && options.collapseControlsOnPaste) {
+      setSizeImageControlsCollapsed(document.getElementById(PANEL_ID), true);
     }
     if (state.view === 'sizeImage') renderShell();
     if (generated && options && options.focusSave) focusGeneratedAssetSaveButton('size-image-save-all', 'sizeImage');
@@ -2468,6 +2683,29 @@
     return candidates.sort((a, b) => a.matchDelta - b.matchDelta)[0];
   }
 
+  function hasCircularSizeImageAlphaContour(pixels, width, height, left, top, right, bottom) {
+    const cropWidth = right - left + 1;
+    const cropHeight = bottom - top + 1;
+    if (!(cropWidth > 0) || !(cropHeight > 0)
+      || Math.abs(cropWidth - cropHeight) / Math.max(cropWidth, cropHeight) > 0.025) return false;
+    const alphaAt = (x, y) => pixels[(Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))) * 4 + 3];
+    const insetX = Math.round(cropWidth * 0.08);
+    const insetY = Math.round(cropHeight * 0.08);
+    const corners = [
+      alphaAt(left + insetX, top + insetY),
+      alphaAt(right - insetX, top + insetY),
+      alphaAt(left + insetX, bottom - insetY),
+      alphaAt(right - insetX, bottom - insetY),
+    ];
+    const edgeMidpoints = [
+      alphaAt(Math.round((left + right) / 2), top + insetY),
+      alphaAt(Math.round((left + right) / 2), bottom - insetY),
+      alphaAt(left + insetX, Math.round((top + bottom) / 2)),
+      alphaAt(right - insetX, Math.round((top + bottom) / 2)),
+    ];
+    return corners.every((alpha) => alpha <= 12) && edgeMidpoints.every((alpha) => alpha > 128);
+  }
+
   function analyzeLabelSizeImageGeometry(image, spec) {
     const maxSide = 1600;
     const source = getSizeImageSourceDimensions(image);
@@ -2515,7 +2753,8 @@
     const heightDelta = Math.abs(estimatedHeight - Number(spec.height));
     const dimensionDelta = Math.min(widthDelta, heightDelta);
     if (dimensionDelta > 0.1 || ratioMatch.matchDelta > 0.065) {
-      throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u7b26\uff08\u81f3\u5c11\u4e00\u8fb9\u9700\u8c03\u6574\u7ea6 ' + formatSizeImageNumber(dimensionDelta) + ' cm\uff09\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+      const flatType = spec && spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
+      throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM ' + flatType + '\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u7b26\uff08\u81f3\u5c11\u4e00\u8fb9\u9700\u8c03\u6574\u7ea6 ' + formatSizeImageNumber(dimensionDelta) + ' cm\uff09\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
     }
     return {
       cropX: left * source.width / width,
@@ -2525,6 +2764,7 @@
       rotated: ratioMatch.rotated,
       panelCount: ratioMatch.panelCount,
       matchDelta: ratioMatch.matchDelta,
+      circularContour: useAlphaBounds ? hasCircularSizeImageAlphaContour(pixels, width, height, left, top, right, bottom) : null,
     };
   }
 
@@ -2554,7 +2794,9 @@
     context.fillText('\u89c4\u683c\u5c3a\u5bf8\uff1a\u957f' + formatSizeImageNumber(spec.length) + 'X\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + extraSizeText + 'CM', 505, 260);
     context.fillStyle = '#ee1410';
     context.font = '76px "Microsoft YaHei", "PingFang SC", sans-serif';
-    context.fillText('(\u751f\u4ea7\u65e5\u671f+\u622a\u6b62\u65e5\u671f+\u6279\u6b21\u53f7)', 505, 370);
+    context.fillText(renderOptions && renderOptions.noShelfLifeProduct
+      ? '(\u751f\u4ea7\u65e5\u671f+\u6279\u6b21\u53f7)'
+      : '(\u751f\u4ea7\u65e5\u671f+\u622a\u6b62\u65e5\u671f+\u6279\u6b21\u53f7)', 505, 370);
 
     const bodyWidths = getCartonBodyWidths(spec);
     const physicalWidth = bodyWidths.reduce((sum, value) => sum + value, 0);
@@ -2630,7 +2872,72 @@
         cursorX = nextX;
       });
     }
+    if (renderOptions && renderOptions.noShelfLife && renderOptions.noShelfLifeAnchor) {
+      drawNoShelfLifeCallout(context, renderOptions.noShelfLifeAnchor, { x: artX, y: artY, width: artWidth, height: artHeight });
+    }
     return exportSizeImageCanvas(canvas, renderOptions);
+  }
+
+  function drawNoShelfLifeCallout(context, anchor, artBounds) {
+    if (!context || !anchor || !artBounds) return;
+    const anchorX = clamp(Number(anchor.x) * SIZE_IMAGE_BASE_RESOLUTION, 0, SIZE_IMAGE_BASE_RESOLUTION);
+    const anchorY = clamp(Number(anchor.y) * SIZE_IMAGE_BASE_RESOLUTION, 0, SIZE_IMAGE_BASE_RESOLUTION);
+    const lines = [
+      '\u53ea\u663e\u793a\u751f\u4ea7\u65e5\u671f',
+      '\u65e5\u671f\u683c\u5f0f\u5982\u4e0b\uff1a\u6839\u636e\u4e0b\u5355\u65e5\u671f',
+      '\u53d8\u66f4\u5e74\u6708\u65e5\u548c\u6279\u6b21\u53f7',
+      'MFG: 06/10/2026',
+      'BATCH NUMBER:',
+      '20260601-01',
+    ];
+    const fontSize = 40;
+    const lineHeight = 52;
+    const blockHeight = lines.length * lineHeight;
+    context.save();
+    context.font = fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const blockWidth = Math.ceil(Math.max(...lines.map((line) => context.measureText(line).width))) + 24;
+    const candidates = [];
+    const addCandidate = (side, x, y, textAlign, endpointX, endpointY, minY) => {
+      if (x < 40 || y < (Number(minY) || 420) || x + blockWidth > SIZE_IMAGE_BASE_RESOLUTION - 40 || y + blockHeight > SIZE_IMAGE_BASE_RESOLUTION - 40) return;
+      const dx = endpointX - anchorX;
+      const dy = endpointY - anchorY;
+      candidates.push({ side, x, y, textAlign, endpointX, endpointY, score: dx * dx + dy * dy });
+    };
+    const sideY = clamp(anchorY - blockHeight / 2, 460, SIZE_IMAGE_BASE_RESOLUTION - blockHeight - 48);
+    const leftRight = Number(artBounds.x) - 112;
+    addCandidate('left', leftRight - blockWidth, sideY, 'right', leftRight + 12, sideY + blockHeight / 2);
+    const rightLeft = Number(artBounds.x) + Number(artBounds.width) + 112;
+    addCandidate('right', rightLeft, sideY, 'left', rightLeft - 12, sideY + blockHeight / 2);
+    const topY = 460;
+    if (Number(artBounds.y) - topY >= blockHeight + 20) {
+      const topX = clamp(1900, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+      addCandidate('top', topX, topY, 'left', topX + blockWidth / 2, topY + blockHeight + 12);
+    }
+    const bottomY = Number(artBounds.y) + Number(artBounds.height) + 140;
+    if (SIZE_IMAGE_BASE_RESOLUTION - bottomY >= blockHeight + 48) {
+      const bottomX = clamp(anchorX - blockWidth / 2, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+      addCandidate('bottom', bottomX, bottomY, 'left', bottomX + blockWidth / 2, bottomY - 12);
+    }
+    const headerX = clamp(1800, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+    addCandidate('header-right', headerX, 56, 'left', headerX + blockWidth / 2, 56 + blockHeight + 12, 40);
+    candidates.sort((a, b) => a.score - b.score);
+    const placement = candidates[0];
+    if (!placement) {
+      context.restore();
+      return;
+    }
+    context.strokeStyle = '#ee1410';
+    context.fillStyle = '#ee1410';
+    context.lineWidth = 3;
+    drawSizeImageLine(context, anchorX, anchorY, placement.endpointX, placement.endpointY);
+    context.font = fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    context.textAlign = placement.textAlign;
+    context.textBaseline = 'top';
+    lines.forEach((line, index) => {
+      const textX = placement.textAlign === 'right' ? placement.x + blockWidth - 8 : placement.x + 8;
+      context.fillText(line, textX, placement.y + index * lineHeight);
+    });
+    context.restore();
   }
 
   function getCartonBodyWidths(spec) {
@@ -2708,8 +3015,10 @@
 
   function generateLabelSizeImageJpeg(image, geometry, spec, data, includeRemark, includeRoundArc, includeBatchNumber, customRemark, renderOptions) {
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
-    const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const sharedCanvas = Boolean(renderOptions && renderOptions.sharedCanvas && renderOptions.canvas);
+    const renderScale = sharedCanvas && Number(renderOptions.panelRenderScale) > 0
+      ? Number(renderOptions.panelRenderScale)
+      : outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const panelScale = sharedCanvas && Number(renderOptions.panelScale) > 0 ? Number(renderOptions.panelScale) : 1;
     const canvas = sharedCanvas ? renderOptions.canvas : createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
@@ -2729,7 +3038,7 @@
     context.textBaseline = 'top';
     context.fillStyle = '#000000';
     context.font = '700 88px "Microsoft YaHei", "PingFang SC", sans-serif';
-    const titleText = renderOptions && renderOptions.titleText || getSizeImageTitle(spec.kind === 'print' ? 'print' : 'label', data, includeRemark, includeRoundArc, customRemark, spec);
+    const titleText = renderOptions && renderOptions.titleText || getSizeImageTitle(spec.kind === 'print' ? 'print' : 'label', data, includeRemark, includeRoundArc, customRemark, spec, geometry);
     context.fillText(titleText, 505, 140);
     const titleRight = 505 + context.measureText(titleText).width;
     context.font = '78px "Microsoft YaHei", "PingFang SC", sans-serif';
@@ -2766,7 +3075,7 @@
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
     if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
-    const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc);
+    const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc, geometry);
     const cornerRadius = spec.kind === 'label' && includeRoundArc && !circularLabel
       ? Math.min(18, Math.max(6, drawScale * 0.08))
       : 0;
@@ -2893,9 +3202,12 @@
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
-    const workCanvas = createSizeImageCanvas(outputResolution, outputResolution);
+    // Each label occupies at most half of the final width. Rendering the working panel
+    // at half size keeps its effective final detail while avoiding two full 3000px passes.
+    const panelResolution = Math.max(1, Math.round(outputResolution / 2));
+    const workCanvas = createSizeImageCanvas(panelResolution, panelResolution);
     const workContext = workCanvas.getContext('2d');
-    const scanSize = Math.min(1200, outputResolution);
+    const scanSize = Math.min(1000, Math.max(800, Math.round(panelResolution * 0.4)));
     const scanCanvas = createSizeImageCanvas(scanSize, scanSize);
     const outerMargin = Math.round(outputResolution * 0.04);
     const panelGap = Math.round(outputResolution * 0.025);
@@ -2909,14 +3221,20 @@
       const spec = panelSpecs[index];
       const file = panelFiles[index];
       workContext.setTransform(1, 0, 0, 1, 0, 0);
-      workContext.clearRect(0, 0, outputResolution, outputResolution);
+      workContext.clearRect(0, 0, panelResolution, panelResolution);
       workContext.fillStyle = '#ffffff';
-      workContext.fillRect(0, 0, outputResolution, outputResolution);
+      workContext.fillRect(0, 0, panelResolution, panelResolution);
       const sourceUrl = URL.createObjectURL(file);
       try {
         const image = await loadSizeImageSource(sourceUrl);
-        const geometry = analyzeLabelSizeImageGeometry(image, spec);
-        if (spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
+        const geometryKey = [spec.key, spec.kind, Number(spec.width), Number(spec.height), Number(spec.panelCount) || 1].join('|');
+        const cached = SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE.get(file);
+        let geometry = cached && cached.key === geometryKey ? { ...cached.geometry } : null;
+        if (!geometry) {
+          geometry = analyzeLabelSizeImageGeometry(image, spec);
+          if (spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
+          SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE.set(file, { key: geometryKey, geometry: { ...geometry } });
+        }
         const transparent = isTransparentSizeImageLabel(data, spec);
         generateLabelSizeImageJpeg(
           image,
@@ -2930,6 +3248,7 @@
           {
             ...renderOptions,
             outputResolution,
+            panelRenderScale: panelResolution / SIZE_IMAGE_BASE_RESOLUTION,
             canvas: workCanvas,
             sharedCanvas: true,
             panelScale: 1,
@@ -2991,14 +3310,17 @@
       getSizeImageSourceDimensions,
       getCartonBodyWidths,
       drawSizeImageLine,
+      drawNoShelfLifeCallout,
       isDoubleSidedPrintedBagSizeImage,
       drawSizeImageContained,
       drawPrintedBagSealDimension,
       isCircularSizeImageLabel,
+      sizeImageTitleForCircularContour,
       traceSizeImageCirclePath,
       traceSizeImageRoundedRect,
       traceCartonSizeImageOutline,
       matchFlatSizeImageRatio,
+      hasCircularSizeImageAlphaContour,
       analyzeSizeImageGeometry,
       analyzeLabelSizeImageGeometry,
       hasSizeImageBarcodePixels,
@@ -3060,8 +3382,16 @@ self.onmessage = async function(event) {
             return null;
           }
         }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-        if (!matches.length && ratioMismatchError) throw ratioMismatchError;
-        if (!matches.length && labelSpecs.length === 1) throw new Error('画稿比例与 PLM 标签尺寸不符。尺寸图未生成，也未拉伸画稿；请核对尺寸后重传。');
+        if (!matches.length && ratioMismatchError) {
+          if (cartonError) throw new Error('纸盒轮廓识别失败：' + String(cartonError.message || cartonError) + '；' + String(ratioMismatchError.message || ratioMismatchError));
+          throw ratioMismatchError;
+        }
+        if (!matches.length && labelSpecs.length === 1) {
+          const flatType = labelSpecs[0].kind === 'print' ? '印刷' : '标签';
+          const flatError = new Error('画稿比例与 PLM ' + flatType + '尺寸不符。尺寸图未生成，也未拉伸画稿；请核对尺寸后重传。');
+          if (cartonError) throw new Error('纸盒轮廓识别失败：' + String(cartonError.message || cartonError) + '；' + flatError.message);
+          throw flatError;
+        }
         const first = matches[0];
         const second = matches[1];
         const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= .012);
@@ -3090,6 +3420,9 @@ self.onmessage = async function(event) {
     }
     const includeRoundArc = transparent ? false : Boolean(payload.includeRoundArc);
     const includeBatchNumber = transparent ? false : Boolean(payload.includeBatchNumber);
+    if (detectedType === 'label' && matchedLabelSpec.kind === 'label') {
+      renderOptions.titleText = sizeImageTitleForCircularContour(renderOptions.titleText, geometry, includeRoundArc);
+    }
     const canvas = detectedType === 'carton'
       ? generateSizeImageJpeg(image, geometry, cartonSpec, {}, Boolean(payload.includeRemark), includeRoundArc, payload.cartonRemarkText || '', { ...renderOptions, returnCanvas: true })
       : generateLabelSizeImageJpeg(image, geometry, matchedLabelSpec, {}, Boolean(payload.includeRemark), includeRoundArc, includeBatchNumber, payload.labelRemarkText || '', { ...renderOptions, returnCanvas: true });
@@ -3127,7 +3460,12 @@ self.onmessage = async function(event) {
     const transparentLabelKeys = labelSpecs.filter((spec) => isTransparentSizeImageLabel(data, spec)).map((spec) => spec.key);
     const renderMeta = { carton: null, labels: {} };
     if (cartonSpec) {
-      renderMeta.carton = { titleText: getSizeImageTitle('carton', data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText) };
+      renderMeta.carton = {
+        titleText: getSizeImageTitle('carton', data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText),
+        noShelfLife: Boolean(isNonChemicalCompositionProduct(data) && session.noShelfLifeEnabled),
+        noShelfLifeProduct: isNonChemicalCompositionProduct(data),
+        noShelfLifeAnchor: session.cartonFile === file ? session.noShelfLifeAnchor : null,
+      };
     }
     labelSpecs.forEach((spec) => {
       const transparent = transparentLabelKeys.includes(spec.key);
@@ -3432,15 +3770,17 @@ self.onmessage = async function(event) {
         let warning = '';
         if (mismatches.length) {
           const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
-          warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图已照常生成，请检查条码是否放错。';
+          warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图仍可照常导出，请检查条码是否放错。';
         } else if (failedScans) {
-          warning = '条码检查未能完成，尺寸图已照常生成。请重新选择图片，或人工核对条码。';
+          warning = '条码检查未能完成，尺寸图已生成且可照常导出。请重新选择图片，或人工核对条码。';
         } else if (unreadableBarcodes) {
-          warning = '检测到疑似条码，但未能读出编码。尺寸图已照常生成，请人工核对条码。';
+          warning = '检测到疑似条码，但未能读出编码。尺寸图已生成且可照常导出，请人工核对条码。';
         }
         if (!warning) return;
-        session.barcodeCheckWarning = warning;
-        if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
+        if (mismatches.length) {
+          session.barcodeCheckWarning = warning;
+          if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
+        }
         showToast(warning, { tone: 'error', networkDiagnostic: false });
       })
       .catch((error) => console.warn('VelvetFloat size image barcode check failed:', error));
@@ -3453,13 +3793,15 @@ self.onmessage = async function(event) {
   function shouldUseFullLabelDateRemark(data, spec, hasBarcode) {
     const brand = String(data && data.brand || '').trim().toUpperCase();
     const flatSpec = spec || getLabelSizeImageSpec(data);
+    const tubePrint = Boolean(data && (data.isTubePrintMaterial || data.tubeSpecKey || data.tubeSegmentText));
+    if (flatSpec && flatSpec.kind === 'print' && tubePrint) return false;
     if (flatSpec && flatSpec.kind === 'print' && flatSpec.printedBag) return true;
     if (flatSpec && flatSpec.kind === 'label' && hasBarcode) return true;
     return Boolean(!getSizeImageSpec(data) && flatSpec && flatSpec.kind === 'label' &&
       ['DOCTEAT', 'GOOGEER', 'BUSHAID'].some((name) => brand.includes(name)));
   }
 
-  function getSizeImageTitle(type, data, includeRemark, includeRoundArc, customRemark, spec) {
+  function getSizeImageTitle(type, data, includeRemark, includeRoundArc, customRemark, spec, geometry) {
     let customBase = type === 'carton'
       ? String(data && data.sizeImageCustomPackageTitle || '').trim()
       : String(data && data.sizeImageCustomFlatTitle || '').trim();
@@ -3478,7 +3820,7 @@ self.onmessage = async function(event) {
     const remarks = getSizeImageRemarks(data);
     const legacyCombined = type !== 'carton' && spec && /[；;]/.test(String(data && data.printSizeLabel || '')) && customRemark === remarks.label;
     const rawSourceRemark = legacyCombined ? getSizeImageSpecRemark(data, spec) : typeof customRemark === 'string' ? customRemark.trim() : (type === 'carton' ? remarks.carton : spec ? getSizeImageSpecRemark(data, spec) : remarks.label);
-    const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc);
+    const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc, geometry);
     const sourceRemark = circularLabel ? String(rawSourceRemark || '').replace(/\u5706\u5f27/g, '\u5f02\u5f62') : rawSourceRemark;
     const shapeRemark = type === 'label' && includeRoundArc
       ? circularLabel
@@ -3503,12 +3845,21 @@ self.onmessage = async function(event) {
     context.closePath();
   }
 
-  function isCircularSizeImageLabel(spec, includeRoundArc) {
+  function isCircularSizeImageLabel(spec, includeRoundArc, geometry) {
     const width = Number(spec && spec.width);
     const height = Number(spec && spec.height);
+    const contour = geometry && typeof geometry.circularContour === 'boolean'
+      ? geometry.circularContour
+      : /(?:圆形|圆标签)/.test(String(spec && (spec.labelText || spec.remark) || ''));
     return Boolean(spec && spec.kind === 'label' && includeRoundArc
+      && contour
       && width > 0 && height > 0
       && Math.abs(width - height) / Math.max(width, height) <= 0.01);
+  }
+
+  function sizeImageTitleForCircularContour(titleText, geometry, includeRoundArc) {
+    if (!includeRoundArc || !geometry || geometry.circularContour !== true) return String(titleText || '');
+    return String(titleText || '').replace(/圆弧/g, '异形');
   }
 
   function traceSizeImageCirclePath(context, x, y, width, height) {
@@ -3547,20 +3898,7 @@ self.onmessage = async function(event) {
     const currentData = getActiveSizeImageData();
     const trialSessionActive = state.sizeImageTrialSessionActive
       && state.sizeImageTrialSessionName === findCurrentPlmUserName();
-    if (trialSessionActive) {
-      try {
-        const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
-        if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
-          showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
-          openProUpgradePreview(document.activeElement);
-          return;
-        }
-      } catch (error) {
-        showToast('暂时无法核验尺寸图导出权限，请联网后重试。');
-        console.warn('VelvetFloat size image export preflight failed:', error);
-        return;
-      }
-    } else if (!isFeatureAccessGranted('size-image')) {
+    if (!trialSessionActive && !isFeatureAccessGranted('size-image')) {
       showToast('请查看尺寸图体验额度或开通 Pro 后导出。');
       openProUpgradePreview(document.activeElement);
       return;
@@ -3595,20 +3933,53 @@ self.onmessage = async function(event) {
       showToast('\u8bf7\u5148\u751f\u6210\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u5c3a\u5bf8\u56fe');
       return;
     }
-    if (typeof saveImageFiles === 'function' && getDirectoryPicker() && !confirmSizeImageFolderPermission()) return;
+    const directoryPickerAvailable = typeof saveImageFiles === 'function' && Boolean(getDirectoryPicker());
+    if (directoryPickerAvailable && !confirmSizeImageFolderPermission()) return;
+    let trialStatusPromise = null;
+    if (trialSessionActive) {
+      // Start the check without awaiting it so saveImageFiles can open the folder picker
+      // synchronously from this click; browsers reject pickers after an async network wait.
+      trialStatusPromise = fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku())
+        .then((status) => ({ status }), (error) => ({ error }));
+    }
+    const beforeWrite = trialStatusPromise ? async () => {
+      const checked = await trialStatusPromise;
+      if (checked.error) {
+        showToast('暂时无法核验尺寸图体验额度，请联网后重试。');
+        console.warn('VelvetFloat size image export preflight failed:', checked.error);
+        return false;
+      }
+      const trialStatus = checked.status;
+      if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
+        showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
+        openProUpgradePreview(document.activeElement);
+        return false;
+      }
+      return true;
+    } : null;
     if (typeof saveImageFiles === 'function') {
       try {
-        const result = await saveImageFiles(files);
+        const result = await saveImageFiles(files, { beforeWrite });
         if (result && result.cancelled) return;
         if (result && result.mode === 'unsupported') {
           showToast('\u5f53\u524d\u6d4f\u89c8\u5668\u4e0d\u652f\u6301\u53e6\u5b58\u4e3a\uff0c\u8bf7\u4f7f\u7528\u6700\u65b0\u7248 Chrome \u6216 Edge');
           return;
         }
-        showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
+        const savedCount = Math.max(0, Number(result && result.count) || 0);
+        if (savedCount !== files.length) {
+          showToast(savedCount ? '\u4ec5\u4fdd\u5b58 ' + savedCount + ' / ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG' : '\u6ca1\u6709\u56fe\u7247\u5199\u5165\u6587\u4ef6\u5939\uff0c\u8bf7\u91cd\u8bd5');
+          return;
+        }
+        if (result && result.mode === 'folder') {
+          showToast('\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG \u5230\u300c' + (result.directoryName || '\u6240\u9009\u6587\u4ef6\u5939') + '\u300d');
+        } else {
+          showToast('\u5df2\u53e6\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
+        }
       } catch (error) {
         if (error && error.name === 'AbortError') return;
         console.warn('VelvetFloat size image folder save failed:', error);
-        showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
+        const savedCount = Math.max(0, Number(error && error.savedCount) || 0);
+        showToast((savedCount ? '\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\uff0c\u5176\u4f59\u4fdd\u5b58\u5931\u8d25\uff1a' : '\u4fdd\u5b58\u5931\u8d25\uff1a') + formatErrorMessage(error));
       }
       return;
     }
@@ -3618,6 +3989,7 @@ self.onmessage = async function(event) {
       return;
     }
     try {
+      if (beforeWrite && !await beforeWrite()) return;
       for (const file of files) {
         const handle = await picker({
           suggestedName: file.name,

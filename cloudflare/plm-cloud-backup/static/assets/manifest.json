@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026-12-04.4",
+  "dataVersion": "2026-12-15.3",
   "minimumClientVersion": "2.5.105",
   "assets": {
     "runtimeData": {
@@ -44,9 +44,9 @@
       "sha256": "37d251b096d2ae7c0a8e9173db147664f4f25834bd70518a9e52c33d39640bb4"
     },
     "uiStyles": {
-      "path": "v15/ui-2.5.433.css",
-      "bytes": 929614,
-      "sha256": "992c3d46b5754ae3ba45dc913721ca8c88992a5a884e51ee326071556db0bc2a"
+      "path": "v15/ui-2.5.446.css",
+      "bytes": 941977,
+      "sha256": "65c9672d8661ccf7c8104feae2cd982fff0cc9761f000359de106c4724c2180d"
     },
     "copywritingParserRules": {
       "path": "v1/copywriting-parser-rules/19.json",
@@ -1376,8 +1376,73 @@
       },
       "2.5.433": {
         "path": "v15/ui-2.5.433.css",
-        "bytes": 929614,
-        "sha256": "992c3d46b5754ae3ba45dc913721ca8c88992a5a884e51ee326071556db0bc2a"
+        "bytes": 934788,
+        "sha256": "8e0ed12dc89244dda000c0ce0195499d32ed7e07099818e8373380adb6e7d910"
+      },
+      "2.5.434": {
+        "path": "v15/ui-2.5.434.css",
+        "bytes": 934788,
+        "sha256": "08befdbd03fc8ff2ee580be761396d26732b386181d51230c8787b63ab37985e"
+      },
+      "2.5.435": {
+        "path": "v15/ui-2.5.435.css",
+        "bytes": 934900,
+        "sha256": "2f0cbabfba2a98a4eed7525d3c29277615c23b0fe698a6d96a07d0aa070f2ef9"
+      },
+      "2.5.436": {
+        "path": "v15/ui-2.5.436.css",
+        "bytes": 936973,
+        "sha256": "7776ec0c22887ea8388e584b2886e1ae96e586d2ddf7119afe83db27e0b2d558"
+      },
+      "2.5.437": {
+        "path": "v15/ui-2.5.437.css",
+        "bytes": 939667,
+        "sha256": "6775f5e5a25e10f10c01d727076363224677d9ee16f90045e2498933f7d8db48"
+      },
+      "2.5.438": {
+        "path": "v15/ui-2.5.438.css",
+        "bytes": 939791,
+        "sha256": "0ddd6a8d6fcd3d6eaa9824c65c1c96a5cc032a9b0a16527a263af46e37f05243"
+      },
+      "2.5.439": {
+        "path": "v15/ui-2.5.439.css",
+        "bytes": 940166,
+        "sha256": "70de9944350f009cc0c65f67f3b03091b818e0239e8aa2d985da8aad5a22d328"
+      },
+      "2.5.440": {
+        "path": "v15/ui-2.5.440.css",
+        "bytes": 940112,
+        "sha256": "112eccc8d20271213b2b581835d01fea6ab7f0e36dfd7b2e6f131911fec802b9"
+      },
+      "2.5.441": {
+        "path": "v15/ui-2.5.441.css",
+        "bytes": 941397,
+        "sha256": "1b74d4a0c3e0eddeff6c3b3fec7e089596bf71dce7daf6bb2e944ddeb01b155f"
+      },
+      "2.5.442": {
+        "path": "v15/ui-2.5.442.css",
+        "bytes": 941947,
+        "sha256": "9543d714fb30f93396e6cc3995b455f2b4edd6ad7ba0e9b0abe6f4f14d8c9c15"
+      },
+      "2.5.443": {
+        "path": "v15/ui-2.5.443.css",
+        "bytes": 942175,
+        "sha256": "5a7ab3434466eed07568961d3ef578f812a3dd79ac2da97c14a5a734f95b415a"
+      },
+      "2.5.444": {
+        "path": "v15/ui-2.5.444.css",
+        "bytes": 942133,
+        "sha256": "5b103e6b50724c4cca56d907358375ab2aefdfeb5ad01abdd28ac07d4d7aad69"
+      },
+      "2.5.445": {
+        "path": "v15/ui-2.5.445.css",
+        "bytes": 942293,
+        "sha256": "c2d2b644c61cec66d375b43720a9d3be957002a66f407b40888a55cede0c72a3"
+      },
+      "2.5.446": {
+        "path": "v15/ui-2.5.446.css",
+        "bytes": 941977,
+        "sha256": "65c9672d8661ccf7c8104feae2cd982fff0cc9761f000359de106c4724c2180d"
       }
     }
   }

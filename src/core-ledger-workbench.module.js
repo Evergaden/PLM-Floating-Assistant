@@ -1603,14 +1603,23 @@
     if (card) card.remove();
   }
 
-  function positionPackagingNamingCard(panel, card, clientX, clientY) {
+  function positionPackagingNamingCard(panel, card, anchor) {
     const panelRect = panel.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    const anchorLeft = anchorRect.left - panelRect.left;
+    const anchorBottom = anchorRect.bottom - panelRect.top;
+    const availableBelow = Math.max(120, panelRect.height - anchorBottom - 16);
+    card.style.maxHeight = Math.min(Math.max(120, panelRect.height - 16), availableBelow) + 'px';
     const cardRect = card.getBoundingClientRect();
-    card.style.left = Math.max(8, Math.min(clientX - panelRect.left, panelRect.width - cardRect.width - 8)) + 'px';
-    card.style.top = Math.max(8, Math.min(clientY - panelRect.top, panelRect.height - cardRect.height - 8)) + 'px';
+    const left = Math.max(8, Math.min(anchorLeft, panelRect.width - cardRect.width - 8));
+    const top = Math.max(8, Math.min(anchorBottom + 8, panelRect.height - cardRect.height - 8));
+    card.style.right = 'auto';
+    card.style.bottom = 'auto';
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
   }
 
-  function showPackagingNamingCard(row, key, event) {
+  function showPackagingNamingCard(row, key) {
     const panel = row && row.closest('#' + PANEL_ID);
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     if (!panel || !data) return;
@@ -1640,9 +1649,7 @@
       '<div class="pfh-packaging-naming-subtitle"><b>历史相近文件编码</b><span>同 Logo 优先 · 偏差 ≤ 0.5cm</span></div>' +
       '<div class="pfh-packaging-naming-history-list" aria-busy="true"><p class="pfh-packaging-naming-empty" role="status">正在查找历史相近文件编码…</p></div>';
     panel.appendChild(card);
-    const clientX = event.clientX;
-    const clientY = event.clientY;
-    positionPackagingNamingCard(panel, card, clientX, clientY);
+    positionPackagingNamingCard(panel, card, row);
     // Give the current naming/copy controls a paint before reading any history.
     window.requestAnimationFrame(() => window.requestAnimationFrame(async () => {
       if (!card.isConnected) return;
@@ -1657,7 +1664,7 @@
         reportDiagnostic(error, { feature: 'packaging-naming', action: 'history-recommendations' });
       }
       list.setAttribute('aria-busy', 'false');
-      if (card.isConnected) positionPackagingNamingCard(panel, card, clientX, clientY);
+      if (card.isConnected) positionPackagingNamingCard(panel, card, row);
     }));
   }
 
@@ -1684,7 +1691,7 @@
     if (!row) return;
     event.preventDefault();
     event.stopPropagation();
-    showPackagingNamingCard(row, row.getAttribute('data-key'), event);
+    showPackagingNamingCard(row, row.getAttribute('data-key'));
   }
 
   function encodeSkuCode128B(value) {

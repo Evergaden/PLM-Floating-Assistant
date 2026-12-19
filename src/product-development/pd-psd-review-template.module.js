@@ -2,9 +2,13 @@
   // once a matching carton and/or label has been reviewed.
   const PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS = [
     ['name', '英文品名'], ['translations', '多语言品名'], ['net', '净含量'],
-    ['ingredients', '成分表', 'carton'], ['directions', '使用方法', 'carton'],
-    ['warnings', '警示语', 'carton'], ['safeUse', '安全使用提示', 'carton'],
-    ['shelfLife', '保质期', 'carton'], ['email', '联系邮箱', 'carton'],
+    ['ingredients', '成分表', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['directions', '使用方法', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['warnings', '警示语', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['safeUse', '安全使用提示', 'carton'],
+    ['shelfLife', '保质期', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['email', '联系邮箱', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['mfg', '生产日期'], ['exp', '到期日期'], ['batchNumber', '批次号'],
     ['origin', '产地'], ['distributor', '经销商'], ['address', '经销商地址'],
     ['eu', '欧代 EU REP'], ['uk', '英代 UK REP'], ['us', '美代 US REP'],
   ];
@@ -26,6 +30,21 @@
         /ADDRESS\s*:/i,
         /MADE\s+IN\s+CHINA/i,
         /SHELF\s+LIFE\s*:/i,
+      ],
+    },
+    {
+      id: 'amz-herbal-body-cream-batch-label',
+      label: 'AMZ 身体护理霜批次标签（20.5×2.6cm）',
+      type: 'label',
+      markers: [
+        /PRODUCT\s+NAME\s*:/i,
+        /FUNCTIONS\s*\|\s*FUNKTIONEN\s*\|\s*FONCTIONS/i,
+        /INGREDIENTS?\s*:/i,
+        /DIRECTIONS\s+OF\s+SAFE\s+USE\s*:/i,
+        /WARNINGS?\s*:/i,
+        /MFG\s*:/i,
+        /EXP\s*:/i,
+        /BATCH\s+NUMBER\s*[：:]?/i,
       ],
     },
   ];
@@ -60,17 +79,19 @@
     let key = '';
     for (const raw of text.split('\n')) {
       const line = raw.trim();
-      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS)\s*[:：]\s*(.*)$/i.exec(line);
+      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS|MFG|EXP|BATCH\s+NUMBER)\s*[:：]\s*(.*)$/i.exec(line);
       if (heading) {
         key = heading[1].toUpperCase().replace(/\s+/g, ' ');
         blocks[key] = heading[2] || '';
         continue;
       }
       const net = line.match(/^(?:NET\s+(?:CONTENT|WT\.?)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?\s*(?:ML|G|L|MG)\b.*?)(?=\s+MADE\s+IN\b|$)/i);
-      const origin = line.match(/(?:^|\s)(MADE\s+IN\s+.+)$/i);
-      if (net || /^MADE\s+IN\b/i.test(line)) {
+      const origin = line.match(/(?:^|\s)(MADE\s+IN\s+.+?)(?=\s+SHELF\s+LIFE\s*[:：]|$)/i);
+      const shelfLife = line.match(/(?:^|\s)(SHELF\s+LIFE\s*[:：]\s*.+)$/i);
+      if (net || origin || shelfLife) {
         if (net) blocks.net = net[1];
         if (origin) blocks.origin = origin[1];
+        if (shelfLife) blocks['SHELF LIFE'] = shelfLife[1].replace(/^SHELF\s+LIFE\s*[:：]\s*/i, '').trim();
         key = '';
       } else if (key && line) {
         blocks[key] += (blocks[key] ? '\n' : '') + line;
@@ -142,13 +163,13 @@
     const cartons = candidates.filter((item) => item.cartonName && item.cartonEvidence);
     const labels = candidates.filter((item) => item.names.length >= 5 && item.blocks.net &&
       (item.blocks['DISTRIBUTED BY'] || item.blocks.ADDRESS) && !item.cartonName && !item.cartonEvidence);
-    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => template.fileName.test(fileName)
+    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => (!template.fileName || template.fileName.test(fileName))
       && template.markers.every((marker) => marker.test(layers.map((layer) => layer.text).join('\n'))));
-    const templateCartonNames = matchingTemplate && candidates.filter((item) => item.cartonName);
-    const templateCartonEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
-    const registeredCarton = templateCartonNames && templateCartonNames.length === 1 && templateCartonEvidence && labels.length === 0
+    const templateProductNames = matchingTemplate && candidates.filter((item) => item.cartonName);
+    const templateCopyEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
+    const registeredTemplate = templateProductNames && templateProductNames.length === 1 && templateCopyEvidence && labels.length === 0
       ? {
-        ...templateCartonNames[0],
+        ...templateProductNames[0],
         blocks: candidates.reduce((merged, item) => {
           Object.entries(item.blocks).forEach(([key, value]) => {
             if (!value) return;
@@ -162,11 +183,11 @@
         }, Object.create(null)),
       }
       : null;
-    if (!registeredCarton && cartons.length + labels.length !== 1) return null;
-    const carton = registeredCarton || cartons[0];
+    if (!registeredTemplate && cartons.length + labels.length !== 1) return null;
+    const carton = registeredTemplate || cartons[0];
     const [label] = labels;
-    const type = registeredCarton ? matchingTemplate.type : carton ? 'carton' : 'label';
-    if (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName)) return null;
+    const type = registeredTemplate ? matchingTemplate.type : carton ? 'carton' : 'label';
+    if (!registeredTemplate && (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName))) return null;
     const { blocks, names } = carton || label;
     const activeIngredients = blocks['ACTIVE INGREDIENTS'] || blocks['ACTIVE INGREDIENT'] || '';
     const inactiveIngredients = blocks['INACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENT'] || '';
@@ -190,17 +211,27 @@
       warnings: blocks.WARNING || blocks.WARNINGS,
       shelfLife: blocks['SHELF LIFE'],
       email: blocks['E-MAIL'] || blocks.EMAIL || blocks['E MAIL'],
+      mfg: blocks.MFG,
+      exp: blocks.EXP,
+      batchNumber: blocks['BATCH NUMBER'],
       safeUse: layers.find((layer) => /^safe\s+use\s*\|/i.test(layer.text))?.text.match(/[:：]\s*([\s\S]+)/)?.[1]?.trim(),
     };
     for (const role of ['eu', 'uk', 'us']) {
       values[role] = productDevelopmentPsdReviewRepresentative(layers, role, reference[role]?.split('\n')[0]);
     }
-    return { type, template: registeredCarton ? matchingTemplate.label : '', values };
+    return { type, template: registeredTemplate ? matchingTemplate.label : '', templateId: registeredTemplate ? matchingTemplate.id : '', values };
   }
 
   function productDevelopmentPsdReviewComparable(value, field) {
-    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).toLowerCase();
+    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).replace(/[‐‑‒–—−]/g, '-').toLowerCase();
+    if (field === 'email') {
+      const addresses = String(value || '').match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi) || [];
+      return addresses.map(normalize).sort().join('\n');
+    }
     if (field === 'ingredients' || field === 'translations') return String(value || '').split('\n').map(normalize).filter(Boolean).join('\n');
+    if (field === 'directions') {
+      return String(value || '').split('\n').map((line) => normalize(line).replace(/^\s*\d+\s*[.)、]\s*/, '')).join('\n');
+    }
     return normalize(value).replace(/\s*([,，])\s*/g, ',');
   }
 
@@ -223,8 +254,9 @@
   function productDevelopmentPsdReviewAssess(report, fileName, reference) {
     const extracted = productDevelopmentPsdReviewExtract(report.layers, fileName, reference);
     if (!extracted) return { ...report, type: '', rows: [] };
-    const rows = PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS.flatMap(([key, label, type]) => {
-      if (type && type !== extracted.type) return [];
+    const rows = PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS.flatMap(([key, label, scope]) => {
+      const scopes = scope ? Array.isArray(scope) ? scope : [scope] : [];
+      if (scopes.length && !scopes.includes(extracted.type) && !scopes.includes(extracted.templateId)) return [];
       const actual = extracted.values[key] || '';
       const expected = reference[key] || '';
       if (!actual && !expected) return [];

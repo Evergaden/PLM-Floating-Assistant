@@ -37,6 +37,11 @@
       localImageObjectUrls.set(source, record);
       localImageObjectUrlBytes += record.size;
     }
+    return attachLocalImageObjectUrl(image, record);
+  }
+
+  function attachLocalImageObjectUrl(image, record) {
+    if (!record || record.retired) return '';
     record.lastUsed = Date.now();
     record.images.add(image);
     image.pfhLocalImageRecord = record;
@@ -147,6 +152,12 @@
     if (image.pfhLocalImageSource !== url) releaseLocalImageObjectUrl(image);
     image.pfhLocalImageSource = url;
     if (!/^https?:\/\//i.test(url)) { image.src = url; return; }
+    const cachedRecord = localImageObjectUrls.get(url);
+    const cachedObjectUrl = attachLocalImageObjectUrl(image, cachedRecord);
+    if (cachedObjectUrl) {
+      image.src = cachedObjectUrl;
+      return;
+    }
     try {
       const blob = await getLocalImageBlob(url);
       if (!image.isConnected || image.pfhLocalImageSource !== url) return;

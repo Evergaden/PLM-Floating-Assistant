@@ -27,7 +27,12 @@
       compactText(detailButton.innerText || detailButton.textContent) === '\u8be6\u60c5'
     ) {
       const sku = findProjectSkuForActionRow(projectRow);
-      if (sku) showProjectDetailOpeningFeedback(sku, loadData(sku) || { sku });
+      if (sku && state.settings.autoOpenProjectDetail === false) {
+        state.suppressedManualProjectDetail = { sku, waiting: true, expiresAt: Date.now() + 15000 };
+      } else if (sku) {
+        state.suppressedManualProjectDetail = null;
+        showProjectDetailOpeningFeedback(sku, loadData(sku) || { sku });
+      }
       return;
     }
     const tab = event.target.closest('[role="tab"], .ant-tabs-tab');
@@ -38,7 +43,7 @@
       const partial = state.scanData && state.scanData.sku ? state.scanData : null;
       stopScan();
       if (partial) {
-        saveData(partial.sku, partial);
+        saveData(partial.sku, partial, { suppressDataQuality: true });
         if (state.selectedSku === partial.sku) state.data = normalizeData(loadData(partial.sku) || partial);
       }
     }
@@ -614,6 +619,7 @@
     const lockedSku = state.openingProjectDetailSku || '';
     const drawer = getProjectDrawer();
     if (!drawer) {
+      if (state.suppressedManualProjectDetail && !state.suppressedManualProjectDetail.waiting) state.suppressedManualProjectDetail = null;
       if (lockedSku) return;
       scheduleDrawerClosedCollapse();
       return;
@@ -622,6 +628,15 @@
     const text = getVisibleText(drawer);
     const sku = getProjectDrawerHeaderSku(drawer);
     if (!sku) return;
+    const manualDetailSuppression = state.suppressedManualProjectDetail;
+    if (manualDetailSuppression && Date.now() > manualDetailSuppression.expiresAt && manualDetailSuppression.waiting) {
+      state.suppressedManualProjectDetail = null;
+    } else if (manualDetailSuppression && manualDetailSuppression.sku === sku && state.openingProjectDetailSku !== sku) {
+      manualDetailSuppression.waiting = false;
+      return;
+    } else if (manualDetailSuppression && manualDetailSuppression.sku !== sku) {
+      state.suppressedManualProjectDetail = null;
+    }
     if (state.drawerTabFlowSku && ((state.drawerTabFlowDrawer && drawer !== state.drawerTabFlowDrawer) || (sku && sku !== state.drawerTabFlowSku))) {
       stopScan();
       cancelDrawerTabFlow();
@@ -674,7 +689,7 @@
       const projectStatus = extractProjectStatus(text);
       if (projectStatus && projectStatus !== state.data.projectStatus) {
         state.data = normalizeData({ ...state.data, projectStatus });
-        saveData(sku, state.data);
+        saveData(sku, state.data, { suppressDataQuality: true });
       }
       state.selectedSku = sku;
       state.view = 'detail';
@@ -931,7 +946,7 @@
     const previous = normalizeData(loadData(sku) || (state.data && state.data.sku === sku ? state.data : { sku }));
     const changed = hasMeaningfulDataChange(previous, merged);
     if (changed) {
-      saveData(sku, merged);
+      saveData(sku, merged, { suppressDataQuality: true });
       if (state.selectedSku === sku) renderShell();
     }
     if (tab === L.productTab) {
@@ -976,7 +991,7 @@
         const productNums = productNumsFromPackage(packageNums, hasInnerCard);
         const updatedData = normalizeData({
           ...trackedData,
-          accessories: packaging.accessories,
+          accessories: retainCleanedAccessoryDimensions(packaging.accessories, trackedData.accessories),
           packageSizeText: packaging.packageSizeText || trackedData.packageSizeText,
           packageSizeLabel: packaging.packageSizeLabel || trackedData.packageSizeLabel,
           packageCode: packaging.packageCode || trackedData.packageCode,
@@ -993,7 +1008,7 @@
           updatedAtMs: Date.now(),
         });
         if (state.scanData && state.scanData.sku === targetSku) state.scanData = updatedData;
-        saveData(targetSku, updatedData);
+        saveData(targetSku, updatedData, { suppressDataQuality: true });
         renderShell('\u7269\u6599\u6e05\u5355\u5c3a\u5bf8\u5df2\u66f4\u65b0');
         stopMaterialWatch();
         return;
@@ -1212,7 +1227,7 @@
       }
       if (!isDrawerProductFlowCurrent(sku, token, drawer)) return;
       merged = retainKnownMaterialFields(merged, loadData(sku));
-      saveData(sku, merged, { changeSource: 'PLM 数据服务' });
+      saveData(sku, merged, { changeSource: 'PLM 数据服务', suppressDataQuality: !includeScanTabs });
       apiDataSaved = true;
       if (state.selectedSku === sku) state.data = normalizeData(loadData(sku) || merged);
       if (includeScanTabs && !shouldSkipLedgerDrawer(drawer)) {
@@ -1288,7 +1303,7 @@
       purchasePriceSource: priceSource,
       purchasePriceUpdatedAt: new Date().toLocaleString(),
     });
-    saveData(sku, next);
+    saveData(sku, next, { suppressDataQuality: true });
     if (state.selectedSku === sku) {
       state.data = next;
       state.excelPurchasePrice = normalizedPrice;
@@ -1683,6 +1698,18 @@
     return history.slice(-INFRINGEMENT_HISTORY_LIMIT);
   }
 
+  function isPlausiblePlmProductSize(productNums, packageNums) {
+    if (!Array.isArray(productNums) || productNums.length < 3 || !Array.isArray(packageNums) || packageNums.length < 3) return true;
+    if (isPlaceholderPackageDimensions({ packageNums })) return true;
+    const product = productNums.slice(0, 3).map(Number);
+    const packageSize = packageNums.slice(0, 3).map(Number);
+    if (!product.every((value) => Number.isFinite(value) && value > 0)
+      || !packageSize.every((value) => Number.isFinite(value) && value > 0)) return false;
+    product.sort((a, b) => b - a);
+    packageSize.sort((a, b) => b - a);
+    return product.every((value, index) => value <= packageSize[index] + Math.max(0.5, packageSize[index] * 0.05));
+  }
+
   function normalizeData(data) {
     const safe = data || {};
     safe.accessories = normalizeAccessories(safe.accessories);
@@ -1722,7 +1749,9 @@
     const plmProductNums = Array.isArray(safe.plmProductNums) && safe.plmProductNums.length >= 3
       ? safe.plmProductNums.slice(0, 3).map(Number)
       : null;
-    const hasPlmProductSize = Boolean(plmProductNums && plmProductNums.every((value) => Number.isFinite(value) && value > 0));
+    const hasPlmProductSize = Boolean(plmProductNums
+      && plmProductNums.every((value) => Number.isFinite(value) && value > 0)
+      && isPlausiblePlmProductSize(plmProductNums, packageNums));
     const omitEstimatedProductSize = !singleBottle && !hasPlmProductSize && isToyDimensionProduct(safe);
     const productNums = singleBottle
       ? bottleNums

@@ -794,6 +794,9 @@
     ensureLauncher();
     document.addEventListener('keydown', handleShortcutKeydown, true);
     renderShell(isWestmonthLoginPage() ? '缓存模式：等待隐私确认' : L.noDrawer);
-    if (!hasCurrentPrivacyConsent()) return;
+    if (!hasCurrentPrivacyConsent()) {
+      scheduleCloudUiStyleRefresh(0);
+      return;
+    }
     startUserscriptAfterConsent();
   }

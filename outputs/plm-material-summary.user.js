@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.2.37
+// @version      3.2.83
 // @description  VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,9 +41,10 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.2.37';
-  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
-  const MIGRATED_UI_MODULES_GZIP = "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";
+  const SCRIPT_VERSION = '3.2.83';
+  const PRIVACY_GATE_FALLBACK_CSS = "/* Consent gate and privacy controls. */\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-search,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-my-avatar,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-plan-badge,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"home-main\"],\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"notifications\"],\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"about\"] { display: none; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-main { flex: 1 1 auto; min-height: 0; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-detail { min-width: 0; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-detail > .pfh-detail-scroll.pfh-privacy-stage {\n  display: grid;\n  width: 100%;\n  height: 100%;\n  max-height: 100%;\n  min-height: 0;\n  overflow: hidden;\n  padding: 16px;\n}\n#plm-floating-helper .pfh-privacy-stage {\n  display: grid;\n  place-items: center;\n  height: 100%;\n  min-height: 0;\n  overflow: hidden;\n  padding: 20px;\n  background: var(--pfh-theme-page);\n}\n#plm-floating-helper .pfh-privacy-dialog {\n  display: flex;\n  flex-direction: column;\n  width: min(820px, 100%);\n  height: min(860px, 100%);\n  max-height: 100%;\n  min-height: 0;\n  margin: auto;\n  padding: 22px 24px 18px;\n  overflow: hidden;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 20px;\n  background: var(--pfh-theme-surface);\n  box-shadow: 0 18px 52px var(--pfh-theme-shadow-soft);\n  color: var(--pfh-theme-text);\n}\n#plm-floating-helper .pfh-privacy-welcome {\n  width: min(480px, 100%);\n  height: auto;\n  gap: 16px;\n  padding: 26px;\n}\n#plm-floating-helper .pfh-privacy-welcome > header { padding: 0; border: 0; }\n#plm-floating-helper .pfh-privacy-welcome h2 { margin: 0; font-size: 24px; }\n#plm-floating-helper .pfh-privacy-welcome > p {\n  margin: 0;\n  color: var(--pfh-theme-muted);\n  font-size: 13px;\n  line-height: 1.7;\n}\n#plm-floating-helper .pfh-privacy-welcome .pfh-privacy-view-link {\n  min-height: auto;\n  align-self: flex-start;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--pfh-theme-primary);\n  text-decoration: underline;\n  text-underline-offset: 3px;\n}\n#plm-floating-helper .pfh-privacy-welcome-consent {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 12px;\n  background: var(--pfh-theme-surface-alt);\n  color: var(--pfh-theme-text);\n  font-size: 13px;\n  line-height: 1.5;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-welcome-consent input {\n  flex: 0 0 auto;\n  width: 17px;\n  height: 17px;\n  margin: 1px 0 0;\n  accent-color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-welcome-actions { display: grid; gap: 9px; }\n#plm-floating-helper .pfh-privacy-welcome-actions button { width: 100%; min-height: 42px; }\n#plm-floating-helper .pfh-privacy-dialog > header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 0 0 14px;\n  border-bottom: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-dialog > header span {\n  color: var(--pfh-theme-muted);\n  font-size: 11px;\n  line-height: 1.5;\n}\n#plm-floating-helper .pfh-privacy-dialog h2 {\n  margin: 3px 0 0;\n  color: var(--pfh-theme-text);\n  font-size: 21px;\n  line-height: 1.35;\n  font-weight: 400;\n}\n#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-lock,\n#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-version {\n  flex: 0 0 auto;\n  padding: 5px 10px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 999px;\n  background: var(--pfh-theme-primary-soft);\n  color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-scroll {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n  padding: 14px 8px 14px 0;\n  scrollbar-width: thin;\n  scrollbar-color: var(--pfh-theme-border-strong) transparent;\n}\n#plm-floating-helper .pfh-privacy-policy {\n  display: grid;\n  gap: 12px;\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.75;\n}\n#plm-floating-helper .pfh-privacy-policy :is(p, h3, ul) { margin: 0; }\n#plm-floating-helper .pfh-privacy-policy section { display: grid; gap: 5px; }\n#plm-floating-helper .pfh-privacy-policy h3 {\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.6;\n  font-weight: 400;\n}\n#plm-floating-helper .pfh-privacy-policy ul { display: grid; gap: 5px; padding-left: 18px; }\n#plm-floating-helper .pfh-privacy-policy li { padding-left: 2px; }\n#plm-floating-helper .pfh-privacy-policy li span { color: var(--pfh-theme-text); font-weight: 400; }\n#plm-floating-helper .pfh-privacy-policy .pfh-privacy-lead,\n#plm-floating-helper .pfh-privacy-policy .pfh-privacy-contact { color: var(--pfh-theme-muted); }\n#plm-floating-helper .pfh-privacy-consent-foot {\n  display: grid;\n  flex: 0 0 auto;\n  gap: 12px;\n  padding-top: 12px;\n  border-top: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-consent-foot > label {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.5;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-consent-foot input {\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 1px 0 0;\n  accent-color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-actions,\n#plm-floating-helper .pfh-privacy-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n}\n#plm-floating-helper .pfh-privacy-dialog button {\n  min-height: 36px;\n  padding: 8px 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 10px;\n  background: var(--pfh-theme-control-surface);\n  color: var(--pfh-theme-text);\n  font: inherit;\n  line-height: 1.4;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-dialog button.is-primary {\n  border-color: var(--pfh-theme-primary);\n  background: var(--pfh-theme-primary);\n  color: #fff;\n}\n#plm-floating-helper .pfh-privacy-dialog button:disabled { opacity: .48; cursor: not-allowed; }\n#plm-floating-helper .pfh-privacy-dialog button:focus-visible,\n#plm-floating-helper .pfh-privacy-policy-dialog button:focus-visible {\n  outline: 2px solid var(--pfh-theme-primary);\n  outline-offset: 2px;\n}\n#plm-floating-helper .pfh-privacy-settings-only { width: min(520px, 100%); height: auto; gap: 16px; }\n#plm-floating-helper .pfh-privacy-settings-note,\n#plm-floating-helper .pfh-privacy-settings-footnote {\n  margin: 0;\n  color: var(--pfh-theme-muted);\n  font-size: 12px;\n  line-height: 1.7;\n}\n#plm-floating-helper .pfh-privacy-settings-only .pfh-privacy-settings-actions { margin-top: auto; }\n#plm-floating-helper .pfh-privacy-policy-dialog {\n  display: flex;\n  flex-direction: column;\n  width: min(760px, calc(100vw - 32px));\n  height: min(780px, calc(100vh - 64px));\n  max-height: calc(100vh - 32px);\n  padding: 20px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 18px;\n  background: var(--pfh-theme-surface);\n  color: var(--pfh-theme-text);\n}\n#plm-floating-helper .pfh-privacy-policy-dialog::backdrop { background: rgba(25, 20, 39, .38); }\n#plm-floating-helper .pfh-privacy-policy-dialog > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }\n#plm-floating-helper .pfh-privacy-policy-dialog h2 { margin: 0; font-size: 19px; font-weight: 400; }\n#plm-floating-helper .pfh-privacy-policy-dialog .pfh-privacy-scroll { flex: 1 1 auto; min-height: 0; margin-top: 12px; }\n#plm-floating-helper .pfh-privacy-policy-actions {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n  padding-top: 12px;\n  border-top: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-policy-dialog button {\n  min-height: 38px;\n  padding: 8px 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 10px;\n  background: var(--pfh-theme-control-surface);\n  color: var(--pfh-theme-text);\n  font: inherit;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-policy-dialog button.is-primary {\n  border-color: var(--pfh-theme-primary);\n  background: var(--pfh-theme-primary);\n  color: #fff;\n}\n@container (max-width: 620px) {\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog { padding: 16px; border-radius: 16px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog h2 { font-size: 19px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions,\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions { justify-content: stretch; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions button,\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions button { flex: 1 1 150px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-welcome { padding: 20px; }\n  #plm-floating-helper .pfh-privacy-policy-actions button { flex: 1 1 150px; }\n}";
+  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-auto-process {\r\n  display: grid;\r\n  justify-items: start;\r\n  gap: 2px;\r\n  width: 100%;\r\n  min-height: 52px;\r\n  margin-bottom: 10px;\r\n  padding: 8px 12px;\r\n  border-color: var(--pfh-theme-primary);\r\n  background: var(--pfh-theme-primary);\r\n  color: #fff;\r\n  text-align: start;\r\n}\r\n#plm-floating-helper .pfh-psd-auto-process small {\r\n  color: rgba(255, 255, 255, .82);\r\n  font-size: 11px;\r\n  font-weight: 400;\r\n  line-height: 1.4;\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-auto-process strong {\r\n  font-size: 12px;\r\n  font-weight: 650;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-auto-process:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-hover);\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; white-space: pre-wrap; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
+  const MIGRATED_UI_MODULES_GZIP = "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";
   // <local-image-cache-module>
   // Browser-profile disk cache. Blobs never enter SKU storage or cloud backups.
   const LOCAL_IMAGE_OBJECT_URL_MAX_COUNT = 96;
@@ -84,6 +85,11 @@
       localImageObjectUrls.set(source, record);
       localImageObjectUrlBytes += record.size;
     }
+    return attachLocalImageObjectUrl(image, record);
+  }
+
+  function attachLocalImageObjectUrl(image, record) {
+    if (!record || record.retired) return '';
     record.lastUsed = Date.now();
     record.images.add(image);
     image.pfhLocalImageRecord = record;
@@ -194,6 +200,12 @@
     if (image.pfhLocalImageSource !== url) releaseLocalImageObjectUrl(image);
     image.pfhLocalImageSource = url;
     if (!/^https?:\/\//i.test(url)) { image.src = url; return; }
+    const cachedRecord = localImageObjectUrls.get(url);
+    const cachedObjectUrl = attachLocalImageObjectUrl(image, cachedRecord);
+    if (cachedObjectUrl) {
+      image.src = cachedObjectUrl;
+      return;
+    }
     try {
       const blob = await getLocalImageBlob(url);
       if (!image.isConnected || image.pfhLocalImageSource !== url) return;
@@ -609,7 +621,7 @@
   const UPLOAD_PAGE_IDLE_TIMEOUT_MS = 12000;
   const UPLOAD_PAGE_IDLE_STABLE_MS = 1200;
   // Bump with the versioned cloud stylesheet so incompatible cached UI is never rendered.
-  const UI_ASSET_VERSION = '2.5.433';
+  const UI_ASSET_VERSION = '2.5.446';
   const INGREDIENT_NORMALIZER_VERSION = '3';
   const PLM_INGREDIENT_CACHE_VERSION = 3;
   const PLM_INGREDIENT_CHECK_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -893,7 +905,7 @@
     Object.freeze({ id: 'parameterImage', action: 'home-parameter-image', icon: 'image', title: '生成参数图', description: '整理产品尺寸与相关参数，\n生成尺寸图和英文参数图。' }),
     Object.freeze({ id: 'freeSizeImage', action: 'home-free-size-image', icon: 'image', title: '自由尺寸', description: '无需产品编码，\n制作纸盒和标签尺寸图。' }),
     Object.freeze({ id: 'ledger', action: 'ledger-open', icon: 'taskPlan', title: '今日工作台', description: '集中查看设计分配与定稿，\n跟进纸盒、标签和图包进度。' }),
-    Object.freeze({ id: 'tools', action: 'home-tools', icon: 'tools', title: '小工具', description: '常用换算和编码整理，\n支持批量补全玩具文案。' }),
+    Object.freeze({ id: 'tools', action: 'home-tools', icon: 'tools', title: '小工具', description: '常用换算、编码整理，\n批量文案补全和文件审核。' }),
     Object.freeze({ id: 'feedback', action: 'home-feedback', icon: 'messageCircle', title: '提交反馈', description: '记录使用中遇到的问题，\n也欢迎分享你的改进建议。' }),
   ]);
   const DEFAULT_HOME_FEATURE_GROUPS = Object.freeze({
@@ -1557,6 +1569,7 @@
   let ICON_ASSETS = Object.create(null);
   let cloudAssetCache = loadCloudAssetCache();
   let cloudAssetRefreshPromise = null;
+  let cloudUiStyleRefreshPromise = null;
 
   applyCloudAssetCache(cloudAssetCache);
 
@@ -1641,6 +1654,45 @@
         addLog('warn', '\u54c1\u724c\u5730\u5740\u66f4\u65b0\u5931\u8d25\uff0c\u7ee7\u7eed\u4f7f\u7528\u672c\u5730\u5907\u7528\u6570\u636e', formatErrorMessage(error));
         reportCloudConnectivityFailure('brand-compliance', error);
       }
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  function scheduleCloudUiStyleRefresh(delay) {
+    window.setTimeout(() => {
+      if (cloudUiStyleRefreshPromise) return;
+      cloudUiStyleRefreshPromise = (async () => {
+        const cached = getCachedCloudUiStyles();
+        if (cached) {
+          applyCloudUiStyles(cached, 'cloud-cache');
+          return cached;
+        }
+        const manifest = await cloudAssetRequest('/assets/manifest.json', 'json');
+        const descriptor = manifest && manifest.assets && manifest.assets.uiStyles;
+        if (!manifest || Number(manifest.schemaVersion) !== CLOUD_ASSET_CACHE_SCHEMA || !cloudUiDescriptorMatchesVersion(descriptor)) {
+          throw new Error('cloud UI asset version mismatch');
+        }
+        const uiCss = await fetchCloudAsset(descriptor, 'text');
+        if (typeof uiCss !== 'string' || uiCss.length < 10000 || !uiCss.includes('#' + PANEL_ID)) {
+          throw new Error('cloud UI stylesheet is invalid');
+        }
+        const nextCache = {
+          ...(cloudAssetCache || {}),
+          schemaVersion: CLOUD_ASSET_CACHE_SCHEMA,
+          uiAssetVersion: UI_ASSET_VERSION,
+          uiAssetPath: String(descriptor.path || ''),
+          uiAssetHash: String(descriptor.sha256 || '').toLowerCase(),
+          uiCss,
+          uiCssUpdatedAt: new Date().toISOString(),
+        };
+        cloudAssetCache = nextCache;
+        saveCloudAssetCache(nextCache);
+        applyCloudUiStyles(uiCss, 'cloud-preconsent');
+        return uiCss;
+      })().catch((error) => {
+        if (typeof console !== 'undefined' && console.warn) console.warn('VelvetFloat pre-consent UI stylesheet load failed:', error);
+      }).finally(() => {
+        cloudUiStyleRefreshPromise = null;
+      });
     }, Math.max(0, Number(delay) || 0));
   }
 
@@ -1777,7 +1829,9 @@
       saveCloudAssetCache(cloudAssetCache);
       return cloudAssetCache;
     }
-    const uiCss = await fetchCloudAsset(uiDescriptor, 'text');
+    const uiCss = uiDescriptorUnchanged && hasUiStyles
+      ? getCachedCloudUiStyles()
+      : await fetchCloudAsset(uiDescriptor, 'text');
     if (typeof uiCss !== 'string' || uiCss.length < 10000 || !uiCss.includes('#' + PANEL_ID)) {
       throw new Error('cloud UI stylesheet is invalid');
     }
@@ -1856,7 +1910,6 @@
   }
 
   function cloudAssetRequest(path, responseType) {
-    if (!hasCurrentPrivacyConsent()) return Promise.reject(new Error('隐私协议尚未确认，云端资源请求已暂停'));
     return new Promise((resolve, reject) => {
       const bases = Array.from(new Set([CLOUD_BACKUP_API_BASE, CLOUD_ASSET_FALLBACK_API_BASE].filter(Boolean)));
       const suffix = (String(path || '').includes('?') ? '&' : '?')
@@ -1964,6 +2017,10 @@
     check: '<path d="M20 6 9 17l-5-5"></path>',
     folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>',
     taskPlan: '<rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path>',
+    list: '<path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path>',
+    layoutGrid: '<rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect>',
+    filter: '<path d="M22 3H2l8 9.46V19l4 2v-6.54L22 3Z"></path>',
+    sort: '<path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path><path d="M14 4h7"></path><path d="M14 9h5"></path><path d="M14 14h3"></path>',
     batchExcel: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h8"></path><path d="M8 9h1"></path>',
     calculator: '<rect width="16" height="20" x="4" y="2" rx="2"></rect><line x1="8" x2="16" y1="6" y2="6"></line><line x1="16" x2="16" y1="14" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path>',
     tools: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.1 6.1a2.1 2.1 0 0 1-3-3l6.1-6.1a6 6 0 0 1 7.9-7.9Z"></path>',
@@ -3650,7 +3707,8 @@
   }
 
   function ensurePrivacyGateFallbackStyle() {
-    const css = extractUiSourceModule(getMigratedUiFallbackText(), 'modules/privacy-consent.css');
+    const bundledCss = typeof PRIVACY_GATE_FALLBACK_CSS === 'string' ? PRIVACY_GATE_FALLBACK_CSS.trim() : '';
+    const css = bundledCss || extractUiSourceModule(getMigratedUiFallbackText(), 'modules/privacy-consent.css');
     if (!css) return false;
     let style = document.getElementById(PRIVACY_GATE_STYLE_ID);
     if (!style) {
@@ -13602,9 +13660,13 @@
   // once a matching carton and/or label has been reviewed.
   const PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS = [
     ['name', '英文品名'], ['translations', '多语言品名'], ['net', '净含量'],
-    ['ingredients', '成分表', 'carton'], ['directions', '使用方法', 'carton'],
-    ['warnings', '警示语', 'carton'], ['safeUse', '安全使用提示', 'carton'],
-    ['shelfLife', '保质期', 'carton'], ['email', '联系邮箱', 'carton'],
+    ['ingredients', '成分表', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['directions', '使用方法', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['warnings', '警示语', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['safeUse', '安全使用提示', 'carton'],
+    ['shelfLife', '保质期', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['email', '联系邮箱', ['carton', 'amz-herbal-body-cream-batch-label']],
+    ['mfg', '生产日期'], ['exp', '到期日期'], ['batchNumber', '批次号'],
     ['origin', '产地'], ['distributor', '经销商'], ['address', '经销商地址'],
     ['eu', '欧代 EU REP'], ['uk', '英代 UK REP'], ['us', '美代 US REP'],
   ];
@@ -13626,6 +13688,21 @@
         /ADDRESS\s*:/i,
         /MADE\s+IN\s+CHINA/i,
         /SHELF\s+LIFE\s*:/i,
+      ],
+    },
+    {
+      id: 'amz-herbal-body-cream-batch-label',
+      label: 'AMZ 身体护理霜批次标签（20.5×2.6cm）',
+      type: 'label',
+      markers: [
+        /PRODUCT\s+NAME\s*:/i,
+        /FUNCTIONS\s*\|\s*FUNKTIONEN\s*\|\s*FONCTIONS/i,
+        /INGREDIENTS?\s*:/i,
+        /DIRECTIONS\s+OF\s+SAFE\s+USE\s*:/i,
+        /WARNINGS?\s*:/i,
+        /MFG\s*:/i,
+        /EXP\s*:/i,
+        /BATCH\s+NUMBER\s*[：:]?/i,
       ],
     },
   ];
@@ -13660,17 +13737,19 @@
     let key = '';
     for (const raw of text.split('\n')) {
       const line = raw.trim();
-      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS)\s*[:：]\s*(.*)$/i.exec(line);
+      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS|MFG|EXP|BATCH\s+NUMBER)\s*[:：]\s*(.*)$/i.exec(line);
       if (heading) {
         key = heading[1].toUpperCase().replace(/\s+/g, ' ');
         blocks[key] = heading[2] || '';
         continue;
       }
       const net = line.match(/^(?:NET\s+(?:CONTENT|WT\.?)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?\s*(?:ML|G|L|MG)\b.*?)(?=\s+MADE\s+IN\b|$)/i);
-      const origin = line.match(/(?:^|\s)(MADE\s+IN\s+.+)$/i);
-      if (net || /^MADE\s+IN\b/i.test(line)) {
+      const origin = line.match(/(?:^|\s)(MADE\s+IN\s+.+?)(?=\s+SHELF\s+LIFE\s*[:：]|$)/i);
+      const shelfLife = line.match(/(?:^|\s)(SHELF\s+LIFE\s*[:：]\s*.+)$/i);
+      if (net || origin || shelfLife) {
         if (net) blocks.net = net[1];
         if (origin) blocks.origin = origin[1];
+        if (shelfLife) blocks['SHELF LIFE'] = shelfLife[1].replace(/^SHELF\s+LIFE\s*[:：]\s*/i, '').trim();
         key = '';
       } else if (key && line) {
         blocks[key] += (blocks[key] ? '\n' : '') + line;
@@ -13742,13 +13821,13 @@
     const cartons = candidates.filter((item) => item.cartonName && item.cartonEvidence);
     const labels = candidates.filter((item) => item.names.length >= 5 && item.blocks.net &&
       (item.blocks['DISTRIBUTED BY'] || item.blocks.ADDRESS) && !item.cartonName && !item.cartonEvidence);
-    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => template.fileName.test(fileName)
+    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => (!template.fileName || template.fileName.test(fileName))
       && template.markers.every((marker) => marker.test(layers.map((layer) => layer.text).join('\n'))));
-    const templateCartonNames = matchingTemplate && candidates.filter((item) => item.cartonName);
-    const templateCartonEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
-    const registeredCarton = templateCartonNames && templateCartonNames.length === 1 && templateCartonEvidence && labels.length === 0
+    const templateProductNames = matchingTemplate && candidates.filter((item) => item.cartonName);
+    const templateCopyEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
+    const registeredTemplate = templateProductNames && templateProductNames.length === 1 && templateCopyEvidence && labels.length === 0
       ? {
-        ...templateCartonNames[0],
+        ...templateProductNames[0],
         blocks: candidates.reduce((merged, item) => {
           Object.entries(item.blocks).forEach(([key, value]) => {
             if (!value) return;
@@ -13762,11 +13841,11 @@
         }, Object.create(null)),
       }
       : null;
-    if (!registeredCarton && cartons.length + labels.length !== 1) return null;
-    const carton = registeredCarton || cartons[0];
+    if (!registeredTemplate && cartons.length + labels.length !== 1) return null;
+    const carton = registeredTemplate || cartons[0];
     const [label] = labels;
-    const type = registeredCarton ? matchingTemplate.type : carton ? 'carton' : 'label';
-    if (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName)) return null;
+    const type = registeredTemplate ? matchingTemplate.type : carton ? 'carton' : 'label';
+    if (!registeredTemplate && (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName))) return null;
     const { blocks, names } = carton || label;
     const activeIngredients = blocks['ACTIVE INGREDIENTS'] || blocks['ACTIVE INGREDIENT'] || '';
     const inactiveIngredients = blocks['INACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENT'] || '';
@@ -13790,17 +13869,27 @@
       warnings: blocks.WARNING || blocks.WARNINGS,
       shelfLife: blocks['SHELF LIFE'],
       email: blocks['E-MAIL'] || blocks.EMAIL || blocks['E MAIL'],
+      mfg: blocks.MFG,
+      exp: blocks.EXP,
+      batchNumber: blocks['BATCH NUMBER'],
       safeUse: layers.find((layer) => /^safe\s+use\s*\|/i.test(layer.text))?.text.match(/[:：]\s*([\s\S]+)/)?.[1]?.trim(),
     };
     for (const role of ['eu', 'uk', 'us']) {
       values[role] = productDevelopmentPsdReviewRepresentative(layers, role, reference[role]?.split('\n')[0]);
     }
-    return { type, template: registeredCarton ? matchingTemplate.label : '', values };
+    return { type, template: registeredTemplate ? matchingTemplate.label : '', templateId: registeredTemplate ? matchingTemplate.id : '', values };
   }
 
   function productDevelopmentPsdReviewComparable(value, field) {
-    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).toLowerCase();
+    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).replace(/[‐‑‒–—−]/g, '-').toLowerCase();
+    if (field === 'email') {
+      const addresses = String(value || '').match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi) || [];
+      return addresses.map(normalize).sort().join('\n');
+    }
     if (field === 'ingredients' || field === 'translations') return String(value || '').split('\n').map(normalize).filter(Boolean).join('\n');
+    if (field === 'directions') {
+      return String(value || '').split('\n').map((line) => normalize(line).replace(/^\s*\d+\s*[.)、]\s*/, '')).join('\n');
+    }
     return normalize(value).replace(/\s*([,，])\s*/g, ',');
   }
 
@@ -13823,8 +13912,9 @@
   function productDevelopmentPsdReviewAssess(report, fileName, reference) {
     const extracted = productDevelopmentPsdReviewExtract(report.layers, fileName, reference);
     if (!extracted) return { ...report, type: '', rows: [] };
-    const rows = PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS.flatMap(([key, label, type]) => {
-      if (type && type !== extracted.type) return [];
+    const rows = PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS.flatMap(([key, label, scope]) => {
+      const scopes = scope ? Array.isArray(scope) ? scope : [scope] : [];
+      if (scopes.length && !scopes.includes(extracted.type) && !scopes.includes(extracted.templateId)) return [];
       const actual = extracted.values[key] || '';
       const expected = reference[key] || '';
       if (!actual && !expected) return [];
@@ -13869,8 +13959,205 @@
     return [render(left, keptLeft), render(right, keptRight)];
   }
 
+  function productDevelopmentPsdReviewPassed(report) {
+    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) return false;
+    return report.rows.some((row) => row.status === 'match')
+      && report.rows.every((row) => row.status === 'match' || row.status === 'reference');
+  }
+
+  function productDevelopmentPsdReviewIssue(report, error) {
+    if (error) return String(error);
+    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) return '未识别到已登记纸盒/标签模板';
+    const rows = report.rows.filter((row) => row.status === 'difference' || row.status === 'unread');
+    return rows.length
+      ? rows.map((row) => row.label + (row.status === 'unread' ? '未读取' : '有差异')).join('、')
+      : '没有可用于确认的一致字段';
+  }
+
+  async function productDevelopmentPsdReviewDirectoryEntries(directory) {
+    const entries = [];
+    for await (const [name, handle] of directory.entries()) entries.push({ name, handle });
+    return entries;
+  }
+
+  async function productDevelopmentPsdReviewCollectArchivedFiles(root) {
+    const products = (await productDevelopmentPsdReviewDirectoryEntries(root))
+      .filter((entry) => entry.handle.kind === 'directory' && /SKU\d{5,}/i.test(entry.name));
+    const files = [];
+    const metadata = [];
+    let missingArchives = 0;
+    const isArchive = (name) => /^03/.test(name) && name.includes('纸盒') && name.includes('标签');
+    for (const product of products) {
+      const sku = (product.name.match(/SKU\d{5,}/i) || [])[0]?.toUpperCase() || '';
+      const productEntries = await productDevelopmentPsdReviewDirectoryEntries(product.handle);
+      const productChildren = productEntries.filter((entry) => entry.handle.kind === 'directory');
+      const archiveDirectories = [];
+      for (const child of productChildren) {
+        if (isArchive(child.name)) {
+          archiveDirectories.push({ entryName: '', archive: child });
+          continue;
+        }
+        const nested = (await productDevelopmentPsdReviewDirectoryEntries(child.handle))
+          .filter((entry) => entry.handle.kind === 'directory' && isArchive(entry.name));
+        nested.forEach((archive) => archiveDirectories.push({ entryName: child.name, archive }));
+      }
+      let productPsdCount = 0;
+      for (const rootFile of productEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd)$/i.test(entry.name) && /纸盒|标签|印刷/.test(entry.name))) {
+        const file = await rootFile.handle.getFile();
+        files.push(file);
+        metadata.push({
+          id: [product.name, rootFile.name, file.size, file.lastModified].join('|'),
+          sku,
+          sourcePath: [product.name, rootFile.name].join('\\'),
+        });
+        productPsdCount++;
+      }
+      for (const { entryName, archive } of archiveDirectories) {
+        const archiveFiles = (await productDevelopmentPsdReviewDirectoryEntries(archive.handle))
+          .filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
+        for (const fileEntry of archiveFiles) {
+          const file = await fileEntry.handle.getFile();
+          files.push(file);
+          metadata.push({
+            id: [product.name, entryName, archive.name, fileEntry.name, file.size, file.lastModified].join('|'),
+            sku,
+            sourcePath: [product.name, entryName, archive.name, fileEntry.name].filter(Boolean).join('\\'),
+          });
+          productPsdCount++;
+        }
+      }
+      if (!archiveDirectories.length || !productPsdCount) missingArchives++;
+    }
+    return { files, metadata, missingArchives, productsScanned: products.length };
+  }
+
+  async function productDevelopmentPsdReviewExistingDirectory(parent, name) {
+    try {
+      return await parent.getDirectoryHandle(name);
+    } catch (error) {
+      if (error && error.name === 'NotFoundError') return null;
+      throw error;
+    }
+  }
+
+  async function productDevelopmentPsdReviewExistingFile(parent, name) {
+    try {
+      return await parent.getFileHandle(name);
+    } catch (error) {
+      if (error && error.name === 'NotFoundError') return null;
+      throw error;
+    }
+  }
+
+  async function productDevelopmentPsdReviewMovePassedFiles(reference, sku, message) {
+    const picker = getDirectoryPicker();
+    if (!picker) throw new Error('当前浏览器不支持目录读写，请使用最新版 Chrome 或 Edge');
+    const productDirectory = await picker({ mode: 'readwrite' });
+    if (!productDirectory) return { cancelled: true };
+    const normalizedSku = String(sku || '').toUpperCase();
+    const skuMatch = /SKU\d+/i.exec(productDirectory.name || '');
+    if (!skuMatch || skuMatch[0].toUpperCase() !== normalizedSku) {
+      throw new Error('请选择名称中包含当前 SKU ' + normalizedSku + ' 的商品文件夹');
+    }
+    const prefix = String(productDirectory.name).slice(0, skuMatch.index)
+      .trim().replace(/[_—–-]+$/g, '').trim();
+    if (!prefix) throw new Error('无法从商品文件夹名称生成标准入口目录名');
+    const normalizedProductFolderName = prefix + '-' + normalizedSku;
+    const directories = (await productDevelopmentPsdReviewDirectoryEntries(productDirectory))
+      .filter((entry) => entry.handle.kind === 'directory');
+    const sourceEntry = directories.find((entry) => entry.name === '品牌 产品名-编码')
+      || directories.find((entry) => entry.name === normalizedProductFolderName);
+    if (!sourceEntry) throw new Error('商品目录中没有找到“品牌 产品名-编码”入口文件夹');
+    const sourceDirectory = sourceEntry.handle;
+    const sourceEntries = await productDevelopmentPsdReviewDirectoryEntries(sourceDirectory);
+    const psdEntries = sourceEntries.filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
+    if (!psdEntries.length) throw new Error('入口文件夹中没有 PSD 文件');
+
+    message('正在审核 ' + psdEntries.length + ' 个 PSD…');
+    const results = [];
+    for (const entry of psdEntries) {
+      try {
+        const file = await entry.handle.getFile();
+        const parsed = await productDevelopmentReadPsdText(file);
+        const report = productDevelopmentPsdReviewAssess(parsed, entry.name, reference);
+        results.push({ ...entry, report, passed: productDevelopmentPsdReviewPassed(report) });
+      } catch (error) {
+        results.push({ ...entry, error: formatErrorMessage(error), passed: false });
+      }
+    }
+    const passed = results.filter((entry) => entry.passed);
+    let issues = results.filter((entry) => !entry.passed)
+      .map((entry) => entry.name + '：' + productDevelopmentPsdReviewIssue(entry.report, entry.error));
+    if (!passed.length) {
+      return {
+        reviewed: results,
+        moved: [],
+        issues,
+        renamed: false,
+        sourceName: sourceEntry.name,
+      };
+    }
+
+    const renameSource = sourceEntry.name !== normalizedProductFolderName;
+    if (renameSource) {
+      const conflict = await productDevelopmentPsdReviewExistingDirectory(productDirectory, normalizedProductFolderName);
+      if (conflict) throw new Error('标准入口目录已存在，未移动文件：' + normalizedProductFolderName);
+      if (typeof sourceDirectory.move !== 'function') {
+        throw new Error('当前浏览器不支持入口目录改名；文件尚未移动，请更新 Chrome 或 Edge');
+      }
+    }
+    const wantedArchiveName = '03 纸盒标签';
+    const archiveDirectories = (await productDevelopmentPsdReviewDirectoryEntries(sourceDirectory))
+      .filter((entry) => entry.handle.kind === 'directory');
+    const existingArchiveDirectory = archiveDirectories.find((entry) => entry.name === wantedArchiveName)?.handle
+      || archiveDirectories.find((entry) => entry.name.startsWith('03') && entry.name.includes('纸盒') && entry.name.includes('标签'))?.handle;
+    const archiveIssues = [];
+    const movable = [];
+    for (const entry of passed) {
+      if (existingArchiveDirectory && await productDevelopmentPsdReviewExistingFile(existingArchiveDirectory, entry.name)) {
+        entry.moveError = '归档目录已存在同名文件';
+        archiveIssues.push(entry.name + '：归档目录已存在同名文件，源文件保留');
+      } else movable.push(entry);
+    }
+    issues = issues.concat(archiveIssues);
+    if (!movable.length) {
+      return { reviewed: results, moved: [], issues, renamed: false, sourceName: sourceEntry.name };
+    }
+    if (renameSource) await sourceDirectory.move(normalizedProductFolderName);
+    const archiveDirectory = existingArchiveDirectory
+      || await sourceDirectory.getDirectoryHandle(wantedArchiveName, { create: true });
+
+    const moved = [];
+    for (const entry of movable) {
+      let destinationCreated = false;
+      try {
+        const destination = await archiveDirectory.getFileHandle(entry.name, { create: true });
+        destinationCreated = true;
+        const writable = await destination.createWritable();
+        try {
+          await writable.write(await entry.handle.getFile());
+          await writable.close();
+        } catch (error) {
+          try { await writable.abort(); } catch (_) {}
+          throw error;
+        }
+        await sourceDirectory.removeEntry(entry.name);
+        moved.push(entry.name);
+        entry.moved = true;
+      } catch (error) {
+        if (destinationCreated) {
+          try { await archiveDirectory.removeEntry(entry.name); } catch (_) {}
+        }
+        entry.moveError = formatErrorMessage(error);
+        issues.push(entry.name + '：移动失败，源文件保留（' + formatErrorMessage(error) + '）');
+      }
+    }
+    return { reviewed: results, moved, issues, renamed: renameSource, sourceName: normalizedProductFolderName };
+  }
+
   function productDevelopmentPsdReviewCurrentHtml(file) {
     if (!file) return '<div class="pfh-psd-empty"><strong>选择要核对的包装稿</strong><p>可以一次加入纸盒和标签，逐份查看对照结果。</p></div>';
+    if (file.matchError) return '<div class="pfh-psd-empty"><strong>未能自动匹配产品</strong><p>' + escapeHtml(file.matchError) + '</p></div>';
     if (file.error) return '<div class="pfh-psd-empty"><strong>文件读取失败</strong><p>' + escapeHtml(file.error) + '</p></div>';
     const report = file.report;
     if (!report) return '<div class="pfh-psd-empty"><strong>正在读取 PSD 图层</strong></div>';
@@ -13928,6 +14215,99 @@
     return '';
   }
 
+  function productDevelopmentPsdReviewCodeKey(value) {
+    return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function productDevelopmentPsdReviewMatchFileName(fileName, folderSku) {
+    const filenameKey = productDevelopmentPsdReviewCodeKey(fileName);
+    if (!filenameKey) return { error: '文件名为空，无法识别物料编码。' };
+    const materialMatches = new Map();
+    const skuMatches = new Map();
+    (Array.isArray(state.index) ? state.index : []).forEach((item) => {
+      if (!item || !item.sku) return;
+      const sku = String(item.sku).trim().toUpperCase();
+      const skuKey = productDevelopmentPsdReviewCodeKey(sku);
+      if (skuKey && skuKey.length >= 6 && filenameKey.includes(skuKey)) skuMatches.set(sku, item);
+      for (const field of ['packageCode', 'printCode']) {
+        String(item[field] || '').split(/[\s;；,，、|\/\\]+/).map((code) => code.trim()).filter(Boolean).forEach((code) => {
+          const codeKey = productDevelopmentPsdReviewCodeKey(code);
+          if (codeKey.length < 6 || !filenameKey.includes(codeKey)) return;
+          if (!materialMatches.has(sku)) materialMatches.set(sku, { item, codes: new Set() });
+          materialMatches.get(sku).codes.add(code);
+        });
+      }
+    });
+    let matches = Array.from(materialMatches.entries());
+    const filenameSku = (String(fileName).match(/SKU\s*[-_ ]?\s*\d{5,}/i) || [])[0];
+    const skuKey = filenameSku && productDevelopmentPsdReviewCodeKey(filenameSku);
+    const explicitSku = skuKey && Array.from(skuMatches.keys()).find((sku) => productDevelopmentPsdReviewCodeKey(sku) === skuKey);
+    const hintedSku = String(folderSku || '').trim().toUpperCase();
+    if (hintedSku && explicitSku && explicitSku !== hintedSku) {
+      return { error: '文件名 SKU ' + explicitSku + ' 与归档目录 SKU ' + hintedSku + ' 不一致。' };
+    }
+    if (matches.length && explicitSku && !matches.some(([sku]) => sku === explicitSku)) {
+      return { error: '文件名中的 SKU 与物料编码分别指向不同产品，请检查文件名。' };
+    }
+    if (matches.length > 1 && explicitSku) matches = matches.filter(([sku]) => sku === explicitSku);
+    if (matches.length > 1) {
+      const compactName = (value) => String(value || '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+      const filenameName = compactName(fileName);
+      const namedMatches = matches.filter(([, match]) => {
+        const name = compactName(match.item.name);
+        return Array.from(name).length >= 5 && filenameName.includes(name);
+      });
+      if (namedMatches.length === 1) matches = namedMatches;
+    }
+    if (matches.length && hintedSku) {
+      const folderMatches = matches.filter(([sku]) => sku === hintedSku);
+      if (!folderMatches.length) return { error: '文件物料编码与归档目录 SKU ' + hintedSku + ' 不匹配。' };
+      matches = folderMatches;
+    }
+    if (!matches.length && hintedSku) {
+      const item = (Array.isArray(state.index) ? state.index : []).find((candidate) => String(candidate?.sku || '').toUpperCase() === hintedSku) || null;
+      return { item, sku: hintedSku, code: hintedSku, matchedBy: '归档目录 SKU' };
+    }
+    if (!matches.length && skuMatches.size === 1) {
+      const [sku, item] = Array.from(skuMatches.entries())[0];
+      return { item, sku, code: sku, matchedBy: 'SKU' };
+    }
+    if (!matches.length && skuMatches.size > 1) return { error: '文件名中的 SKU 对应多个本地产品，请检查文件名。' };
+    if (!matches.length) return { error: '文件名中没有匹配到本机 SKU 列表里的物料编码（包装编码/印刷编码）或 SKU。' };
+    if (matches.length > 1) return { error: '文件名编码同时匹配到多个产品：' + matches.map(([sku]) => sku).join('、') + '。请检查编码后再审核。' };
+    const [sku, match] = matches[0];
+    return { item: match.item, sku, code: Array.from(match.codes).join('、'), matchedBy: '物料编码' };
+  }
+
+  async function productDevelopmentPsdReviewResolveFileReference(fileName, cache, folderSku) {
+    const match = productDevelopmentPsdReviewMatchFileName(fileName, folderSku);
+    const hintedSku = String(folderSku || '').trim().toUpperCase();
+    if (hintedSku && !/^SKU\d{5,}$/.test(hintedSku)) throw new Error('归档目录中的 SKU 格式不正确');
+    if (match.error) throw new Error(match.error);
+    const references = cache instanceof Map ? cache : new Map();
+    let resolved = references.get(match.sku);
+    if (!resolved) {
+      const hydrated = await hydrateCopywritingForSku(match.sku, { silent: true });
+      const data = normalizeData(hydrated || loadData(match.sku) || match.item);
+      const record = getCopywritingDisplayRecord(data);
+      if (!record || !record.sections.length) throw new Error(match.sku + '（' + (data.name || match.item?.name || '未知产品') + '）没有可用于核对的 PLM 文案');
+      resolved = {
+        sku: match.sku,
+        productName: [data.brand, data.name].filter(Boolean).join(' ') || match.sku,
+        copywritingFileName: record.fileName || '',
+        reference: productDevelopmentPsdReviewReference(record),
+      };
+      references.set(match.sku, resolved);
+    }
+    return { ...resolved, materialCode: match.code, matchedBy: match.matchedBy };
+  }
+
+  function productDevelopmentFileReviewToolPanelHtml() {
+    return '<section class="pfh-mini-tool-card pfh-tools-panel"><div class="pfh-tools-panel-head"><small>PACKAGING FILE REVIEW</small><h3>包装文件审核</h3><p>批量拖入或复制粘贴纸盒、标签 PSD。系统读取文件名中的物料编码，自动匹配 SKU 和 PLM 文案后逐份核对。</p></div>' +
+      '<div class="pfh-mini-tool-result"><span>自动匹配范围</span><strong>包装编码、印刷编码或 SKU</strong></div>' +
+      '<div class="pfh-mini-tool-actions"><button type="button" data-action="tools-file-review-open">开始批量文件审核</button></div></section>';
+  }
+
   function openPlmCopywritingFileReview(trigger) {
     if (state.view !== 'detail' || !state.copywritingMode || !state.data?.sku) return;
     const sku = state.data.sku;
@@ -13938,17 +14318,36 @@
       return;
     }
     const reference = productDevelopmentPsdReviewReference(record);
+    openProductDevelopmentPsdReviewDialog({ trigger, sku, record, reference, autoProcess: true });
+  }
+
+  function openProductDevelopmentToolFileReview(trigger) {
+    openProductDevelopmentPsdReviewDialog({ trigger, autoMatch: true });
+  }
+
+  function openProductDevelopmentPsdReviewDialog(options) {
+    const config = options || {};
+    const trigger = config.trigger;
+    const sku = config.sku || '';
+    const record = config.record || null;
+    const reference = config.reference || null;
+    const autoMatch = Boolean(config.autoMatch);
     const panel = ensurePanel();
     if (panel.querySelector('.pfh-psd-review')) return;
     const dialog = document.createElement('dialog');
     dialog.className = 'pfh-psd-review';
-    dialog.setAttribute('aria-label', 'PSD 文件审核');
-    dialog.innerHTML = '<header class="pfh-psd-header"><div><h3>包装文件审核</h3><p>' + escapeHtml(sku) +
-      ' · PLM 文案 · ' + escapeHtml(record.fileName) + '</p></div>' +
+    dialog.setAttribute('aria-label', autoMatch ? '批量包装文件审核' : 'PSD 文件审核');
+    dialog.innerHTML = '<header class="pfh-psd-header"><div><h3>' + (autoMatch ? '批量包装文件审核' : '包装文件审核') + '</h3><p>' + (autoMatch
+      ? '按文件名编码自动匹配产品和 PLM 文案'
+      : escapeHtml(sku) + ' · PLM 文案 · ' + escapeHtml(record && record.fileName || '')) + '</p></div>' +
       '<form method="dialog"><button type="submit" class="pfh-psd-close" aria-label="关闭文件审核">' + CORE_ICON_ASSETS.close + '</button></form></header>' +
       '<div class="pfh-psd-body">' +
+      (autoMatch ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="audit-archive"><strong>只读审核已归档文件夹</strong><small>选择工作目录，逐个核对各产品“03 纸盒标签”里的 PSD；只读取和报告，不移动或改名</small></button>' : '') +
+      (config.autoProcess ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="auto-process"><strong>选择当前商品文件夹，自动审核并归档通过的 PSD</strong><small>请选择名称包含当前 SKU 的商品目录，且其中有“品牌 产品名-编码”入口文件夹</small></button>' : '') +
       '<button type="button" class="pfh-psd-drop" data-psd-control="browse" autofocus>' + iconHtml('upload') +
-      '<span><strong>拖入 PSD，或点击选择</strong><small>也可将鼠标停在这里，按 Ctrl+V 粘贴文件</small></span></button>' +
+      '<span><strong>' + (autoMatch ? '批量拖入、选择或粘贴 PSD' : '单独拖入 PSD 检查') + '</strong><small>' + (autoMatch
+        ? '按名称中的包装/印刷编码自动匹配产品；支持一次选择或粘贴多个文件'
+        : '也可将鼠标停在这里，按 Ctrl+V 粘贴文件') + '</small></span></button>' +
       '<input type="file" accept=".psd,image/vnd.adobe.photoshop" multiple hidden>' +
       '<div class="pfh-psd-message" role="status" hidden></div><div data-psd-results></div></div>';
     const input = dialog.querySelector('input');
@@ -13958,17 +14357,24 @@
     const entries = [];
     let selected = -1;
     let reading = false;
+    const referenceCache = new Map();
 
     function render() {
       const previous = results.contains(document.activeElement) && document.activeElement;
       const focused = previous && Array.from(previous.attributes).find(({ name }) => name.startsWith('data-psd-'));
       const files = entries.length ? '<nav class="pfh-psd-files" aria-label="包装文件">' + entries.map((file, index) => {
         const type = file.report?.type;
-        const label = type === 'carton' ? '纸盒' : type === 'label' ? '标签' : file.error ? '失败' : file.report ? '待确认' : '读取中';
+        const label = file.moved ? '已归档' : file.moveError ? '未移动' : file.passed ? '通过' : file.error || file.matchError ? '失败' : file.report ? '有问题' : type === 'carton' ? '纸盒' : type === 'label' ? '标签' : '读取中';
         return '<button type="button" data-psd-file="' + index + '" aria-pressed="' + (index === selected) + '" title="' +
           escapeHtml(file.name) + '"><span>' + label + '</span><strong>' + escapeHtml(file.name) + '</strong></button>';
       }).join('') + '</nav>' : '';
-      results.innerHTML = files + productDevelopmentPsdReviewCurrentHtml(entries[selected]);
+      const auditCount = entries.filter((file) => file.sourcePath).length;
+      const copyAuditButton = auditCount ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="copy-archive-audit" ' + (reading ? 'disabled' : '') + '><strong>复制只读审核报告（' + auditCount + '）</strong><small>复制每个 PSD 的通过状态与需复核字段，便于回传结果</small></button>' : '';
+      const selectedFile = entries[selected];
+      const match = selectedFile && selectedFile.productMatch;
+      const matchSummary = match ? '<div class="pfh-psd-coverage">自动匹配：' + escapeHtml(match.sku + ' · ' + match.productName) +
+        ' · ' + escapeHtml(match.materialCode) + (match.copywritingFileName ? ' · 文案 ' + escapeHtml(match.copywritingFileName) : '') + '</div>' : '';
+      results.innerHTML = copyAuditButton + files + matchSummary + productDevelopmentPsdReviewCurrentHtml(selectedFile);
       if (focused) results.querySelector('[' + focused.name + '="' + focused.value + '"]')?.focus({ preventScroll: true });
     }
 
@@ -13977,30 +14383,49 @@
       status.hidden = !text;
     }
 
-    async function addFiles(files) {
+    async function addFiles(files, sourceMetadata) {
+      if (reading) return message('当前正在读取 PSD，请稍候完成后再添加文件');
       let added = 0;
       let unsupported = 0;
-      for (const file of files) {
+      const firstNewIndex = entries.length;
+      for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
+        const file = files[fileIndex];
         if (!/\.psd$/i.test(file.name) && file.type !== 'image/vnd.adobe.photoshop') {
           unsupported++;
           continue;
         }
-        const id = [file.name, file.size, file.lastModified].join('|');
+        const metadata = (Array.isArray(sourceMetadata) ? sourceMetadata[fileIndex] : sourceMetadata?.items?.[fileIndex]) || {};
+        const id = metadata.id || [file.name, file.size, file.lastModified].join('|');
         if (entries.some((entry) => entry.id === id)) continue;
         if (!added) selected = entries.length;
-        entries.push({ id, name: file.name, pending: file, filter: 'review', field: '', raw: false });
+        entries.push({ id, name: file.name, pending: file, folderSku: metadata.sku || '', sourcePath: metadata.sourcePath || '', filter: 'review', field: '', raw: false });
         added++;
       }
       message(unsupported ? '仅支持 PSD。已忽略 ' + unsupported + ' 个其他格式的文件。' : added ? '' : '所选 PSD 已在列表中。');
       if (!added) return;
-      render();
-      if (reading) return;
       reading = true;
+      render();
       for (const entry of entries) {
         if (!entry.pending) continue;
         try {
+          let entryReference = reference;
+          if (autoMatch) {
+            try {
+              entry.productMatch = await productDevelopmentPsdReviewResolveFileReference(entry.name, referenceCache, entry.folderSku);
+              entryReference = entry.productMatch.reference;
+            } catch (error) {
+              entry.matchError = formatErrorMessage(error);
+            }
+          }
+          if (entry.matchError) {
+            delete entry.pending;
+            if (!dialog.open || !dialog.isConnected) break;
+            render();
+            continue;
+          }
           const report = await productDevelopmentReadPsdText(entry.pending);
-          entry.report = productDevelopmentPsdReviewAssess(report, entry.name, reference);
+          entry.report = productDevelopmentPsdReviewAssess(report, entry.name, entryReference);
+          entry.passed = productDevelopmentPsdReviewPassed(entry.report);
         } catch (error) {
           entry.error = formatErrorMessage(error);
         }
@@ -14009,11 +14434,88 @@
         render();
       }
       reading = false;
+      if (sourceMetadata?.auditArchive) {
+        const audited = entries.slice(firstNewIndex).filter((entry) => entry.sourcePath);
+        const passed = audited.filter((entry) => entry.passed).length;
+        const problems = audited.length - passed;
+        message('只读审核完成：' + audited.length + ' 个 PSD，通过 ' + passed + ' 个，需复核 ' + problems + ' 个。文件未移动或改名。' + (sourceMetadata.missingArchives ? ' 未找到 03 归档目录的产品 ' + sourceMetadata.missingArchives + ' 个。' : ''));
+      }
+      render();
     }
 
-    dialog.addEventListener('click', (event) => {
+    dialog.addEventListener('click', async (event) => {
       const button = event.target.closest('button');
       if (!button) return;
+      if (button.dataset.psdControl === 'copy-archive-audit') {
+        const audited = entries.filter((entry) => entry.sourcePath);
+        const lines = ['只读 PSD 文案审核结果：' + audited.length + ' 个文件'];
+        audited.forEach((entry) => {
+          const sku = entry.productMatch?.sku || entry.folderSku || 'SKU 未匹配';
+          lines.push((entry.passed ? '通过' : '需复核') + ' | ' + sku + ' | ' + entry.sourcePath);
+          if (!entry.passed) {
+            lines.push('  问题：' + productDevelopmentPsdReviewIssue(entry.report, entry.error || entry.matchError));
+            (entry.report?.rows || []).filter((row) => row.status === 'difference' || row.status === 'unread').forEach((row) => {
+              lines.push('  ' + row.label + '（' + row.status + '） | PLM：' + (row.expected || '无') + ' | PSD：' + (row.actual || '未读取'));
+            });
+          }
+        });
+        try {
+          await navigator.clipboard.writeText(lines.join('\n'));
+          message('已复制 ' + audited.length + ' 个 PSD 的只读审核报告');
+        } catch (error) {
+          message('复制报告失败：' + formatErrorMessage(error));
+        }
+        return;
+      }
+      if (button.dataset.psdControl === 'audit-archive') {
+        if (!autoMatch) return;
+        if (reading) return message('当前正在读取 PSD，请稍候');
+        const picker = getDirectoryPicker();
+        if (!picker) return message('当前浏览器不支持目录读取，请使用最新版 Chrome 或 Edge');
+        button.disabled = true;
+        picker({ mode: 'read' }).then(async (root) => {
+          if (!root) return;
+          message('正在扫描产品目录中的 03 纸盒标签 PSD…');
+          const batch = await productDevelopmentPsdReviewCollectArchivedFiles(root);
+          if (!batch.files.length) {
+            message('扫描了 ' + batch.productsScanned + ' 个含 SKU 的产品目录，没有找到 03 纸盒标签中的 PSD；文件未改动。');
+            return;
+          }
+          message('找到 ' + batch.files.length + ' 个 PSD，正在逐个读取 PSD 图层并匹配 PLM 文案…');
+          await addFiles(batch.files, { items: batch.metadata, auditArchive: true, missingArchives: batch.missingArchives });
+        }).catch((error) => {
+          if (error && error.name === 'AbortError') message('已取消选择工作目录，文件未改动');
+          else message('归档目录只读审核失败：' + formatErrorMessage(error));
+        }).finally(() => {
+          if (button.isConnected) button.disabled = false;
+        });
+        return;
+      }
+      if (button.dataset.psdControl === 'auto-process') {
+        if (!config.autoProcess) return;
+        if (reading) return message('当前正在读取 PSD，请稍候');
+        reading = true;
+        button.disabled = true;
+        productDevelopmentPsdReviewMovePassedFiles(reference, sku, message).then((result) => {
+          if (result.cancelled) return;
+          const lines = [];
+          if (result.moved.length) lines.push('自动确认并归档 ' + result.moved.length + ' 个：' + result.moved.join('、'));
+          if (result.renamed) lines.push('入口文件夹已改名为：' + result.sourceName);
+          if (result.issues.length) lines.push('需人工处理：' + result.issues.join('；'));
+          if (!lines.length) lines.push('没有通过审核的文件；所有 PSD 均保留原位。');
+          message(lines.join('\n'));
+          entries.splice(0, entries.length, ...result.reviewed);
+          selected = Math.max(0, result.reviewed.findIndex((entry) => !entry.passed));
+          render();
+        }).catch((error) => {
+          if (error && error.name === 'AbortError') message('已取消选择商品目录，文件未改动');
+          else message('自动审核未完成，文件未移动：' + formatErrorMessage(error));
+        }).finally(() => {
+          reading = false;
+          if (button.isConnected) button.disabled = false;
+        });
+        return;
+      }
       if (button.dataset.psdControl === 'browse') {
         input.click();
         return;
@@ -16350,7 +16852,7 @@
   const BUILTIN_COPYWRITING_PARSER_RULES = {"schemaVersion":1,"version":19,"rowLabels":{"contentNote":"^内容说明$","productName":"^产品名称$","functionsHeading":"^24国语言功效标题","functions":"^24国语言功效内容","ingredients":"^成分(?:表|活性(?:成分)?[/／、]?非活性成分)","material":"^(?:材质|材料)$","directions":"^(?:[AB][.．、]?\\s*)?(?:建议使用方法|使用方法|食用方法)","warning":"^警告语$","email":"^美国不良事故联系人邮箱$","including":"^(?:包含|包括|内含|INCLUDING)[:：]?$","origin":"^原产国$","shelfLife":"^保质期$"},"headings":{"productName":"^PRODUCT\\s+NAME\\s*[:：]?$","ingredients":"^INGREDIENTS?\\s*[:：]?$","directions":"^DIRECTIONS(?:\\s+OF\\s+SAFE\\s+USE)?\\s*[:：]?$","warning":"^WARNINGS?\\s*[:：]?$","email":"^E-?MAIL\\s*[:：]?$","including":"^INCLUDING\\s*[:：]?$"}};
   const COPYWRITING_PARSER_RULE_CACHE_KEY = 'plm-floating-helper:copywriting-parser-rules:v1';
   const COPYWRITING_PARSER_RULE_CHECK_MS = 5 * 60 * 1000;
-  const COPYWRITING_PARSER_CODE_VERSION = 19;
+  const COPYWRITING_PARSER_CODE_VERSION = 21;
   const builtinCopywritingParserRules = compileCopywritingParserRules(BUILTIN_COPYWRITING_PARSER_RULES);
   const cachedCopywritingParserRules = loadCopywritingParserRules();
   let copywritingParserRules = cachedCopywritingParserRules?.rules || builtinCopywritingParserRules;
@@ -16608,6 +17110,17 @@
       || (/(?:^|\n)\s*活性成分\s*[:：]?/.test(chinese) && /(?:^|\n)\s*非活性成分\s*[:：]?/.test(chinese));
   }
 
+  function isNonChemicalCompositionProduct(data) {
+    const source = data && typeof data === 'object' ? data : {};
+    const typeText = [source.productType, source.productTypeCn, source.manualCategory, source.plmCategory,
+      source.category, source.departmentName, source.aiProductType, source.aiCategory].filter(Boolean).join(' ');
+    const productText = [source.name, source.englishName, source.productName].filter(Boolean).join(' ');
+    const allText = typeText + ' ' + productText;
+    if (/\bnon[- ]?(?:chemical|cosmetic|consumable)\b|非化学|非化學|非成分|非化妆品|非化妝品/i.test(allText)) return true;
+    if (/\b(?:cream|serum|shampoo|conditioner|lotion|cleanser|toner|essence|balm|perfume|fragrance|foundation|supplement|capsule|gummy|essential\s+oil|face\s+mask)\b|面霜|精华|精華|洗发|洗髮|护发素|護髮素|乳液|洁面|潔面|香水|粉底|胶囊|膠囊|软糖|軟糖|精油/i.test(productText)) return false;
+    return /\b(?:hair\s*brush(?:es)?|brush(?:es)?|comb(?:s)?|beauty\s*tools?|hair\s*tools?|accessor(?:y|ies)|toys?|devices?|gadgets?|homeware|houseware|electronics?|phone\s*cases?)\b|发梳|髮梳|梳子|刷子|美妆工具|美妝工具|美容工具|工具|配件|玩具|电子产品|電子產品|日用品|家居/i.test(allText);
+  }
+
   function buildMainstreamCopywriting(parsedDocument, data) {
     const { version, rowLabels, headings } = parsedDocument?.rules || copywritingParserRules;
     const rows = Array.isArray(parsedDocument) ? parsedDocument : (parsedDocument && parsedDocument.rows || []);
@@ -16618,12 +17131,14 @@
       if (label && !rowMap[label]) rowMap[label] = { english: cells[1] || [], chinese: cells[2] || [] };
     });
     const find = (field, language) => {
-      const key = Object.keys(rowMap).find((label) => rowLabels[field].test(label));
+      const key = Object.keys(rowMap).find((label) => rowLabels[field].test(label)
+        || (field === 'ingredients' && /^(?:\u6210\u5206|\u6210\u4efd)$/i.test(label)));
       const entry = key ? rowMap[key] : null;
       return entry ? (entry[language === 'chinese' ? 'chinese' : 'english'] || []).slice() : [];
     };
     const sections = [];
     const missingSections = [];
+    const requiresChemicalComposition = !isNonChemicalCompositionProduct(data);
     const add = (key, label, text, required) => {
       const rawValue = String(text || '').trim();
       const value = key === 'directionsChinese' ? rawValue : normalizeCopywritingEnglishPunctuation(rawValue);
@@ -16647,11 +17162,11 @@
     const activeIngredients = extractLabeledCopywritingSection(ingredientLines, /\bACTIVE\s+INGREDIENTS?\s*[:：]?/i, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, 'ACTIVE INGREDIENTS:');
     const inactiveIngredients = extractLabeledCopywritingSection(ingredientLines, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, null, 'INACTIVE INGREDIENTS:');
     if (activeIngredients.lines.length || inactiveIngredients.lines.length) {
-      add('activeIngredients', 'ACTIVE INGREDIENTS', joinCopywritingSection(activeIngredients.heading, activeIngredients.lines));
-      add('inactiveIngredients', 'INACTIVE INGREDIENTS', joinCopywritingSection(inactiveIngredients.heading, inactiveIngredients.lines));
+      add('activeIngredients', 'ACTIVE INGREDIENTS', joinCopywritingSection(activeIngredients.heading, activeIngredients.lines), requiresChemicalComposition);
+      add('inactiveIngredients', 'INACTIVE INGREDIENTS', joinCopywritingSection(inactiveIngredients.heading, inactiveIngredients.lines), requiresChemicalComposition);
     } else {
       const ingredientSection = preserveCopywritingHeading(ingredientLines, headings.ingredients, 'INGREDIENTS:');
-      add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines));
+      add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines), requiresChemicalComposition);
     }
     const materialRowLines = find('material');
     const materialEnglish = materialRowLines.length ? materialRowLines : embeddedEnglishMaterials.sectionLines;
@@ -16679,7 +17194,7 @@
     const originLines = find('origin');
     add('origin', '原产国', originLines.join('\n'));
     const shelfLines = find('shelfLife');
-    add('shelfLife', '保质期', shelfLines.join('\n'));
+    add('shelfLife', '保质期', shelfLines.join('\n'), requiresChemicalComposition);
     formatBrandComplianceSections(data, has24CountryTranslations).forEach((section) => add(section.key, section.label, section.text));
     return {
       parserVersion: getCopywritingParserVersion(),
@@ -17621,7 +18136,10 @@
     ensureLauncher();
     document.addEventListener('keydown', handleShortcutKeydown, true);
     renderShell(isWestmonthLoginPage() ? '缓存模式：等待隐私确认' : L.noDrawer);
-    if (!hasCurrentPrivacyConsent()) return;
+    if (!hasCurrentPrivacyConsent()) {
+      scheduleCloudUiStyleRefresh(0);
+      return;
+    }
     startUserscriptAfterConsent();
   }
   const PRIVACY_POLICY_VERSION = '2026-12-04.1';
@@ -17830,6 +18348,7 @@
   function isAiProcessingRequest(path) {
     const value = String(path || '');
     return /^\/ai-image\//.test(value)
+      || /^\/materials\/accessories\/clean(?:\?|$)/.test(value)
       || /^\/insights\/ai-report(?:\?|$)/.test(value)
       || /^\/insights\/classification-summarize(?:\?|$)/.test(value);
   }
@@ -18080,7 +18599,12 @@
       compactText(detailButton.innerText || detailButton.textContent) === '\u8be6\u60c5'
     ) {
       const sku = findProjectSkuForActionRow(projectRow);
-      if (sku) showProjectDetailOpeningFeedback(sku, loadData(sku) || { sku });
+      if (sku && state.settings.autoOpenProjectDetail === false) {
+        state.suppressedManualProjectDetail = { sku, waiting: true, expiresAt: Date.now() + 15000 };
+      } else if (sku) {
+        state.suppressedManualProjectDetail = null;
+        showProjectDetailOpeningFeedback(sku, loadData(sku) || { sku });
+      }
       return;
     }
     const tab = event.target.closest('[role="tab"], .ant-tabs-tab');
@@ -18091,7 +18615,7 @@
       const partial = state.scanData && state.scanData.sku ? state.scanData : null;
       stopScan();
       if (partial) {
-        saveData(partial.sku, partial);
+        saveData(partial.sku, partial, { suppressDataQuality: true });
         if (state.selectedSku === partial.sku) state.data = normalizeData(loadData(partial.sku) || partial);
       }
     }
@@ -18667,6 +19191,7 @@
     const lockedSku = state.openingProjectDetailSku || '';
     const drawer = getProjectDrawer();
     if (!drawer) {
+      if (state.suppressedManualProjectDetail && !state.suppressedManualProjectDetail.waiting) state.suppressedManualProjectDetail = null;
       if (lockedSku) return;
       scheduleDrawerClosedCollapse();
       return;
@@ -18675,6 +19200,15 @@
     const text = getVisibleText(drawer);
     const sku = getProjectDrawerHeaderSku(drawer);
     if (!sku) return;
+    const manualDetailSuppression = state.suppressedManualProjectDetail;
+    if (manualDetailSuppression && Date.now() > manualDetailSuppression.expiresAt && manualDetailSuppression.waiting) {
+      state.suppressedManualProjectDetail = null;
+    } else if (manualDetailSuppression && manualDetailSuppression.sku === sku && state.openingProjectDetailSku !== sku) {
+      manualDetailSuppression.waiting = false;
+      return;
+    } else if (manualDetailSuppression && manualDetailSuppression.sku !== sku) {
+      state.suppressedManualProjectDetail = null;
+    }
     if (state.drawerTabFlowSku && ((state.drawerTabFlowDrawer && drawer !== state.drawerTabFlowDrawer) || (sku && sku !== state.drawerTabFlowSku))) {
       stopScan();
       cancelDrawerTabFlow();
@@ -18727,7 +19261,7 @@
       const projectStatus = extractProjectStatus(text);
       if (projectStatus && projectStatus !== state.data.projectStatus) {
         state.data = normalizeData({ ...state.data, projectStatus });
-        saveData(sku, state.data);
+        saveData(sku, state.data, { suppressDataQuality: true });
       }
       state.selectedSku = sku;
       state.view = 'detail';
@@ -18984,7 +19518,7 @@
     const previous = normalizeData(loadData(sku) || (state.data && state.data.sku === sku ? state.data : { sku }));
     const changed = hasMeaningfulDataChange(previous, merged);
     if (changed) {
-      saveData(sku, merged);
+      saveData(sku, merged, { suppressDataQuality: true });
       if (state.selectedSku === sku) renderShell();
     }
     if (tab === L.productTab) {
@@ -19029,7 +19563,7 @@
         const productNums = productNumsFromPackage(packageNums, hasInnerCard);
         const updatedData = normalizeData({
           ...trackedData,
-          accessories: packaging.accessories,
+          accessories: retainCleanedAccessoryDimensions(packaging.accessories, trackedData.accessories),
           packageSizeText: packaging.packageSizeText || trackedData.packageSizeText,
           packageSizeLabel: packaging.packageSizeLabel || trackedData.packageSizeLabel,
           packageCode: packaging.packageCode || trackedData.packageCode,
@@ -19046,7 +19580,7 @@
           updatedAtMs: Date.now(),
         });
         if (state.scanData && state.scanData.sku === targetSku) state.scanData = updatedData;
-        saveData(targetSku, updatedData);
+        saveData(targetSku, updatedData, { suppressDataQuality: true });
         renderShell('\u7269\u6599\u6e05\u5355\u5c3a\u5bf8\u5df2\u66f4\u65b0');
         stopMaterialWatch();
         return;
@@ -19265,7 +19799,7 @@
       }
       if (!isDrawerProductFlowCurrent(sku, token, drawer)) return;
       merged = retainKnownMaterialFields(merged, loadData(sku));
-      saveData(sku, merged, { changeSource: 'PLM 数据服务' });
+      saveData(sku, merged, { changeSource: 'PLM 数据服务', suppressDataQuality: !includeScanTabs });
       apiDataSaved = true;
       if (state.selectedSku === sku) state.data = normalizeData(loadData(sku) || merged);
       if (includeScanTabs && !shouldSkipLedgerDrawer(drawer)) {
@@ -19341,7 +19875,7 @@
       purchasePriceSource: priceSource,
       purchasePriceUpdatedAt: new Date().toLocaleString(),
     });
-    saveData(sku, next);
+    saveData(sku, next, { suppressDataQuality: true });
     if (state.selectedSku === sku) {
       state.data = next;
       state.excelPurchasePrice = normalizedPrice;
@@ -19736,6 +20270,18 @@
     return history.slice(-INFRINGEMENT_HISTORY_LIMIT);
   }
 
+  function isPlausiblePlmProductSize(productNums, packageNums) {
+    if (!Array.isArray(productNums) || productNums.length < 3 || !Array.isArray(packageNums) || packageNums.length < 3) return true;
+    if (isPlaceholderPackageDimensions({ packageNums })) return true;
+    const product = productNums.slice(0, 3).map(Number);
+    const packageSize = packageNums.slice(0, 3).map(Number);
+    if (!product.every((value) => Number.isFinite(value) && value > 0)
+      || !packageSize.every((value) => Number.isFinite(value) && value > 0)) return false;
+    product.sort((a, b) => b - a);
+    packageSize.sort((a, b) => b - a);
+    return product.every((value, index) => value <= packageSize[index] + Math.max(0.5, packageSize[index] * 0.05));
+  }
+
   function normalizeData(data) {
     const safe = data || {};
     safe.accessories = normalizeAccessories(safe.accessories);
@@ -19775,7 +20321,9 @@
     const plmProductNums = Array.isArray(safe.plmProductNums) && safe.plmProductNums.length >= 3
       ? safe.plmProductNums.slice(0, 3).map(Number)
       : null;
-    const hasPlmProductSize = Boolean(plmProductNums && plmProductNums.every((value) => Number.isFinite(value) && value > 0));
+    const hasPlmProductSize = Boolean(plmProductNums
+      && plmProductNums.every((value) => Number.isFinite(value) && value > 0)
+      && isPlausiblePlmProductSize(plmProductNums, packageNums));
     const omitEstimatedProductSize = !singleBottle && !hasPlmProductSize && isToyDimensionProduct(safe);
     const productNums = singleBottle
       ? bottleNums
@@ -21290,6 +21838,8 @@
       code: compactText(item && item.code).slice(0, 100),
       sizeText: compactText(item && item.sizeText).slice(0, 200),
       specification: compactText(item && item.specification).slice(0, 500),
+      sizeCleaned: Boolean(item && item.sizeCleaned),
+      cleanedSpecification: compactText(item && item.cleanedSpecification).slice(0, 500),
       quantity: Number(item && item.quantity) > 0 ? Math.min(Number(item.quantity), 9999) : 1,
     })).filter((item) => {
       const key = item.code || item.name + '|' + item.specification;
@@ -21297,6 +21847,50 @@
       seen.add(key);
       return true;
     });
+  }
+
+  function retainCleanedAccessoryDimensions(accessories, previous) {
+    const cleanedByCode = new Map(normalizeAccessories(previous)
+      .filter((item) => item.code && item.sizeCleaned)
+      .map((item) => [item.code.toUpperCase(), item]));
+    return normalizeAccessories(accessories).map((item) => {
+      const cached = item.code && cleanedByCode.get(item.code.toUpperCase());
+      if (!cached || compactText(cached.cleanedSpecification || cached.specification) !== compactText(item.specification)) return item;
+      return {
+        ...item,
+        sizeText: cached.sizeText,
+        sizeCleaned: true,
+        cleanedSpecification: cached.cleanedSpecification || cached.specification,
+      };
+    });
+  }
+
+  async function applyCloudAccessoryDimensionCache(accessories, sku) {
+    const source = normalizeAccessories(accessories);
+    const submitted = source.filter((item) => item.code && item.name && item.specification);
+    if (!submitted.length || typeof cloudRequest !== 'function') return source;
+    try {
+      const response = await cloudRequest('/materials/accessories/clean', {
+        method: 'POST', timeoutMs: 10000,
+        body: { items: submitted.map(({ code, name, specification }) => ({ code, name, specification })) },
+      });
+      const cache = new Map((Array.isArray(response && response.items) ? response.items : [])
+        .filter((item) => item && item.code && item.status === 'done')
+        .map((item) => [compactText(item.code).toUpperCase(), item]));
+      return source.map((item) => {
+        const cleaned = item.code && cache.get(item.code.toUpperCase());
+        if (!cleaned) return item;
+        return {
+          ...item,
+          sizeText: compactText(cleaned.sizeText).slice(0, 200),
+          sizeCleaned: true,
+          cleanedSpecification: compactText(cleaned.specification || item.specification).slice(0, 500),
+        };
+      });
+    } catch (error) {
+      addLog('info', '配件尺寸清洗排队暂不可用，继续显示 PLM 原文', String(sku || '') + ' | ' + formatErrorMessage(error));
+      return source;
+    }
   }
 
   function extractBomAccessory(item) {
@@ -21447,20 +22041,57 @@
       && (isUsefulValue(data.packageSizeText) || isUsefulValue(data.packageNums)));
   }
 
-  function resolveApiMaterialPackageSource(base, packaging) {
+  function isPlaceholderPackageDimensions(data) {
+    if (!data || typeof data !== 'object') return false;
+    const dimensions = Array.isArray(data.packageNums)
+      ? data.packageNums.slice(0, 3).map(Number)
+      : parseDimension(extractDimensionString(data.packageSizeText || ''), 3)?.slice(0, 3);
+    return Boolean(dimensions && dimensions.length === 3
+      && dimensions.every((value) => Number.isFinite(value) && Math.abs(value - 1) < 0.0001));
+  }
+
+  function withoutPlaceholderBomPackageDimensions(packaging) {
     const source = packaging || {};
-    if (hasProductDetailPackage(base)) return 'plm-product-detail';
-    if (isUsefulValue(source.packageSizeText) || isUsefulValue(source.packageNums)) return 'plm-project-pms';
+    if (!isPlaceholderPackageDimensions(source)) return source;
+    const apiFieldStates = { ...(source.apiFieldStates || {}) };
+    delete apiFieldStates.packageSize;
+    if (!source.printSizeText) apiFieldStates.materialSize = 'empty';
+    return {
+      ...source,
+      packageSizeText: '',
+      packageNums: null,
+      materialDimensionUnitIssues: { ...(source.materialDimensionUnitIssues || {}), package: null },
+      apiFieldStates,
+    };
+  }
+
+  function hasApiBomPackageDimensions(packaging) {
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    return Boolean(isUsefulValue(source.packageSizeText) || isUsefulValue(source.packageNums));
+  }
+
+  function resolveApiMaterialPackageSource(base, packaging) {
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    if (hasApiBomPackageDimensions(source)) return 'plm-project-pms';
+    if (hasProductDetailPackage(base) && !isPlaceholderPackageDimensions(base)) return 'plm-product-detail';
     if (source.apiMaterialSource) return '';
-    return base && base.packageSource ? base.packageSource : '';
+    return base && !isPlaceholderPackageDimensions(base) && base.packageSource ? base.packageSource : '';
   }
 
   function mergeApiPackagingData(base, packaging) {
     const merged = { ...(base || {}) };
-    const source = packaging || {};
-    const preserveProductDetailPackage = hasProductDetailPackage(merged);
-    // Product-detail dimensions may take priority; the material name and its
-    // remarks still come from the selected BOM packaging item.
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    const baseHadPlaceholderDimensions = isPlaceholderPackageDimensions(merged);
+    if (baseHadPlaceholderDimensions) {
+      merged.packageSizeText = '';
+      merged.packageNums = null;
+      merged.packageSource = '';
+      merged.materialDimensionUnitIssues = { ...(merged.materialDimensionUnitIssues || {}), package: null };
+      merged.apiFieldStates = { ...(merged.apiFieldStates || {}), packageSize: 'empty' };
+    }
+    const preserveProductDetailPackage = hasProductDetailPackage(merged) && !hasApiBomPackageDimensions(source);
+    // A valid BOM box dimension replaces older product-detail outer dimensions.
+    // The exact 1x1x1cm placeholder is discarded by withoutPlaceholderBomPackageDimensions.
     const packageKeys = new Set(['packageSizeText', 'packageNums']);
     const keepKnownFields = new Set(['packageCode', 'printCode', 'netContent']);
     [
@@ -21658,6 +22289,10 @@
     setApiReadStatus(sku, 'loading', '正在读取 PLM 数据');
     try {
       const result = await readApiMaterialPackaging(sku, projectId, options || {});
+      result.accessories = retainCleanedAccessoryDimensions(
+        await applyCloudAccessoryDimensionCache(result.accessories, sku),
+        loadData(sku)?.accessories,
+      );
       addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
       setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
       return result;
@@ -21827,6 +22462,7 @@
       productType: product && product.productType || current.productType || '',
     };
     const toyApiPackageNums = apiProductFound && isToyDimensionProduct(apiProductCategoryData) && product.outerPackageNums
+      && !isPlaceholderPackageDimensions({ packageNums: product.outerPackageNums })
       ? product.outerPackageNums
       : null;
     const seed = normalizeData({
@@ -21884,6 +22520,8 @@
         addLog('warn', 'Excel 物料数据补全失败，继续使用页面读取', sku + ' | ' + formatErrorMessage(error));
       }
     }
+    const materialPackageData = withoutPlaceholderBomPackageDimensions(material);
+    const useToyProductDetailPackage = Boolean(toyApiPackageNums && !hasApiBomPackageDimensions(materialPackageData));
     const apiSingleBottle = Boolean(current.singleBottle || isApiSingleBottleProduct(product, seed, material));
     const apiBottleNums = apiSingleBottle
       ? (product && product.outerPackageNums || current.bottleNums || current.productNums || null)
@@ -21920,26 +22558,26 @@
       .match(/https?:\/\/[^\s]+/i)?.[0] || '';
     const projectPackQty = normalizePackQty(getApiObjectFieldValue(projectObjects, ['pack_qty', 'packQty', 'pack_count', 'packCount', 'carton_qty', 'cartonQty']));
     const merged = normalizeData({
-      ...mergeApiPackagingData(seed, material),
+      ...mergeApiPackagingData(seed, materialPackageData),
       singleBottle: apiSingleBottle,
       bottleNums: apiBottleNums,
       specificationText: product && product.specificationText || seed.specificationText || '',
       netContent: resolvedNetContent,
-      ...(toyApiPackageNums ? {
+      ...(useToyProductDetailPackage ? {
         packageNums: toyApiPackageNums,
         packageSizeText: product.outerPackageSizeText || formatApiDimensionText(toyApiPackageNums),
       } : {}),
       apiFieldStates: mergeApiFieldStates(
         seed.apiFieldStates,
-        material.apiFieldStates,
+        materialPackageData.apiFieldStates,
         projectOptionalFieldStates,
         apiBottleNums ? { productSize: 'value' } : {},
         apiNetContentValue ? { netContent: 'value' } : {},
-        toyApiPackageNums ? { packageSize: 'value' } : {},
+        useToyProductDetailPackage ? { packageSize: 'value' } : {},
       ),
-      packageSource: toyApiPackageNums
+      packageSource: useToyProductDetailPackage
         ? 'plm-product-detail'
-        : resolveApiMaterialPackageSource(seed, material),
+        : resolveApiMaterialPackageSource(seed, materialPackageData),
       referenceUrl: seed.referenceUrl || projectReferenceUrl || current.referenceUrl || '',
       benchmarkLink: seed.benchmarkLink || projectReferenceUrl || current.benchmarkLink || '',
       cartonSpec: seed.cartonSpec || projectCartonSpec || current.cartonSpec || '',
@@ -22950,6 +23588,24 @@
     return String(text || '').replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     }[char]));
+  }
+
+  function featureIntroHtml({ titleId, title, description, icon, chip, steps, detailHtml, statusHtml, actionsHtml, noteHtml = '' }) {
+    const stepColors = ['violet', 'cyan', 'coral'];
+    const stepsHtml = steps.map(([label, copy], index) =>
+      '<article><span class="pfh-effect-intro-step-number is-' + stepColors[index] + '">0' + (index + 1) +
+      '</span><span class="pfh-effect-intro-step-title">' + escapeHtml(label) +
+      '</span><span class="pfh-effect-intro-step-copy">' + escapeHtml(copy) + '</span></article>'
+    ).join('');
+    return '<section class="pfh-effect-intro-card" role="document">' +
+      '<header class="pfh-effect-intro-hero"><button type="button" class="pfh-modal-close pfh-effect-intro-close" data-effect-intro-close aria-label="关闭介绍">' +
+      modalCloseIconHtml() + '</button><div class="pfh-effect-intro-hero-icon" aria-hidden="true">' + iconHtml(icon) +
+      '</div><h2 id="' + escapeHtml(titleId) + '">' + escapeHtml(title) + '</h2><p>' + escapeHtml(description) +
+      '</p><span class="pfh-effect-intro-hero-chip">' + escapeHtml(chip) + '</span></header>' +
+      '<div class="pfh-effect-intro-body"><div class="pfh-effect-intro-steps">' + stepsHtml + '</div>' + detailHtml +
+      '<footer class="pfh-effect-intro-footer">' + statusHtml + '<div class="pfh-effect-intro-actions">' +
+      '<button type="button" class="pfh-effect-intro-secondary" data-effect-intro-close>稍后</button>' +
+      actionsHtml + '</div></footer>' + noteHtml + '</div></section>';
   }
 
   function uiHintHtml(id, label, description) {
@@ -24563,7 +25219,8 @@
     const enabled = isWorkspaceLayoutEnabled();
     return settingsCardHtml('界面布局', enabled ? '新版三栏' : '经典视图',
       '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" role="switch" class="pfh-workspace-layout-enabled" aria-checked="' + enabled + '"' + (enabled ? ' checked' : '') + '><span>使用新版三栏视图</span></label></div><div class="pfh-about-note">关闭后使用经典布局；切换立即生效。两种视图分别记住手动调整的窗口大小。</div>' +
-      '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" role="switch" class="pfh-design-development-enabled" aria-checked="' + (state.settings.designDevelopmentTabs === true) + '"' + (state.settings.designDevelopmentTabs === true ? ' checked' : '') + '><span>在设计顶部集成开发功能</span></label></div><div class="pfh-about-note">显示当前 SKU 的开发详情、侵权图和编辑文案；开发按钮使用品绿，选中项缩为图标，其他项显示文字。</div>');
+      '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" role="switch" class="pfh-design-development-enabled" aria-checked="' + (state.settings.designDevelopmentTabs === true) + '"' + (state.settings.designDevelopmentTabs === true ? ' checked' : '') + '><span>在设计顶部集成开发功能</span></label></div><div class="pfh-about-note">显示当前 SKU 的开发详情、侵权图和编辑文案；开发按钮使用品绿，选中项缩为图标，其他项显示文字。</div>' +
+      '<div class="pfh-pixel-room-toggle"><label><input type="checkbox" role="switch" class="pfh-auto-open-project-detail-enabled" aria-checked="' + (state.settings.autoOpenProjectDetail !== false) + '"' + (state.settings.autoOpenProjectDetail !== false ? ' checked' : '') + '><span>点击 PLM 详情时自动弹出浮绒</span></label></div><div class="pfh-about-note">关闭后，从产品或纸盒列表点击“详情”只打开 PLM 抽屉，不自动展开浮绒；在浮绒内主动打开详情不受影响。</div>');
   }
 
   function restoreWorkspaceClassicShell(panel) {
@@ -25291,6 +25948,7 @@
       '<div class="pfh-cloud-key-guide" aria-live="polite">' + cloudBackupKeyGuideHtml() + '</div>';
     const preferenceBody = [
       traceNameInitialsSettingsHtml(),
+      imageTraceWatermarkDecoderHtml(),
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelKeywordSetting) + '</span><label><input type="radio" name="pfh-keyword-mode" value="brandName"' + (state.settings.excelKeywordMode === 'brandName' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordBrandName) + '</label><label><input type="radio" name="pfh-keyword-mode" value="english"' + (state.settings.excelKeywordMode === 'english' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordEnglish) + '</label></div>',
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelDownloadSetting) + '</span><label><input type="radio" name="pfh-download-mode" value="picker"' + (state.settings.excelDownloadMode === 'picker' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadPicker) + '</label><label><input type="radio" name="pfh-download-mode" value="direct"' + (state.settings.excelDownloadMode === 'direct' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadDirect) + '</label></div>',
     ].join('');
@@ -26395,17 +27053,23 @@
     const skuScrollContext = ['sku', taskSearch?.task.field || '', listMode, listSort, state.skuPage, query, ...Object.values(state.skuFilters)].join('|');
     const listSortLabel = listSort === 'acquired' ? '\u83b7\u53d6\u65f6\u95f4' : '\u5206\u914d\u65f6\u95f4';
     const listSortMenu = '<div class="pfh-export-menu pfh-sku-sort-menu' + (state.skuSortMenuOpen ? ' is-open' : '') + '">' +
-      '<button type="button" class="pfh-export-menu-button" data-action="sku-sort-toggle" aria-expanded="' + (state.skuSortMenuOpen ? 'true' : 'false') + '"><span>' + escapeHtml(listSortLabel) + '</span><i></i></button>' +
+      '<button type="button" class="pfh-export-menu-button" data-action="sku-sort-toggle" aria-expanded="' + (state.skuSortMenuOpen ? 'true' : 'false') + '" aria-label="排序方式：' + escapeHtml(listSortLabel) + '" title="排序方式：' + escapeHtml(listSortLabel) + '"><span class="pfh-sku-sort-button-icon">' + iconHtml('sort') + '</span><span class="pfh-sku-sort-button-text">' + escapeHtml(listSortLabel) + '</span><i></i></button>' +
       '<div class="pfh-export-menu-list">' +
         '<button type="button" data-action="sku-list-sort" data-sort="assigned" class="' + (listSort === 'assigned' ? 'is-active' : '') + '">\u5206\u914d\u65f6\u95f4</button>' +
         '<button type="button" data-action="sku-list-sort" data-sort="acquired" class="' + (listSort === 'acquired' ? 'is-active' : '') + '">\u83b7\u53d6\u65f6\u95f4</button>' +
       '</div></div>';
+    const taskListField = state.homePlmTaskSearch && state.homePlmTaskSearch.task && state.homePlmTaskSearch.task.field;
     const listTools = '<div class="pfh-sku-list-toolbar"><div class="pfh-sku-view-switch" data-active-mode="' + listMode + '" role="group" aria-label="SKU\u5217\u8868\u89c6\u56fe"><span class="pfh-sku-view-indicator" aria-hidden="true"></span>' +
-      '<button type="button" data-action="sku-list-mode" data-mode="list" class="' + (listMode === 'list' ? 'is-active' : '') + '">\u5217\u8868</button>' +
-      '<button type="button" data-action="sku-list-mode" data-mode="waterfall" class="' + (listMode === 'waterfall' ? 'is-active' : '') + '">\u7011\u5e03\u6d41</button></div>' +
-      '<label class="pfh-sku-sort"><span>\u6392\u5e8f</span>' + listSortMenu + '</label></div>';
+      '<button type="button" data-action="sku-list-mode" data-mode="list" class="' + (listMode === 'list' ? 'is-active' : '') + '" aria-label="列表视图" title="列表视图">' + iconHtml('list') + '</button>' +
+      '<button type="button" data-action="sku-list-mode" data-mode="waterfall" class="' + (listMode === 'waterfall' ? 'is-active' : '') + '" aria-label="瀑布流视图" title="瀑布流视图">' + iconHtml('layoutGrid') + '</button></div>' +
+      '<div class="pfh-sku-task-switch" role="group" aria-label="PLM任务列表筛选">' +
+        '<button type="button" class="is-development' + (taskListField === 'dev_task' ? ' is-active' : '') + '" data-action="home-plm-task-search" data-task-field="dev_task" aria-label="查看开发任务列表" title="开发任务" aria-pressed="' + String(taskListField === 'dev_task') + '">开</button>' +
+        '<button type="button" class="is-design' + (taskListField === 'design_task' ? ' is-active' : '') + '" data-action="home-plm-task-search" data-task-field="design_task" aria-label="查看设计任务列表" title="设计任务" aria-pressed="' + String(taskListField === 'design_task') + '">设</button>' +
+      '</div><div class="pfh-sku-sort">' + listSortMenu + '</div></div>';
     const activeFilterCount = Object.values(state.skuFilters).filter(Boolean).length;
-    const filterTools = '<div class="pfh-sku-filter-toolbar"><button type="button" data-action="sku-filter-toggle" aria-haspopup="dialog" aria-expanded="' + String(imageSignature ? false : state.skuFilterOpen) + '" class="' + (activeFilterCount ? 'is-active' : '') + '">筛选' + (activeFilterCount ? ' · ' + activeFilterCount : '') + '</button><span>' + (activeFilterCount ? '已按条件筛选' : '开发人员、品牌、状态、设计类型、效果图主色') + '</span><button type="button" data-action="sku-sync-all" title="读取 PLM 全部产品，不加入今日工作台"' + (state.catalogSyncRunning ? ' disabled' : '') + '>' + (state.catalogSyncRunning ? '同步中…' : '同步全部') + '</button><button type="button" data-action="catalog-collection-toggle" data-catalog-pause' + (state.catalogSyncRunning ? '' : ' hidden') + (state.catalogCollection && state.catalogCollection.phase === 'saving' ? ' disabled' : '') + '>' + (state.catalogSyncPaused ? '继续采集' : '暂停采集') + '</button></div>';
+    const filterTools = '<div class="pfh-sku-filter-toolbar"><button type="button" class="pfh-sku-filter-trigger' + (activeFilterCount ? ' is-active' : '') + '" data-action="sku-filter-toggle" aria-haspopup="dialog" aria-expanded="' + String(imageSignature ? false : state.skuFilterOpen) + '" aria-label="筛选产品' + (activeFilterCount ? '，已选 ' + activeFilterCount + ' 项' : '') + '" title="筛选产品' + (activeFilterCount ? ' · ' + activeFilterCount : '') + '">' + iconHtml('filter') + (activeFilterCount ? '<span class="pfh-sku-filter-count">' + activeFilterCount + '</span>' : '') + '</button>' +
+      '<button type="button" class="pfh-sku-sync-all' + (state.catalogSyncRunning ? ' is-loading' : '') + '" data-action="sku-sync-all" title="' + (state.catalogSyncRunning ? '正在同步 PLM 全部产品' : '同步全部产品，不加入今日工作台') + '" aria-label="' + (state.catalogSyncRunning ? '正在同步全部产品' : '同步全部产品，不加入今日工作台') + '"' + (state.catalogSyncRunning ? ' disabled aria-busy="true"' : '') + '>' + iconHtml('refresh') + '</button>' +
+      '<button type="button" class="pfh-sku-collection-toggle" data-action="catalog-collection-toggle" data-catalog-pause title="' + (state.catalogSyncPaused ? '继续采集' : '暂停采集') + '" aria-label="' + (state.catalogSyncPaused ? '继续采集' : '暂停采集') + '"' + (state.catalogSyncRunning ? '' : ' hidden') + (state.catalogCollection && state.catalogCollection.phase === 'saving' ? ' disabled' : '') + '>' + iconHtml(state.catalogSyncPaused ? 'play' : 'pause') + '</button></div>';
     const taskToolbar = '<div class="pfh-search-result-toolbar"><button type="button" data-action="clear-search">清除任务筛选</button></div>';
     const listHead = '<div class="pfh-list-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="\u8fd4\u56de\u4e3b\u9875">' + iconHtml('backArrow') + '</button><strong>' + listTitle + '</strong><span>' + (!taskSearch || taskSearch.status === 'ready' ? '共 ' + allItems.length + ' 条' : '') + '</span>' + (taskSearch ? '' : '<button type="button" class="pfh-sku-add-button" data-action="sku-manual-add-open" title="批量添加 SKU" aria-label="批量添加 SKU">+</button>') + '</div>' + (isWorkspaceSkuView() ? '<div class="pfh-workspace-search-host"></div>' : '') + listTools + (taskSearch ? taskToolbar : filterTools);
     const pager = '<div class="pfh-list-pager"><div><button type="button" data-action="sku-page-prev" aria-label="上一页"' + (state.skuPage <= 1 ? ' disabled' : '') + '>\u2039</button>' + renderCompactPager('sku-page', state.skuPage, totalPages) + '<button type="button" data-action="sku-page-next" aria-label="下一页"' + (state.skuPage >= totalPages ? ' disabled' : '') + '>\u203a</button></div></div>';
@@ -32733,7 +33397,7 @@
 
   function normalizeToolsActiveTool(value) {
     const tool = String(value || '').trim().toLowerCase();
-    if (tool === 'code' || tool === 'copywriting') return tool;
+    if (tool === 'code' || tool === 'copywriting' || tool === 'filereview') return tool;
     return 'unit';
   }
 
@@ -32758,6 +33422,7 @@
 
   const SIZE_IMAGE_BASE_RESOLUTION = 3000;
   const SIZE_IMAGE_EXPORT_RESOLUTIONS = Object.freeze([3000, 4500, 6000]);
+  const SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE = new WeakMap();
 
   function getSizeImageExportSettings() {
     const settings = state.settings || {};
@@ -32931,13 +33596,15 @@
       ['unit', 'calculator', '厘米换算英寸'],
       ['code', 'tag', '编码格式化'],
       ['copywriting', 'sparkle', '批量文案补全'],
+      ['filereview', 'taskPlan', '文件审核'],
     ];
     const content = activeTool === 'unit'
       ? unitConverterToolPanelHtml()
-      : (activeTool === 'code' ? codeFormatterToolPanelHtml() : toyCopywritingBatchCardHtml());
+      : (activeTool === 'code' ? codeFormatterToolPanelHtml()
+        : (activeTool === 'copywriting' ? toyCopywritingBatchCardHtml() : productDevelopmentFileReviewToolPanelHtml()));
     const nav = navItems.map((item) => '<button type="button" data-action="tools-select" data-tool="' + item[0] + '" class="' + (item[0] === activeTool ? 'is-active' : '') + '" aria-current="' + (item[0] === activeTool ? 'page' : 'false') + '">' + iconHtml(item[1]) + '<span>' + item[2] + '</span></button>').join('');
     return '<div class="pfh-detail-scroll"><section class="pfh-mini-tool-page pfh-tools-page">' +
-      '<div class="pfh-mini-tool-head pfh-tools-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div><small>QUICK TOOLS</small><h2>小工具</h2><p>厘米换算、编码格式化和批量玩具文案补全，统一在这里切换。</p></div></div>' +
+      '<div class="pfh-mini-tool-head pfh-tools-head"><button type="button" class="pfh-upload-back" data-action="home-back" aria-label="返回主页">' + iconHtml('backArrow') + '</button><div><small>QUICK TOOLS</small><h2>小工具</h2><p>厘米换算、编码整理、文案补全和包装文件审核，统一在这里切换。</p></div></div>' +
       '<div class="pfh-tools-workbench"><aside class="pfh-tools-sidebar"><div class="pfh-tools-sidebar-head"><small>TOOLS</small><strong>工具列表</strong></div><nav class="pfh-tools-nav" aria-label="小工具列表">' + nav + '</nav></aside><main class="pfh-tools-content">' + content + '</main></div>' +
       '</section></div>';
   }
@@ -34108,7 +34775,7 @@
     if (preview) preview.style.display = 'none';
     if (detail) detail.pfhDetailRenderHtml = null;
     if (status) status.textContent = '尺寸修改后将更新预览';
-    panel.querySelectorAll('[data-action="size-image-regenerate"], [data-action="size-image-save-all"], [data-action="size-image-confirm-match"], .pfh-size-image-file-input').forEach((element) => { element.disabled = true; });
+    panel.querySelectorAll('[data-action="size-image-regenerate"], [data-action="size-image-save-all"], [data-action="size-image-confirm-match"], [data-action="size-image-swap-front-back"], .pfh-size-image-file-input').forEach((element) => { element.disabled = true; });
     const pick = panel.querySelector('[data-action="size-image-pick"]');
     if (pick && !state.sizeImageBusySku) pick.disabled = false;
   }
@@ -34164,17 +34831,20 @@
     }
     const cartonSpec = getSizeImageSpec(data);
     const labelSpecs = getLabelSizeImageSpecs(data);
+    const noShelfLifeProduct = Boolean(cartonSpec && !state.sizeImageFreeMode && isNonChemicalCompositionProduct(data));
     const frontBackSpecs = getFrontBackSizeImageSpecs(labelSpecs);
     const labelSpec = frontBackSpecs[0] || labelSpecs[0] || null;
     const session = ensureSizeImageSession(data.sku);
+    const noShelfLifeEnabled = noShelfLifeProduct && session.noShelfLifeEnabled !== false;
+    const noShelfLifeAnchorPending = noShelfLifeEnabled && Boolean(session.cartonFile) && !session.noShelfLifeAnchor;
     if (session.labelLayout === 'front-back') migrateSingleSpecFrontBackSource(session, frontBackSpecs);
     migrateLegacySizeImageResult(session, labelSpec);
     const transparentLabel = hasTransparentSizeImageLabel(data, labelSpecs);
     if (transparentLabel) {
       session.includeRoundArc = false;
-      session.includeBatchNumber = false;
     }
     const transparentOptionAttrs = transparentLabel ? ' disabled title="\u900f\u660e\u6807\u7b7e\u5df2\u81ea\u52a8\u53d6\u6d88\u8be5\u9009\u9879"' : '';
+    const batchNumberOptionTitle = transparentLabel ? ' title="\u900f\u660e\u6807\u7b7e\u5355\u72ec\u8df3\u8fc7\u6279\u6b21\u53f7\uff1b\u6b64\u9009\u9879\u4ecd\u63a7\u5236\u5370\u5237\u548c\u5176\u4ed6\u6807\u7b7e"' : '';
     const busy = state.sizeImageBusySku === data.sku;
     const cartonDimension = cartonSpec ? [cartonSpec.length, cartonSpec.width, cartonSpec.height].concat(cartonSpec.extraWidths || []).map(formatSizeImageNumber).join(' \u00d7 ') + ' cm' : '';
     const labelDimensions = labelSpecs.map((spec) => (spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e') + ' ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm');
@@ -34189,33 +34859,70 @@
     const resultCount = Number(Boolean(session.cartonResultDataUrl)) + flatOutputCount;
     const cartonWindowStatus = session.cartonHasWindow && session.cartonResultDataUrl ? '\uff0c\u5df2\u8bc6\u522b\u5f00\u7a97\u7eb8\u76d2' : '';
     const barcodeWarning = session.barcodeCheckWarning
-      ? '<div class="pfh-size-image-status is-error" role="alert">' + escapeHtml(session.barcodeCheckWarning) + '</div>'
+      ? '<div class="pfh-size-image-status is-error pfh-size-image-barcode-warning" role="alert">' + escapeHtml(session.barcodeCheckWarning) + '</div>'
       : '';
     const status = busy
       ? '<div class="pfh-size-image-status is-processing"><i></i><span>' + escapeHtml(session.processingStep || '\u6b63\u5728\u8bfb\u53d6\u56fe\u7247...') + '</span><em></em></div>'
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
       : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + getSizeImageExportSettings().outputResolution + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
-    const previewCard = (type, url, detail, labelOverride) => {
+    const previewItems = [];
+    const addPreviewItem = (type, url, detail, labelOverride) => {
+      if (!url) return;
       const label = labelOverride || (type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2'));
-      return url
-        ? '<div class="pfh-size-image-preview"><span class="pfh-size-image-preview-type">' + label + (detail ? ' ' + escapeHtml(detail) : '') + '\u9884\u89c8</span><img src="' + url + '" alt="' + escapeHtml(data.sku + ' ' + label + '\u5c3a\u5bf8\u56fe') + '"></div>'
-        : '<div class="pfh-size-image-placeholder is-compact">' + iconHtml(type === 'carton' ? 'box' : 'tag') + '<strong>\u6682\u65e0' + label + (detail ? ' ' + escapeHtml(detail) : '') + '\u9884\u89c8</strong><span>\u53ef\u540c\u65f6\u62d6\u5165\u591a\u5f20\u56fe\u7247</span></div>';
+      previewItems.push({
+        url,
+        label,
+        detail: detail || '',
+        alt: data.sku + ' ' + label + (detail ? ' ' + detail : '') + ' \u5c3a\u5bf8\u56fe',
+        noShelfLifeAnchor: type === 'carton' && noShelfLifeEnabled && Boolean(session.cartonFile),
+      });
     };
-    const flatPreviews = pairedLabelActive
-      ? previewCard('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e') + labelSpecs.filter((spec) => spec.printedBag).map((spec) => {
-        const result = session.flatResults[spec.key];
-        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
-        return previewCard(spec.kind, result && result.dataUrl, detail);
-      }).join('')
-      : labelSpecs.map((spec) => {
-        const result = session.flatResults[spec.key];
-        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm';
-        return previewCard(spec.kind, result && result.dataUrl, detail);
-      }).join('');
     const cartonWindowDetail = session.cartonHasWindow ? '\u5f00\u7a97' : '';
-    const preview = '<div class="pfh-size-image-preview-grid"' + (state.sizeImageFreeMode && state.sizeImageFreeDirty ? ' style="display:none"' : '') + '>' + (cartonSpec || state.sizeImageFreeMode ? previewCard('carton', session.cartonResultDataUrl, cartonWindowDetail) : '') + (flatPreviews || (state.sizeImageFreeMode ? previewCard((state.sizeImageCustomDraft && state.sizeImageCustomDraft.flatKind) === 'print' ? 'print' : 'label', '') : '')) + '</div>';
+    if (cartonSpec || state.sizeImageFreeMode) addPreviewItem('carton', session.cartonResultDataUrl, cartonWindowDetail);
+    if (pairedLabelActive) {
+      addPreviewItem('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e');
+      labelSpecs.filter((spec) => spec.printedBag).forEach((spec) => {
+        const result = session.flatResults[spec.key];
+        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+      });
+    } else {
+      labelSpecs.forEach((spec) => {
+        const result = session.flatResults[spec.key];
+        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+      });
+    }
+    const activePreviewIndex = previewItems.length
+      ? Math.max(0, Math.min(previewItems.length - 1, Number.isFinite(Number(session.previewIndex)) ? Math.trunc(Number(session.previewIndex)) : 0))
+      : 0;
+    session.previewIndex = activePreviewIndex;
+    const activePreview = previewItems[activePreviewIndex] || null;
+    const controlsCollapsed = session.controlsCollapsed === true;
+    const controlsCollapsedAttrs = controlsCollapsed
+      ? ' style="pointer-events:none" aria-hidden="true" inert'
+      : '';
+    const controlsClass = 'pfh-size-image-controls' + (controlsCollapsed ? ' is-collapsed' : '');
+    const controlsToggle = '<div class="pfh-size-image-preview-switcher pfh-size-image-controls-toggle"><button type="button" data-action="size-image-controls-toggle" aria-controls="pfh-size-image-controls-panel" aria-expanded="' + (controlsCollapsed ? 'false' : 'true') + '" aria-label="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '" title="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '">' + sizeImageControlsToggleIconHtml(controlsCollapsed) + '</button></div>';
+    const saveButton = '<button type="button" class="pfh-size-image-canvas-save" data-action="size-image-save-all"' + (resultCount && !busy && !noShelfLifeAnchorPending && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '<span>另存尺寸图 JPG</span></button>';
+    const previewVisible = !(state.sizeImageFreeMode && state.sizeImageFreeDirty);
+    const previewThumbnails = previewVisible ? previewItems.map((item, index) => {
+      const itemTitle = [item.label, item.detail].filter(Boolean).join(' ');
+      return '<button type="button" class="pfh-size-image-thumbnail' + (index === activePreviewIndex ? ' is-active' : '') + '" data-action="size-image-preview-select" data-size-image-preview-index="' + index + '" data-size-image-preview-alt="' + escapeHtml(item.alt) + '" data-size-image-preview-label="' + escapeHtml(itemTitle) + '"' + (item.noShelfLifeAnchor ? ' data-size-image-preview-no-shelf-life-anchor="true"' : '') + ' aria-label="' + escapeHtml(itemTitle) + '" aria-pressed="' + (index === activePreviewIndex ? 'true' : 'false') + '"><img src="' + escapeHtml(item.url) + '" alt=""><span>' + escapeHtml(itemTitle) + '</span></button>';
+    }).join('') : '';
+    const activeAnchorAttrs = activePreview && activePreview.noShelfLifeAnchor
+      ? ' data-no-shelf-life-anchor="true" title="\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u865a\u7ebf\u6846\u4f4d\u7f6e\uff0c\u91cd\u65b0\u70b9\u51fb\u53ef\u66f4\u6539" style="cursor:crosshair"'
+      : '';
+    const preview = '<div class="pfh-size-image-preview-canvas' + (previewVisible ? '' : ' is-stale') + '" data-size-image-preview-index="' + activePreviewIndex + '">' +
+      (previewVisible && activePreview
+        ? '<img class="pfh-size-image-main-preview" src="' + escapeHtml(activePreview.url) + '" alt="' + escapeHtml(activePreview.alt) + '"' + activeAnchorAttrs + '>'
+        : '<div class="pfh-size-image-preview-empty"><strong>' + (previewVisible ? '\u7b49\u5f85\u5c3a\u5bf8\u56fe\u751f\u6210' : '\u5c3a\u5bf8\u4fee\u6539\u540e\u5c06\u66f4\u65b0\u9884\u89c8') + '</strong><span>' + (previewVisible ? '\u9009\u62e9\u5e95\u56fe\u540e\u5c06\u5728\u8fd9\u91cc\u663e\u793a' : '\u5b8c\u6210\u5c3a\u5bf8\u540e\u91cd\u65b0\u751f\u6210') + '</span></div>') +
+      controlsToggle + saveButton + barcodeWarning + (previewThumbnails ? '<div class="pfh-size-image-thumbnails">' + previewThumbnails + '</div>' : '') + '</div>';
     const disabled = (cartonSpec || labelSpec) && !busy ? '' : ' disabled';
+    const noShelfLifeHint = noShelfLifeEnabled
+      ? '<small class="pfh-size-image-pair-hint">' + (session.noShelfLifeAnchor
+        ? '\u5df2\u8bb0\u5f55\u65e5\u671f\u6279\u53f7\u4f4d\u7f6e\uff1b\u53ef\u518d\u6b21\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u7684\u865a\u7ebf\u6846\u4fee\u6539\u4f4d\u7f6e\u3002'
+        : '\u8bf7\u70b9\u51fb\u7eb8\u76d2\u9884\u89c8\u4e2d\u865a\u7ebf\u6846\u7684\u4f4d\u7f6e\uff0c\u751f\u6210\u53ea\u542b\u751f\u4ea7\u65e5\u671f\u548c\u6279\u53f7\u7684\u5907\u6ce8\u3002') + '</small>'
+      : '';
     const remarks = getSizeImageRemarks(data);
     syncSizeImageCartonRemark(session, remarks.carton);
     labelSpecs.forEach((spec) => {
@@ -34242,23 +34949,101 @@
       (state.sizeImageFreeMode || data.isCustomSizeImage ? '' : featureTutorialButtonHtml('size-image')) +
       '<div class="pfh-size-image-hero-actions"><button type="button" class="pfh-size-image-settings-button" data-action="size-image-settings-open" title="尺寸图设置">' + iconHtml('settings') + '<span>设置</span></button></div></header>' +
       (!(cartonSpec || labelSpec) && !state.sizeImageFreeMode ? '<div class="pfh-size-image-status is-error">' + escapeHtml(getSizeImageSpecError(data)) + '</div>' : '') +
-      '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div class="pfh-size-image-controls">' +
+      '<div class="pfh-size-image-workspace' + (busy ? ' is-busy' : '') + '"><div id="pfh-size-image-controls-panel" class="' + controlsClass + '"' + controlsCollapsedAttrs + '><div class="pfh-size-image-controls-card">' +
         (state.sizeImageFreeMode ? freeFields : '<div class="pfh-size-image-spec"><span>\u5df2\u8bfb\u53d6\u89c4\u683c</span><b>' + escapeHtml(dimensionText) + '</b><small>\u7eb8\u76d2\u6309\u5200\u6a21\u8f6e\u5ed3\u8bc6\u522b\uff1b\u6807\u7b7e\u548c\u5370\u5237\u6309\u5bbd\u9ad8\u6bd4\u4f8b\u8bc6\u522b\u3002</small></div>') +
         '<div class="pfh-size-image-remark-editor"><span>\u6807\u9898\u5907\u6ce8</span><div>' + remarkInputs + '</div></div>' +
-        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u6279\u6b21\u53f7</span></label>' + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807</span></label>' : '') + '</div>' +
+        '<div class="pfh-size-image-options">' + (labelSpecs.some((spec) => spec.kind === 'label') ? '<label><input type="checkbox" class="pfh-size-image-round-arc-input"' + (session.includeRoundArc === false ? '' : ' checked') + transparentOptionAttrs + '><span>\u5706\u5f27</span></label>' : '') + '<label><input type="checkbox" class="pfh-size-image-batch-number-input"' + (session.includeBatchNumber === false ? '' : ' checked') + batchNumberOptionTitle + '><span>\u6279\u6b21\u53f7</span></label>' + (noShelfLifeProduct ? '<label><input type="checkbox" class="pfh-size-image-no-shelf-life-input"' + (noShelfLifeEnabled ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u65e0\u4fdd\u8d28\u671f</span></label>' : '') + (pairedLabelLayout ? '<label><input type="checkbox" class="pfh-size-image-label-layout-input"' + (pairedLabelActive ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>\u524d\u540e\u6807</span></label>' : '') + '</div>' + noShelfLifeHint +
         (pairedLabelActive ? '<small class="pfh-size-image-pair-hint">' + (frontBackSpecs.length === 1
-          ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u56fe\uff0c\u6587\u4ef6\u5217\u8868\u7b2c1\u5f20\u4f5c\u4e3a\u6b63\u9762\uff0c\u7b2c2\u5f20\u4f5c\u4e3a\u80cc\u9762\u3002'
+          ? '\u540c\u4e00\u5c3a\u5bf8\u7528\u4e8e\u4e24\u9762\uff1b\u7b2c1\u5f20\u653e\u5de6\u4fa7\u6b63\u9762\uff0c\u7b2c2\u5f20\u653e\u53f3\u4fa7\u80cc\u9762\uff1b\u900f\u660e PNG \u7eb8\u76d2\u5355\u72ec\u4e0a\u4f20\u3002'
           : '\u524d\u540e\u5404\u4e0a\u4f20\u4e00\u5f20\u6807\u7b7e\u56fe\uff1b\u5c3a\u5bf8\u76f8\u540c\u65f6\uff0c\u5728\u5339\u914d\u9879\u4e2d\u5206\u522b\u9009\u62e9\u6b63\u9762\u548c\u80cc\u9762\u3002') + '</small>' : '') +
+        (pairedLabelActive && frontBackSpecs.length === 1 && session.frontBackLabelFiles.front && session.frontBackLabelFiles.back && session.frontBackResultDataUrl
+          ? '<button type="button" class="pfh-size-image-settings-custom" data-action="size-image-swap-front-back"' + (busy ? ' disabled' : '') + '>\u21c4 \u4e92\u6362\u5de6\u53f3\u4f4d\u7f6e\uff08\u5de6\u6b63\u53f3\u80cc\uff09</button>'
+          : '') +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
-        '<div class="pfh-size-image-actions"><button type="button" class="is-primary" data-action="size-image-save-all"' + (resultCount && !busy && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '\u53e6\u5b58\u5c3a\u5bf8\u56fe JPG</button></div>' +
-        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status + barcodeWarning +
-      '</div>' + preview + '</div>' +
+        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
+      '</div></div>' + preview + '</div>' +
     '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + sizeImageSettingsModalHtml() + '</div>';
   }
 
   function syncSizeImageCartonRemark(session, remark) {
     if (!session.cartonRemarkEdited) session.cartonRemarkText = remark || '';
+  }
+
+  function setSizeImagePreviewIndex(panel, requestedIndex) {
+    const workspace = panel && panel.querySelector('.pfh-size-image-workspace');
+    const canvas = workspace && workspace.querySelector('.pfh-size-image-preview-canvas');
+    const thumbnails = workspace ? Array.from(workspace.querySelectorAll('.pfh-size-image-thumbnail')) : [];
+    const data = getActiveSizeImageData();
+    if (!canvas || !thumbnails.length || !data || !data.sku) return false;
+    const requested = Number(requestedIndex);
+    if (!Number.isFinite(requested)) return false;
+    const index = Math.max(0, Math.min(thumbnails.length - 1, Math.trunc(requested)));
+    const thumbnail = thumbnails[index];
+    const thumbnailImage = thumbnail.querySelector('img');
+    const mainImage = canvas.querySelector('.pfh-size-image-main-preview');
+    if (!thumbnailImage || !mainImage) return false;
+
+    const session = ensureSizeImageSession(data.sku);
+    const title = thumbnail.getAttribute('data-size-image-preview-label') || thumbnail.getAttribute('aria-label') || '';
+    const alt = thumbnail.getAttribute('data-size-image-preview-alt') || title;
+    const hasNoShelfLifeAnchor = thumbnail.getAttribute('data-size-image-preview-no-shelf-life-anchor') === 'true';
+    const src = thumbnailImage.getAttribute('src') || '';
+    if (!src) return false;
+
+    session.previewIndex = index;
+    canvas.setAttribute('data-size-image-preview-index', String(index));
+    mainImage.setAttribute('src', src);
+    mainImage.setAttribute('alt', alt);
+    mainImage.removeAttribute('data-no-shelf-life-anchor');
+    mainImage.removeAttribute('title');
+    mainImage.style.cursor = '';
+    if (hasNoShelfLifeAnchor) {
+      mainImage.setAttribute('data-no-shelf-life-anchor', 'true');
+      mainImage.setAttribute('title', '\u70b9\u51fb\u7eb8\u76d2\u56fe\u4e2d\u865a\u7ebf\u6846\u4f4d\u7f6e\uff0c\u91cd\u65b0\u70b9\u51fb\u53ef\u66f4\u6539');
+      mainImage.style.cursor = 'crosshair';
+    }
+    thumbnails.forEach((button, buttonIndex) => {
+      const active = buttonIndex === index;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    return true;
+  }
+
+  function setSizeImageControlsCollapsed(panel, collapsed) {
+    const workspace = panel && panel.querySelector('.pfh-size-image-workspace');
+    const controls = workspace && workspace.querySelector('.pfh-size-image-controls');
+    const toggle = workspace && workspace.querySelector('[data-action="size-image-controls-toggle"]');
+    const data = getActiveSizeImageData();
+    if (!workspace || !controls || !toggle || !data || !data.sku) return false;
+
+    const nextCollapsed = Boolean(collapsed);
+    ensureSizeImageSession(data.sku).controlsCollapsed = nextCollapsed;
+    controls.classList.toggle('is-collapsed', nextCollapsed);
+    if (nextCollapsed) {
+      controls.setAttribute('aria-hidden', 'true');
+      controls.setAttribute('inert', '');
+      controls.style.pointerEvents = 'none';
+    } else {
+      controls.removeAttribute('aria-hidden');
+      controls.removeAttribute('inert');
+      controls.style.pointerEvents = '';
+    }
+    const label = nextCollapsed ? '展开编辑栏' : '收起编辑栏';
+    toggle.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+    toggle.innerHTML = sizeImageControlsToggleIconHtml(nextCollapsed);
+    return true;
+  }
+
+  function sizeImageControlsToggleIconHtml(collapsed) {
+    const direction = collapsed
+      ? '<path d="m13 8 4 4-4 4"></path>'
+      : '<path d="m17 8-4 4 4 4"></path>';
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path>' + direction + '</svg>';
   }
 
   function getSizeImageDefaultBatchNumber(sku) {
@@ -34270,13 +35055,20 @@
 
   function ensureSizeImageSession(sku) {
     const defaultBatchNumber = getSizeImageDefaultBatchNumber(sku);
+    const sizeImageData = state.sizeImageCustomData && state.sizeImageCustomData.sku === sku
+      ? state.sizeImageCustomData
+      : (state.data && state.data.sku === sku ? state.data : loadData(sku));
+    const defaultNoShelfLife = sku !== '__PFH_FREE_SIZE__' && isNonChemicalCompositionProduct(sizeImageData);
     if (!state.sizeImageSessions[sku]) {
       state.sizeImageSessions[sku] = {
-        includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber,
+        includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber, previewIndex: 0,
         includeBatchNumberDefaulted: true, includeBatchNumberUserSet: false, labelLayout: 'single',
+        noShelfLifeEnabled: defaultNoShelfLife, noShelfLifeUserSet: false, noShelfLifeAnchor: null,
       };
     }
     const session = state.sizeImageSessions[sku];
+    if (!Number.isFinite(Number(session.previewIndex)) || Number(session.previewIndex) < 0) session.previewIndex = 0;
+    if (typeof session.controlsCollapsed !== 'boolean') session.controlsCollapsed = false;
     if (typeof session.barcodeCheckWarning !== 'string') session.barcodeCheckWarning = '';
     if (!Number.isFinite(Number(session.barcodeCheckToken))) session.barcodeCheckToken = 0;
     if (typeof session.cartonHasWindow !== 'boolean') session.cartonHasWindow = false;
@@ -34289,6 +35081,9 @@
       session.includeBatchNumberDefaulted = true;
       session.includeBatchNumberUserSet = false;
     }
+    if (session.noShelfLifeUserSet !== true) session.noShelfLifeEnabled = defaultNoShelfLife;
+    else if (typeof session.noShelfLifeEnabled !== 'boolean') session.noShelfLifeEnabled = defaultNoShelfLife;
+    if (!Object.prototype.hasOwnProperty.call(session, 'noShelfLifeAnchor')) session.noShelfLifeAnchor = null;
     if (session.labelLayout !== 'front-back') session.labelLayout = 'single';
     if (typeof session.frontBackResultDataUrl !== 'string') session.frontBackResultDataUrl = '';
     if (!session.frontBackLabelFiles || typeof session.frontBackLabelFiles !== 'object') session.frontBackLabelFiles = {};
@@ -34297,6 +35092,29 @@
     if (!session.labelRemarkTexts || typeof session.labelRemarkTexts !== 'object') session.labelRemarkTexts = {};
     if (!Array.isArray(session.pendingLabelMatches)) session.pendingLabelMatches = [];
     return session;
+  }
+
+  function setSizeImageNoShelfLifeAnchorFromClick(image, event) {
+    const data = getActiveSizeImageData();
+    const sku = data && data.sku ? String(data.sku) : '';
+    const session = sku && ensureSizeImageSession(sku);
+    if (!session || !session.noShelfLifeEnabled || state.sizeImageBusySku === sku || !image || !event) return;
+    const rect = image.getBoundingClientRect();
+    const naturalWidth = Number(image.naturalWidth) || 3000;
+    const naturalHeight = Number(image.naturalHeight) || 3000;
+    if (!(rect.width > 0) || !(rect.height > 0)) return;
+    const scale = Math.min(rect.width / naturalWidth, rect.height / naturalHeight);
+    const drawnWidth = naturalWidth * scale;
+    const drawnHeight = naturalHeight * scale;
+    const drawnLeft = rect.left + (rect.width - drawnWidth) / 2;
+    const drawnTop = rect.top + (rect.height - drawnHeight) / 2;
+    const x = (Number(event.clientX) - drawnLeft) / drawnWidth;
+    const y = (Number(event.clientY) - drawnTop) / drawnHeight;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
+    session.noShelfLifeAnchor = { x, y };
+    session.error = '';
+    showToast('\u5df2\u8bb0\u5f55\u4f4d\u7f6e\uff0c\u6b63\u5728\u751f\u6210\u751f\u4ea7\u65e5\u671f\u548c\u6279\u53f7\u5907\u6ce8');
+    regenerateCurrentSizeImages();
   }
 
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
@@ -34642,11 +35460,11 @@
         await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u56de\u586b Worker \u751f\u6210\u7684 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
         if (workerResult.transparent) {
           session.includeRoundArc = false;
-          session.includeBatchNumber = false;
         }
         if (workerResult.detectedType === 'carton') {
           session.cartonHasWindow = Boolean(workerResult.geometry && workerResult.geometry.windowed);
           session.cartonResultDataUrl = workerResult.dataUrl;
+          if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
           session.cartonFile = file;
           session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
         } else {
@@ -34703,8 +35521,16 @@
               return null;
             }
           }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-          if (!matches.length && ratioMismatchError) throw ratioMismatchError;
-          if (!matches.length && labelSpecs.length === 1) throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8\u4e0d\u7b26\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+          if (!matches.length && ratioMismatchError) {
+            if (cartonError) throw new Error('\u7eb8\u76d2\u8f6e\u5ed3\u8bc6\u522b\u5931\u8d25\uff1a' + String(cartonError.message || cartonError) + '\uff1b' + String(ratioMismatchError.message || ratioMismatchError));
+            throw ratioMismatchError;
+          }
+          if (!matches.length && labelSpecs.length === 1) {
+            const flatType = labelSpecs[0].kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
+            const flatError = new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM ' + flatType + '\u5c3a\u5bf8\u4e0d\u7b26\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+            if (cartonError) throw new Error('\u7eb8\u76d2\u8f6e\u5ed3\u8bc6\u522b\u5931\u8d25\uff1a' + String(cartonError.message || cartonError) + '\uff1b' + flatError.message);
+            throw flatError;
+          }
           const first = matches[0];
           const second = matches[1];
           const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= 0.012);
@@ -34725,12 +35551,17 @@
       await setSizeImageProcessingStep(session, '\u8bc6\u522b\u5b8c\u6210\uff0c\u6b63\u5728\u7ed8\u5236 ' + outputSettings.outputResolution + ' \u00d7 ' + outputSettings.outputResolution + ' JPG...');
       if (detectedType === 'label' && isTransparentSizeImageLabel(data, matchedLabelSpec)) {
         session.includeRoundArc = false;
-        session.includeBatchNumber = false;
       }
       let frontBackPairReady = false;
       if (detectedType === 'carton') {
         session.cartonHasWindow = Boolean(geometry && geometry.windowed);
-        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, outputSettings);
+        if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
+        session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, {
+          ...outputSettings,
+          noShelfLife: Boolean(isNonChemicalCompositionProduct(data) && session.noShelfLifeEnabled),
+          noShelfLifeProduct: isNonChemicalCompositionProduct(data),
+          noShelfLifeAnchor: session.noShelfLifeAnchor,
+        });
         session.cartonFile = file;
         session.pendingLabelMatches = session.pendingLabelMatches.filter((item) => item.file !== file);
       } else if (pairedLabelLayout && !matchedLabelSpec.printedBag && frontBackSpecs.length === 1) {
@@ -34767,7 +35598,7 @@
           data,
           session.includeRemark,
           session.includeRoundArc,
-          session.includeBatchNumber,
+          isTransparentSizeImageLabel(data, matchedLabelSpec) ? false : session.includeBatchNumber,
           customRemark,
           renderOptions,
         );
@@ -34869,7 +35700,6 @@
     if (!session || specs.length !== frontBackSpecs.length || !isFrontBackLabelLayout(session, frontBackSpecs) || frontBackSpecs.length !== 1) return false;
     if (isTransparentSizeImageLabel(data, specs[0])) {
       session.includeRoundArc = false;
-      session.includeBatchNumber = false;
     }
     state.sizeImageBusySku = sku;
     session.error = '';
@@ -34903,6 +35733,45 @@
     return generated;
   }
 
+  async function swapSizeImageFrontBack() {
+    if (state.sizeImageFreeMode && state.sizeImageFreeDirty) return;
+    const data = getActiveSizeImageData();
+    const sku = getActiveSizeImageSku();
+    const session = sku && ensureSizeImageSession(sku);
+    const specs = getFrontBackSizeImageSpecs(getLabelSizeImageSpecs(data));
+    const files = session && session.frontBackLabelFiles;
+    if (!session || specs.length !== 1 || !files || !files.front || !files.back || !session.frontBackResultDataUrl
+      || !isFrontBackLabelLayout(session, getLabelSizeImageSpecs(data)) || state.sizeImageBusySku === sku) return;
+
+    const previousFiles = { front: files.front, back: files.back };
+    const previousResult = session.frontBackResultDataUrl;
+    const previousFileName = session.fileName || '';
+    session.frontBackLabelFiles = { front: previousFiles.back, back: previousFiles.front };
+    session.fileName = [session.frontBackLabelFiles.front.name, session.frontBackLabelFiles.back.name].filter(Boolean).join(' / ');
+    session.error = '';
+    state.sizeImageBusySku = sku;
+    session.processingStep = '\u6b63\u5728\u4e92\u6362\u5e76\u5408\u6210\u6b63\u53cd\u9762...';
+    if (state.view === 'sizeImage') renderShell();
+    await yieldSizeImageUi();
+    try {
+      await setSizeImageProcessingStep(session, '\u6b63\u5728\u91cd\u65b0\u5408\u6210\u5de6\u53f3\u6807\u7b7e...');
+      const result = await generateFrontBackLabelSizeImageJpeg(specs, data, session, getSizeImageExportSettings());
+      if (!result) throw new Error('\u524d\u540e\u6807\u7b7e\u56fe\u751f\u6210\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5');
+      session.frontBackResultDataUrl = result;
+      showToast('\u5df2\u4e92\u6362\u6b63\u53cd\u9762\uff1a\u5de6\u4fa7\u6b63\u9762\uff0c\u53f3\u4fa7\u80cc\u9762');
+    } catch (error) {
+      session.frontBackLabelFiles = previousFiles;
+      session.frontBackResultDataUrl = previousResult;
+      session.fileName = previousFileName;
+      session.error = formatSizeImageError(error);
+      showToast(session.error);
+    } finally {
+      if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
+      session.processingStep = '';
+      if (state.view === 'sizeImage') renderShell();
+    }
+  }
+
   async function processSizeImageFiles(files, options) {
     if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
       showToast('请先填写有效尺寸');
@@ -34914,11 +35783,17 @@
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
     if (session) session.barcodeCheckWarning = '';
-    if (barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     const labelSpecs = getLabelSizeImageSpecs(getActiveSizeImageData());
-    if (session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1
-      && getFrontBackSizeImageSpecs(labelSpecs).length === labelSpecs.length) {
+    const singleSpecFrontBack = Boolean(session && isFrontBackLabelLayout(session, labelSpecs) && labelSpecs.length === 1
+      && getFrontBackSizeImageSpecs(labelSpecs).length === labelSpecs.length);
+    const canCheckBarcode = barcodeData && barcodeData.sku && !barcodeData.sizeImageNoSku;
+    if (!singleSpecFrontBack && canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
+    if (singleSpecFrontBack && items.length === 2) {
       await processSingleSpecFrontBackLabelFiles(items, options);
+      if (session && !session.error && session.frontBackResultDataUrl && options && options.collapseControlsOnPaste) {
+        setSizeImageControlsCollapsed(document.getElementById(PANEL_ID), true);
+      }
+      if (canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
       return;
     }
     if (session) {
@@ -34931,6 +35806,7 @@
     }
     let generated = false;
     for (const file of items) generated = (await processSizeImageFile(file, '', true)) === true || generated;
+    if (singleSpecFrontBack && canCheckBarcode) queueSizeImageBarcodeCheck(items, barcodeData.sku);
     if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
     if (session) session.processingStep = '';
     if (session && !session.error) {
@@ -34948,6 +35824,9 @@
       if (names) showToast('\u5df2\u751f\u6210' + names + '\u5c3a\u5bf8\u56fe' + (pairSourcePending ? '\uff1b\u524d\u540e\u6807\u5df2\u8bfb\u53d6\u4e00\u9762\uff0c\u8bf7\u518d\u4e0a\u4f20\u53e6\u4e00\u9762' : ''));
       else if (pairSourcePending) showToast('\u5df2\u8bfb\u53d6\u4e00\u9762\u6807\u7b7e\u56fe\uff0c\u8bf7\u4e0a\u4f20\u53e6\u4e00\u9762');
       else if (session.pendingLabelMatches.length) showToast('请选择图片类型与对应尺寸，可选纸盒、标签或印刷');
+    }
+    if (generated && session && options && options.collapseControlsOnPaste) {
+      setSizeImageControlsCollapsed(document.getElementById(PANEL_ID), true);
     }
     if (state.view === 'sizeImage') renderShell();
     if (generated && options && options.focusSave) focusGeneratedAssetSaveButton('size-image-save-all', 'sizeImage');
@@ -35200,6 +36079,29 @@
     return candidates.sort((a, b) => a.matchDelta - b.matchDelta)[0];
   }
 
+  function hasCircularSizeImageAlphaContour(pixels, width, height, left, top, right, bottom) {
+    const cropWidth = right - left + 1;
+    const cropHeight = bottom - top + 1;
+    if (!(cropWidth > 0) || !(cropHeight > 0)
+      || Math.abs(cropWidth - cropHeight) / Math.max(cropWidth, cropHeight) > 0.025) return false;
+    const alphaAt = (x, y) => pixels[(Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))) * 4 + 3];
+    const insetX = Math.round(cropWidth * 0.08);
+    const insetY = Math.round(cropHeight * 0.08);
+    const corners = [
+      alphaAt(left + insetX, top + insetY),
+      alphaAt(right - insetX, top + insetY),
+      alphaAt(left + insetX, bottom - insetY),
+      alphaAt(right - insetX, bottom - insetY),
+    ];
+    const edgeMidpoints = [
+      alphaAt(Math.round((left + right) / 2), top + insetY),
+      alphaAt(Math.round((left + right) / 2), bottom - insetY),
+      alphaAt(left + insetX, Math.round((top + bottom) / 2)),
+      alphaAt(right - insetX, Math.round((top + bottom) / 2)),
+    ];
+    return corners.every((alpha) => alpha <= 12) && edgeMidpoints.every((alpha) => alpha > 128);
+  }
+
   function analyzeLabelSizeImageGeometry(image, spec) {
     const maxSide = 1600;
     const source = getSizeImageSourceDimensions(image);
@@ -35247,7 +36149,8 @@
     const heightDelta = Math.abs(estimatedHeight - Number(spec.height));
     const dimensionDelta = Math.min(widthDelta, heightDelta);
     if (dimensionDelta > 0.1 || ratioMatch.matchDelta > 0.065) {
-      throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM \u6807\u7b7e\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u7b26\uff08\u81f3\u5c11\u4e00\u8fb9\u9700\u8c03\u6574\u7ea6 ' + formatSizeImageNumber(dimensionDelta) + ' cm\uff09\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
+      const flatType = spec && spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
+      throw new Error('\u753b\u7a3f\u6bd4\u4f8b\u4e0e PLM ' + flatType + '\u5c3a\u5bf8 ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm \u4e0d\u7b26\uff08\u81f3\u5c11\u4e00\u8fb9\u9700\u8c03\u6574\u7ea6 ' + formatSizeImageNumber(dimensionDelta) + ' cm\uff09\u3002\u5c3a\u5bf8\u56fe\u672a\u751f\u6210\uff0c\u4e5f\u672a\u62c9\u4f38\u753b\u7a3f\uff1b\u8bf7\u6838\u5bf9\u5c3a\u5bf8\u540e\u91cd\u4f20\u3002');
     }
     return {
       cropX: left * source.width / width,
@@ -35257,6 +36160,7 @@
       rotated: ratioMatch.rotated,
       panelCount: ratioMatch.panelCount,
       matchDelta: ratioMatch.matchDelta,
+      circularContour: useAlphaBounds ? hasCircularSizeImageAlphaContour(pixels, width, height, left, top, right, bottom) : null,
     };
   }
 
@@ -35286,7 +36190,9 @@
     context.fillText('\u89c4\u683c\u5c3a\u5bf8\uff1a\u957f' + formatSizeImageNumber(spec.length) + 'X\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + extraSizeText + 'CM', 505, 260);
     context.fillStyle = '#ee1410';
     context.font = '76px "Microsoft YaHei", "PingFang SC", sans-serif';
-    context.fillText('(\u751f\u4ea7\u65e5\u671f+\u622a\u6b62\u65e5\u671f+\u6279\u6b21\u53f7)', 505, 370);
+    context.fillText(renderOptions && renderOptions.noShelfLifeProduct
+      ? '(\u751f\u4ea7\u65e5\u671f+\u6279\u6b21\u53f7)'
+      : '(\u751f\u4ea7\u65e5\u671f+\u622a\u6b62\u65e5\u671f+\u6279\u6b21\u53f7)', 505, 370);
 
     const bodyWidths = getCartonBodyWidths(spec);
     const physicalWidth = bodyWidths.reduce((sum, value) => sum + value, 0);
@@ -35362,7 +36268,72 @@
         cursorX = nextX;
       });
     }
+    if (renderOptions && renderOptions.noShelfLife && renderOptions.noShelfLifeAnchor) {
+      drawNoShelfLifeCallout(context, renderOptions.noShelfLifeAnchor, { x: artX, y: artY, width: artWidth, height: artHeight });
+    }
     return exportSizeImageCanvas(canvas, renderOptions);
+  }
+
+  function drawNoShelfLifeCallout(context, anchor, artBounds) {
+    if (!context || !anchor || !artBounds) return;
+    const anchorX = clamp(Number(anchor.x) * SIZE_IMAGE_BASE_RESOLUTION, 0, SIZE_IMAGE_BASE_RESOLUTION);
+    const anchorY = clamp(Number(anchor.y) * SIZE_IMAGE_BASE_RESOLUTION, 0, SIZE_IMAGE_BASE_RESOLUTION);
+    const lines = [
+      '\u53ea\u663e\u793a\u751f\u4ea7\u65e5\u671f',
+      '\u65e5\u671f\u683c\u5f0f\u5982\u4e0b\uff1a\u6839\u636e\u4e0b\u5355\u65e5\u671f',
+      '\u53d8\u66f4\u5e74\u6708\u65e5\u548c\u6279\u6b21\u53f7',
+      'MFG: 06/10/2026',
+      'BATCH NUMBER:',
+      '20260601-01',
+    ];
+    const fontSize = 40;
+    const lineHeight = 52;
+    const blockHeight = lines.length * lineHeight;
+    context.save();
+    context.font = fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const blockWidth = Math.ceil(Math.max(...lines.map((line) => context.measureText(line).width))) + 24;
+    const candidates = [];
+    const addCandidate = (side, x, y, textAlign, endpointX, endpointY, minY) => {
+      if (x < 40 || y < (Number(minY) || 420) || x + blockWidth > SIZE_IMAGE_BASE_RESOLUTION - 40 || y + blockHeight > SIZE_IMAGE_BASE_RESOLUTION - 40) return;
+      const dx = endpointX - anchorX;
+      const dy = endpointY - anchorY;
+      candidates.push({ side, x, y, textAlign, endpointX, endpointY, score: dx * dx + dy * dy });
+    };
+    const sideY = clamp(anchorY - blockHeight / 2, 460, SIZE_IMAGE_BASE_RESOLUTION - blockHeight - 48);
+    const leftRight = Number(artBounds.x) - 112;
+    addCandidate('left', leftRight - blockWidth, sideY, 'right', leftRight + 12, sideY + blockHeight / 2);
+    const rightLeft = Number(artBounds.x) + Number(artBounds.width) + 112;
+    addCandidate('right', rightLeft, sideY, 'left', rightLeft - 12, sideY + blockHeight / 2);
+    const topY = 460;
+    if (Number(artBounds.y) - topY >= blockHeight + 20) {
+      const topX = clamp(1900, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+      addCandidate('top', topX, topY, 'left', topX + blockWidth / 2, topY + blockHeight + 12);
+    }
+    const bottomY = Number(artBounds.y) + Number(artBounds.height) + 140;
+    if (SIZE_IMAGE_BASE_RESOLUTION - bottomY >= blockHeight + 48) {
+      const bottomX = clamp(anchorX - blockWidth / 2, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+      addCandidate('bottom', bottomX, bottomY, 'left', bottomX + blockWidth / 2, bottomY - 12);
+    }
+    const headerX = clamp(1800, 48, SIZE_IMAGE_BASE_RESOLUTION - blockWidth - 48);
+    addCandidate('header-right', headerX, 56, 'left', headerX + blockWidth / 2, 56 + blockHeight + 12, 40);
+    candidates.sort((a, b) => a.score - b.score);
+    const placement = candidates[0];
+    if (!placement) {
+      context.restore();
+      return;
+    }
+    context.strokeStyle = '#ee1410';
+    context.fillStyle = '#ee1410';
+    context.lineWidth = 3;
+    drawSizeImageLine(context, anchorX, anchorY, placement.endpointX, placement.endpointY);
+    context.font = fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    context.textAlign = placement.textAlign;
+    context.textBaseline = 'top';
+    lines.forEach((line, index) => {
+      const textX = placement.textAlign === 'right' ? placement.x + blockWidth - 8 : placement.x + 8;
+      context.fillText(line, textX, placement.y + index * lineHeight);
+    });
+    context.restore();
   }
 
   function getCartonBodyWidths(spec) {
@@ -35440,8 +36411,10 @@
 
   function generateLabelSizeImageJpeg(image, geometry, spec, data, includeRemark, includeRoundArc, includeBatchNumber, customRemark, renderOptions) {
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
-    const renderScale = outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const sharedCanvas = Boolean(renderOptions && renderOptions.sharedCanvas && renderOptions.canvas);
+    const renderScale = sharedCanvas && Number(renderOptions.panelRenderScale) > 0
+      ? Number(renderOptions.panelRenderScale)
+      : outputResolution / SIZE_IMAGE_BASE_RESOLUTION;
     const panelScale = sharedCanvas && Number(renderOptions.panelScale) > 0 ? Number(renderOptions.panelScale) : 1;
     const canvas = sharedCanvas ? renderOptions.canvas : createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
@@ -35461,7 +36434,7 @@
     context.textBaseline = 'top';
     context.fillStyle = '#000000';
     context.font = '700 88px "Microsoft YaHei", "PingFang SC", sans-serif';
-    const titleText = renderOptions && renderOptions.titleText || getSizeImageTitle(spec.kind === 'print' ? 'print' : 'label', data, includeRemark, includeRoundArc, customRemark, spec);
+    const titleText = renderOptions && renderOptions.titleText || getSizeImageTitle(spec.kind === 'print' ? 'print' : 'label', data, includeRemark, includeRoundArc, customRemark, spec, geometry);
     context.fillText(titleText, 505, 140);
     const titleRight = 505 + context.measureText(titleText).width;
     context.font = '78px "Microsoft YaHei", "PingFang SC", sans-serif';
@@ -35498,7 +36471,7 @@
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
     if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
-    const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc);
+    const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc, geometry);
     const cornerRadius = spec.kind === 'label' && includeRoundArc && !circularLabel
       ? Math.min(18, Math.max(6, drawScale * 0.08))
       : 0;
@@ -35625,9 +36598,12 @@
     const outputResolution = SIZE_IMAGE_EXPORT_RESOLUTIONS.includes(Number(renderOptions && renderOptions.outputResolution)) ? Number(renderOptions.outputResolution) : SIZE_IMAGE_BASE_RESOLUTION;
     const canvas = createSizeImageCanvas(outputResolution, outputResolution);
     const context = canvas.getContext('2d');
-    const workCanvas = createSizeImageCanvas(outputResolution, outputResolution);
+    // Each label occupies at most half of the final width. Rendering the working panel
+    // at half size keeps its effective final detail while avoiding two full 3000px passes.
+    const panelResolution = Math.max(1, Math.round(outputResolution / 2));
+    const workCanvas = createSizeImageCanvas(panelResolution, panelResolution);
     const workContext = workCanvas.getContext('2d');
-    const scanSize = Math.min(1200, outputResolution);
+    const scanSize = Math.min(1000, Math.max(800, Math.round(panelResolution * 0.4)));
     const scanCanvas = createSizeImageCanvas(scanSize, scanSize);
     const outerMargin = Math.round(outputResolution * 0.04);
     const panelGap = Math.round(outputResolution * 0.025);
@@ -35641,14 +36617,20 @@
       const spec = panelSpecs[index];
       const file = panelFiles[index];
       workContext.setTransform(1, 0, 0, 1, 0, 0);
-      workContext.clearRect(0, 0, outputResolution, outputResolution);
+      workContext.clearRect(0, 0, panelResolution, panelResolution);
       workContext.fillStyle = '#ffffff';
-      workContext.fillRect(0, 0, outputResolution, outputResolution);
+      workContext.fillRect(0, 0, panelResolution, panelResolution);
       const sourceUrl = URL.createObjectURL(file);
       try {
         const image = await loadSizeImageSource(sourceUrl);
-        const geometry = analyzeLabelSizeImageGeometry(image, spec);
-        if (spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
+        const geometryKey = [spec.key, spec.kind, Number(spec.width), Number(spec.height), Number(spec.panelCount) || 1].join('|');
+        const cached = SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE.get(file);
+        let geometry = cached && cached.key === geometryKey ? { ...cached.geometry } : null;
+        if (!geometry) {
+          geometry = analyzeLabelSizeImageGeometry(image, spec);
+          if (spec.kind === 'label') geometry.hasBarcode = detectSizeImageBarcode(image, geometry);
+          SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE.set(file, { key: geometryKey, geometry: { ...geometry } });
+        }
         const transparent = isTransparentSizeImageLabel(data, spec);
         generateLabelSizeImageJpeg(
           image,
@@ -35662,6 +36644,7 @@
           {
             ...renderOptions,
             outputResolution,
+            panelRenderScale: panelResolution / SIZE_IMAGE_BASE_RESOLUTION,
             canvas: workCanvas,
             sharedCanvas: true,
             panelScale: 1,
@@ -35723,14 +36706,17 @@
       getSizeImageSourceDimensions,
       getCartonBodyWidths,
       drawSizeImageLine,
+      drawNoShelfLifeCallout,
       isDoubleSidedPrintedBagSizeImage,
       drawSizeImageContained,
       drawPrintedBagSealDimension,
       isCircularSizeImageLabel,
+      sizeImageTitleForCircularContour,
       traceSizeImageCirclePath,
       traceSizeImageRoundedRect,
       traceCartonSizeImageOutline,
       matchFlatSizeImageRatio,
+      hasCircularSizeImageAlphaContour,
       analyzeSizeImageGeometry,
       analyzeLabelSizeImageGeometry,
       hasSizeImageBarcodePixels,
@@ -35792,8 +36778,16 @@ self.onmessage = async function(event) {
             return null;
           }
         }).filter(Boolean).sort((a, b) => a.geometry.matchDelta - b.geometry.matchDelta);
-        if (!matches.length && ratioMismatchError) throw ratioMismatchError;
-        if (!matches.length && labelSpecs.length === 1) throw new Error('画稿比例与 PLM 标签尺寸不符。尺寸图未生成，也未拉伸画稿；请核对尺寸后重传。');
+        if (!matches.length && ratioMismatchError) {
+          if (cartonError) throw new Error('纸盒轮廓识别失败：' + String(cartonError.message || cartonError) + '；' + String(ratioMismatchError.message || ratioMismatchError));
+          throw ratioMismatchError;
+        }
+        if (!matches.length && labelSpecs.length === 1) {
+          const flatType = labelSpecs[0].kind === 'print' ? '印刷' : '标签';
+          const flatError = new Error('画稿比例与 PLM ' + flatType + '尺寸不符。尺寸图未生成，也未拉伸画稿；请核对尺寸后重传。');
+          if (cartonError) throw new Error('纸盒轮廓识别失败：' + String(cartonError.message || cartonError) + '；' + flatError.message);
+          throw flatError;
+        }
         const first = matches[0];
         const second = matches[1];
         const confident = first && (!second || second.geometry.matchDelta - first.geometry.matchDelta >= .012);
@@ -35822,6 +36816,9 @@ self.onmessage = async function(event) {
     }
     const includeRoundArc = transparent ? false : Boolean(payload.includeRoundArc);
     const includeBatchNumber = transparent ? false : Boolean(payload.includeBatchNumber);
+    if (detectedType === 'label' && matchedLabelSpec.kind === 'label') {
+      renderOptions.titleText = sizeImageTitleForCircularContour(renderOptions.titleText, geometry, includeRoundArc);
+    }
     const canvas = detectedType === 'carton'
       ? generateSizeImageJpeg(image, geometry, cartonSpec, {}, Boolean(payload.includeRemark), includeRoundArc, payload.cartonRemarkText || '', { ...renderOptions, returnCanvas: true })
       : generateLabelSizeImageJpeg(image, geometry, matchedLabelSpec, {}, Boolean(payload.includeRemark), includeRoundArc, includeBatchNumber, payload.labelRemarkText || '', { ...renderOptions, returnCanvas: true });
@@ -35859,7 +36856,12 @@ self.onmessage = async function(event) {
     const transparentLabelKeys = labelSpecs.filter((spec) => isTransparentSizeImageLabel(data, spec)).map((spec) => spec.key);
     const renderMeta = { carton: null, labels: {} };
     if (cartonSpec) {
-      renderMeta.carton = { titleText: getSizeImageTitle('carton', data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText) };
+      renderMeta.carton = {
+        titleText: getSizeImageTitle('carton', data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText),
+        noShelfLife: Boolean(isNonChemicalCompositionProduct(data) && session.noShelfLifeEnabled),
+        noShelfLifeProduct: isNonChemicalCompositionProduct(data),
+        noShelfLifeAnchor: session.cartonFile === file ? session.noShelfLifeAnchor : null,
+      };
     }
     labelSpecs.forEach((spec) => {
       const transparent = transparentLabelKeys.includes(spec.key);
@@ -36164,15 +37166,17 @@ self.onmessage = async function(event) {
         let warning = '';
         if (mismatches.length) {
           const detected = mismatches.slice(0, 2).map((value) => value.length > 36 ? value.slice(0, 36) + '…' : value).join('、');
-          warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图已照常生成，请检查条码是否放错。';
+          warning = '条码核对未通过：识别到「' + detected + '」，与当前商品编码「' + expectedCode + '」不一致。尺寸图仍可照常导出，请检查条码是否放错。';
         } else if (failedScans) {
-          warning = '条码检查未能完成，尺寸图已照常生成。请重新选择图片，或人工核对条码。';
+          warning = '条码检查未能完成，尺寸图已生成且可照常导出。请重新选择图片，或人工核对条码。';
         } else if (unreadableBarcodes) {
-          warning = '检测到疑似条码，但未能读出编码。尺寸图已照常生成，请人工核对条码。';
+          warning = '检测到疑似条码，但未能读出编码。尺寸图已生成且可照常导出，请人工核对条码。';
         }
         if (!warning) return;
-        session.barcodeCheckWarning = warning;
-        if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
+        if (mismatches.length) {
+          session.barcodeCheckWarning = warning;
+          if (state.view === 'sizeImage' && normalizeSizeImageBarcodeValue(getActiveSizeImageSku()) === expected) renderShell();
+        }
         showToast(warning, { tone: 'error', networkDiagnostic: false });
       })
       .catch((error) => console.warn('VelvetFloat size image barcode check failed:', error));
@@ -36185,13 +37189,15 @@ self.onmessage = async function(event) {
   function shouldUseFullLabelDateRemark(data, spec, hasBarcode) {
     const brand = String(data && data.brand || '').trim().toUpperCase();
     const flatSpec = spec || getLabelSizeImageSpec(data);
+    const tubePrint = Boolean(data && (data.isTubePrintMaterial || data.tubeSpecKey || data.tubeSegmentText));
+    if (flatSpec && flatSpec.kind === 'print' && tubePrint) return false;
     if (flatSpec && flatSpec.kind === 'print' && flatSpec.printedBag) return true;
     if (flatSpec && flatSpec.kind === 'label' && hasBarcode) return true;
     return Boolean(!getSizeImageSpec(data) && flatSpec && flatSpec.kind === 'label' &&
       ['DOCTEAT', 'GOOGEER', 'BUSHAID'].some((name) => brand.includes(name)));
   }
 
-  function getSizeImageTitle(type, data, includeRemark, includeRoundArc, customRemark, spec) {
+  function getSizeImageTitle(type, data, includeRemark, includeRoundArc, customRemark, spec, geometry) {
     let customBase = type === 'carton'
       ? String(data && data.sizeImageCustomPackageTitle || '').trim()
       : String(data && data.sizeImageCustomFlatTitle || '').trim();
@@ -36210,7 +37216,7 @@ self.onmessage = async function(event) {
     const remarks = getSizeImageRemarks(data);
     const legacyCombined = type !== 'carton' && spec && /[；;]/.test(String(data && data.printSizeLabel || '')) && customRemark === remarks.label;
     const rawSourceRemark = legacyCombined ? getSizeImageSpecRemark(data, spec) : typeof customRemark === 'string' ? customRemark.trim() : (type === 'carton' ? remarks.carton : spec ? getSizeImageSpecRemark(data, spec) : remarks.label);
-    const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc);
+    const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc, geometry);
     const sourceRemark = circularLabel ? String(rawSourceRemark || '').replace(/\u5706\u5f27/g, '\u5f02\u5f62') : rawSourceRemark;
     const shapeRemark = type === 'label' && includeRoundArc
       ? circularLabel
@@ -36235,12 +37241,21 @@ self.onmessage = async function(event) {
     context.closePath();
   }
 
-  function isCircularSizeImageLabel(spec, includeRoundArc) {
+  function isCircularSizeImageLabel(spec, includeRoundArc, geometry) {
     const width = Number(spec && spec.width);
     const height = Number(spec && spec.height);
+    const contour = geometry && typeof geometry.circularContour === 'boolean'
+      ? geometry.circularContour
+      : /(?:圆形|圆标签)/.test(String(spec && (spec.labelText || spec.remark) || ''));
     return Boolean(spec && spec.kind === 'label' && includeRoundArc
+      && contour
       && width > 0 && height > 0
       && Math.abs(width - height) / Math.max(width, height) <= 0.01);
+  }
+
+  function sizeImageTitleForCircularContour(titleText, geometry, includeRoundArc) {
+    if (!includeRoundArc || !geometry || geometry.circularContour !== true) return String(titleText || '');
+    return String(titleText || '').replace(/圆弧/g, '异形');
   }
 
   function traceSizeImageCirclePath(context, x, y, width, height) {
@@ -36279,20 +37294,7 @@ self.onmessage = async function(event) {
     const currentData = getActiveSizeImageData();
     const trialSessionActive = state.sizeImageTrialSessionActive
       && state.sizeImageTrialSessionName === findCurrentPlmUserName();
-    if (trialSessionActive) {
-      try {
-        const trialStatus = await fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku());
-        if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
-          showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
-          openProUpgradePreview(document.activeElement);
-          return;
-        }
-      } catch (error) {
-        showToast('暂时无法核验尺寸图导出权限，请联网后重试。');
-        console.warn('VelvetFloat size image export preflight failed:', error);
-        return;
-      }
-    } else if (!isFeatureAccessGranted('size-image')) {
+    if (!trialSessionActive && !isFeatureAccessGranted('size-image')) {
       showToast('请查看尺寸图体验额度或开通 Pro 后导出。');
       openProUpgradePreview(document.activeElement);
       return;
@@ -36327,20 +37329,53 @@ self.onmessage = async function(event) {
       showToast('\u8bf7\u5148\u751f\u6210\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u5c3a\u5bf8\u56fe');
       return;
     }
-    if (typeof saveImageFiles === 'function' && getDirectoryPicker() && !confirmSizeImageFolderPermission()) return;
+    const directoryPickerAvailable = typeof saveImageFiles === 'function' && Boolean(getDirectoryPicker());
+    if (directoryPickerAvailable && !confirmSizeImageFolderPermission()) return;
+    let trialStatusPromise = null;
+    if (trialSessionActive) {
+      // Start the check without awaiting it so saveImageFiles can open the folder picker
+      // synchronously from this click; browsers reject pickers after an async network wait.
+      trialStatusPromise = fetchFeatureTrialStatus('size-image', getActiveSizeImageTrialSku())
+        .then((status) => ({ status }), (error) => ({ error }));
+    }
+    const beforeWrite = trialStatusPromise ? async () => {
+      const checked = await trialStatusPromise;
+      if (checked.error) {
+        showToast('暂时无法核验尺寸图体验额度，请联网后重试。');
+        console.warn('VelvetFloat size image export preflight failed:', checked.error);
+        return false;
+      }
+      const trialStatus = checked.status;
+      if (!trialStatus.hasAccess && (!trialStatus.eligible || !trialStatus.canUseSku)) {
+        showToast('当前 SKU 不在可体验范围内，尺寸图未导出。');
+        openProUpgradePreview(document.activeElement);
+        return false;
+      }
+      return true;
+    } : null;
     if (typeof saveImageFiles === 'function') {
       try {
-        const result = await saveImageFiles(files);
+        const result = await saveImageFiles(files, { beforeWrite });
         if (result && result.cancelled) return;
         if (result && result.mode === 'unsupported') {
           showToast('\u5f53\u524d\u6d4f\u89c8\u5668\u4e0d\u652f\u6301\u53e6\u5b58\u4e3a\uff0c\u8bf7\u4f7f\u7528\u6700\u65b0\u7248 Chrome \u6216 Edge');
           return;
         }
-        showToast('\u5df2\u4fdd\u5b58 ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
+        const savedCount = Math.max(0, Number(result && result.count) || 0);
+        if (savedCount !== files.length) {
+          showToast(savedCount ? '\u4ec5\u4fdd\u5b58 ' + savedCount + ' / ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG' : '\u6ca1\u6709\u56fe\u7247\u5199\u5165\u6587\u4ef6\u5939\uff0c\u8bf7\u91cd\u8bd5');
+          return;
+        }
+        if (result && result.mode === 'folder') {
+          showToast('\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG \u5230\u300c' + (result.directoryName || '\u6240\u9009\u6587\u4ef6\u5939') + '\u300d');
+        } else {
+          showToast('\u5df2\u53e6\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
+        }
       } catch (error) {
         if (error && error.name === 'AbortError') return;
         console.warn('VelvetFloat size image folder save failed:', error);
-        showToast('\u4fdd\u5b58\u5931\u8d25\uff1a' + formatErrorMessage(error));
+        const savedCount = Math.max(0, Number(error && error.savedCount) || 0);
+        showToast((savedCount ? '\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\uff0c\u5176\u4f59\u4fdd\u5b58\u5931\u8d25\uff1a' : '\u4fdd\u5b58\u5931\u8d25\uff1a') + formatErrorMessage(error));
       }
       return;
     }
@@ -36350,6 +37385,7 @@ self.onmessage = async function(event) {
       return;
     }
     try {
+      if (beforeWrite && !await beforeWrite()) return;
       for (const file of files) {
         const handle = await picker({
           suggestedName: file.name,
@@ -38046,14 +39082,23 @@ self.onmessage = async function(event) {
     if (card) card.remove();
   }
 
-  function positionPackagingNamingCard(panel, card, clientX, clientY) {
+  function positionPackagingNamingCard(panel, card, anchor) {
     const panelRect = panel.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    const anchorLeft = anchorRect.left - panelRect.left;
+    const anchorBottom = anchorRect.bottom - panelRect.top;
+    const availableBelow = Math.max(120, panelRect.height - anchorBottom - 16);
+    card.style.maxHeight = Math.min(Math.max(120, panelRect.height - 16), availableBelow) + 'px';
     const cardRect = card.getBoundingClientRect();
-    card.style.left = Math.max(8, Math.min(clientX - panelRect.left, panelRect.width - cardRect.width - 8)) + 'px';
-    card.style.top = Math.max(8, Math.min(clientY - panelRect.top, panelRect.height - cardRect.height - 8)) + 'px';
+    const left = Math.max(8, Math.min(anchorLeft, panelRect.width - cardRect.width - 8));
+    const top = Math.max(8, Math.min(anchorBottom + 8, panelRect.height - cardRect.height - 8));
+    card.style.right = 'auto';
+    card.style.bottom = 'auto';
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
   }
 
-  function showPackagingNamingCard(row, key, event) {
+  function showPackagingNamingCard(row, key) {
     const panel = row && row.closest('#' + PANEL_ID);
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     if (!panel || !data) return;
@@ -38083,9 +39128,7 @@ self.onmessage = async function(event) {
       '<div class="pfh-packaging-naming-subtitle"><b>历史相近文件编码</b><span>同 Logo 优先 · 偏差 ≤ 0.5cm</span></div>' +
       '<div class="pfh-packaging-naming-history-list" aria-busy="true"><p class="pfh-packaging-naming-empty" role="status">正在查找历史相近文件编码…</p></div>';
     panel.appendChild(card);
-    const clientX = event.clientX;
-    const clientY = event.clientY;
-    positionPackagingNamingCard(panel, card, clientX, clientY);
+    positionPackagingNamingCard(panel, card, row);
     // Give the current naming/copy controls a paint before reading any history.
     window.requestAnimationFrame(() => window.requestAnimationFrame(async () => {
       if (!card.isConnected) return;
@@ -38100,7 +39143,7 @@ self.onmessage = async function(event) {
         reportDiagnostic(error, { feature: 'packaging-naming', action: 'history-recommendations' });
       }
       list.setAttribute('aria-busy', 'false');
-      if (card.isConnected) positionPackagingNamingCard(panel, card, clientX, clientY);
+      if (card.isConnected) positionPackagingNamingCard(panel, card, row);
     }));
   }
 
@@ -38127,7 +39170,7 @@ self.onmessage = async function(event) {
     if (!row) return;
     event.preventDefault();
     event.stopPropagation();
-    showPackagingNamingCard(row, row.getAttribute('data-key'), event);
+    showPackagingNamingCard(row, row.getAttribute('data-key'));
   }
 
   function encodeSkuCode128B(value) {
@@ -39689,8 +40732,10 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       .filter((section) => section && section.key && !existingKeys.has(section.key));
     const existingNetSection = storedSections.find((section) => section.key === 'netContent') || null;
     const imageNetContent = extractInfringementImageNetContent(data && data.infringementCopywriting);
+    const formattedImageNetContent = imageNetContent ? formatCopywritingNetContent(imageNetContent) : null;
+    const preferredImageNetContent = formattedImageNetContent && formattedImageNetContent.text || imageNetContent;
     const preferredNetSectionText = imageNetContent
-      ? (existingNetSection ? replaceCopywritingNetContentValue(existingNetSection.text, imageNetContent) : imageNetContent)
+      ? (existingNetSection ? replaceCopywritingNetContentValue(existingNetSection.text, preferredImageNetContent) : preferredImageNetContent)
       : '';
     const net = !imageNetContent && record.fullText && !existingKeys.has('netContent') ? formatCopywritingNetContent(data.netContent) : null;
     const netSection = imageNetContent
@@ -39747,7 +40792,12 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
   function replaceCopywritingNetContentValue(value, preferredValue) {
     const source = String(value || '');
     const quantityPattern = /(\d+(?:\.\d+)?|\.\d+)\s*(PIECES?|PCS?|PATCHES?|CAPSULES?|TABLETS?|SOFTGELS?|GUMMIES?|PAIRS?|UNITS?|FL\.?\s*OZ|OZ|KG|MG|MCG|G|ML|L)\b/i;
-    return quantityPattern.test(source) ? source.replace(quantityPattern, preferredValue) : preferredValue;
+    const match = source.match(quantityPattern);
+    if (!match) return preferredValue;
+    const valueEnd = match.index + match[0].length;
+    const pairedImperialValue = source.slice(valueEnd).match(/^\s*[/|]\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:FL\.?\s*OZ|OZ)\b/i);
+    const replacedEnd = valueEnd + (pairedImperialValue ? pairedImperialValue[0].length : 0);
+    return source.slice(0, match.index) + preferredValue + source.slice(replacedEnd);
   }
 
   async function hashCopywritingBuffer(arrayBuffer) {
@@ -40372,6 +41422,14 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       handlePrivacyConsentAction(privacyAction, privacyTarget);
       return;
     }
+    const noShelfLifeAnchorImage = state.view === 'sizeImage'
+      && event.target && event.target.closest && event.target.closest('[data-no-shelf-life-anchor="true"]');
+    if (noShelfLifeAnchorImage) {
+      event.preventDefault();
+      event.stopPropagation();
+      setSizeImageNoShelfLifeAnchorFromClick(noShelfLifeAnchorImage, event);
+      return;
+    }
     const offlineTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const offlineAction = offlineTarget && offlineTarget.getAttribute('data-action') || '';
     if (typeof isWestmonthLoginPage === 'function' && isWestmonthLoginPage() && (/^(?:upload|magic-upload|scan|refresh|sku-color-scan)/.test(offlineAction) || /^product-development-(?:product-fill-page[12]|product-save-plm|bom-fill-plm|bom-save-plm|tasks-refresh|context-refresh)/.test(offlineAction))) {
@@ -40403,6 +41461,14 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     }
     const actionTarget = event.target && event.target.closest && event.target.closest('[data-action]');
     const action = actionTarget && actionTarget.getAttribute('data-action');
+    if (action === 'image-trace-watermark-decode') {
+      const panel = ensurePanel();
+      const input = panel.querySelector('[name="pfh-image-trace-code"]');
+      const result = panel.querySelector('[data-image-trace-result]');
+      const decoded = decodeImageTraceWatermark(input && input.value);
+      if (result) result.textContent = decoded || '无法解析，请粘贴完整的 PFH 混淆码并保持字母大小写。';
+      return;
+    }
     if (action === 'feature-tutorial-open') { openFeatureTutorial(actionTarget); return; }
     if (action === 'pro-upgrade-preview') { openProUpgradePreview(actionTarget); return; }
     if (action === 'my-profile-toggle') { toggleMyProfile(); return; }
@@ -41257,6 +42323,15 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       saveSizeImageSettings();
       return;
     }
+    if (action === 'size-image-controls-toggle') {
+      const expanded = actionTarget.getAttribute('aria-expanded') === 'true';
+      setSizeImageControlsCollapsed(ensurePanel(), expanded);
+      return;
+    }
+    if (action === 'size-image-preview-select') {
+      setSizeImagePreviewIndex(ensurePanel(), Number(actionTarget.getAttribute('data-size-image-preview-index')));
+      return;
+    }
     if (action === 'size-image-custom-close') {
       if (actionTarget.classList.contains('pfh-size-image-custom-layer') && event.target !== actionTarget) return;
       closeSizeImageCustomEditor();
@@ -41293,6 +42368,10 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       regenerateCurrentSizeImages();
       return;
     }
+    if (action === 'size-image-swap-front-back') {
+      swapSizeImageFrontBack();
+      return;
+    }
     if (action === 'size-image-confirm-match') {
       confirmPendingSizeImageMatch(actionTarget.getAttribute('data-pending-id') || '');
       return;
@@ -41302,7 +42381,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       return;
     }
     if (action === 'excel-generate' || action === 'export-submit') {
-      if (state.exportType === 'toy-label') generateToyLabelFromCurrent({ skipExcelPrepare: true });
+      if (state.exportType === 'toy-label') generateToyLabelFromCurrent({ skipExcelPrepare: true, skipBomUpload: true });
       else generateExcelFromCurrent();
       return;
     }
@@ -41357,6 +42436,10 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       state.copywritingMode = false;
       expandPanel();
       renderShell();
+      return;
+    }
+    if (action === 'tools-file-review-open') {
+      openProductDevelopmentToolFileReview(actionTarget);
       return;
     }
     if (action === 'unit-converter-clear') {
@@ -42419,7 +43502,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     event.stopPropagation();
     drop.classList.add('is-paste-received');
     window.setTimeout(() => drop.classList.remove('is-paste-received'), 360);
-    processSizeImageFiles(imageFiles);
+    processSizeImageFiles(imageFiles, { collapseControlsOnPaste: true });
   }
 
   function getClipboardUploadFiles(event) {
@@ -42624,6 +43707,12 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       setWorkspaceLayoutEnabled(event.target.checked === true);
       return;
     }
+    if (event.target?.classList?.contains('pfh-auto-open-project-detail-enabled')) {
+      state.settings.autoOpenProjectDetail = event.target.checked === true;
+      if (state.settings.autoOpenProjectDetail) state.suppressedManualProjectDetail = null;
+      saveSettings(state.settings);
+      return;
+    }
     if (event.target?.classList?.contains('pfh-pixel-room-animation')) {
       state.settings.pixelRoomAnimation = event.target.checked === true;
       saveSettings(state.settings);
@@ -42708,6 +43797,20 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       const session = ensureSizeImageSession(sku);
       session.includeBatchNumber = Boolean(event.target.checked);
       session.includeBatchNumberUserSet = true;
+      regenerateCurrentSizeImages();
+      return;
+    }
+    if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-no-shelf-life-input')) {
+      const sku = getActiveSizeImageSku();
+      if (!sku) return;
+      const session = ensureSizeImageSession(sku);
+      session.noShelfLifeEnabled = Boolean(event.target.checked);
+      session.noShelfLifeUserSet = true;
+      if (session.noShelfLifeEnabled && !session.noShelfLifeAnchor) {
+        renderShell();
+        showToast('\u65e0\u4fdd\u8d28\u671f\u5df2\u5f00\u542f\uff0c\u8bf7\u70b9\u51fb\u7eb8\u76d2\u9884\u89c8\u4e2d\u7684\u865a\u7ebf\u6846\u4f4d\u7f6e');
+        return;
+      }
       regenerateCurrentSizeImages();
       return;
     }
@@ -45662,6 +46765,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
 
   // The PLM drawer is shared; wait for the active open and keep only the latest selection.
   let selectedProjectDetailOpenPromise = null;
+  const HOME_PLM_TASK_SEARCH_CACHE_PREFIX = 'plm-floating-helper:home-task-search:v1:';
   const CREATE_PROJECT_TEMPLATE_KEY = 'pfh.createProjectTemplate.v1';
   const CREATE_PROJECT_TEMPLATE_SELECTS = [
     ['form_item_design_type', '设计类型'], ['form_item_priority', '美工处理优先级'],
@@ -45804,6 +46908,57 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     renderSkuList(panel);
   }
 
+  function homePlmTaskSearchUserKey(value) {
+    return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  function readHomePlmTaskSearchCache(task, userName) {
+    const userKey = homePlmTaskSearchUserKey(userName);
+    if (!task || !task.field || !userKey) return null;
+    const key = HOME_PLM_TASK_SEARCH_CACHE_PREFIX + encodeURIComponent(userKey) + ':' + encodeURIComponent(task.field);
+    try {
+      const saved = typeof GM_getValue === 'function'
+        ? GM_getValue(key, null)
+        : JSON.parse(localStorage.getItem(key) || 'null');
+      if (!saved || saved.version !== 1 || saved.userKey !== userKey || saved.field !== task.field || !Array.isArray(saved.rows)) return null;
+      const items = new Map();
+      saved.rows.forEach((row) => {
+        const sku = String(row && row.sku || '').trim().toUpperCase();
+        if (/^SKU\d+$/.test(sku) && !items.has(sku)) items.set(sku, { ...row, sku });
+      });
+      return { items, fetchedAt: Number(saved.fetchedAt) || 0 };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeHomePlmTaskSearchCache(task, userName, items) {
+    const userKey = homePlmTaskSearchUserKey(userName);
+    if (!task || !task.field || !userKey || !(items instanceof Map)) return false;
+    const key = HOME_PLM_TASK_SEARCH_CACHE_PREFIX + encodeURIComponent(userKey) + ':' + encodeURIComponent(task.field);
+    const value = {
+      version: 1,
+      userKey,
+      field: task.field,
+      fetchedAt: Date.now(),
+      rows: Array.from(items.values()),
+    };
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(key, value);
+      else localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      console.warn('VelvetFloat home PLM task cache save failed:', error);
+      return false;
+    }
+  }
+
+  function homePlmTaskSearchItemsSignature(items) {
+    return JSON.stringify(Array.from(items && items.values ? items.values() : [])
+      .filter((item) => item && item.sku)
+      .sort((left, right) => String(left.sku).localeCompare(String(right.sku))));
+  }
+
   async function fetchHomePlmTaskSkus(search) {
     const items = new Map();
     const pageSignatures = new Set();
@@ -45839,7 +46994,18 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       showToast('登录 PLM 后可查看' + task.label);
       return;
     }
-    const search = { task, query: '', items: new Map(), status: 'loading' };
+    const userName = String(findCurrentPlmUserName() || '').trim();
+    const cached = readHomePlmTaskSearchCache(task, userName);
+    const search = {
+      task,
+      userName,
+      userKey: homePlmTaskSearchUserKey(userName),
+      query: '',
+      items: cached ? cached.items : new Map(),
+      status: cached ? 'ready' : 'loading',
+      cached: Boolean(cached),
+      fetchedAt: cached ? cached.fetchedAt : 0,
+    };
     state.homePlmTaskSearch = search;
     setSkuSearchQuery('');
     Object.assign(state, {
@@ -45847,26 +47013,47 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       designDevelopmentTab: '', detailViewPreviousTab: '', detailReturnView: '', detailReturnScroll: null,
     });
     resetExcelState();
+    if (cached) {
+      search.query = Array.from(search.items.keys()).join(' ');
+      setSkuSearchQuery(search.query);
+      const first = sortSkuListItems(getFilteredSearchMatches([]))[0];
+      if (first) {
+        state.selectedSku = first.sku;
+        state.data = normalizeData(loadData(first.sku) || search.items.get(first.sku) || first);
+      }
+    }
     expandPanel({ render: false });
-    renderShell();
+    renderShell(cached ? undefined : '正在读取 PLM 任务…');
     try {
       const items = await fetchHomePlmTaskSkus(search);
       if (state.homePlmTaskSearch !== search || !items) return;
-      Object.assign(search, { items, query: Array.from(items.keys()).join(' '), status: 'ready' });
+      if (search.userKey && homePlmTaskSearchUserKey(findCurrentPlmUserName()) !== search.userKey) return;
+      const previousSignature = homePlmTaskSearchItemsSignature(search.items);
+      const changed = previousSignature !== homePlmTaskSearchItemsSignature(items);
+      const hadCache = search.cached;
+      Object.assign(search, { items, query: Array.from(items.keys()).join(' '), status: 'ready', cached: false, fetchedAt: Date.now() });
+      writeHomePlmTaskSearchCache(task, userName, items);
       setSkuSearchQuery(search.query);
-      if (state.view !== 'detail') return;
-      const first = sortSkuListItems(getFilteredSearchMatches(search.query))[0];
-      const cached = first && loadData(first.sku);
-      if (first) {
-        state.selectedSku = first.sku;
-        state.data = normalizeData(cached || items.get(first.sku) || first);
+      if (state.view === 'detail' && !hadCache) {
+        const first = sortSkuListItems(getFilteredSearchMatches([]))[0];
+        if (first) {
+          state.selectedSku = first.sku;
+          state.data = normalizeData(loadData(first.sku) || items.get(first.sku) || first);
+        }
+        renderShell();
+      } else if (state.view === 'detail' && changed) {
+        renderSkuListForActiveView(ensurePanel());
       }
-      renderShell();
     } catch (error) {
       if (state.homePlmTaskSearch !== search) return;
-      search.status = 'error';
-      addLog('warn', task.label + '列表读取失败', formatErrorMessage(error));
-      if (state.view === 'detail') renderShell();
+      addLog('warn', task.label + '列表后台刷新失败', formatErrorMessage(error));
+      if (search.cached) {
+        search.refreshError = formatErrorMessage(error);
+        search.status = 'ready';
+      } else {
+        search.status = 'error';
+        if (state.view === 'detail') renderShell();
+      }
     }
   }
 
@@ -46980,25 +48167,63 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     return initials || 'U';
   }
 
+  const IMAGE_TRACE_OBFUSCATION_KEY = 'velvet-float:image-trace:v1';
+
   function buildImageTraceWatermark(generatedAt) {
     const date = generatedAt instanceof Date && !Number.isNaN(generatedAt.getTime()) ? generatedAt : new Date();
     const pad = (value) => String(value).padStart(2, '0');
     const timestamp = String(date.getFullYear()) + pad(date.getMonth() + 1) + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
     const actor = abbreviateExcelTraceName(currentTraceName());
-    return 'PFH · ' + actor + ' · ' + timestamp + ' · v' + SCRIPT_VERSION;
+    const payload = actor + '\n' + timestamp.replace('-', '') + '\n' + SCRIPT_VERSION;
+    return 'PFH·' + obfuscateImageTracePayload(payload);
+  }
+
+  function obfuscateImageTracePayload(payload) {
+    const keyBytes = new TextEncoder().encode(IMAGE_TRACE_OBFUSCATION_KEY);
+    const payloadBytes = new TextEncoder().encode(String(payload || ''));
+    const binary = Array.from(payloadBytes, (value, index) => String.fromCharCode(value ^ keyBytes[index % keyBytes.length])).join('');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function decodeImageTraceWatermark(value) {
+    const normalized = String(value || '').trim()
+      .replace(/^PFH\s*[·:._-]\s*/i, '')
+      .replace(/\s/g, '')
+      .replace(/=+$/g, '');
+    if (!/^[A-Za-z0-9_-]+$/.test(normalized)) return '';
+    try {
+      const keyBytes = new TextEncoder().encode(IMAGE_TRACE_OBFUSCATION_KEY);
+      const base64 = normalized.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - normalized.length % 4) % 4);
+      const binary = atob(base64);
+      const payloadBytes = Uint8Array.from(binary, (value, index) => value.charCodeAt(0) ^ keyBytes[index % keyBytes.length]);
+      const payload = new TextDecoder().decode(payloadBytes);
+      const match = payload.match(/^([^\n]+)\n(\d{14})\n(\d+(?:\.\d+)+)$/);
+      if (!match) return '';
+      const timestamp = match[2];
+      return 'PFH · ' + match[1] + ' · ' + timestamp.slice(0, 8) + '-' + timestamp.slice(8) + ' · v' + match[3];
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function imageTraceWatermarkDecoderHtml() {
+    return '<label class="pfh-setting-row"><span>解析图片追溯码</span><input type="text" name="pfh-image-trace-code" placeholder="粘贴水印中的 PFH·... 代码（区分大小写）" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<div class="pfh-about-actions"><button type="button" data-action="image-trace-watermark-decode">解析水印</button></div>' +
+      '<p class="pfh-about-note" data-image-trace-result aria-live="polite">粘贴完整代码可还原姓名、时间和版本；无需逐张保存记录。此方式是轻量混淆，不是加密。</p>';
   }
 
   function drawImageTraceWatermark(context, width, height, trace) {
     if (!context || !trace) return;
-    const fontSize = Math.max(12, Math.round(Math.min(width, height) * 0.0075));
-    const margin = Math.max(12, Math.round(Math.min(width, height) * 0.008));
+    const size = Math.min(width, height);
+    const fontSize = Math.max(13, Math.round(size * 0.0095));
+    const margin = Math.max(16, Math.round(size * 0.01));
     context.save();
     try {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.globalCompositeOperation = 'source-over';
       context.globalAlpha = 0.2;
       context.fillStyle = '#c8c8c8';
-      context.font = '400 ' + fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+      context.font = '500 ' + fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'bottom';
       context.fillText(String(trace), width / 2, height - margin, width - margin * 2);
@@ -47591,6 +48816,8 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       return;
     }
     syncExcelInputs();
+    let labelFilesReady = false;
+    let bomUploadCompleted = false;
     try {
       if (!opts.skipExcelPrepare && (!state.excelExtra || !state.excelExtra.excelData || state.excelExtra.excelData.sku !== data.sku)) {
         await prepareExcelInfo();
@@ -47655,7 +48882,11 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
         await wait(250);
         downloadBlob(psdBlob, psdFilename);
       }
-      if (!opts.skipBomUpload) await uploadToyLabelPreviewToBom(labelData, previewBlob, previewFilename, opts);
+      labelFilesReady = true;
+      if (!opts.skipBomUpload) {
+        await uploadToyLabelPreviewToBom(labelData, previewBlob, previewFilename, opts);
+        bomUploadCompleted = true;
+      }
       state.excelStatus = L.labelDone;
       upsertDailyLedgerFromData(labelData, { status: '制作中', stage: '图包/标签/纸盒处理中', note: '已生成玩具标签', labelFileState: 'done', labelFileDone: true });
       renderShell();
@@ -47664,10 +48895,15 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       return true;
     } catch (error) {
       console.warn('VelvetFloat label failed:', error);
-      state.excelStatus = L.labelFailed;
+      const message = formatErrorMessage(error);
+      const uploadFailed = labelFilesReady && !opts.skipBomUpload && !bomUploadCompleted;
+      const failureText = labelFilesReady
+        ? (uploadFailed ? '标签已生成，但绑定 BOM 上传失败：' : '标签文件已生成，但后续处理失败：') + message
+        : L.labelFailed;
+      state.excelStatus = failureText;
       renderShell();
-      addLog('error', '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25', error && error.message ? error.message : '');
-      showToast(L.labelFailed);
+      addLog('error', uploadFailed ? '玩具标签已生成但绑定 BOM 上传失败' : (labelFilesReady ? '玩具标签文件已生成但后续处理失败' : '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25'), data.sku + ' | ' + message);
+      showToast(failureText, { diagnostic: false });
       return false;
     }
   }
@@ -48919,7 +50155,8 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     }
   }
 
-  async function saveImageFiles(files) {
+  async function saveImageFiles(files, options) {
+    const beforeWrite = options && typeof options.beforeWrite === 'function' ? options.beforeWrite : null;
     const items = (Array.isArray(files) ? files : [])
       .map((item) => ({ name: sanitizeDownloadFileName(item && item.name), dataUrl: String(item && (item.dataUrl || item.url) || '') }))
       .filter((item) => item.name && item.dataUrl);
@@ -48959,6 +50196,8 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
     const blobs = prepared.value;
 
     if (directory) {
+      // Entitlement checks run only after the user chose the directory and before any write.
+      if (beforeWrite && await beforeWrite() === false) return { mode: 'cancelled', cancelled: true, count: 0 };
       // Keep duplicate names ordered (the later item overwrites the earlier one),
       // while independent files are written concurrently.
       const byName = new Map();
@@ -48977,7 +50216,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
         }
         throw failedWrite.reason;
       }
-      return { mode: 'folder', count: blobs.length };
+      return { mode: 'folder', count: blobs.length, directoryName: String(directory.name || '') };
     }
 
     const picker = getSaveFilePicker();
@@ -48989,6 +50228,9 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
           suggestedName: item.name,
           types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
         });
+        if (savedCount === 0 && beforeWrite && await beforeWrite() === false) {
+          return { mode: 'cancelled', cancelled: true, count: 0 };
+        }
         await writeImageBlobToFileHandle(handle, item.blob);
         savedCount += 1;
       }
@@ -56695,7 +57937,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
   }
 
   function loadSettings() {
-    const defaults = { pixelRoomEnabled: false, pixelRoomEndTime: '18:00', excelKeywordMode: 'english', excelDownloadMode: 'picker', sizeImageOutputResolution: 3000, backgroundNoticeSeen: false, collectionEnabled: true, insightAiModel: 'glm-4.7-flash', skuListMode: 'waterfall', skuListSort: 'assigned', skuListPreferenceVersion: SKU_LIST_PREFERENCE_VERSION, theme: DEFAULT_THEME_ID, themeSkinVersion: THEME_SKIN_VERSION, copywritingCollapsed: false, workMode: 'daily', homeFeatureGroups: normalizeHomeFeatureGroups(DEFAULT_HOME_FEATURE_GROUPS), productDevelopmentFeatureGroups: normalizeProductDevelopmentFeatureGroups(DEFAULT_PRODUCT_DEVELOPMENT_FEATURE_GROUPS) };
+    const defaults = { pixelRoomEnabled: false, pixelRoomEndTime: '18:00', excelKeywordMode: 'english', excelDownloadMode: 'picker', sizeImageOutputResolution: 3000, backgroundNoticeSeen: false, collectionEnabled: true, autoOpenProjectDetail: true, insightAiModel: 'glm-4.7-flash', skuListMode: 'waterfall', skuListSort: 'assigned', skuListPreferenceVersion: SKU_LIST_PREFERENCE_VERSION, theme: DEFAULT_THEME_ID, themeSkinVersion: THEME_SKIN_VERSION, copywritingCollapsed: false, workMode: 'daily', homeFeatureGroups: normalizeHomeFeatureGroups(DEFAULT_HOME_FEATURE_GROUPS), productDevelopmentFeatureGroups: normalizeProductDevelopmentFeatureGroups(DEFAULT_PRODUCT_DEVELOPMENT_FEATURE_GROUPS) };
     try {
       const saved = typeof GM_getValue === 'function' ? GM_getValue(SETTINGS_KEY, null) : JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
       const settings = { ...defaults, ...(saved || {}) };
@@ -56704,6 +57946,7 @@ const COPYWRITING_LOADING_ANIMATIONS = Object.freeze({
       settings.workspaceLayout = settings.workspaceLayout === 'classic' || settings.workspaceLayout === 'workspace' ? settings.workspaceLayout : (WORKSPACE_PREVIEW ? 'workspace' : 'classic');
       // The removed collection switch must not leave existing installations paused.
       settings.collectionEnabled = true;
+      settings.autoOpenProjectDetail = settings.autoOpenProjectDetail !== false;
       const previousBackupStatus = settings.cloudBackupStatus;
       settings.cloudBackupStatus = redactCloudBackupOwnerMismatch(previousBackupStatus);
       const needsBackupConflictMigration = !settings.cloudBackupConflictKeyHash && settings.cloudBackupKey &&

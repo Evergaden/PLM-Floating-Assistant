@@ -258,7 +258,8 @@
   }
 
   function ensurePrivacyGateFallbackStyle() {
-    const css = extractUiSourceModule(getMigratedUiFallbackText(), 'modules/privacy-consent.css');
+    const bundledCss = typeof PRIVACY_GATE_FALLBACK_CSS === 'string' ? PRIVACY_GATE_FALLBACK_CSS.trim() : '';
+    const css = bundledCss || extractUiSourceModule(getMigratedUiFallbackText(), 'modules/privacy-consent.css');
     if (!css) return false;
     let style = document.getElementById(PRIVACY_GATE_STYLE_ID);
     if (!style) {

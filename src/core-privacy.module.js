@@ -204,6 +204,7 @@
   function isAiProcessingRequest(path) {
     const value = String(path || '');
     return /^\/ai-image\//.test(value)
+      || /^\/materials\/accessories\/clean(?:\?|$)/.test(value)
       || /^\/insights\/ai-report(?:\?|$)/.test(value)
       || /^\/insights\/classification-summarize(?:\?|$)/.test(value);
   }

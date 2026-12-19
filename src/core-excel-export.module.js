@@ -485,25 +485,63 @@
     return initials || 'U';
   }
 
+  const IMAGE_TRACE_OBFUSCATION_KEY = 'velvet-float:image-trace:v1';
+
   function buildImageTraceWatermark(generatedAt) {
     const date = generatedAt instanceof Date && !Number.isNaN(generatedAt.getTime()) ? generatedAt : new Date();
     const pad = (value) => String(value).padStart(2, '0');
     const timestamp = String(date.getFullYear()) + pad(date.getMonth() + 1) + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
     const actor = abbreviateExcelTraceName(currentTraceName());
-    return 'PFH · ' + actor + ' · ' + timestamp + ' · v' + SCRIPT_VERSION;
+    const payload = actor + '\n' + timestamp.replace('-', '') + '\n' + SCRIPT_VERSION;
+    return 'PFH·' + obfuscateImageTracePayload(payload);
+  }
+
+  function obfuscateImageTracePayload(payload) {
+    const keyBytes = new TextEncoder().encode(IMAGE_TRACE_OBFUSCATION_KEY);
+    const payloadBytes = new TextEncoder().encode(String(payload || ''));
+    const binary = Array.from(payloadBytes, (value, index) => String.fromCharCode(value ^ keyBytes[index % keyBytes.length])).join('');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function decodeImageTraceWatermark(value) {
+    const normalized = String(value || '').trim()
+      .replace(/^PFH\s*[·:._-]\s*/i, '')
+      .replace(/\s/g, '')
+      .replace(/=+$/g, '');
+    if (!/^[A-Za-z0-9_-]+$/.test(normalized)) return '';
+    try {
+      const keyBytes = new TextEncoder().encode(IMAGE_TRACE_OBFUSCATION_KEY);
+      const base64 = normalized.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - normalized.length % 4) % 4);
+      const binary = atob(base64);
+      const payloadBytes = Uint8Array.from(binary, (value, index) => value.charCodeAt(0) ^ keyBytes[index % keyBytes.length]);
+      const payload = new TextDecoder().decode(payloadBytes);
+      const match = payload.match(/^([^\n]+)\n(\d{14})\n(\d+(?:\.\d+)+)$/);
+      if (!match) return '';
+      const timestamp = match[2];
+      return 'PFH · ' + match[1] + ' · ' + timestamp.slice(0, 8) + '-' + timestamp.slice(8) + ' · v' + match[3];
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function imageTraceWatermarkDecoderHtml() {
+    return '<label class="pfh-setting-row"><span>解析图片追溯码</span><input type="text" name="pfh-image-trace-code" placeholder="粘贴水印中的 PFH·... 代码（区分大小写）" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<div class="pfh-about-actions"><button type="button" data-action="image-trace-watermark-decode">解析水印</button></div>' +
+      '<p class="pfh-about-note" data-image-trace-result aria-live="polite">粘贴完整代码可还原姓名、时间和版本；无需逐张保存记录。此方式是轻量混淆，不是加密。</p>';
   }
 
   function drawImageTraceWatermark(context, width, height, trace) {
     if (!context || !trace) return;
-    const fontSize = Math.max(12, Math.round(Math.min(width, height) * 0.0075));
-    const margin = Math.max(12, Math.round(Math.min(width, height) * 0.008));
+    const size = Math.min(width, height);
+    const fontSize = Math.max(13, Math.round(size * 0.0095));
+    const margin = Math.max(16, Math.round(size * 0.01));
     context.save();
     try {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.globalCompositeOperation = 'source-over';
       context.globalAlpha = 0.2;
       context.fillStyle = '#c8c8c8';
-      context.font = '400 ' + fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+      context.font = '500 ' + fontSize + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'bottom';
       context.fillText(String(trace), width / 2, height - margin, width - margin * 2);
@@ -1096,6 +1134,8 @@
       return;
     }
     syncExcelInputs();
+    let labelFilesReady = false;
+    let bomUploadCompleted = false;
     try {
       if (!opts.skipExcelPrepare && (!state.excelExtra || !state.excelExtra.excelData || state.excelExtra.excelData.sku !== data.sku)) {
         await prepareExcelInfo();
@@ -1160,7 +1200,11 @@
         await wait(250);
         downloadBlob(psdBlob, psdFilename);
       }
-      if (!opts.skipBomUpload) await uploadToyLabelPreviewToBom(labelData, previewBlob, previewFilename, opts);
+      labelFilesReady = true;
+      if (!opts.skipBomUpload) {
+        await uploadToyLabelPreviewToBom(labelData, previewBlob, previewFilename, opts);
+        bomUploadCompleted = true;
+      }
       state.excelStatus = L.labelDone;
       upsertDailyLedgerFromData(labelData, { status: '制作中', stage: '图包/标签/纸盒处理中', note: '已生成玩具标签', labelFileState: 'done', labelFileDone: true });
       renderShell();
@@ -1169,10 +1213,15 @@
       return true;
     } catch (error) {
       console.warn('VelvetFloat label failed:', error);
-      state.excelStatus = L.labelFailed;
+      const message = formatErrorMessage(error);
+      const uploadFailed = labelFilesReady && !opts.skipBomUpload && !bomUploadCompleted;
+      const failureText = labelFilesReady
+        ? (uploadFailed ? '标签已生成，但绑定 BOM 上传失败：' : '标签文件已生成，但后续处理失败：') + message
+        : L.labelFailed;
+      state.excelStatus = failureText;
       renderShell();
-      addLog('error', '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25', error && error.message ? error.message : '');
-      showToast(L.labelFailed);
+      addLog('error', uploadFailed ? '玩具标签已生成但绑定 BOM 上传失败' : (labelFilesReady ? '玩具标签文件已生成但后续处理失败' : '\u73a9\u5177\u6807\u7b7e\u751f\u6210\u5931\u8d25'), data.sku + ' | ' + message);
+      showToast(failureText, { diagnostic: false });
       return false;
     }
   }

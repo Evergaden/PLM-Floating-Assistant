@@ -104,18 +104,23 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
   assert.equal(layoutContext.isFrontBackLabelLayout({ labelLayout: 'front-back' }, singleLabelSpec), true);
   assert.equal(layoutContext.supportsFrontBackLabelLayout([singleLabelSpec[0], singleLabelSpec[0], singleLabelSpec[0]]), false);
   const circleContext = vm.createContext({});
-  vm.runInContext(extract('isCircularSizeImageLabel') + '\n' + extract('traceSizeImageCirclePath'), circleContext);
-  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, true), true, 'square labels with the round-arc option use a circular outline');
-  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 6.5 }, true), false, 'rectangular labels retain rounded corners');
-  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, false), false, 'disabled round-arc setting keeps square labels square');
-  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'print', width: 5, height: 5 }, true), false, 'print panels are never treated as circular labels');
+  vm.runInContext(extract('isCircularSizeImageLabel') + '\n' + extract('traceSizeImageCirclePath') + '\n' + extract('sizeImageTitleForCircularContour'), circleContext);
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, true), false, 'square dimensions alone do not imply a circular contour');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, true, { circularContour: true }), true, 'a detected circular alpha outline uses a circular contour');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, true, { circularContour: false }), false, 'a square alpha outline takes precedence over equal dimensions');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5, labelText: '圆形标签' }, true), true, 'explicit round label metadata remains supported');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 6.5 }, true, { circularContour: true }), false, 'rectangular labels retain rounded corners');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'label', width: 5, height: 5 }, false, { circularContour: true }), false, 'disabled round-arc setting keeps square labels square');
+  assert.equal(circleContext.isCircularSizeImageLabel({ kind: 'print', width: 5, height: 5 }, true, { circularContour: true }), false, 'print panels are never treated as circular labels');
+  assert.equal(circleContext.sizeImageTitleForCircularContour('标签（圆弧）', { circularContour: false }, true), '标签（圆弧）');
+  assert.equal(circleContext.sizeImageTitleForCircularContour('标签（圆弧）', { circularContour: true }, true), '标签（异形）');
   const circlePath = [];
   circleContext.traceSizeImageCirclePath({
     moveTo: (...args) => circlePath.push(['moveTo', ...args]),
     arc: (...args) => circlePath.push(['arc', ...args]),
   }, 10, 20, 100, 100);
   assert.deepEqual(circlePath[1], ['arc', 60, 70, 50, 0, Math.PI * 2], 'circle path follows the label diameter');
-  assert(source.includes('const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc);'), 'label rendering selects a circular outline for round square labels');
+  assert(source.includes('const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc, geometry);'), 'label rendering follows the detected outline instead of dimensions');
   const circleArcs = [];
   let rectangleCount = 0;
   const labelCanvasContext = {
@@ -136,7 +141,7 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
     extract('isCircularSizeImageLabel'), extract('traceSizeImageCirclePath'), extract('generateLabelSizeImageJpeg'),
   ].join('\n'), labelRendererContext);
   const circularSpec = { kind: 'label', width: 5, height: 5 };
-  const circularGeometry = { panelCount: 1, rotated: false, cropX: 0, cropY: 0, cropWidth: 350, cropHeight: 350 };
+  const circularGeometry = { panelCount: 1, rotated: false, cropX: 0, cropY: 0, cropWidth: 350, cropHeight: 350, circularContour: true };
   assert.equal(labelRendererContext.generateLabelSizeImageJpeg({}, circularGeometry, circularSpec, {}, false, true, false, '', { outputResolution: 3000 }), 'rendered');
   assert.equal(circleArcs.length, 2, 'circular artwork clip and outline are both round');
   assert.equal(rectangleCount, 0, 'circular labels do not receive a square outline');
@@ -145,6 +150,7 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
   let pairedCanvasCount = 0;
   const pairedContext = vm.createContext({
     SIZE_IMAGE_BASE_RESOLUTION: 3000, SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000, 4500, 6000],
+    SIZE_IMAGE_FRONT_BACK_GEOMETRY_CACHE: new WeakMap(),
     URL: { createObjectURL: (file) => 'blob:' + file.name, revokeObjectURL() {} },
     createSizeImageCanvas: (width, height) => {
       const canvasIndex = pairedCanvasCount++;
@@ -189,8 +195,31 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
   assert(pairedDraws.every((item) => item.key === 'flat-0' && item.scale === 1 && item.offset === 0 && item.offsetY === 0 && item.shared && item.skipWatermark));
   assert(source.includes('context.scale(panelScale, panelScale);'), 'shared label panels preserve their aspect ratio while scaling down');
 
-  const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas });
-  vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
+  const geometryContext = vm.createContext({ createSizeImageCanvas: makePixelCanvas, formatSizeImageNumber: (value) => String(value) });
+  vm.runInContext(['getSizeImageSourceDimensions', 'getCartonBodyWidths', 'matchFlatSizeImageRatio', 'hasCircularSizeImageAlphaContour', 'analyzeLabelSizeImageGeometry', 'analyzeSizeImageGeometry'].map((name) => extract(name)).join('\n'), geometryContext);
+  const makeLabelFixture = (circular, squareInset = 0) => {
+    const size = 160;
+    const data = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const insideSquare = x >= squareInset && y >= squareInset && x < size - squareInset && y < size - squareInset;
+        if (circular
+          ? (x - (size - 1) / 2) ** 2 + (y - (size - 1) / 2) ** 2 <= (size / 2 - 1) ** 2
+          : insideSquare) data[(y * size + x) * 4 + 3] = 255;
+      }
+    }
+    return { width: size, height: size, data };
+  };
+  const opaqueSquareLabelGeometry = geometryContext.analyzeLabelSizeImageGeometry(makeLabelFixture(false), { kind: 'label', width: 11, height: 11 });
+  const squareLabelGeometry = geometryContext.analyzeLabelSizeImageGeometry(makeLabelFixture(false, 8), { kind: 'label', width: 11, height: 11 });
+  const circleLabelGeometry = geometryContext.analyzeLabelSizeImageGeometry(makeLabelFixture(true), { kind: 'label', width: 11, height: 11 });
+  assert.equal(opaqueSquareLabelGeometry.circularContour, null, 'an opaque square is not guessed to be round');
+  assert.equal(squareLabelGeometry.circularContour, false, 'transparent square corners preserve a square label outline');
+  assert.equal(circleLabelGeometry.circularContour, true, 'transparent circular edges are detected as a round outline');
+  assert.throws(() => geometryContext.analyzeLabelSizeImageGeometry(makeLabelFixture(false), { kind: 'print', width: 13.1, height: 13.6 }), /PLM 印刷尺寸 13\.1 × 13\.6 cm/,
+    'print ratio mismatch names the print material instead of a label');
+  assert.throws(() => geometryContext.analyzeLabelSizeImageGeometry(makeLabelFixture(false), { kind: 'label', width: 13.1, height: 13.6 }), /PLM 标签尺寸 13\.1 × 13\.6 cm/,
+    'label ratio mismatch continues to name the label material');
   const rendererContext = vm.createContext({
     SIZE_IMAGE_BASE_RESOLUTION: 3000,
     SIZE_IMAGE_EXPORT_RESOLUTIONS: [3000, 4500, 6000],
@@ -255,7 +284,7 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
     'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark',
     'exportSizeImageCanvas', 'getSizeImageSourceDimensions', 'getCartonBodyWidths', 'drawSizeImageLine',
     'isDoubleSidedPrintedBagSizeImage', 'drawSizeImageContained', 'drawPrintedBagSealDimension',
-    'isCircularSizeImageLabel', 'traceSizeImageCirclePath',
+    'isCircularSizeImageLabel', 'sizeImageTitleForCircularContour', 'hasCircularSizeImageAlphaContour', 'traceSizeImageCirclePath',
     'traceSizeImageRoundedRect', 'traceCartonSizeImageOutline', 'matchFlatSizeImageRatio',
     'analyzeSizeImageGeometry', 'analyzeLabelSizeImageGeometry', 'hasSizeImageBarcodePixels',
     'detectSizeImageBarcode', 'getLabelBatchNoteText', 'cartonBottomLabelPositions',
@@ -269,6 +298,8 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
     'analyzeSizeImageGeometry', 'generateSizeImageJpeg',
   ].map((name) => extract(name)).join('\n') + '\n' + source.slice(workerGeneratorStart, workerGeneratorEnd), workerContext);
   const workerSource = workerContext.getSizeImageWorkerSource();
+  assert(source.includes('纸盒轮廓识别失败：'), 'automatic flat-size errors preserve the carton geometry failure context');
+  assert(source.includes("spec && spec.kind === 'print' ? '\\u5370\\u5237' : '\\u6807\\u7b7e'"), 'flat ratio errors select print or label terminology by material kind');
   assert(workerSource.includes('topPanelIndex: flapPair.top.panelIndex'), 'worker detects the top flap panel');
   assert(workerSource.includes('bottomPanelIndex: flapPair.bottom.panelIndex'), 'worker detects the bottom flap panel');
   assert(workerSource.includes('windowed: windowRects.length > 0'), 'worker carries the open-window classification');

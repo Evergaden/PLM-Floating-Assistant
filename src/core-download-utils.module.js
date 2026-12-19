@@ -288,7 +288,8 @@
     }
   }
 
-  async function saveImageFiles(files) {
+  async function saveImageFiles(files, options) {
+    const beforeWrite = options && typeof options.beforeWrite === 'function' ? options.beforeWrite : null;
     const items = (Array.isArray(files) ? files : [])
       .map((item) => ({ name: sanitizeDownloadFileName(item && item.name), dataUrl: String(item && (item.dataUrl || item.url) || '') }))
       .filter((item) => item.name && item.dataUrl);
@@ -328,6 +329,8 @@
     const blobs = prepared.value;
 
     if (directory) {
+      // Entitlement checks run only after the user chose the directory and before any write.
+      if (beforeWrite && await beforeWrite() === false) return { mode: 'cancelled', cancelled: true, count: 0 };
       // Keep duplicate names ordered (the later item overwrites the earlier one),
       // while independent files are written concurrently.
       const byName = new Map();
@@ -346,7 +349,7 @@
         }
         throw failedWrite.reason;
       }
-      return { mode: 'folder', count: blobs.length };
+      return { mode: 'folder', count: blobs.length, directoryName: String(directory.name || '') };
     }
 
     const picker = getSaveFilePicker();
@@ -358,6 +361,9 @@
           suggestedName: item.name,
           types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
         });
+        if (savedCount === 0 && beforeWrite && await beforeWrite() === false) {
+          return { mode: 'cancelled', cancelled: true, count: 0 };
+        }
         await writeImageBlobToFileHandle(handle, item.blob);
         savedCount += 1;
       }

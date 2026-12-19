@@ -1158,8 +1158,10 @@
       .filter((section) => section && section.key && !existingKeys.has(section.key));
     const existingNetSection = storedSections.find((section) => section.key === 'netContent') || null;
     const imageNetContent = extractInfringementImageNetContent(data && data.infringementCopywriting);
+    const formattedImageNetContent = imageNetContent ? formatCopywritingNetContent(imageNetContent) : null;
+    const preferredImageNetContent = formattedImageNetContent && formattedImageNetContent.text || imageNetContent;
     const preferredNetSectionText = imageNetContent
-      ? (existingNetSection ? replaceCopywritingNetContentValue(existingNetSection.text, imageNetContent) : imageNetContent)
+      ? (existingNetSection ? replaceCopywritingNetContentValue(existingNetSection.text, preferredImageNetContent) : preferredImageNetContent)
       : '';
     const net = !imageNetContent && record.fullText && !existingKeys.has('netContent') ? formatCopywritingNetContent(data.netContent) : null;
     const netSection = imageNetContent
@@ -1216,7 +1218,12 @@
   function replaceCopywritingNetContentValue(value, preferredValue) {
     const source = String(value || '');
     const quantityPattern = /(\d+(?:\.\d+)?|\.\d+)\s*(PIECES?|PCS?|PATCHES?|CAPSULES?|TABLETS?|SOFTGELS?|GUMMIES?|PAIRS?|UNITS?|FL\.?\s*OZ|OZ|KG|MG|MCG|G|ML|L)\b/i;
-    return quantityPattern.test(source) ? source.replace(quantityPattern, preferredValue) : preferredValue;
+    const match = source.match(quantityPattern);
+    if (!match) return preferredValue;
+    const valueEnd = match.index + match[0].length;
+    const pairedImperialValue = source.slice(valueEnd).match(/^\s*[/|]\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:FL\.?\s*OZ|OZ)\b/i);
+    const replacedEnd = valueEnd + (pairedImperialValue ? pairedImperialValue[0].length : 0);
+    return source.slice(0, match.index) + preferredValue + source.slice(replacedEnd);
   }
 
   async function hashCopywritingBuffer(arrayBuffer) {

@@ -34,6 +34,40 @@
   white-space: nowrap;
 }
 
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-filter-trigger,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-sync-all,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-collection-toggle {
+  position: relative;
+  display: grid;
+  flex: 0 0 29px;
+  place-items: center;
+  width: 29px;
+  min-width: 29px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-filter-trigger .pfh-icon,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-sync-all .pfh-icon,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-collection-toggle .pfh-icon {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#plm-floating-helper .pfh-sku-filter-toolbar :is(.pfh-sku-filter-trigger, .pfh-sku-sync-all, .pfh-sku-collection-toggle) .pfh-icon svg { display: block; width: 15px; height: 15px; }
+#plm-floating-helper .pfh-sku-filter-toolbar .pfh-sku-filter-count { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px; background: var(--pfh-theme-primary, #6d35e8); color: #fff; font-size: 9px; line-height: 14px; text-align: center; }
+#plm-floating-helper .pfh-sku-filter-toolbar .pfh-sku-sync-all.is-loading .pfh-icon { animation: pfh-sku-sync-spin .9s linear infinite; }
+@keyframes pfh-sku-sync-spin { to { transform: rotate(360deg); } }
+
 #plm-floating-helper .pfh-sku-filter-modal {
   position: absolute;
   inset: 0;

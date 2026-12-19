@@ -511,9 +511,14 @@
         justify-self: end;
         white-space: nowrap;
       }
-      #plm-floating-helper .pfh-size-image-drop .pfh-icon {
-        width: 34px;
-        height: 34px;
+      #plm-floating-helper .pfh-size-image-drop > .pfh-icon {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
         color: var(--pfh-night-accent, #7c3aed);
       }
       #plm-floating-helper .pfh-size-image-drop span:not(.pfh-icon) {

@@ -30,11 +30,15 @@ const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'sku-sea
   'typography.css', 'shared-typography.css', 'my-profile.css', 'pro-preview.css', 'parameter-image-layout.css',
   'night-theme.css', 'home-task-counts.css', 'ui-components.css'];
 const modulesDirectory = path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules');
+const privacyConsentCss = fs.readFileSync(path.join(modulesDirectory, 'privacy-consent.css'), 'utf8')
+  .replace(/\r\n/g, '\n').trimEnd();
 const fallbackCss = migratedModules.map((name) => '/* source: modules/' + name + ' (module) */\n' +
   fs.readFileSync(path.join(modulesDirectory, name), 'utf8').replace(/\r\n/g, '\n').trimEnd()).join('\n\n');
 const fallbackGzip = gzipSync(Buffer.from(fallbackCss), { level: 9 }).toString('base64');
 if (!/^  const MIGRATED_UI_MODULES_GZIP = .*;$/m.test(source)) throw new Error('Migrated UI fallback marker is missing');
 let syncedSource = source.replace(/^  const MIGRATED_UI_MODULES_GZIP = .*;$/m, () => '  const MIGRATED_UI_MODULES_GZIP = ' + JSON.stringify(fallbackGzip) + ';');
+if (!/^  const PRIVACY_GATE_FALLBACK_CSS = .*;$/m.test(syncedSource)) throw new Error('Privacy gate fallback CSS build marker is missing');
+syncedSource = syncedSource.replace(/^  const PRIVACY_GATE_FALLBACK_CSS = .*;$/m, () => '  const PRIVACY_GATE_FALLBACK_CSS = ' + JSON.stringify(privacyConsentCss) + ';');
 const copywritingCss = ['product-development-copywriting.css', 'bom-material-form.css', 'product-development-file-review.css']
   .map((name) => fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', name), 'utf8')).join('\n');
 if (!/^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = .*;$/m.test(syncedSource)) throw new Error('Copywriting CSS build marker is missing');
@@ -73,13 +77,35 @@ for (const file of ['parameter-image.module.js', 'core-tools-size-image.module.j
   const workerModule = fs.readFileSync(path.join(root, 'src', file), 'utf8');
   for (const match of workerModule.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)) workerFunctionNames.add(match[1]);
 }
-const keepWorkerFunctionNames = '/^(?:' + Array.from(workerFunctionNames).map((name) => name.replace(/\$/g, '\\$')).join('|') + ')$/';
+const workerFunctionNameTrie = { terminal: false, children: new Map() };
+workerFunctionNames.forEach((name) => {
+  let node = workerFunctionNameTrie;
+  for (const character of name) {
+    if (!node.children.has(character)) node.children.set(character, { terminal: false, children: new Map() });
+    node = node.children.get(character);
+  }
+  node.terminal = true;
+});
+const serializeWorkerFunctionNameTrie = (node) => {
+  const alternatives = node.terminal ? [''] : [];
+  const leafCharacters = [];
+  Array.from(node.children.entries()).sort(([a], [b]) => a.localeCompare(b)).forEach(([character, child]) => {
+    if (child.terminal && child.children.size === 0) leafCharacters.push(character);
+    else alternatives.push((character === '$' ? '\\$' : character) + serializeWorkerFunctionNameTrie(child));
+  });
+  if (leafCharacters.length === 1) alternatives.push(leafCharacters[0] === '$' ? '\\$' : leafCharacters[0]);
+  else if (leafCharacters.length > 1) alternatives.push('[' + leafCharacters.join('') + ']');
+  if (alternatives.length === 1) return alternatives[0];
+  return '(?:' + alternatives.join('|') + ')';
+};
+const keepWorkerFunctionNames = '/^(?:' + serializeWorkerFunctionNameTrie(workerFunctionNameTrie) + ')$/';
 const npxCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
 const npx = process.platform === 'win32' && fs.existsSync(npxCli) ? process.execPath : 'npx';
+const sourceArgument = path.relative(root, workspacePreview ? fullOutputPath : sourcePath);
 const npxArgs = [
   '--yes',
   'terser@5.44.0',
-  workspacePreview ? fullOutputPath : sourcePath,
+  sourceArgument,
   '--compress',
   'keep_fnames=true',
   '--mangle',
@@ -90,6 +116,7 @@ const npxArgs = [
 ];
 const result = spawnSync(npx, process.platform === 'win32' && fs.existsSync(npxCli) ? [npxCli, ...npxArgs] : npxArgs, {
   encoding: 'utf8',
+  cwd: root,
   maxBuffer: 16 * 1024 * 1024,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

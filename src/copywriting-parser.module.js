@@ -1,6 +1,6 @@
   const COPYWRITING_PARSER_RULE_CACHE_KEY = 'plm-floating-helper:copywriting-parser-rules:v1';
   const COPYWRITING_PARSER_RULE_CHECK_MS = 5 * 60 * 1000;
-  const COPYWRITING_PARSER_CODE_VERSION = 19;
+  const COPYWRITING_PARSER_CODE_VERSION = 21;
   const builtinCopywritingParserRules = compileCopywritingParserRules(BUILTIN_COPYWRITING_PARSER_RULES);
   const cachedCopywritingParserRules = loadCopywritingParserRules();
   let copywritingParserRules = cachedCopywritingParserRules?.rules || builtinCopywritingParserRules;
@@ -258,6 +258,17 @@
       || (/(?:^|\n)\s*活性成分\s*[:：]?/.test(chinese) && /(?:^|\n)\s*非活性成分\s*[:：]?/.test(chinese));
   }
 
+  function isNonChemicalCompositionProduct(data) {
+    const source = data && typeof data === 'object' ? data : {};
+    const typeText = [source.productType, source.productTypeCn, source.manualCategory, source.plmCategory,
+      source.category, source.departmentName, source.aiProductType, source.aiCategory].filter(Boolean).join(' ');
+    const productText = [source.name, source.englishName, source.productName].filter(Boolean).join(' ');
+    const allText = typeText + ' ' + productText;
+    if (/\bnon[- ]?(?:chemical|cosmetic|consumable)\b|非化学|非化學|非成分|非化妆品|非化妝品/i.test(allText)) return true;
+    if (/\b(?:cream|serum|shampoo|conditioner|lotion|cleanser|toner|essence|balm|perfume|fragrance|foundation|supplement|capsule|gummy|essential\s+oil|face\s+mask)\b|面霜|精华|精華|洗发|洗髮|护发素|護髮素|乳液|洁面|潔面|香水|粉底|胶囊|膠囊|软糖|軟糖|精油/i.test(productText)) return false;
+    return /\b(?:hair\s*brush(?:es)?|brush(?:es)?|comb(?:s)?|beauty\s*tools?|hair\s*tools?|accessor(?:y|ies)|toys?|devices?|gadgets?|homeware|houseware|electronics?|phone\s*cases?)\b|发梳|髮梳|梳子|刷子|美妆工具|美妝工具|美容工具|工具|配件|玩具|电子产品|電子產品|日用品|家居/i.test(allText);
+  }
+
   function buildMainstreamCopywriting(parsedDocument, data) {
     const { version, rowLabels, headings } = parsedDocument?.rules || copywritingParserRules;
     const rows = Array.isArray(parsedDocument) ? parsedDocument : (parsedDocument && parsedDocument.rows || []);
@@ -268,12 +279,14 @@
       if (label && !rowMap[label]) rowMap[label] = { english: cells[1] || [], chinese: cells[2] || [] };
     });
     const find = (field, language) => {
-      const key = Object.keys(rowMap).find((label) => rowLabels[field].test(label));
+      const key = Object.keys(rowMap).find((label) => rowLabels[field].test(label)
+        || (field === 'ingredients' && /^(?:\u6210\u5206|\u6210\u4efd)$/i.test(label)));
       const entry = key ? rowMap[key] : null;
       return entry ? (entry[language === 'chinese' ? 'chinese' : 'english'] || []).slice() : [];
     };
     const sections = [];
     const missingSections = [];
+    const requiresChemicalComposition = !isNonChemicalCompositionProduct(data);
     const add = (key, label, text, required) => {
       const rawValue = String(text || '').trim();
       const value = key === 'directionsChinese' ? rawValue : normalizeCopywritingEnglishPunctuation(rawValue);
@@ -297,11 +310,11 @@
     const activeIngredients = extractLabeledCopywritingSection(ingredientLines, /\bACTIVE\s+INGREDIENTS?\s*[:：]?/i, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, 'ACTIVE INGREDIENTS:');
     const inactiveIngredients = extractLabeledCopywritingSection(ingredientLines, /\bINACTIVE\s+INGREDIENTS?\s*[:：]?/i, null, 'INACTIVE INGREDIENTS:');
     if (activeIngredients.lines.length || inactiveIngredients.lines.length) {
-      add('activeIngredients', 'ACTIVE INGREDIENTS', joinCopywritingSection(activeIngredients.heading, activeIngredients.lines));
-      add('inactiveIngredients', 'INACTIVE INGREDIENTS', joinCopywritingSection(inactiveIngredients.heading, inactiveIngredients.lines));
+      add('activeIngredients', 'ACTIVE INGREDIENTS', joinCopywritingSection(activeIngredients.heading, activeIngredients.lines), requiresChemicalComposition);
+      add('inactiveIngredients', 'INACTIVE INGREDIENTS', joinCopywritingSection(inactiveIngredients.heading, inactiveIngredients.lines), requiresChemicalComposition);
     } else {
       const ingredientSection = preserveCopywritingHeading(ingredientLines, headings.ingredients, 'INGREDIENTS:');
-      add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines));
+      add('ingredients', '成分表', joinCopywritingSection(ingredientSection.heading, ingredientSection.lines), requiresChemicalComposition);
     }
     const materialRowLines = find('material');
     const materialEnglish = materialRowLines.length ? materialRowLines : embeddedEnglishMaterials.sectionLines;
@@ -329,7 +342,7 @@
     const originLines = find('origin');
     add('origin', '原产国', originLines.join('\n'));
     const shelfLines = find('shelfLife');
-    add('shelfLife', '保质期', shelfLines.join('\n'));
+    add('shelfLife', '保质期', shelfLines.join('\n'), requiresChemicalComposition);
     formatBrandComplianceSections(data, has24CountryTranslations).forEach((section) => add(section.key, section.label, section.text));
     return {
       parserVersion: getCopywritingParserVersion(),

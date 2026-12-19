@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/copywriting-parser.module.js'), 'utf8');
+const codeVersion = Number(source.match(/COPYWRITING_PARSER_CODE_VERSION = (\d+)/)?.[1] || 0);
 const fallback = require('../cloudflare/plm-cloud-backup/static/assets/v1/copywriting-parser-rules/17.json');
 const manifest = require('../cloudflare/plm-cloud-backup/static/assets/manifest.json');
 const releaseFile = (descriptor) => path.join(__dirname, '../cloudflare/plm-cloud-backup/static/assets', descriptor.path);
@@ -26,8 +27,8 @@ assert.equal(context.compileCopywritingParserRules(released).version, String(rel
 const parsed = context.buildMainstreamCopywriting({ rows: [
   [['产品名称'], ['PRODUCT NAME:', 'Persimmon Deodorizing Soap'], ['柿子清爽沐浴皂']],
   [['成分活性 / 非活性成分'], [
-    'ACTIVE INGREDIENTS:', 'DIOSPYROS KAKI FRUIT EXTRACT、CAMELLIA SINENSIS LEAF EXTRACT、MENTHA HAPLOCALYX EXTRACT',
-    'INACTIVE INGREDIENTS：', 'SODIUM PALMATE、STEARIC ACID、GLYCERIN、1,2-HEXANEDIOL、DISODIUM EDTA',
+    'ACTIVE INGREDIENTS:', 'DIOSPYROS KAKI FRUIT EXTRACT,CAMELLIA SINENSIS LEAF EXTRACT,MENTHA HAPLOCALYX EXTRACT',
+    'INACTIVE INGREDIENTS:', 'SODIUM PALMATE,STEARIC ACID,GLYCERIN,1,2-HEXANEDIOL,DISODIUM EDTA',
   ], [
     '活性成分：', '柿果提取物、茶叶提取物、薄荷提取物',
     '非活性成分：棕榈油酸钠、硬脂酸、甘油、1,2 - 己二醇、EDTA 二钠',
@@ -36,9 +37,9 @@ const parsed = context.buildMainstreamCopywriting({ rows: [
 
 assert.equal(parsed.ingredientSplit, true, 'slash-separated Chinese row labels must keep the active/inactive split');
 assert.equal(parsed.sections.find((section) => section.key === 'activeIngredients').text,
-  'ACTIVE INGREDIENTS:\nDIOSPYROS KAKI FRUIT EXTRACT、CAMELLIA SINENSIS LEAF EXTRACT、MENTHA HAPLOCALYX EXTRACT');
+  'ACTIVE INGREDIENTS:\nDIOSPYROS KAKI FRUIT EXTRACT,CAMELLIA SINENSIS LEAF EXTRACT,MENTHA HAPLOCALYX EXTRACT');
 assert.equal(parsed.sections.find((section) => section.key === 'inactiveIngredients').text,
-  'INACTIVE INGREDIENTS：\nSODIUM PALMATE、STEARIC ACID、GLYCERIN、1,2-HEXANEDIOL、DISODIUM EDTA');
+  'INACTIVE INGREDIENTS:\nSODIUM PALMATE,STEARIC ACID,GLYCERIN,1,2-HEXANEDIOL,DISODIUM EDTA');
 assert.equal(parsed.sections.some((section) => section.key === 'ingredients'), false);
 assert.equal(parsed.sections.some((section) => section.key === 'address'), true,
   'distributor address must remain when 24-country translation content is absent');
@@ -53,10 +54,10 @@ const multilineIngredients = context.buildMainstreamCopywriting({ rows: [
 ] }, {});
 assert.equal(multilineIngredients.missingSections.includes('成分表'), false);
 assert.equal(multilineIngredients.ingredientSplit, true);
-assert.equal(multilineIngredients.ingredientEnglish, 'ALLANTOIN、AQUA、GLYCERIN');
+assert.equal(multilineIngredients.ingredientEnglish, 'ALLANTOIN, AQUA, GLYCERIN');
 assert.equal(multilineIngredients.ingredientChinese, '尿囊素、水、甘油');
 assert.equal(multilineIngredients.sections.find((section) => section.key === 'activeIngredients').text, 'ACTIVE INGREDIENTS:\nALLANTOIN');
-assert.equal(multilineIngredients.sections.find((section) => section.key === 'inactiveIngredients').text, 'INACTIVE INGREDIENTS：\nAQUA、GLYCERIN');
+assert.equal(multilineIngredients.sections.find((section) => section.key === 'inactiveIngredients').text, 'INACTIVE INGREDIENTS:\nAQUA,GLYCERIN');
 
 const translated = context.buildMainstreamCopywriting({ rows: [
   [['24国语言功效内容'], ['United States; Canada; Australia'], ['美国; 加拿大; 澳大利亚']],
@@ -115,7 +116,7 @@ async function testRuleRefresh() {
   const freshOfflineClient = vm.createContext({ ...runtime });
   vm.runInContext(source, freshOfflineClient);
   await freshOfflineClient.ensureCopywritingParserRules();
-  assert.equal(freshOfflineClient.getCopywritingParserVersion(), String(fallback.version));
+  assert.equal(freshOfflineClient.getCopywritingParserVersion(), String(Math.max(codeVersion, fallback.version)));
 }
 
 testRuleRefresh().then(() => console.log('Copywriting DOCX rules: sections, independent upgrades and offline fallback passed')).catch((error) => {

@@ -162,6 +162,7 @@ assert.equal(metadataVersion, source.match(/const SCRIPT_VERSION = '([^']+)'/)[1
 assert.ok(full.includes('@version      ' + metadataVersion));
 assert.ok(min.includes('@version      ' + metadataVersion));
 checkWorkspaceLayoutSwitch();
+checkProjectDetailAutoOpenSetting();
 console.log('Workspace preview checks passed: rows, images, pagination, filtering, selection DOM, permissions, isolated builds.');
 
 function checkWorkspaceLayoutSwitch() {
@@ -235,4 +236,52 @@ function checkWorkspaceLayoutSwitch() {
   assert.equal(heading.children[0], search); assert.equal(search.value, 'keep search');
   assert.equal(splitter.listener, 'keep'); assert.equal(panel.dataset.workspacePreview, undefined);
   runtime.restoreWorkspaceClassicShell(panel); // Idempotent after classic mode is restored.
+}
+
+function checkProjectDetailAutoOpenSetting() {
+  const settings = { skuListMode: 'waterfall' };
+  const runtime = vm.createContext({
+    state: { settings }, WORKSPACE_PREVIEW: false,
+    isWorkspaceLayoutEnabled: () => false,
+    settingsCardHtml: (title, badge, body) => body,
+  });
+  vm.runInContext(functionText('workspaceLayoutSettingsHtml'), runtime);
+  const html = runtime.workspaceLayoutSettingsHtml();
+  assert.match(html, /pfh-auto-open-project-detail-enabled[^>]*aria-checked="true"[^>]*checked/);
+  assert.match(html, /点击 PLM 详情时自动弹出浮绒/);
+  assert.match(html, /浮绒内主动打开详情不受影响/);
+  assert.match(source, /state\.settings\.autoOpenProjectDetail === false[\s\S]*?suppressedManualProjectDetail/);
+  assert.match(source, /manualDetailSuppression\.sku === sku[\s\S]*?return;/);
+
+  class FakeElement {}
+  const row = {};
+  const detailButton = {
+    innerText: '详情',
+    closest: (selector) => selector === 'tr' ? row : null,
+  };
+  const target = new FakeElement();
+  target.closest = () => detailButton;
+  const drawer = {};
+  let openingFeedbackCount = 0;
+  let expandCount = 0;
+  const interaction = vm.createContext({
+    Element: FakeElement,
+    state: { settings: { autoOpenProjectDetail: false }, view: 'detail', workMode: 'daily', openingProjectDetailSku: '' },
+    PANEL_ID: 'panel', location: { pathname: '/projectManagementChemicalNew' },
+    compactText: (value) => String(value || '').trim(), findProjectSkuForActionRow: () => 'SKU0001',
+    loadData: () => null, showProjectDetailOpeningFeedback: () => openingFeedbackCount++, getProjectDrawer: () => drawer,
+    getVisibleText: () => '', getProjectDrawerHeaderSku: () => 'SKU0001', expandPanel: () => expandCount++,
+  });
+  vm.runInContext(functionText('handleUserDrawerTabClick'), interaction);
+  vm.runInContext(functionText('handleDrawerState'), interaction);
+  interaction.handleUserDrawerTabClick({ isTrusted: true, target });
+  interaction.handleDrawerState();
+  assert.equal(interaction.state.suppressedManualProjectDetail.sku, 'SKU0001');
+  assert.equal(interaction.state.suppressedManualProjectDetail.waiting, false);
+  assert.equal(openingFeedbackCount, 0, 'Disabled setting skips the opening feedback flow');
+  assert.equal(expandCount, 0, 'Disabled setting keeps the floating panel collapsed');
+  interaction.state.settings.autoOpenProjectDetail = true;
+  interaction.handleUserDrawerTabClick({ isTrusted: true, target });
+  assert.equal(openingFeedbackCount, 1, 'Enabled setting preserves the existing click behavior');
+  assert.equal(interaction.state.suppressedManualProjectDetail, null);
 }

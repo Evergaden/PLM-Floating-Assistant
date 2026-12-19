@@ -22,8 +22,12 @@ const WORKER_TOKEN_TTL_SECONDS = 8 * 60 * 60;
 const REMOTE_TOKEN_ISSUER = 'plm-remote-workbench';
 const REMOTE_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REMOTE_TASK_TYPES = new Set(['generate-assets', 'sync-products', 'scan-upload', 'note']);
+const ACCESSORY_DIMENSION_BATCH_SIZE = 24;
+const ACCESSORY_DIMENSION_MAX_ITEMS = 30;
+const ACCESSORY_DIMENSION_MAX_ATTEMPTS = 4;
 const requestAuthContexts = new WeakMap();
 let diagnosticSchemaPromise = null;
+let accessoryDimensionSchemaPromise = null;
 
 const FEEDBACK_TYPES = Object.freeze({
   feature: '功能建议',
@@ -1459,6 +1463,224 @@ function parseIngredientAiJson(value) {
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error('Gemini ingredient response is not JSON');
     return JSON.parse(match[0]);
+  }
+}
+
+async function ensureAccessoryDimensionCacheTable(env) {
+  if (!accessoryDimensionSchemaPromise) {
+    accessoryDimensionSchemaPromise = (async () => {
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS accessory_dimension_cache (
+          material_code TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          specification TEXT NOT NULL,
+          source_hash TEXT NOT NULL,
+          size_text TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'pending',
+          attempts INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT NOT NULL DEFAULT '',
+          queued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          claimed_at TEXT,
+          claim_token TEXT,
+          cleaned_at TEXT
+        )
+      `).run();
+      await env.DB.prepare(`
+        CREATE INDEX IF NOT EXISTS idx_accessory_dimension_queue
+        ON accessory_dimension_cache(status, queued_at)
+      `).run();
+    })().catch((error) => {
+      accessoryDimensionSchemaPromise = null;
+      throw error;
+    });
+  }
+  await accessoryDimensionSchemaPromise;
+}
+
+function normalizeAccessoryMaterialCode(value) {
+  return cleanText(value, 100).replace(/\s+/g, '').toUpperCase();
+}
+
+function parseAccessoryDimensionAiJson(value) {
+  const text = String(value || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Accessory dimension response is not JSON');
+    return JSON.parse(match[0]);
+  }
+}
+
+function normalizeAccessoryDimensionSize(value) {
+  let text = cleanText(value, 120);
+  if (!text) return '';
+  text = text.replace(/(?:长度|长|宽度|宽|高度|高|厚度|厚|直径)\s*[:：]?\s*/g, '');
+  const atom = /(\d+(?:\.\d+)?)(?:\s*(cm|厘米|mm|毫米))?/ig;
+  const dimensions = [];
+  let cursor = 0;
+  let match;
+  while ((match = atom.exec(text))) {
+    const separator = text.slice(cursor, match.index);
+    if (dimensions.length ? !/^[\s×xX*，,；;]+$/.test(separator) : separator.trim()) return null;
+    const amount = Number(match[1]);
+    const isMillimeter = /^(?:mm|毫米)$/i.test(match[2] || '');
+    const centimeters = isMillimeter ? amount / 10 : amount;
+    if (!Number.isFinite(centimeters) || centimeters <= 0 || centimeters > 1000) return null;
+    dimensions.push(centimeters);
+    cursor = atom.lastIndex;
+  }
+  if (!dimensions.length || dimensions.length > 3 || text.slice(cursor).trim()) return null;
+  return dimensions.map((number) => String(Number(number.toFixed(3)))).join('×') + 'cm';
+}
+
+function sanitizeAccessoryDimensionAiItems(value, expectedCount) {
+  const source = parseAccessoryDimensionAiJson(value);
+  const items = Array.isArray(source && source.items) ? source.items : [];
+  if (items.length !== expectedCount) throw new Error('AI returned an incomplete accessory batch');
+  const byId = new Map();
+  for (const item of items) {
+    const id = Number(item && item.id);
+    if (!Number.isInteger(id) || id < 1 || id > expectedCount || byId.has(id)
+      || !item || !Object.prototype.hasOwnProperty.call(item, 'sizeText')) {
+      throw new Error('AI returned invalid accessory dimension rows');
+    }
+    const sizeText = normalizeAccessoryDimensionSize(item.sizeText);
+    if (sizeText === null) throw new Error('AI returned an invalid accessory size');
+    byId.set(id, sizeText);
+  }
+  return Array.from({ length: expectedCount }, (_, index) => ({ id: index + 1, sizeText: byId.get(index + 1) }));
+}
+
+async function handleAccessoryDimensionCache(request, env) {
+  if (!requireApiKey(request, env) || !requestAuthContexts.has(request)) return json({ error: 'unauthorized' }, 401);
+  const body = await parseJson(request);
+  const input = Array.isArray(body && body.items) ? body.items : [];
+  if (input.length > ACCESSORY_DIMENSION_MAX_ITEMS) return json({ error: 'too many accessories' }, 413);
+  const unique = new Map();
+  for (const item of input) {
+    const materialCode = normalizeAccessoryMaterialCode(item && item.code);
+    const name = cleanText(item && item.name, 100);
+    const specification = cleanText(item && item.specification, 500);
+    if (!materialCode || !name || !specification) continue;
+    const sourceHash = await sha256Hex(specification.normalize('NFKC'));
+    unique.set(materialCode, { materialCode, name, specification, sourceHash });
+  }
+  if (!unique.size) return json({ ok: true, items: [] });
+  await ensureAccessoryDimensionCacheTable(env);
+  const rows = Array.from(unique.values());
+  await env.DB.batch(rows.map((item) => env.DB.prepare(`
+    INSERT INTO accessory_dimension_cache (
+      material_code, name, specification, source_hash, size_text, status, attempts,
+      last_error, queued_at, updated_at, claimed_at, claim_token, cleaned_at
+    ) VALUES (?, ?, ?, ?, '', 'pending', 0, '', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, NULL, NULL)
+    ON CONFLICT(material_code) DO UPDATE SET
+      name=excluded.name,
+      specification=excluded.specification,
+      source_hash=excluded.source_hash,
+      size_text='',
+      status='pending',
+      attempts=0,
+      last_error='',
+      queued_at=CURRENT_TIMESTAMP,
+      updated_at=CURRENT_TIMESTAMP,
+      claimed_at=NULL,
+      claim_token=NULL,
+      cleaned_at=NULL
+    WHERE accessory_dimension_cache.source_hash != excluded.source_hash
+  `).bind(item.materialCode, item.name, item.specification, item.sourceHash)));
+  const placeholders = rows.map(() => '?').join(',');
+  const cached = await env.DB.prepare(`
+    SELECT material_code, name, specification, source_hash, size_text, status, attempts
+    FROM accessory_dimension_cache
+    WHERE material_code IN (${placeholders})
+  `).bind(...rows.map((item) => item.materialCode)).all();
+  const byCode = new Map((cached.results || []).map((item) => [item.material_code, item]));
+  return json({
+    ok: true,
+    items: rows.map((item) => {
+      const result = byCode.get(item.materialCode) || {};
+      return {
+        code: item.materialCode,
+        name: result.name || item.name,
+        specification: result.specification || item.specification,
+        status: result.status || 'pending',
+        sizeText: result.status === 'done' ? String(result.size_text || '') : '',
+      };
+    }),
+  });
+}
+
+async function processAccessoryDimensionQueue(env) {
+  await ensureAccessoryDimensionCacheTable(env);
+  await env.DB.prepare(`
+    UPDATE accessory_dimension_cache
+    SET status='pending', claimed_at=NULL, claim_token=NULL, updated_at=CURRENT_TIMESTAMP
+    WHERE status='processing' AND claimed_at < datetime('now', '-40 minutes')
+  `).run();
+  const pending = await env.DB.prepare(`
+    SELECT material_code, name, specification, source_hash, attempts
+    FROM accessory_dimension_cache
+    WHERE status='pending'
+    ORDER BY queued_at, material_code
+    LIMIT ?
+  `).bind(ACCESSORY_DIMENSION_BATCH_SIZE).all();
+  const queuedRows = pending.results || [];
+  if (!queuedRows.length) return { claimed: 0, cleaned: 0 };
+
+  const claimToken = crypto.randomUUID();
+  await env.DB.batch(queuedRows.map((row) => env.DB.prepare(`
+    UPDATE accessory_dimension_cache
+    SET status='processing', attempts=attempts+1, claimed_at=CURRENT_TIMESTAMP,
+      claim_token=?, updated_at=CURRENT_TIMESTAMP
+    WHERE material_code=? AND source_hash=? AND status='pending'
+  `).bind(claimToken, row.material_code, row.source_hash)));
+  const claimed = await env.DB.prepare(`
+    SELECT material_code, name, specification, source_hash, attempts
+    FROM accessory_dimension_cache
+    WHERE status='processing' AND claim_token=?
+    ORDER BY queued_at, material_code
+  `).bind(claimToken).all();
+  const rows = claimed.results || [];
+  if (!rows.length) return { claimed: 0, cleaned: 0 };
+
+  try {
+    const promptItems = rows.map((row, index) => ({ id: index + 1, name: row.name, specification: row.specification }));
+    const preferred = await callPreferredAiText(env, {
+      model: getProductDevelopmentPrimaryQwenModel(env),
+      temperature: 0,
+      maxTokens: Math.min(3000, 150 + rows.length * 70),
+      timeoutMs: 60000,
+      primaryTimeoutMs: 60000,
+      responseMimeType: 'application/json',
+      system: [
+        '你是PLM BOM配件尺寸整理器。只从每条配件规格中识别配件本体的物理尺寸，不做推断，不翻译，不补写。',
+        '严格返回JSON：{"items":[{"id":1,"sizeText":"9.8cm"}]}；每个输入id必须且只出现一次。没有明确尺寸时sizeText返回空字符串。',
+        '只输出数值，不带长、宽、高、直径等标签；长度单值如9.8cm输出9.8cm，长宽输出9.8×2.1cm，明确给出三轴时按长×宽×高输出。',
+        '毫米换算为厘米，统一用cm。忽略颜色、SKU/物料编码、数量、每包/每箱/每件数量、重量、净含量和容量。不能把50支、2万支等数量当尺寸。',
+      ].join(' '),
+      prompt: '整理下面一批配件规格，只提取物理尺寸：\n' + JSON.stringify(promptItems),
+    }, (candidate) => sanitizeAccessoryDimensionAiItems(candidate.text, rows.length));
+    const cleanItems = preferred.value;
+    await env.DB.batch(rows.map((row, index) => env.DB.prepare(`
+      UPDATE accessory_dimension_cache
+      SET size_text=?, status='done', last_error='', updated_at=CURRENT_TIMESTAMP,
+        cleaned_at=CURRENT_TIMESTAMP, claimed_at=NULL, claim_token=NULL
+      WHERE material_code=? AND source_hash=? AND status='processing' AND claim_token=?
+    `).bind(cleanItems[index].sizeText, row.material_code, row.source_hash, claimToken)));
+    console.log(JSON.stringify({ type: 'accessory-dimension-clean', claimed: rows.length, cleaned: rows.length, provider: preferred.result.provider, model: preferred.result.model }));
+    return { claimed: rows.length, cleaned: rows.length };
+  } catch (error) {
+    const message = cleanText(error && error.message, 300) || 'accessory dimension cleaning failed';
+    await env.DB.batch(rows.map((row) => env.DB.prepare(`
+      UPDATE accessory_dimension_cache
+      SET status=?, last_error=?, updated_at=CURRENT_TIMESTAMP,
+        claimed_at=NULL, claim_token=NULL
+      WHERE material_code=? AND source_hash=? AND status='processing' AND claim_token=?
+    `).bind(Number(row.attempts || 0) >= ACCESSORY_DIMENSION_MAX_ATTEMPTS ? 'failed' : 'pending', message, row.material_code, row.source_hash, claimToken)));
+    console.error(JSON.stringify({ type: 'accessory-dimension-clean-failed', count: rows.length, error: message }));
+    return { claimed: rows.length, cleaned: 0, error: message };
   }
 }
 
@@ -8925,6 +9147,7 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/backup/save' && request.method === 'POST') return handleBackupSave(request, env, ctx);
     if (url.pathname === '/backup/load' && request.method === 'GET') return handleBackupLoad(request, env);
     if (url.pathname === '/backup/profile' && request.method === 'GET') return handleBackupProfile(request, env);
+    if (url.pathname === '/materials/accessories/clean' && request.method === 'POST') return handleAccessoryDimensionCache(request, env);
     if (url.pathname === '/ingredients/normalize' && request.method === 'POST') return handleIngredientNormalize(request, env);
     if (url.pathname === '/ai-image/ingredient-audit' && request.method === 'POST') return handleIngredientAudit(request, env);
     if (url.pathname === '/ai-image/copywriting-complete' && request.method === 'POST') return handleAiImageCopywritingComplete(request, env);
@@ -8949,6 +9172,14 @@ async function handleRequest(request, env, ctx) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    const task = processAccessoryDimensionQueue(env).catch((error) => {
+      console.error('Scheduled accessory dimension cleaning failed', cleanText(error && error.stack || error && error.message, 800));
+      throw error;
+    });
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(task);
+    else await task;
+  },
   async fetch(request, env, ctx) {
     const startedAt = Date.now();
     const requestId = cleanText(request.headers.get('x-plm-request-id'), 120) || crypto.randomUUID();

@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../outputs/plm-material-summary.user.js'), 'utf8');
+assert.match(source, /const materialPackageData = withoutPlaceholderBomPackageDimensions\(material\)/);
+assert.match(source, /const useToyProductDetailPackage = Boolean\(toyApiPackageNums && !hasApiBomPackageDimensions\(materialPackageData\)\)/);
 function extract(name) {
   const start = source.indexOf('  function ' + name + '(');
   assert.ok(start >= 0, name);
@@ -34,10 +36,19 @@ const context = {
   extractApiTubeFields: () => ({}),
   isTubePrintRow: () => false,
   getApiPrintMaterialDimensions: (item) => context.getApiMaterialDimensions(item, 2, true),
+  cloudRequest: async (route, options) => {
+    assert.equal(route, '/materials/accessories/clean');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body.items.length, 1);
+    assert.equal(options.body.items[0].code, '3-040102-00080');
+    return { items: [{ code: '3-040102-00080', name: '瞳毛刷', specification: '黑色,长9.8cm', status: 'done', sizeText: '9.8cm' }] };
+  },
+  addLog: () => {},
+  formatErrorMessage: (error) => String(error),
   escapeHtml: (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'),
 };
 vm.createContext(context);
-for (const name of ['getPackageMaterialKind', 'cleanPackageDisplayLabel', 'getApiPackageDisplayName', 'normalizeAccessories', 'getApiMaterialCode', 'getApiMaterialSourceText', 'getApiMaterialUnitIssue', 'getApiMaterialDimensions', 'detectMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssues', 'extractDimensionString', 'normalizeDimensionText', 'normalizeDimensionParts', 'parseDimension', 'firstNumber', 'formatApiMaterialDimensions', 'extractBomAccessory', 'extractDomAccessories', 'mergeApiPackagingData', 'formatExcelAccessorySize', 'formatExcelQuantityText', 'buildExcelProductSizeWithAccessories', 'buildExcelSpecificationWithAccessories', 'materialSummaryCardHtml', 'accessoryCardsHtml', 'setCell']) vm.runInContext(extract(name), context);
+for (const name of ['getPackageMaterialKind', 'cleanPackageDisplayLabel', 'getApiPackageDisplayName', 'normalizeAccessories', 'retainCleanedAccessoryDimensions', 'applyCloudAccessoryDimensionCache', 'getApiMaterialCode', 'getApiMaterialSourceText', 'getApiMaterialUnitIssue', 'getApiMaterialDimensions', 'detectMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssue', 'normalizeMaterialDimensionUnitIssues', 'extractDimensionString', 'normalizeDimensionText', 'normalizeDimensionParts', 'parseDimension', 'firstNumber', 'formatApiMaterialDimensions', 'extractBomAccessory', 'extractDomAccessories', 'isPlaceholderPackageDimensions', 'withoutPlaceholderBomPackageDimensions', 'hasApiBomPackageDimensions', 'resolveApiMaterialPackageSource', 'mergeApiPackagingData', 'formatExcelAccessorySize', 'formatExcelQuantityText', 'buildExcelProductSizeWithAccessories', 'buildExcelSpecificationWithAccessories', 'materialSummaryCardHtml', 'accessoryCardsHtml', 'setCell']) vm.runInContext(extract(name), context);
 for (const name of ['getApiMaterialItems', 'hasApiMaterialItemsPayload', 'getApiFieldState', 'isApiBoxMaterial', 'extractNetContentFromMaterial', 'extractApiMaterialPackaging', 'retainKnownMaterialFields']) vm.runInContext(extract(name), context);
 const sponge = context.extractBomAccessory({ name: '黄色圆形海绵', code: 'JU-C01-0002-01', category_name: '成品 - 家居百货 - 厨房清洁', specification: '黄色圆形海绵,1个,直径7cmx高2cm' });
 const api = context.extractApiMaterialPackaging({ data: { pms: [
@@ -55,8 +66,27 @@ const remarkedCarton = context.extractApiMaterialPackaging({ data: { pms: [
 assert.equal(remarkedCarton.packageSizeLabel, '纸盒(材质400G)(光膜)');
 assert.equal(remarkedCarton.packageCode, 'MTL00095969');
 const productDetailPackage = context.mergeApiPackagingData({ packageSource: 'plm-product-detail', packageSizeText: '10x10x8cm', packageNums: [10, 10, 8], packageSizeLabel: '纸盒' }, remarkedCarton);
-assert.equal(productDetailPackage.packageSizeText, '10x10x8cm', 'product-detail dimensions retain priority');
+assert.equal(productDetailPackage.packageSizeText, '9.4x9.4x7.5cm', 'a valid BOM carton size replaces stale product-detail dimensions');
+assert.deepEqual(Array.from(productDetailPackage.packageNums), [9.4, 9.4, 7.5]);
+assert.equal(productDetailPackage.packageSource, 'plm-product-detail', 'merge leaves source assignment to the caller');
 assert.equal(productDetailPackage.packageSizeLabel, '纸盒(材质400G)(光膜)', 'BOM remarks still flow into the material label');
+assert.equal(context.resolveApiMaterialPackageSource({ packageSource: 'plm-product-detail', packageSizeText: '10x10x8cm', packageNums: [10, 10, 8] }, remarkedCarton), 'plm-project-pms');
+const updatedBoxBom = context.extractApiMaterialPackaging({ data: { pms: [
+  { name: '爆米花涂鸦套装纸盒', code: 'MTL00101800', category_name: '包材 - 纸盒 - 白卡', specification: '12pcs/盒,17.3x2.7x14.8cm' },
+] } });
+const updatedBox = context.mergeApiPackagingData({ packageSource: 'plm-product-detail', packageSizeText: '12.5x2.3x13.5cm', packageNums: [12.5, 2.3, 13.5] }, updatedBoxBom);
+assert.equal(updatedBox.packageSizeText, '17.3x2.7x14.8cm', 'the reported BOM dimensions replace the stale outer-package dimensions');
+assert.equal(context.resolveApiMaterialPackageSource({ packageSource: 'plm-product-detail', packageSizeText: '12.5x2.3x13.5cm', packageNums: [12.5, 2.3, 13.5] }, updatedBoxBom), 'plm-project-pms');
+const placeholderCarton = context.extractApiMaterialPackaging({ data: { pms: [
+  { name: '爆米花涂鸦套装纸盒(白卡)', code: 'MTL00101800', category_name: '包材 - 纸盒 - 白卡', specification: '12pcs/盒,1x1x1cm' },
+] } });
+const placeholderFallback = context.mergeApiPackagingData({ packageSource: 'plm-product-detail', packageSizeText: '12.5x2.3x13.5cm', packageNums: [12.5, 2.3, 13.5], packageSizeLabel: '纸盒' }, placeholderCarton);
+assert.equal(placeholderFallback.packageSizeText, '12.5x2.3x13.5cm', 'the exact 1x1x1cm BOM placeholder must not replace real product dimensions');
+assert.equal(placeholderFallback.packageSizeLabel, '纸盒(白卡)', 'the BOM material label is still retained for placeholder dimensions');
+assert.equal(context.resolveApiMaterialPackageSource({ packageSource: 'plm-product-detail', packageSizeText: '12.5x2.3x13.5cm', packageNums: [12.5, 2.3, 13.5] }, placeholderCarton), 'plm-product-detail');
+const noPlaceholder = context.mergeApiPackagingData({ sku: 'SKU0001' }, placeholderCarton);
+assert.ok(!noPlaceholder.packageSizeText, 'do not expose the placeholder when there is no fallback size');
+assert.ok(!noPlaceholder.packageNums);
 const printedBag = context.extractApiMaterialPackaging({ data: { pms: [
   { name: '草本舒缓贴', code: 'MTL00094705', category_name: '包材 - 耗材 - 袋/膜类 - 印刷袋', specification: '12pcs/袋,12x17cm' },
 ] } });
@@ -127,4 +157,19 @@ const cell = {}, row = { height: 96 };
 context.setCell({ getCell: () => cell, getRow: () => row }, 'I4', size);
 assert.equal(cell.alignment.wrapText, true);
 assert.ok(row.height >= size.split('\n').length * 18 + 20);
-console.log('BOM accessories: names, quantities, cm/mm dimensions, exclusions, cache clearing, separate copy targets and Excel text passed');
+(async () => {
+  const queued = await context.applyCloudAccessoryDimensionCache([{
+    code: '3-040102-00080', name: '瞳毛刷', specification: '黑色,长9.8cm', sizeText: '长9.8cm', quantity: 1,
+  }], 'SKU0001');
+  assert.equal(queued[0].sizeText, '9.8cm');
+  assert.equal(queued[0].sizeCleaned, true);
+  const domReload = [{ code: queued[0].code, name: queued[0].name, specification: queued[0].specification, sizeText: '长9.8cm', quantity: 1 }];
+  const retainedCleanSize = context.retainCleanedAccessoryDimensions(domReload, queued);
+  assert.equal(retainedCleanSize[0].sizeText, '9.8cm', 'DOM refresh retains a cleaned size for the same specification');
+  const changedSpec = [{ ...domReload[0], specification: '黑色,长9.8cm,宽2cm' }];
+  assert.equal(context.retainCleanedAccessoryDimensions(changedSpec, queued)[0].sizeText, '长9.8cm', 'changed specification does not retain a stale AI result');
+  console.log('BOM accessories: parsing, D1 AI cache lookup, cleaned-size retention, and Excel text passed');
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

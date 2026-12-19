@@ -1281,6 +1281,8 @@
       code: compactText(item && item.code).slice(0, 100),
       sizeText: compactText(item && item.sizeText).slice(0, 200),
       specification: compactText(item && item.specification).slice(0, 500),
+      sizeCleaned: Boolean(item && item.sizeCleaned),
+      cleanedSpecification: compactText(item && item.cleanedSpecification).slice(0, 500),
       quantity: Number(item && item.quantity) > 0 ? Math.min(Number(item.quantity), 9999) : 1,
     })).filter((item) => {
       const key = item.code || item.name + '|' + item.specification;
@@ -1288,6 +1290,50 @@
       seen.add(key);
       return true;
     });
+  }
+
+  function retainCleanedAccessoryDimensions(accessories, previous) {
+    const cleanedByCode = new Map(normalizeAccessories(previous)
+      .filter((item) => item.code && item.sizeCleaned)
+      .map((item) => [item.code.toUpperCase(), item]));
+    return normalizeAccessories(accessories).map((item) => {
+      const cached = item.code && cleanedByCode.get(item.code.toUpperCase());
+      if (!cached || compactText(cached.cleanedSpecification || cached.specification) !== compactText(item.specification)) return item;
+      return {
+        ...item,
+        sizeText: cached.sizeText,
+        sizeCleaned: true,
+        cleanedSpecification: cached.cleanedSpecification || cached.specification,
+      };
+    });
+  }
+
+  async function applyCloudAccessoryDimensionCache(accessories, sku) {
+    const source = normalizeAccessories(accessories);
+    const submitted = source.filter((item) => item.code && item.name && item.specification);
+    if (!submitted.length || typeof cloudRequest !== 'function') return source;
+    try {
+      const response = await cloudRequest('/materials/accessories/clean', {
+        method: 'POST', timeoutMs: 10000,
+        body: { items: submitted.map(({ code, name, specification }) => ({ code, name, specification })) },
+      });
+      const cache = new Map((Array.isArray(response && response.items) ? response.items : [])
+        .filter((item) => item && item.code && item.status === 'done')
+        .map((item) => [compactText(item.code).toUpperCase(), item]));
+      return source.map((item) => {
+        const cleaned = item.code && cache.get(item.code.toUpperCase());
+        if (!cleaned) return item;
+        return {
+          ...item,
+          sizeText: compactText(cleaned.sizeText).slice(0, 200),
+          sizeCleaned: true,
+          cleanedSpecification: compactText(cleaned.specification || item.specification).slice(0, 500),
+        };
+      });
+    } catch (error) {
+      addLog('info', '配件尺寸清洗排队暂不可用，继续显示 PLM 原文', String(sku || '') + ' | ' + formatErrorMessage(error));
+      return source;
+    }
   }
 
   function extractBomAccessory(item) {
@@ -1438,20 +1484,57 @@
       && (isUsefulValue(data.packageSizeText) || isUsefulValue(data.packageNums)));
   }
 
-  function resolveApiMaterialPackageSource(base, packaging) {
+  function isPlaceholderPackageDimensions(data) {
+    if (!data || typeof data !== 'object') return false;
+    const dimensions = Array.isArray(data.packageNums)
+      ? data.packageNums.slice(0, 3).map(Number)
+      : parseDimension(extractDimensionString(data.packageSizeText || ''), 3)?.slice(0, 3);
+    return Boolean(dimensions && dimensions.length === 3
+      && dimensions.every((value) => Number.isFinite(value) && Math.abs(value - 1) < 0.0001));
+  }
+
+  function withoutPlaceholderBomPackageDimensions(packaging) {
     const source = packaging || {};
-    if (hasProductDetailPackage(base)) return 'plm-product-detail';
-    if (isUsefulValue(source.packageSizeText) || isUsefulValue(source.packageNums)) return 'plm-project-pms';
+    if (!isPlaceholderPackageDimensions(source)) return source;
+    const apiFieldStates = { ...(source.apiFieldStates || {}) };
+    delete apiFieldStates.packageSize;
+    if (!source.printSizeText) apiFieldStates.materialSize = 'empty';
+    return {
+      ...source,
+      packageSizeText: '',
+      packageNums: null,
+      materialDimensionUnitIssues: { ...(source.materialDimensionUnitIssues || {}), package: null },
+      apiFieldStates,
+    };
+  }
+
+  function hasApiBomPackageDimensions(packaging) {
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    return Boolean(isUsefulValue(source.packageSizeText) || isUsefulValue(source.packageNums));
+  }
+
+  function resolveApiMaterialPackageSource(base, packaging) {
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    if (hasApiBomPackageDimensions(source)) return 'plm-project-pms';
+    if (hasProductDetailPackage(base) && !isPlaceholderPackageDimensions(base)) return 'plm-product-detail';
     if (source.apiMaterialSource) return '';
-    return base && base.packageSource ? base.packageSource : '';
+    return base && !isPlaceholderPackageDimensions(base) && base.packageSource ? base.packageSource : '';
   }
 
   function mergeApiPackagingData(base, packaging) {
     const merged = { ...(base || {}) };
-    const source = packaging || {};
-    const preserveProductDetailPackage = hasProductDetailPackage(merged);
-    // Product-detail dimensions may take priority; the material name and its
-    // remarks still come from the selected BOM packaging item.
+    const source = withoutPlaceholderBomPackageDimensions(packaging);
+    const baseHadPlaceholderDimensions = isPlaceholderPackageDimensions(merged);
+    if (baseHadPlaceholderDimensions) {
+      merged.packageSizeText = '';
+      merged.packageNums = null;
+      merged.packageSource = '';
+      merged.materialDimensionUnitIssues = { ...(merged.materialDimensionUnitIssues || {}), package: null };
+      merged.apiFieldStates = { ...(merged.apiFieldStates || {}), packageSize: 'empty' };
+    }
+    const preserveProductDetailPackage = hasProductDetailPackage(merged) && !hasApiBomPackageDimensions(source);
+    // A valid BOM box dimension replaces older product-detail outer dimensions.
+    // The exact 1x1x1cm placeholder is discarded by withoutPlaceholderBomPackageDimensions.
     const packageKeys = new Set(['packageSizeText', 'packageNums']);
     const keepKnownFields = new Set(['packageCode', 'printCode', 'netContent']);
     [
@@ -1649,6 +1732,10 @@
     setApiReadStatus(sku, 'loading', '正在读取 PLM 数据');
     try {
       const result = await readApiMaterialPackaging(sku, projectId, options || {});
+      result.accessories = retainCleanedAccessoryDimensions(
+        await applyCloudAccessoryDimensionCache(result.accessories, sku),
+        loadData(sku)?.accessories,
+      );
       addLog('info', 'PLM 数据读取完成', sku + ' | 纸盒=' + (result.packageSizeText || '无') + ' | 标签/印刷=' + (result.printSizeText || '无') + ' | 净含量=' + (result.netContent || '无') + ' | 毛重=' + (result.grossWeight || '无'));
       setApiReadStatus(sku, 'success', hasApiPackagingResult(result) ? 'PLM 数据读取完成' : 'PLM 读取完成，暂无可用字段');
       return result;
@@ -1818,6 +1905,7 @@
       productType: product && product.productType || current.productType || '',
     };
     const toyApiPackageNums = apiProductFound && isToyDimensionProduct(apiProductCategoryData) && product.outerPackageNums
+      && !isPlaceholderPackageDimensions({ packageNums: product.outerPackageNums })
       ? product.outerPackageNums
       : null;
     const seed = normalizeData({
@@ -1875,6 +1963,8 @@
         addLog('warn', 'Excel 物料数据补全失败，继续使用页面读取', sku + ' | ' + formatErrorMessage(error));
       }
     }
+    const materialPackageData = withoutPlaceholderBomPackageDimensions(material);
+    const useToyProductDetailPackage = Boolean(toyApiPackageNums && !hasApiBomPackageDimensions(materialPackageData));
     const apiSingleBottle = Boolean(current.singleBottle || isApiSingleBottleProduct(product, seed, material));
     const apiBottleNums = apiSingleBottle
       ? (product && product.outerPackageNums || current.bottleNums || current.productNums || null)
@@ -1911,26 +2001,26 @@
       .match(/https?:\/\/[^\s]+/i)?.[0] || '';
     const projectPackQty = normalizePackQty(getApiObjectFieldValue(projectObjects, ['pack_qty', 'packQty', 'pack_count', 'packCount', 'carton_qty', 'cartonQty']));
     const merged = normalizeData({
-      ...mergeApiPackagingData(seed, material),
+      ...mergeApiPackagingData(seed, materialPackageData),
       singleBottle: apiSingleBottle,
       bottleNums: apiBottleNums,
       specificationText: product && product.specificationText || seed.specificationText || '',
       netContent: resolvedNetContent,
-      ...(toyApiPackageNums ? {
+      ...(useToyProductDetailPackage ? {
         packageNums: toyApiPackageNums,
         packageSizeText: product.outerPackageSizeText || formatApiDimensionText(toyApiPackageNums),
       } : {}),
       apiFieldStates: mergeApiFieldStates(
         seed.apiFieldStates,
-        material.apiFieldStates,
+        materialPackageData.apiFieldStates,
         projectOptionalFieldStates,
         apiBottleNums ? { productSize: 'value' } : {},
         apiNetContentValue ? { netContent: 'value' } : {},
-        toyApiPackageNums ? { packageSize: 'value' } : {},
+        useToyProductDetailPackage ? { packageSize: 'value' } : {},
       ),
-      packageSource: toyApiPackageNums
+      packageSource: useToyProductDetailPackage
         ? 'plm-product-detail'
-        : resolveApiMaterialPackageSource(seed, material),
+        : resolveApiMaterialPackageSource(seed, materialPackageData),
       referenceUrl: seed.referenceUrl || projectReferenceUrl || current.referenceUrl || '',
       benchmarkLink: seed.benchmarkLink || projectReferenceUrl || current.benchmarkLink || '',
       cartonSpec: seed.cartonSpec || projectCartonSpec || current.cartonSpec || '',

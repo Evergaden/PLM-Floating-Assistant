@@ -52,6 +52,34 @@
   --pfh-night-border: var(--pfh-theme-border);
 }
 
+#plm-floating-helper[data-pfh-theme="night"] .pfh-infringement-copy pre {
+  color: #182235;
+  -webkit-text-fill-color: #182235;
+  text-shadow: 0 1px 2px rgb(255 255 255 / .9);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready,
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready b {
+  color: #183d2b;
+  -webkit-text-fill-color: #183d2b;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready small {
+  color: #355d49;
+  -webkit-text-fill-color: #355d49;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing,
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing b {
+  color: #6e2635;
+  -webkit-text-fill-color: #6e2635;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing small {
+  color: #853b4a;
+  -webkit-text-fill-color: #853b4a;
+}
+
 #plm-floating-helper[data-pfh-theme="night"] .pfh-mini-tool-card > label {
   color: var(--pfh-night-muted);
 }

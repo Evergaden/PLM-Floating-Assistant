@@ -20,6 +20,7 @@
   let ICON_ASSETS = Object.create(null);
   let cloudAssetCache = loadCloudAssetCache();
   let cloudAssetRefreshPromise = null;
+  let cloudUiStyleRefreshPromise = null;
 
   applyCloudAssetCache(cloudAssetCache);
 
@@ -104,6 +105,45 @@
         addLog('warn', '\u54c1\u724c\u5730\u5740\u66f4\u65b0\u5931\u8d25\uff0c\u7ee7\u7eed\u4f7f\u7528\u672c\u5730\u5907\u7528\u6570\u636e', formatErrorMessage(error));
         reportCloudConnectivityFailure('brand-compliance', error);
       }
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  function scheduleCloudUiStyleRefresh(delay) {
+    window.setTimeout(() => {
+      if (cloudUiStyleRefreshPromise) return;
+      cloudUiStyleRefreshPromise = (async () => {
+        const cached = getCachedCloudUiStyles();
+        if (cached) {
+          applyCloudUiStyles(cached, 'cloud-cache');
+          return cached;
+        }
+        const manifest = await cloudAssetRequest('/assets/manifest.json', 'json');
+        const descriptor = manifest && manifest.assets && manifest.assets.uiStyles;
+        if (!manifest || Number(manifest.schemaVersion) !== CLOUD_ASSET_CACHE_SCHEMA || !cloudUiDescriptorMatchesVersion(descriptor)) {
+          throw new Error('cloud UI asset version mismatch');
+        }
+        const uiCss = await fetchCloudAsset(descriptor, 'text');
+        if (typeof uiCss !== 'string' || uiCss.length < 10000 || !uiCss.includes('#' + PANEL_ID)) {
+          throw new Error('cloud UI stylesheet is invalid');
+        }
+        const nextCache = {
+          ...(cloudAssetCache || {}),
+          schemaVersion: CLOUD_ASSET_CACHE_SCHEMA,
+          uiAssetVersion: UI_ASSET_VERSION,
+          uiAssetPath: String(descriptor.path || ''),
+          uiAssetHash: String(descriptor.sha256 || '').toLowerCase(),
+          uiCss,
+          uiCssUpdatedAt: new Date().toISOString(),
+        };
+        cloudAssetCache = nextCache;
+        saveCloudAssetCache(nextCache);
+        applyCloudUiStyles(uiCss, 'cloud-preconsent');
+        return uiCss;
+      })().catch((error) => {
+        if (typeof console !== 'undefined' && console.warn) console.warn('VelvetFloat pre-consent UI stylesheet load failed:', error);
+      }).finally(() => {
+        cloudUiStyleRefreshPromise = null;
+      });
     }, Math.max(0, Number(delay) || 0));
   }
 
@@ -240,7 +280,9 @@
       saveCloudAssetCache(cloudAssetCache);
       return cloudAssetCache;
     }
-    const uiCss = await fetchCloudAsset(uiDescriptor, 'text');
+    const uiCss = uiDescriptorUnchanged && hasUiStyles
+      ? getCachedCloudUiStyles()
+      : await fetchCloudAsset(uiDescriptor, 'text');
     if (typeof uiCss !== 'string' || uiCss.length < 10000 || !uiCss.includes('#' + PANEL_ID)) {
       throw new Error('cloud UI stylesheet is invalid');
     }
@@ -319,7 +361,6 @@
   }
 
   function cloudAssetRequest(path, responseType) {
-    if (!hasCurrentPrivacyConsent()) return Promise.reject(new Error('隐私协议尚未确认，云端资源请求已暂停'));
     return new Promise((resolve, reject) => {
       const bases = Array.from(new Set([CLOUD_BACKUP_API_BASE, CLOUD_ASSET_FALLBACK_API_BASE].filter(Boolean)));
       const suffix = (String(path || '').includes('?') ? '&' : '?')

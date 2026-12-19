@@ -3325,65 +3325,6 @@
       #plm-floating-helper[data-view="sizeImage"] .pfh-main {
         padding: 10px 12px 12px;
       }
-      #plm-floating-helper .pfh-sku-list-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 7px;
-        margin: -5px 0 9px;
-        min-width: 0;
-      }
-      #plm-floating-helper .pfh-sku-sort {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-width: 0;
-        color: var(--pfh-night-muted, #8a91aa);
-        font-size: 10px;
-        white-space: nowrap;
-      }
-      #plm-floating-helper .pfh-sku-sort select {
-        max-width: 76px;
-        height: 25px;
-        padding: 0 5px;
-        border: 1px solid var(--pfh-night-border, rgba(211,204,255,.62));
-        border-radius: 7px;
-        background: var(--pfh-night-raised, #fff);
-        color: var(--pfh-night-muted, #4e587a);
-        font-size: 10px;
-      }
-      #plm-floating-helper .pfh-sku-sort-menu {
-        position: relative;
-        flex: 0 0 auto;
-        width: 92px;
-        min-width: 92px;
-        height: 25px;
-        z-index: 12;
-      }
-      #plm-floating-helper .pfh-sku-sort-menu .pfh-export-menu-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-width: 0;
-        height: 25px;
-        min-height: 25px;
-        padding: 0 8px;
-        border: 1px solid var(--pfh-night-border, rgba(167,139,250,.34));
-        border-radius: 12px;
-        background: linear-gradient(180deg, var(--pfh-night-raised, rgba(255,255,255,.94)), var(--pfh-night-raised, rgba(246,243,255,.86)));
-        box-shadow: inset 0 1px 0 var(--pfh-night-highlight, rgba(255,255,255,.96)), 0 6px 16px rgba(124,58,237,.08);
-        color: var(--pfh-night-accent, #443075);
-        font-size: 10px;
-        line-height: 1;
-        white-space: nowrap;
-        overflow: hidden;
-        cursor: pointer;
-      }
-      #plm-floating-helper .pfh-sku-sort-menu .pfh-export-menu-list {
-        min-width: 100%;
-        box-sizing: border-box;
-      }
       #plm-floating-helper .pfh-sku-waterfall-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6380,6 +6321,167 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .28) 0%, transparent 65%);
 }
 
+#plm-floating-helper .pfh-sku-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+  margin: -5px 0 9px;
+}
+
+#plm-floating-helper .pfh-sku-sort {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--pfh-theme-muted, #7a82a0);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+#plm-floating-helper .pfh-sku-sort select {
+  max-width: 76px;
+  height: 25px;
+  padding: 0 5px;
+  border: 1px solid var(--pfh-theme-border, #d8deea);
+  border-radius: 7px;
+  background: var(--pfh-theme-surface-alt, #fff);
+  color: var(--pfh-theme-muted, #4e587a);
+  font-size: 10px;
+}
+
+#plm-floating-helper .pfh-sku-sort-menu {
+  position: relative;
+  z-index: 12;
+  flex: 0 0 auto;
+  width: 92px;
+  min-width: 92px;
+  height: 25px;
+}
+
+#plm-floating-helper .pfh-sku-sort-menu .pfh-export-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  height: 25px;
+  min-height: 25px;
+  padding: 0 8px;
+  border: 1px solid var(--pfh-theme-border, rgba(167,139,250,.34));
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--pfh-theme-surface, rgba(255,255,255,.94)), var(--pfh-theme-surface-alt, rgba(246,243,255,.86)));
+  box-shadow: inset 0 1px 0 var(--pfh-theme-highlight, rgba(255,255,255,.96)), 0 6px 16px rgba(124,58,237,.08);
+  color: var(--pfh-theme-primary-hover, #443075);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#plm-floating-helper .pfh-sku-sort-menu .pfh-export-menu-list { min-width: 100%; box-sizing: border-box; }
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-list-toolbar .pfh-sku-view-switch {
+  height: 29px;
+  min-height: 29px;
+}
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-list-toolbar .pfh-sku-view-switch button {
+  width: 29px;
+  min-width: 29px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-list-toolbar .pfh-sku-view-indicator {
+  top: 2px;
+  width: 29px;
+  height: 24px;
+}
+
+#plm-floating-helper .pfh-sku-list-toolbar .pfh-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#plm-floating-helper .pfh-sku-list-toolbar .pfh-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+#plm-floating-helper .pfh-sku-task-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+#plm-floating-helper .pfh-sku-task-switch button {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  min-width: 27px;
+  height: 27px;
+  min-height: 27px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+#plm-floating-helper .pfh-sku-task-switch button.is-development {
+  border-color: #f291b4;
+  background: #fea9c8;
+  color: #64243a;
+  -webkit-text-fill-color: #64243a;
+}
+
+#plm-floating-helper .pfh-sku-task-switch button.is-design {
+  border-color: #008b72;
+  background: #00a88a;
+  color: #073b32;
+  -webkit-text-fill-color: #073b32;
+}
+
+#plm-floating-helper .pfh-sku-task-switch button:hover:not(:disabled) { filter: brightness(.97); transform: translateY(-1px); }
+#plm-floating-helper .pfh-sku-task-switch button.is-active { box-shadow: 0 0 0 2px var(--pfh-theme-surface, #fff), 0 0 0 3px currentColor; }
+#plm-floating-helper .pfh-sku-task-switch button:focus-visible { outline: 2px solid var(--pfh-theme-primary, #6d35e8); outline-offset: 2px; }
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-sort-menu {
+  width: 30px;
+  min-width: 30px;
+}
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-sort-menu .pfh-export-menu-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-sort-menu .pfh-export-menu-button > i {
+  display: none;
+}
+
+#plm-floating-helper .pfh-sku-sort-button-icon { display: none; }
+#plm-floating-helper .pfh-sku-sort-button-icon .pfh-icon { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+#plm-floating-helper .pfh-sku-sort-button-icon .pfh-icon svg { width: 16px; height: 16px; }
+#plm-floating-helper:not([data-view="productDevelopmentTasks"]) .pfh-sku-sort-button-icon { display: grid; place-items: center; }
+
 /* source: modules/sku-search-filters.css (module) */
 #plm-floating-helper .pfh-sku-filter-toolbar {
   display: flex;
@@ -6416,6 +6518,40 @@ html.pfh-parameter-editor-open #plm-floating-helper-launcher{visibility:hidden!i
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-filter-trigger,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-sync-all,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-collection-toggle {
+  position: relative;
+  display: grid;
+  flex: 0 0 29px;
+  place-items: center;
+  width: 29px;
+  min-width: 29px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-filter-trigger .pfh-icon,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-sync-all .pfh-icon,
+#plm-floating-helper .pfh-sku-filter-toolbar button.pfh-sku-collection-toggle .pfh-icon {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#plm-floating-helper .pfh-sku-filter-toolbar :is(.pfh-sku-filter-trigger, .pfh-sku-sync-all, .pfh-sku-collection-toggle) .pfh-icon svg { display: block; width: 15px; height: 15px; }
+#plm-floating-helper .pfh-sku-filter-toolbar .pfh-sku-filter-count { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px; background: var(--pfh-theme-primary, #6d35e8); color: #fff; font-size: 9px; line-height: 14px; text-align: center; }
+#plm-floating-helper .pfh-sku-filter-toolbar .pfh-sku-sync-all.is-loading .pfh-icon { animation: pfh-sku-sync-spin .9s linear infinite; }
+@keyframes pfh-sku-sync-spin { to { transform: rotate(360deg); } }
 
 #plm-floating-helper .pfh-sku-filter-modal {
   position: absolute;
@@ -22328,6 +22464,34 @@ dialog.pfh-parameter-effect-intro .pfh-modal-close:focus-visible,
 #plm-floating-helper[data-pfh-theme="night"] .pfh-note .pfh-history-text-action:hover {
   --pfh-night-control: var(--pfh-theme-primary-soft);
   --pfh-night-border: var(--pfh-theme-border);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-infringement-copy pre {
+  color: #182235;
+  -webkit-text-fill-color: #182235;
+  text-shadow: 0 1px 2px rgb(255 255 255 / .9);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready,
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready b {
+  color: #183d2b;
+  -webkit-text-fill-color: #183d2b;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-ready small {
+  color: #355d49;
+  -webkit-text-fill-color: #355d49;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing,
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing b {
+  color: #6e2635;
+  -webkit-text-fill-color: #6e2635;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-readiness-menu .pfh-export-choice.is-missing small {
+  color: #853b4a;
+  -webkit-text-fill-color: #853b4a;
 }
 
 #plm-floating-helper[data-pfh-theme="night"] .pfh-mini-tool-card > label {

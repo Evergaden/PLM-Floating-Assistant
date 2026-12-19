@@ -1,6 +1,7 @@
 
   // The PLM drawer is shared; wait for the active open and keep only the latest selection.
   let selectedProjectDetailOpenPromise = null;
+  const HOME_PLM_TASK_SEARCH_CACHE_PREFIX = 'plm-floating-helper:home-task-search:v1:';
   const CREATE_PROJECT_TEMPLATE_KEY = 'pfh.createProjectTemplate.v1';
   const CREATE_PROJECT_TEMPLATE_SELECTS = [
     ['form_item_design_type', '设计类型'], ['form_item_priority', '美工处理优先级'],
@@ -143,6 +144,57 @@
     renderSkuList(panel);
   }
 
+  function homePlmTaskSearchUserKey(value) {
+    return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  function readHomePlmTaskSearchCache(task, userName) {
+    const userKey = homePlmTaskSearchUserKey(userName);
+    if (!task || !task.field || !userKey) return null;
+    const key = HOME_PLM_TASK_SEARCH_CACHE_PREFIX + encodeURIComponent(userKey) + ':' + encodeURIComponent(task.field);
+    try {
+      const saved = typeof GM_getValue === 'function'
+        ? GM_getValue(key, null)
+        : JSON.parse(localStorage.getItem(key) || 'null');
+      if (!saved || saved.version !== 1 || saved.userKey !== userKey || saved.field !== task.field || !Array.isArray(saved.rows)) return null;
+      const items = new Map();
+      saved.rows.forEach((row) => {
+        const sku = String(row && row.sku || '').trim().toUpperCase();
+        if (/^SKU\d+$/.test(sku) && !items.has(sku)) items.set(sku, { ...row, sku });
+      });
+      return { items, fetchedAt: Number(saved.fetchedAt) || 0 };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeHomePlmTaskSearchCache(task, userName, items) {
+    const userKey = homePlmTaskSearchUserKey(userName);
+    if (!task || !task.field || !userKey || !(items instanceof Map)) return false;
+    const key = HOME_PLM_TASK_SEARCH_CACHE_PREFIX + encodeURIComponent(userKey) + ':' + encodeURIComponent(task.field);
+    const value = {
+      version: 1,
+      userKey,
+      field: task.field,
+      fetchedAt: Date.now(),
+      rows: Array.from(items.values()),
+    };
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(key, value);
+      else localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      console.warn('VelvetFloat home PLM task cache save failed:', error);
+      return false;
+    }
+  }
+
+  function homePlmTaskSearchItemsSignature(items) {
+    return JSON.stringify(Array.from(items && items.values ? items.values() : [])
+      .filter((item) => item && item.sku)
+      .sort((left, right) => String(left.sku).localeCompare(String(right.sku))));
+  }
+
   async function fetchHomePlmTaskSkus(search) {
     const items = new Map();
     const pageSignatures = new Set();
@@ -178,7 +230,18 @@
       showToast('登录 PLM 后可查看' + task.label);
       return;
     }
-    const search = { task, query: '', items: new Map(), status: 'loading' };
+    const userName = String(findCurrentPlmUserName() || '').trim();
+    const cached = readHomePlmTaskSearchCache(task, userName);
+    const search = {
+      task,
+      userName,
+      userKey: homePlmTaskSearchUserKey(userName),
+      query: '',
+      items: cached ? cached.items : new Map(),
+      status: cached ? 'ready' : 'loading',
+      cached: Boolean(cached),
+      fetchedAt: cached ? cached.fetchedAt : 0,
+    };
     state.homePlmTaskSearch = search;
     setSkuSearchQuery('');
     Object.assign(state, {
@@ -186,26 +249,47 @@
       designDevelopmentTab: '', detailViewPreviousTab: '', detailReturnView: '', detailReturnScroll: null,
     });
     resetExcelState();
+    if (cached) {
+      search.query = Array.from(search.items.keys()).join(' ');
+      setSkuSearchQuery(search.query);
+      const first = sortSkuListItems(getFilteredSearchMatches([]))[0];
+      if (first) {
+        state.selectedSku = first.sku;
+        state.data = normalizeData(loadData(first.sku) || search.items.get(first.sku) || first);
+      }
+    }
     expandPanel({ render: false });
-    renderShell();
+    renderShell(cached ? undefined : '正在读取 PLM 任务…');
     try {
       const items = await fetchHomePlmTaskSkus(search);
       if (state.homePlmTaskSearch !== search || !items) return;
-      Object.assign(search, { items, query: Array.from(items.keys()).join(' '), status: 'ready' });
+      if (search.userKey && homePlmTaskSearchUserKey(findCurrentPlmUserName()) !== search.userKey) return;
+      const previousSignature = homePlmTaskSearchItemsSignature(search.items);
+      const changed = previousSignature !== homePlmTaskSearchItemsSignature(items);
+      const hadCache = search.cached;
+      Object.assign(search, { items, query: Array.from(items.keys()).join(' '), status: 'ready', cached: false, fetchedAt: Date.now() });
+      writeHomePlmTaskSearchCache(task, userName, items);
       setSkuSearchQuery(search.query);
-      if (state.view !== 'detail') return;
-      const first = sortSkuListItems(getFilteredSearchMatches(search.query))[0];
-      const cached = first && loadData(first.sku);
-      if (first) {
-        state.selectedSku = first.sku;
-        state.data = normalizeData(cached || items.get(first.sku) || first);
+      if (state.view === 'detail' && !hadCache) {
+        const first = sortSkuListItems(getFilteredSearchMatches([]))[0];
+        if (first) {
+          state.selectedSku = first.sku;
+          state.data = normalizeData(loadData(first.sku) || items.get(first.sku) || first);
+        }
+        renderShell();
+      } else if (state.view === 'detail' && changed) {
+        renderSkuListForActiveView(ensurePanel());
       }
-      renderShell();
     } catch (error) {
       if (state.homePlmTaskSearch !== search) return;
-      search.status = 'error';
-      addLog('warn', task.label + '列表读取失败', formatErrorMessage(error));
-      if (state.view === 'detail') renderShell();
+      addLog('warn', task.label + '列表后台刷新失败', formatErrorMessage(error));
+      if (search.cached) {
+        search.refreshError = formatErrorMessage(error);
+        search.status = 'ready';
+      } else {
+        search.status = 'error';
+        if (state.view === 'detail') renderShell();
+      }
     }
   }
 

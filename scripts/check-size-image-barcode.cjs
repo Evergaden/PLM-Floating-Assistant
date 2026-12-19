@@ -102,6 +102,8 @@ async function workerRender(image, cartonSpec, includeBatchNumber) {
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print' }, true));
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'print', printedBag: true }, false), 'printed bags use the full date-code remark');
   assert(context.shouldUseFullLabelDateRemark({ brand: 'OTHER', carton: {} }, { kind: 'print', printedBag: true }, false), 'printed bag remark is independent of carton dimensions');
+  assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER', isTubePrintMaterial: true }, { kind: 'print', printedBag: true }, false), 'tube print uses the short batch-only note even if generic material flags say printed bag');
+  assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER', tubeSegmentText: '0.9-3.15-3.15-3.15-2.75cm' }, { kind: 'print', printedBag: true }, false), 'segmented tube print uses the short batch-only note');
   assert(!context.shouldUseFullLabelDateRemark({ brand: 'OTHER' }, { kind: 'label' }, false));
   assert(context.shouldUseFullLabelDateRemark({ brand: 'DOCTEAT' }, { kind: 'label' }, false), 'preserve existing brand rule');
 

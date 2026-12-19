@@ -50,6 +50,25 @@ ON insight_events(sku);
 CREATE INDEX IF NOT EXISTS idx_insight_events_product_type
 ON insight_events(product_type);
 
+CREATE TABLE IF NOT EXISTS accessory_dimension_cache (
+  material_code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  specification TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  size_text TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL DEFAULT '',
+  queued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  claimed_at TEXT,
+  claim_token TEXT,
+  cleaned_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_accessory_dimension_queue
+ON accessory_dimension_cache(status, queued_at);
+
 CREATE TABLE IF NOT EXISTS ai_report_cache (
   cache_key TEXT PRIMARY KEY,
   source TEXT,
