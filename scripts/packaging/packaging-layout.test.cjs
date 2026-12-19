@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { identifyArtwork, extractDimensions, panelGeometry, guidePanels } = require('./packaging-layout.cjs');
-const { chooseCarton, buildCartonJob } = require('../create-packaging-proof.cjs');
+const { selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
 
 test('separates archive artwork from reference images and keeps multiple dimension pairs', () => {
   assert.deepEqual(identifyArtwork('SKU00000001/03 纸盒标签/纸盒（4.1x4.1x10.5cm）.psd'), {
@@ -46,7 +46,11 @@ test('keeps actual guide geometry separate from a matching canvas formula', () =
 });
 
 test('uses the matched finalized carton and only reserves a side for art when the user supplies it', () => {
-  const row = cartonRow();
+  const row = {
+    kind: 'carton', sku: 'SKU00000001', materials: ['MTL00000001'], reference: 'example.psd',
+    sizeCm: [4.1, 4.1, 10.5], canvasPx: [5220, 6810], canvasCm: [17.4, 22.7], dpi: 762, guides: [],
+    front: [4.6, 6.1, 8.7, 16.6], side: [0.5, 6.1, 4.6, 16.6], back: [12.8, 6.1, 16.9, 16.6], copySide: [8.7, 6.1, 12.8, 16.6],
+  };
   const product = {
     sku: row.sku, packageCode: row.materials[0], packageNums: [4.1, 4.1, 10.5],
     copywriting: { sections: [
@@ -55,18 +59,36 @@ test('uses the matched finalized carton and only reserves a side for art when th
       { key: 'euRep', text: 'EU REP Test' },
     ] },
   };
-  assert.equal(chooseCarton([{ ...row, isArchived: false }, row], product), row);
-  assert.equal(chooseCarton([row], { ...product, sku: 'SKU00000002', packageCode: '' }), row);
-  assert.equal(chooseCarton([row, { ...row, path: 'zzz.psd' }], product), row);
-  const different = { ...row, geometry: { ...row.geometry, bodyPanels: row.geometry.bodyPanels.map((panel, index) => ({
-    ...panel, namedFaces: index === 2 ? ['front'] : [],
-  })) } };
-  assert.throws(() => chooseCarton([row, different], product), /single verified/);
-  const noSide = buildCartonJob(row, product, 'front.png', null, 'proofs');
-  const withSide = buildCartonJob(row, product, 'front.png', 'side.png', 'proofs');
+  assert.deepEqual(selectPackagingTemplates({ templates: [row, { ...row, reference: 'zzz.psd' }] }, product, 'carton'), [row]);
+  assert.deepEqual(selectPackagingTemplates({ templates: [row] }, { ...product, sku: 'SKU00000002', packageCode: '' }, 'carton'), [row]);
+  const different = { ...row, front: row.copySide, reference: 'alt.psd' };
+  assert.equal(selectPackagingTemplates({ templates: [row, different] }, product, 'carton').length, 2);
+  const noSide = packagingProofJob(row, product, 'front.png', null);
+  const withSide = packagingProofJob(row, product, 'front.png', 'side.png');
   assert.deepEqual(noSide.frontBoundsPx, [1380, 1830, 2610, 4980]);
   assert.deepEqual(withSide.sideBoundsPx, [150, 1830, 1380, 4980]);
   assert.equal(noSide.blocks.length, 3);
   assert.equal(withSide.blocks.length, 2);
   assert.match(withSide.blocks[1].text, /EU REP Test/);
+});
+
+test('keeps label physical dimensions and uses its own copy fields and representative slots', () => {
+  const item = {
+    kind: 'label', sku: 'SKU00000001', materials: ['MTL00000002'], reference: 'label.psd',
+    sizeCm: [10, 6], canvasCm: [9, 5.8], canvasPx: [2700, 1740], dpi: 762, guides: [],
+    front: [0, 0, 3.7, 5.8], labelCopy: [4, 0.2, 8.8, 3], labelFields: ['origin'],
+    labelRepresentatives: [{ key: 'euRep', boundsCm: [4, 3.2, 5.5, 5.5] }],
+  };
+  const product = {
+    sku: 'SKU00000009', printCode: 'MTL00000002', packageNums: [4, 4, 5],
+    copywriting: { sections: [
+      { key: 'origin', text: 'MADE IN CHINA' }, { key: 'euRep', text: 'EU REP Test' },
+      { key: 'ingredients', text: 'Only belongs on carton' },
+    ] },
+  };
+  assert.deepEqual(selectPackagingTemplates({ templates: [item] }, product, 'label'), [item]);
+  const proof = packagingProofJob(item, product, 'label-front.png', null);
+  assert.deepEqual(proof.canvasPx, [2700, 1740]);
+  assert.deepEqual(proof.blocks.map(block => block.text), ['MADE IN CHINA', 'EU REP Test']);
+  assert.throws(() => packagingProofJob(item, product, 'label-front.png', 'side.png'), /没有独立侧面/);
 });

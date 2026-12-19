@@ -4,7 +4,7 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::{Duration, UNIX_EPOCH},
 };
 
@@ -25,7 +25,9 @@ use zip::ZipArchive;
 
 mod parameter_box_analysis;
 mod main_image_lookup;
+mod packaging_proof;
 use main_image_lookup::{scan_main_images, export_main_images};
+use packaging_proof::{load_packaging_catalog, save_packaging_proof};
 use parameter_box_analysis::{analyze_parameter_box_annotations, fetch_parameter_rule_package};
 
 const BRIDGE_ADDRESS: &str = "127.0.0.1:37191";
@@ -1528,17 +1530,20 @@ fn save_annotated_size_image(path: String, data_url: String) -> Result<bool, Str
 }
 
 #[tauri::command]
-fn preview_products(
+async fn preview_products(
     root: String,
     products: Vec<FinalizedProduct>,
     manual_mappings: HashMap<String, String>,
-) -> Vec<ProductPreview> {
-    let root = PathBuf::from(root);
-    let directories = direct_product_directories(&root);
-    products
-        .into_iter()
-        .map(|product| build_preview(&directories, &manual_mappings, product))
-        .collect()
+) -> Result<Vec<ProductPreview>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let directories = direct_product_directories(Path::new(&root));
+        products
+            .into_iter()
+            .map(|product| build_preview(&directories, &manual_mappings, product))
+            .collect()
+    })
+    .await
+    .map_err(|error| format!("无法扫描产品素材：{error}"))
 }
 
 fn parse_pack_rules(text: &str) -> Result<Vec<RenameRule>, String> {
@@ -4543,7 +4548,8 @@ fn build_preview(
 }
 
 fn normalize_folder_match_text(value: &str) -> String {
-    let sku_pattern = Regex::new(r"(?i)SKU\d{8}").expect("valid SKU regex");
+    static SKU_PATTERN: OnceLock<Regex> = OnceLock::new();
+    let sku_pattern = SKU_PATTERN.get_or_init(|| Regex::new(r"(?i)SKU\d{8}").expect("valid SKU regex"));
     sku_pattern
         .replace_all(value, "")
         .chars()
@@ -4982,7 +4988,10 @@ mod tests {
             confirm_label_check_at(&root, "03 纸盒标签", &staging, "SKU00047381", &history)
                 .unwrap();
         assert_eq!(confirmed.record.sku, "SKU00047381");
-        let target = staging.join("03 纸盒标签");
+        let renamed = product.join("AMZ 强健清新牙膏-SKU00047381");
+        let target = renamed.join("03 纸盒标签");
+        assert!(!staging.exists());
+        assert_eq!(confirmed.record.target_path, path_text(&target));
         assert!(target.join("印刷MTL00064836.jpg").is_file());
         assert!(target.join("纸盒MTL00065155.jpg").is_file());
         assert!(
@@ -4992,8 +5001,8 @@ mod tests {
         );
         assert!(target.join(box_psd).is_file());
         assert!(product.join(print_psd).is_file());
-        assert!(staging.join("标签说明.txt").is_file());
-        assert!(staging.join("图层1.png").is_file());
+        assert!(renamed.join("标签说明.txt").is_file());
+        assert!(renamed.join("图层1.png").is_file());
 
         let rescanned = scan_label_check_plan(&root, "03 纸盒标签", &history).unwrap();
         assert!(rescanned.pending.is_empty());
@@ -5001,7 +5010,7 @@ mod tests {
         assert_eq!(rescanned.confirmed_items.len(), 1);
         assert_eq!(
             rescanned.confirmed_items[0].source_path,
-            path_text(&staging)
+            path_text(&renamed)
         );
         assert_eq!(
             rescanned.confirmed_items[0].source_name,
@@ -5244,6 +5253,8 @@ pub fn run() {
             scan_label_check,
             confirm_label_check,
             open_local_folder,
+            load_packaging_catalog,
+            save_packaging_proof,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PLM product asset workbench");

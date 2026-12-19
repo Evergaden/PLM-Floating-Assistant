@@ -131,6 +131,78 @@ function guidePanels(document) {
   return panels.map(panel => ({ ...panel, fields: [...panel.fields].sort(), namedFaces: [...panel.namedFaces].sort() }));
 }
 
+function labelLayout(document) {
+  if (document.kind !== 'label' || !document.canvasCm || !document.dpi?.every(Boolean)) return null;
+  const [width, height] = document.canvasCm;
+  const candidates = document.layers.filter(layer => {
+    const bounds = layer.boundsCm;
+    return layer.visible && bounds && layer.kind === 'smart-object' && /(?:^|[_ -])(?:label|front)(?:[_ -]|$)|正面|标签/.test(layer.name.toLowerCase())
+      && bounds[0] >= -0.05 && bounds[1] >= -0.05 && bounds[2] <= width + 0.05 && bounds[3] <= height + 0.05
+      && bounds[2] - bounds[0] >= width * 0.22 && bounds[3] - bounds[1] >= height * 0.8;
+  });
+  if (candidates.length !== 1) return null;
+  const artwork = candidates[0];
+  const [left, top, right, bottom] = artwork.boundsCm;
+  const usable = document.layers.filter(layer => layer.visible && layer.text && layer.boundsCm && layer.fields?.length);
+  const otherSide = right <= width * 0.68 && left <= width * 0.15
+    ? usable.filter(layer => layer.boundsCm[0] >= right)
+    : left >= width * 0.32 && right >= width * 0.85
+      ? usable.filter(layer => layer.boundsCm[2] <= left)
+      : [];
+  if (!otherSide.length) return null;
+  const copyBounds = (right <= otherSide[0].boundsCm[0])
+    ? [right + Math.min(0.22, width * 0.035), 0.16, width - 0.16, height - 0.16]
+    : [0.16, 0.16, left - 0.16, height - 0.16];
+  const clusterIndices = new Set(document.splitCopyCandidates.flatMap(cluster => cluster.sourceLayerIndices));
+  const mainLayers = otherSide.filter(layer => !clusterIndices.has(layer.index));
+  const fields = new Set(mainLayers.flatMap(layer => layer.fields));
+  const text = mainLayers.map(layer => layer.text).join('\n');
+  const labels = [
+    ['productName', fields.has('productName')],
+    ['functions', fields.has('functions') || (text.match(/;/g)?.length ?? 0) >= 8],
+    ['activeIngredients', /\bACTIVE\s+INGREDIENTS?\b/i.test(text)],
+    ['inactiveIngredients', /\bINACTIVE\s+INGREDIENTS?\b/i.test(text)],
+    ['ingredients', fields.has('ingredients')],
+    ['directions', fields.has('directions')],
+    ['warning', fields.has('warnings')],
+    ['netContent', fields.has('netContent')],
+    ['origin', fields.has('origin')],
+    ['shelfLife', fields.has('shelfLife')],
+    ['distributedBy', fields.has('distributor')],
+    ['address', /\bADDRESS\b/i.test(text)],
+    ['email', /\be[- ]?mail\b/i.test(text)],
+  ];
+  const copyFields = labels.filter(([, applies]) => applies).map(([key]) => key);
+  if (!copyFields.length) return null;
+  const separateReps = document.splitCopyCandidates.map(cluster => {
+    const source = document.layers.filter(layer => cluster.sourceLayerIndices.includes(layer.index));
+    const bounds = source.map(layer => layer.boundsCm);
+    return { key: cluster.region.toLowerCase() + 'Rep', left: Math.min(...bounds.map(box => box[0])), top: Math.min(...bounds.map(box => box[1])) };
+  }).filter(slot => slot.left >= copyBounds[0] - 0.02 && slot.left < copyBounds[2] && slot.top >= copyBounds[1] + 0.5 && slot.top < copyBounds[3])
+    .sort((a, b) => a.left - b.left);
+  let representativeSlots = [];
+  if (separateReps.length >= 2 && separateReps.at(-1).left - separateReps[0].left > 0.75) {
+    // A horizontal row of REP boxes, detected from separate country, REP and address frames.
+    const rowTop = Math.min(...separateReps.map(slot => slot.top));
+    if (separateReps.every(slot => slot.top - rowTop <= 0.15)) {
+      copyBounds[3] = rowTop - 0.06;
+      representativeSlots = separateReps.map((slot, index) => ({
+        key: slot.key,
+        boundsCm: [slot.left, rowTop, (separateReps[index + 1]?.left ?? copyBounds[2]) - 0.08, height - 0.16].map(rounded),
+      }));
+    }
+  }
+  if (!representativeSlots.length && (fields.has('representative') || separateReps.length)) copyFields.push('euRep', 'ukRep', 'usRep');
+  return {
+    frontBoundsCm: [left, top, right, bottom].map(rounded),
+    copyBoundsCm: copyBounds.map(rounded),
+    sourceLayerIndex: artwork.index,
+    copyLayerIndices: otherSide.map(layer => layer.index),
+    copyFields,
+    representativeSlots,
+  };
+}
+
 function templateStructure(row) {
   const name = path.basename(row.path);
   if (row.kind === 'carton') {
@@ -276,4 +348,4 @@ function readPhotoshop(file) {
   }
 }
 
-module.exports = { identifyArtwork, extractDimensions, copyFields, readPhotoshop, panelGeometry, guidePanels, templateStructure, rounded };
+module.exports = { identifyArtwork, extractDimensions, copyFields, readPhotoshop, panelGeometry, guidePanels, labelLayout, templateStructure, rounded };

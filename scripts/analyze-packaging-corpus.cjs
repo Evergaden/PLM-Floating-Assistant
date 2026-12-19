@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { identifyArtwork, extractDimensions, readPhotoshop, panelGeometry, guidePanels, templateStructure, copyFields, rounded } = require('./packaging/packaging-layout.cjs');
+const { identifyArtwork, extractDimensions, readPhotoshop, panelGeometry, guidePanels, labelLayout, templateStructure, copyFields, rounded } = require('./packaging/packaging-layout.cjs');
 const { readRaster } = require('./packaging/raster-layout-reader.cjs');
 
 function* walk(directory) {
@@ -87,6 +87,39 @@ function compact(summary) {
   };
 }
 
+function proofTemplate(row) {
+  if (!row.isArchived || row.colorMode !== 4 || row.embeddedIccVersion || !row.canvasCm ||
+      row.dpi?.[0] !== row.dpi?.[1] || !row.dpi?.[0]) return null;
+  const common = {
+    kind: row.kind, sku: row.sku, materials: row.materials, reference: row.path,
+    canvasCm: row.canvasCm, canvasPx: row.canvasPx, dpi: row.dpi[0], guides: row.guides,
+  };
+  if (row.kind === 'label' && row.geometry.labelLayout) {
+    return {
+      ...common,
+      sizeCm: row.dimensionsCm[0] ?? null,
+      labelShape: templateStructure(row),
+      front: row.geometry.labelLayout.frontBoundsCm,
+      labelCopy: row.geometry.labelLayout.copyBoundsCm,
+      labelFields: row.geometry.labelLayout.copyFields,
+      labelRepresentatives: row.geometry.labelLayout.representativeSlots,
+    };
+  }
+  if (templateStructure(row) !== 'four-panel-guides' || row.geometry.carton.formulaRotation !== 0) return null;
+  const panels = row.geometry.bodyPanels;
+  const fronts = panels.filter(panel => panel.namedFaces.includes('front'));
+  if (fronts.length !== 1) return null;
+  const front = fronts[0];
+  const back = panels[(front.number + 1) % panels.length];
+  const sides = panels.filter(panel => panel !== front && panel !== back);
+  const side = sides.find(panel => !panel.fields.includes('directions')) || sides[0];
+  const copySide = sides.find(panel => panel !== side);
+  return {
+    ...common, sizeCm: row.geometry.carton.sizeCm,
+    front: front.boundsCm, back: back.boundsCm, side: side.boundsCm, copySide: copySide.boundsCm,
+  };
+}
+
 function analyze(root, output, illustratorFile) {
   const relativeOutput = path.relative(root, output);
   if (!path.isAbsolute(relativeOutput) && !/^\.\.(?:[\\/]|$)/.test(relativeOutput)) {
@@ -100,6 +133,7 @@ function analyze(root, output, illustratorFile) {
   const corpus = fs.openSync(path.join(output, 'artwork-layouts.jsonl'), 'w');
   const groups = new Map();
   const templateCandidates = [];
+  const proofTemplates = [];
   const rasterDeliverables = [];
   const skuPackages = new Map();
   const inventory = {};
@@ -135,6 +169,7 @@ function analyze(root, output, illustratorFile) {
           Object.assign(row, readPhotoshop(file));
           row.geometry = panelGeometry(row.kind, row.dimensionsCm, row.canvasCm, row.guides);
           row.geometry.bodyPanels = guidePanels(row);
+          row.geometry.labelLayout = labelLayout(row);
         }
       } catch (error) {
         row.status = 'read-error';
@@ -168,6 +203,10 @@ function analyze(root, output, illustratorFile) {
           inspection: row.status,
         });
       }
+      if (!raster) {
+        const template = proofTemplate(row);
+        if (template) proofTemplates.push(template);
+      }
       fs.writeSync(corpus, JSON.stringify(row) + '\n');
       inspected++;
       if (inspected % 100 === 0) console.error(`Inspected ${inspected} source artwork files`);
@@ -194,6 +233,7 @@ function analyze(root, output, illustratorFile) {
   fs.writeFileSync(path.join(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   fs.writeFileSync(path.join(output, 'template-candidates.json'), JSON.stringify(templateCandidates, null, 2) + '\n');
   fs.writeFileSync(path.join(output, 'sku-packages.json'), JSON.stringify(Object.fromEntries(skuPackages), null, 2) + '\n');
+  fs.writeFileSync(path.join(output, 'packaging-template-catalog.json'), JSON.stringify({ schemaVersion: 1, templates: proofTemplates }, null, 2) + '\n');
   console.log(`Inspected ${inspected - rasterDeliverables.length} PSD, PSB and AI files and ${rasterDeliverables.length} archived raster outputs. Results: ${output}`);
 }
 

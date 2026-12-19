@@ -1,0 +1,90 @@
+.packaging-production[hidden] { display: none; }
+
+.packaging-production-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(340px, 1.1fr);
+  gap: 24px;
+  padding: 0 22px 22px;
+}
+
+.packaging-form, .packaging-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.packaging-form { gap: 15px; }
+.packaging-field { font-size: 14px; font-weight: 600; }
+.packaging-field small { margin-left: 8px; font-size: 12px; font-weight: 400; opacity: .72; }
+.packaging-field .search, .packaging-field .search input { width: 100%; }
+.packaging-field select, .packaging-field input[type=file] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #deddea;
+  border-radius: 8px;
+  color: inherit;
+  background: rgba(255, 255, 255, .78);
+}
+.packaging-kind { margin: 0; border: 0; padding: 0; }
+.packaging-kind legend { margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+.packaging-kind label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+.packaging-product-results { display: grid; gap: 4px; }
+.packaging-product-results button { display: flex; align-items: baseline; gap: 10px; text-align: left; }
+.packaging-product-results span, .packaging-product-name, .packaging-reference, .packaging-hint {
+  color: #54546b;
+  font-size: 13px;
+}
+.packaging-reference { display: flex; align-items: center; gap: 8px; margin: 0; overflow-wrap: anywhere; }
+.packaging-reference svg { flex: none; }
+.packaging-hint, .packaging-error { margin: 0; }
+.packaging-error { border-radius: 8px; padding: 8px 10px; background: #fff1ee; color: #993320; font-size: 13px; }
+.packaging-generate { align-self: flex-start; }
+.packaging-controls, .packaging-output-location, .packaging-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.packaging-controls { margin-left: auto; }
+.packaging-production button.secondary,
+.packaging-output-location button,
+.packaging-side > button {
+  border: 1px solid #e1ddec;
+  border-radius: 8px;
+  color: #494268;
+  background: #faf9fd;
+}
+.packaging-output-location button, .packaging-side > button {
+  min-height: 31px;
+  padding: 0 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.packaging-field input[type=file]::file-selector-button {
+  padding: 4px 8px;
+  margin-right: 8px;
+  border: 1px solid #e1ddec;
+  border-radius: 6px;
+  color: #494268;
+  background: #faf9fd;
+  cursor: pointer;
+}
+.packaging-output-location span {
+  flex: 1;
+  min-width: 0;
+  color: #54546b;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.packaging-output-location button { white-space: nowrap; }
+.packaging-side .packaging-field { flex: 1; }
+.packaging-side button { align-self: end; }
+.packaging-output {
+  min-width: 0;
+  min-height: 300px;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  border: 1px solid #e3e0ee;
+  border-radius: 14px;
+  background: rgba(246, 246, 251, .7);
+}
+.packaging-output img { width: 100%; height: 430px; object-fit: contain; }
+.packaging-output-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 12px; }

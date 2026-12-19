@@ -1,3 +1,5 @@
+import { renderDimensionPreview } from './dimension-preview.mjs';
+
 function sourceLines(text) {
   return text.replace(/\r\n?/g, '\n').split('\n');
 }
@@ -136,5 +138,6 @@ export async function renderProof(job, canvas, psd) {
   const buffer = psd.writePsd(document, { invalidateTextLayers: false, compress: true, noBackground: true });
   const preview = createCanvas(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)));
   preview.getContext('2d').drawImage(composite, 0, 0, preview.width, preview.height);
-  return { buffer, preview, blocks: seen };
+  const dimensions = renderDimensionPreview(job, composite, createCanvas);
+  return { buffer, preview, dimensions, blocks: seen };
 }

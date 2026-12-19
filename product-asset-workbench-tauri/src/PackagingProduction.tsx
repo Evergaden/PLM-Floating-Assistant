@@ -1,0 +1,233 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import { openPath } from "@tauri-apps/plugin-opener";
+import { Box, FileImage, FolderOpen, LoaderCircle, Search } from "lucide-react";
+import type { FinalizedProduct, ProductPreview } from "./types";
+import {
+  packagingProofJob, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
+} from "./packaging/proof-plan.mjs";
+import { generatePackagingProof, savePackagingProof, type SavedPackagingProof } from "./packaging/proof-client";
+import "./packaging-production.css";
+
+const CATALOG_PATH = "plm-workbench.packaging-catalog-path";
+const OUTPUT_PATH = "plm-workbench.packaging-proof-output";
+const labels = { carton: "纸盒", label: "标签" };
+const filename = (path: string) => path.split(/[\\/]/).at(-1) ?? path;
+const normalise = (value: string) => value.trim().toLowerCase();
+
+function describeTemplate(template: PackagingTemplate) {
+  return `${template.canvasCm.join(" × ")} cm · ${template.dpi} ppi · ${filename(template.reference)}`;
+}
+
+export default function PackagingProduction({
+  active, products, rows, refresh,
+}: {
+  active: boolean;
+  products: FinalizedProduct[];
+  rows: ProductPreview[];
+  refresh: () => void;
+}) {
+  const [catalog, setCatalog] = useState<PackagingCatalog | null>();
+  const [catalogPath, setCatalogPath] = useState(() => localStorage.getItem(CATALOG_PATH) || "");
+  const [outputFolder, setOutputFolder] = useState(() => localStorage.getItem(OUTPUT_PATH) || "");
+  const [query, setQuery] = useState("");
+  const [sku, setSku] = useState("");
+  const [kind, setKind] = useState<ProofKind>("carton");
+  const [front, setFront] = useState<File | null>(null);
+  const [side, setSide] = useState<File | null>(null);
+  const [reference, setReference] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [output, setOutput] = useState<(SavedPackagingProof & { url: string; elapsedMs: number }) | null>(null);
+  const frontInput = useRef<HTMLInputElement>(null);
+  const sideInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    let ignore = false;
+    invoke<PackagingCatalog | null>("load_packaging_catalog", { path: catalogPath || null })
+      .then(value => { if (!ignore) setCatalog(value); })
+      .catch(error => {
+        if (ignore) return;
+        setCatalog(null);
+        setError(String(error));
+      });
+    return () => { ignore = true; };
+  }, [active, catalogPath]);
+
+  useEffect(() => () => {
+    if (output) URL.revokeObjectURL(output.url);
+  }, [output]);
+
+  const results = useMemo(() => {
+    if (sku || !normalise(query)) return [];
+    const words = normalise(query).split(/\s+/);
+    return products.filter(product => {
+      const identity = normalise([product.sku, product.brand, product.name, product.englishName].join(" "));
+      return words.every(word => identity.includes(word));
+    }).slice(0, 8);
+  }, [products, query, sku]);
+
+  const product = products.find(product => product.sku === sku) ?? products.find(product => normalise(product.sku) === normalise(query));
+  const templates = useMemo(() => catalog && product ? selectPackagingTemplates(catalog, product, kind) : [], [catalog, product, kind]);
+  const chosen = templates.length === 1 ? templates[0] : templates.find(template => template.reference === reference);
+  const productFolder = product && rows.find(row => row.product.sku === product.sku)?.folder;
+
+  function resetArtwork() {
+    if (frontInput.current) frontInput.current.value = "";
+    if (sideInput.current) sideInput.current.value = "";
+    setFront(null);
+    setSide(null);
+    setReference("");
+    setOutput(null);
+    setError("");
+  }
+
+  async function chooseOutput() {
+    const value = await open({ directory: true, multiple: false, defaultPath: outputFolder || productFolder || undefined, title: "选择包装校样保存位置" });
+    if (typeof value !== "string") return null;
+    localStorage.setItem(OUTPUT_PATH, value);
+    setOutputFolder(value);
+    return value;
+  }
+
+  async function chooseCatalog() {
+    const value = await open({
+      title: "选择包装模板索引",
+      defaultPath: catalogPath || undefined,
+      filters: [{ name: "包装模板索引", extensions: ["json"] }],
+      multiple: false,
+    });
+    if (typeof value !== "string") return;
+    setError("");
+    try {
+      const loaded = await invoke<PackagingCatalog | null>("load_packaging_catalog", { path: value });
+      if (!loaded) throw new Error("找不到所选模板索引。");
+      setCatalog(loaded);
+      setReference("");
+      setCatalogPath(value);
+      localStorage.setItem(CATALOG_PATH, value);
+    } catch (error) {
+      setError(String(error));
+    }
+  }
+
+  async function generate() {
+    if (!product || !chosen || !front || busy) return;
+    setBusy(true);
+    setError("");
+    setOutput(null);
+    try {
+      const job = packagingProofJob(chosen, product, front, side);
+      let folder = outputFolder || productFolder;
+      if (!folder) {
+        folder = await chooseOutput();
+        if (!folder) return;
+      }
+      const generated = await generatePackagingProof(job);
+      const saved = await savePackagingProof(job, product.sku, folder, generated);
+      const url = URL.createObjectURL(new Blob([generated.png], { type: "image/png" }));
+      setOutput({ ...saved, url, elapsedMs: generated.elapsedMs });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="work-panel packaging-production" hidden={!active}>
+      <div className="panel-heading">
+        <div>
+          <h2>包装生成</h2>
+          <p>按定稿 SKU 和旧稿结构生成分层 CMYK 校样。</p>
+        </div>
+        <div className="packaging-controls">
+          <button className="secondary" disabled={busy} onClick={chooseCatalog}><FolderOpen size={16} />{catalog ? "更换模板索引" : "导入模板索引"}</button>
+          {!products.length && <button className="secondary" onClick={refresh}>刷新定稿数据</button>}
+        </div>
+      </div>
+      <div className="packaging-production-grid">
+        <div className="packaging-form">
+          <label className="packaging-field">
+            <span>定稿 SKU</span>
+            <div className="search">
+              <Search size={16} />
+              <input
+                aria-label="搜索定稿 SKU"
+                placeholder="输入 SKU 或产品名"
+                value={query}
+                disabled={busy}
+                onChange={event => { setQuery(event.target.value); setSku(""); resetArtwork(); }}
+              />
+            </div>
+          </label>
+          {!!results.length && !product && (
+            <div className="packaging-product-results" aria-label="匹配产品">
+              {results.map(result => (
+                <button type="button" key={result.sku} onClick={() => { setSku(result.sku); setQuery(result.sku); resetArtwork(); }}>
+                  <strong>{result.sku}</strong><span>{result.name || result.englishName}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {product && <div className="packaging-product-name">{[product.brand, product.name || product.englishName].filter(Boolean).join(" · ")}</div>}
+          <fieldset className="packaging-kind" disabled={busy}>
+            <legend>文件类型</legend>
+            {(["carton", "label"] as const).map(value => (
+              <label key={value}><input type="radio" name="packaging-kind" checked={value === kind} onChange={() => { setKind(value); resetArtwork(); }} />{labels[value]}</label>
+            ))}
+          </fieldset>
+          {templates.length > 1 && (
+            <label className="packaging-field">
+              <span>选择旧稿结构</span>
+              <select value={reference} disabled={busy} onChange={event => setReference(event.target.value)}>
+                <option value="">选择匹配的结构</option>
+                {templates.map(template => <option key={template.reference} value={template.reference}>{describeTemplate(template)}</option>)}
+              </select>
+            </label>
+          )}
+          {chosen && <p className="packaging-reference" title={chosen.reference}><Box size={16} />{describeTemplate(chosen)}</p>}
+          {product && catalog && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的{labels[kind]}模板。</p>}
+          {catalog === null && <p className="packaging-hint">导入分析生成的 packaging-template-catalog.json 后即可匹配旧稿。</p>}
+          <label className="packaging-field">
+            <span>正面设计图 <small>必选</small></span>
+            <input ref={frontInput} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || !chosen} onChange={event => setFront(event.target.files?.[0] ?? null)} />
+          </label>
+          {chosen?.side && (
+            <div className="packaging-side">
+              <label className="packaging-field">
+                <span>侧面设计图 <small>可选</small></span>
+                <input ref={sideInput} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => setSide(event.target.files?.[0] ?? null)} />
+              </label>
+              {side && <button type="button" disabled={busy} onClick={() => { if (sideInput.current) sideInput.current.value = ""; setSide(null); }}>移除</button>}
+            </div>
+          )}
+          <div className="packaging-output-location">
+            <span title={outputFolder || productFolder || undefined}>{outputFolder || productFolder || "生成时选择保存位置"}</span>
+            <button type="button" disabled={busy} onClick={() => void chooseOutput().catch(error => setError(String(error)))}>更换目录</button>
+            {outputFolder && productFolder && <button type="button" disabled={busy} onClick={() => { localStorage.removeItem(OUTPUT_PATH); setOutputFolder(""); }}>用产品目录</button>}
+          </div>
+          <button className="primary packaging-generate" type="button" disabled={busy || !product || !chosen || !front} onClick={generate}>
+            {busy ? <LoaderCircle className="spin" size={17} /> : <FileImage size={17} />}
+            {busy ? "正在本地生成…" : "生成 PSD 校样"}
+          </button>
+          {error && <p className="packaging-error" role="alert">{error}</p>}
+        </div>
+        <div className="packaging-output" aria-live="polite">
+          {output ? <>
+            <img src={output.url} alt={`${labels[kind]}校样预览`} />
+            <div className="packaging-output-actions">
+              <span>校样已保存 · {(output.elapsedMs / 1000).toFixed(1)} 秒</span>
+              <div className="packaging-controls">
+                <button className="secondary" onClick={() => void openPath(output.dimensions).catch(error => setError(String(error)))}><FileImage size={16} />尺寸 JPG</button>
+                <button className="secondary" onClick={() => void openPath(output.folder).catch(error => setError(String(error)))}><FolderOpen size={16} />打开文件夹</button>
+              </div>
+            </div>
+          </> : <div className="empty-state"><FileImage size={28} /><strong>校样预览</strong><span>生成后可查看版面并打开 PSD。</span></div>}
+        </div>
+      </div>
+    </section>
+  );
+}

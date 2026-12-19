@@ -6,12 +6,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import {
-  Archive, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Copy, FileArchive, FileImage, FileSpreadsheet, Film,
+  Archive, Box, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Copy, FileArchive, FileImage, FileSpreadsheet, Film,
   Eye, FolderOpen, GripVertical, Link2, LoaderCircle, Pencil, Play, RefreshCw, RotateCcw, Save, Search, Settings2,
   ScanLine, Sparkles, Trash2, Undo2, Unplug, Upload, RotateCw, X,
 } from "lucide-react";
 import type { BridgeInfo, FinalizedProduct, ProductPreview, RowJob, UploadPair } from "./types";
 import MainImageLookup from "./MainImageLookup";
+import PackagingProduction from "./PackagingProduction";
 
 const APP_VERSION = "0.2.1";
 
@@ -43,7 +44,7 @@ const PARAMETER_RULE_CACHE_KEY = "plm-workbench.parameter-rule-cache-v1";
 const DEFAULT_PARAMETER_RULE_MANIFEST_URL = "https://velvet.qzz.io/assets/v1/parameter-layout-rules.manifest.json";
 const DEFAULT_LABEL_CHECK_TARGET = "03 纸盒标签";
 const LEGACY_LABEL_CHECK_TARGET = "03 纸盒标签文件夹";
-type WorkspaceView = "assets" | "packs" | "videos" | "upload" | "random" | "organize" | "parameter-samples" | "label-check" | "main-images";
+type WorkspaceView = "assets" | "packs" | "videos" | "upload" | "random" | "organize" | "parameter-samples" | "label-check" | "main-images" | "packaging";
 
 interface RemoteTask {
   taskId: string;
@@ -52,7 +53,7 @@ interface RemoteTask {
   payload: { sku?: string; overwrite?: boolean; autoStart?: boolean; note?: string };
   status: string;
 }
-const DEFAULT_WORKSPACE_ORDER: WorkspaceView[] = ["assets", "main-images", "packs", "random", "organize", "parameter-samples", "label-check", "upload", "videos"];
+const DEFAULT_WORKSPACE_ORDER: WorkspaceView[] = ["assets", "packaging", "main-images", "packs", "random", "organize", "parameter-samples", "label-check", "upload", "videos"];
 const DEFAULT_PACK_RULES = `# 图包重命名规则：正则 | 新名称
 ^input-main-prompt-1-[a-zA-Z0-9]{8}$|主图1
 ^input-main-prompt-2-[a-zA-Z0-9]{8}$|主图2
@@ -2022,6 +2023,7 @@ export default function App() {
   const workspaceTabDefinitions = {
     "main-images": { label: "主图填表", icon: <FileImage size={16} /> },
     assets: { label: "定稿资产", icon: <FileSpreadsheet size={16} /> },
+    packaging: { label: "包装生成", icon: <Box size={16} /> },
     packs: { label: "图包归档", icon: <Archive size={16} /> },
     random: { label: "随机组合", icon: <RotateCw size={16} /> },
     organize: { label: "文件整理", icon: <Pencil size={16} /> },
@@ -2054,7 +2056,7 @@ export default function App() {
       </header>
 
       <main>
-        {!compactTop && <section className="hero-panel">
+        {!compactTop && workspaceView !== "packaging" && <section className="hero-panel">
           <div>
             <span className="eyebrow">LOCAL PRODUCTION DESK</span>
             <h1>把已定稿产品，整理成可交付成品</h1>
@@ -2083,13 +2085,14 @@ export default function App() {
               onContextMenu={(event) => event.preventDefault()}
             >{tab.icon}{tab.label}</button>;
           })}
-          <button className="collapse-top" onClick={toggleCompactTop} title={compactTop ? "展开顶部概览" : "收起顶部概览"}>
+          {workspaceView !== "packaging" && <button className="collapse-top" onClick={toggleCompactTop} title={compactTop ? "展开顶部概览" : "收起顶部概览"}>
             {compactTop ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
             {compactTop ? "展开概览" : "收起概览"}
-          </button>
+          </button>}
         </nav>
 
         <div className={workspaceView !== "main-images" ? "is-hidden" : ""}><MainImageLookup root={workspaceRoots["main-images"] || ""} chooseRoot={chooseRoot} /></div>
+        <PackagingProduction active={workspaceView === "packaging"} products={products} rows={rows} refresh={requestSnapshot} />
 
         <section className={`metrics ${workspaceView !== "assets" || compactTop ? "is-hidden" : ""}`}>
           <article><span>全部定稿</span><strong>{rows.length}</strong><small>来自悬浮助手</small></article>

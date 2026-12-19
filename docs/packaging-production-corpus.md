@@ -19,11 +19,13 @@
 - 图层数据保留位置、参考线、字号、字体、段落、图层树、显示状态和分框文案候选。欧英美代可以由地区标记、REP 和下方地址等单独图层组合。源图层编号保留在候选记录里，组合关系还需抽样复查。
 - `sku-packages.json` 按 SKU 保留纸盒、标签、印刷和归档图片的组合，记录文件页数和可核对的面板数。本轮关联 268 个 SKU，其中 200 个有至少两类稿件、59 个有印刷稿。多件同类稿保留各自料号和尺寸，可用来推荐全套文件。
 
-## 本地校样
+## 桌面工作台校样
 
-当前的生成入口是命令行验证工具。它用已定稿 SKU 的尺寸和选定的正面设计匹配已验证的四面纸盒，侧面图可省略。匹配只使用旧稿的结构信息，正文取自当前定稿 SKU。校样单独保存为 CMYK PSD 和 PNG。样例 SKU00064102 为 5220 × 6810 px、762 ppi。只使用正面设计生成约 8 秒，Photoshop 打开后的 3 个段落文字层可以修改、保存和重新读取。测试正面由归档原稿导出。
+在「包装生成」选择定稿 SKU 和文件类型，给正面图，纸盒侧面图可省略。工作台按 SKU、料号、实测尺寸匹配已核对的结构，结构有多个选择时会显示候选。模板索引默认从工作台应用数据目录读取，也可以在界面导入。它只存放结构与图层映射，当前文案从工作台本地定稿数据读取。生成在后台线程执行，保存到产品目录下独立的「包装校样」，也可以选另一个文件夹。每次输出 CMYK 分层 PSD、版面预览 PNG、3000 × 3000 的标注 JPG 和校样记录。
 
-这个入口只出校样。量产前还需对照真实稿件检查异形轮廓、切线、出血、印刷色和固定图标、条码、日期批次框，以及对应 SKU 的定稿文案与归档格式。该样例的正面自带 1.7 FL.OZ，PLM 定稿为 1.69 FL.OZ，两处写法需要人工确认。标签、直接印刷及 AI 交付还需要生成和回读验证。
+当前索引有 69 份纸盒结构记录、25 份标签结构记录。在桌面工作台使用 SKU00064102 的真实旧稿正面分别验证纸盒和标签。纸盒画布为 5220 × 6810 px、耗时约 6.0 秒，标签为 2700 × 1740 px、耗时约 2.7 秒，两者都是 762 ppi。Photoshop 回读及另存验证保留了纸盒 3 个和标签 4 个段落文字层。标签以归档画布实测 9 × 5.8 cm 构建，文案按原标签出现的字段和三个 REP 分区生成。
+
+这个入口只出校样。量产前还需对照真实稿件检查异形轮廓、切线、出血、印刷色和固定图标、条码、日期批次框，以及对应 SKU 的定稿文案与归档格式。该样例的正面自带 1.7 FL.OZ，PLM 定稿为 1.69 FL.OZ，两处写法需要人工确认。独立印刷稿与 AI 交付仍待生成和回读验证。
 
 ## 复现
 
@@ -38,7 +40,7 @@ node --test scripts/packaging/packaging-layout.test.cjs
 npm.cmd install --prefix work/packaging-corpus/runtime --save-exact ag-psd@34.2.8 @napi-rs/canvas
 $env:PLM_PACKAGING_DEPS = (Resolve-Path 'work/packaging-corpus/runtime').Path
 $snapshot = Join-Path $env:APPDATA 'com.violet.plm-asset-workbench/finalized-products.json'
-node scripts/create-packaging-proof.cjs 'work/packaging-corpus/artwork-layouts.jsonl' $snapshot 'SKU00064102' 'front.png' 'work/packaging-corpus'
+node scripts/create-packaging-proof.cjs 'work/packaging-corpus/packaging-template-catalog.json' $snapshot 'SKU00064102' 'front.png' 'work/packaging-corpus'
 ```
 
 `front.png` 是该纸盒的实际正面设计。供侧面使用的设计图路径可以附在命令最后。
