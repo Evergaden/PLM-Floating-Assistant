@@ -13,6 +13,7 @@ use tauri::{
 use uuid::Uuid;
 
 const CATALOG_FILE: &str = "packaging-template-catalog.json";
+const CATALOG_WITH_STYLES: &str = "packaging-template-catalog-layout.json";
 const CATALOG_LIMIT: u64 = 8 * 1024 * 1024;
 const PAYLOAD_LIMIT: usize = 128 * 1024 * 1024;
 
@@ -23,11 +24,18 @@ pub fn load_packaging_catalog(
 ) -> Result<Option<Value>, String> {
     let catalog_path = match path {
         Some(path) => PathBuf::from(path),
-        None => app
-            .path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())?
-            .join(CATALOG_FILE),
+        None => {
+            let directory = app
+                .path()
+                .app_data_dir()
+                .map_err(|error| error.to_string())?;
+            let styled = directory.join(CATALOG_WITH_STYLES);
+            if styled.is_file() {
+                styled
+            } else {
+                directory.join(CATALOG_FILE)
+            }
+        }
     };
     let file = match fs::File::open(&catalog_path) {
         Ok(file) => file,

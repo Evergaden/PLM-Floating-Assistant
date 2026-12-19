@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { identifyArtwork, extractDimensions, panelGeometry, guidePanels } = require('./packaging-layout.cjs');
 const { selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
+const { fieldsFromLayer } = require('./copy-style.cjs');
 
 test('separates archive artwork from reference images and keeps multiple dimension pairs', () => {
   assert.deepEqual(identifyArtwork('SKU00000001/03 纸盒标签/纸盒（4.1x4.1x10.5cm）.psd'), {
@@ -91,4 +92,33 @@ test('keeps label physical dimensions and uses its own copy fields and represent
   assert.deepEqual(proof.canvasPx, [2700, 1740]);
   assert.deepEqual(proof.blocks.map(block => block.text), ['MADE IN CHINA', 'EU REP Test']);
   assert.throws(() => packagingProofJob(item, product, 'label-front.png', 'side.png'), /没有独立侧面/);
+});
+
+test('keeps archived banner placement, inline headings and bold styles without old product text', () => {
+  const fields = fieldsFromLayer('PRODUCT NAME:\nOld\nINGREDIENTS:Old formula\n\nWARNING: Old warning');
+  const row = {
+    kind: 'carton', reference: 'archived.psd', canvasCm: [17, 22], canvasPx: [5100, 6600], dpi: 762, guides: [],
+    sizeCm: [4, 4, 10], front: [4.5, 6, 8.5, 16], side: [0.5, 6, 4.5, 16],
+    back: [12.5, 6, 16.5, 16], copySide: [8.5, 6, 12.5, 16],
+    copySlots: [{
+      fields, boundsCm: [12.8, 6.3, 16.2, 13], type: { pointSize: 3.95, lineRatio: 1, alignment: 'left' },
+    }, {
+      fields: [{ key: 'directionsMultilingual' }], boundsCm: [9, 7, 12, 10], type: { pointSize: 3.88, lineRatio: 1, alignment: 'left' },
+    }],
+  };
+  const product = {
+    sku: 'SKU00000001', copywriting: { sections: [
+      { key: 'productName', text: 'Product name:\nNew name' },
+      { key: 'ingredients', text: 'Ingredients:\nAQUA, GLYCERIN' },
+      { key: 'warning', text: 'Warning:\nUse as directed.' },
+    ] },
+  };
+  const proof = packagingProofJob(row, product, 'front.png', null);
+  assert.equal(proof.layoutSource, 'archived');
+  assert.equal(proof.blocks.length, 1);
+  assert.equal(proof.blocks[0].text, 'PRODUCT NAME:\nNew name\nINGREDIENTS:AQUA, GLYCERIN\n\nWARNING: Use as directed.');
+  assert.deepEqual(proof.blocks[0].boundsPx, [3840, 1890, 4860, 3900]);
+  assert.deepEqual(proof.blocks[0].runs.filter(run => run.bold).map(run => run.text), ['PRODUCT NAME:', 'INGREDIENTS:', 'WARNING:']);
+  assert.equal(proof.blocks[0].startPt, 3.95);
+  assert.equal(proof.reservedFields.length, 1);
 });

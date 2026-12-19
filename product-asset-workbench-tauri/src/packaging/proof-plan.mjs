@@ -4,6 +4,47 @@ const REPRESENTATIVES = ['distributedBy', 'address', 'email', 'euRep', 'ukRep', 
 
 const sameSize = (a, b) => a?.length === b?.length && a.every((value, index) => Math.abs(value - b[index]) <= 0.03);
 const basename = value => value.split(/[\\/]/).at(-1);
+const TITLES = {
+  productName: 'PRODUCT NAME', ingredients: 'INGREDIENTS', activeIngredients: 'ACTIVE INGREDIENTS',
+  inactiveIngredients: 'INACTIVE INGREDIENTS', directions: 'DIRECTIONS OF SAFE USE', warning: 'WARNING',
+  email: 'E-MAIL', netContent: 'NET', distributedBy: 'DISTRIBUTED BY', shelfLife: 'SHELF LIFE', address: 'ADDRESS',
+};
+
+function sectionRuns(key, value, arrangement, inlineSpace) {
+  if (!value) return [];
+  if (key === 'functionsHeading') {
+    const divider = value.indexOf('|');
+    return divider < 0 ? [{ text: value.toUpperCase(), bold: true }]
+      : [{ text: value.slice(0, divider).toUpperCase(), bold: true }, { text: value.slice(divider) }];
+  }
+  if (key === 'origin' || key.endsWith('Rep')) {
+    const index = value.indexOf('\n');
+    if (key.endsWith('Rep') && index >= 0) return [{ text: value.slice(0, index).toUpperCase(), bold: true }, { text: value.slice(index) }];
+    return [{ text: value, bold: true }];
+  }
+  const title = TITLES[key];
+  if (!title) return [{ text: value }];
+  const match = value.match(/^([^\n:：]{1,45})\s*[:：]\s*/u);
+  const content = match ? value.slice(match[0].length) : value;
+  const heading = match ? match[1].trim().toUpperCase() : title;
+  const separator = (arrangement ?? (match?.[0].includes('\n') ? 'above' : 'inline')) === 'above' ? '\n' : inlineSpace === false ? '' : ' ';
+  return [{ text: `${heading}:`, bold: true }, { text: separator + content, bold: ['shelfLife', 'netContent'].includes(key) }];
+}
+
+function assembleRuns(fields, sections, defaultGap) {
+  const runs = [];
+  for (const field of fields) {
+    const section = sectionRuns(field.key, sections.get(field.key), field.arrangement, field.inlineSpace);
+    if (!section.length) continue;
+    if (runs.length) runs.push({ text: field.sameLine ? '  ' : (field.gap ?? defaultGap) ? '\n\n' : '\n' });
+    runs.push(...section);
+  }
+  return runs;
+}
+
+function intersects(a, b) {
+  return a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+}
 
 export function selectPackagingTemplates(catalog, product, kind) {
   const carton = kind === 'carton';
@@ -17,7 +58,7 @@ export function selectPackagingTemplates(catalog, product, kind) {
   const results = (sameMaterial.length ? sameMaterial : relevant).slice().sort((a, b) => b.dpi - a.dpi || a.reference.localeCompare(b.reference));
   const signatures = new Map();
   for (const row of results) {
-    const signature = JSON.stringify([row.kind, row.canvasCm, row.front, row.side, row.back, row.copySide, row.labelCopy, row.labelFields, row.labelRepresentatives]);
+    const signature = JSON.stringify([row.kind, row.canvasCm, row.front, row.side, row.back, row.copySide, row.labelCopy, row.labelFields, row.labelRepresentatives, row.copySlots]);
     if (!signatures.has(signature)) signatures.set(signature, row);
   }
   return [...signatures.values()];
@@ -30,18 +71,21 @@ export function packagingProofJob(template, product, front, side) {
   if (!entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
   const sections = new Map(entries.map(section => [section.key, section.text?.trim()]));
   const toPixels = cm => cm.map(value => Math.round(value * template.dpi / 2.54));
+  const referenceSlots = template.copySlots?.filter(slot => slot.fields.some(field => sections.get(field.key))) || [];
+  const reservedFields = [...new Set(template.copySlots?.flatMap(slot => slot.fields.map(field => field.key)).filter(key => !sections.get(key)))];
+  const usedFields = new Set();
   function block(name, keys, frame, style) {
-    const text = keys.map(key => sections.get(key)).filter(Boolean).join('\n\n');
-    if (!text) return null;
+    const runs = assembleRuns(keys.map(key => ({ key })), sections, style === 'carton');
+    if (!runs.length) return null;
     const [left, top, right, bottom] = frame;
     const inset = style === 'carton' ? Math.min(0.25, 0.08 * (right - left)) : 0;
     return {
-      name, text, boundsPx: toPixels([left + inset, top + inset, right - inset, bottom - inset]),
+      name, runs, text: runs.map(run => run.text).join(''), boundsPx: toPixels([left + inset, top + inset, right - inset, bottom - inset]),
       startPt: style === 'carton' ? Math.min(6, Math.max(3.7, 4.5 + 0.3 * (right - left - 4))) : style === 'representative' ? 3.7 : 4.2,
       minimumPt: style === 'carton' ? 3.5 : style === 'representative' ? 2.9 : 3.1,
     };
   }
-  const blocks = template.kind === 'carton' ? [
+  const legacyBlocks = () => template.kind === 'carton' ? [
     block('品名、多语言、成分和警示', MAIN, template.back, 'carton'),
     block('用法、产地和规格', side ? [...DIRECTIONS, ...REPRESENTATIVES] : DIRECTIONS, template.copySide, 'carton'),
     side ? null : block('经销商和各地区代表', REPRESENTATIVES, template.side, 'carton'),
@@ -49,6 +93,26 @@ export function packagingProofJob(template, product, front, side) {
     block('标签定稿文案', template.labelFields || [], template.labelCopy, 'label'),
     ...(template.labelRepresentatives || []).map(slot => block(slot.key.toUpperCase() + ' · 代表信息', [slot.key], slot.boundsCm, 'representative')),
   ];
+  const blocks = referenceSlots.length ? referenceSlots.map(slot => {
+    if (side && intersects(slot.boundsCm, template.side)) throw new Error('旧稿在选定侧面有文案区。请清除侧面图片，保留这些文案的位置。');
+    const fields = slot.fields.flatMap(field => field.key === 'ingredients' && !sections.get('ingredients')
+      ? [field, ...['activeIngredients', 'inactiveIngredients'].filter(key => !referenceSlots.some(slot => slot.fields.some(item => item.key === key))).map(key => ({ ...field, key }))]
+      : [field]);
+    const key = fields[0].key;
+    const value = sections.get(key);
+    const runs = slot.part === 'title' ? [{ text: value.split('\n')[0].toUpperCase(), bold: true }]
+      : slot.part === 'body' ? [{ text: value.split('\n').slice(1).join('\n') }]
+        : assembleRuns(fields, sections, false);
+    if (!runs.some(run => run.text)) return null;
+    fields.filter(field => sections.get(field.key)).forEach(field => usedFields.add(field.key));
+    const pointSize = slot.type.pointSize;
+    return {
+      name: slot.part ? `${key.toUpperCase()} ${slot.part === 'title' ? '标题' : '正文'}` : key === 'functions' ? '标签正文' : '原稿文案 · ' + key,
+      text: runs.map(run => run.text).join(''), runs, boundsPx: toPixels(slot.boundsCm),
+      alignment: slot.type.alignment, lineRatio: slot.type.lineRatio,
+      startPt: pointSize, minimumPt: Math.min(pointSize, Math.max(pointSize * 0.93, 2.8)),
+    };
+  }) : legacyBlocks();
   if (!blocks.some(Boolean)) throw new Error('定稿文案没有与此模板对应的字段。');
   return {
     kind: template.kind, front, side,
@@ -68,5 +132,10 @@ export function packagingProofJob(template, product, front, side) {
       template.front[3],
     ]) : [0, 0, ...template.canvasPx],
     blocks: blocks.filter(Boolean),
+    layoutSource: referenceSlots.length ? 'archived' : 'generic',
+    reservedFields: reservedFields.includes('directionsMultilingual') ? ['旧稿的多语言用法未出现在当前定稿，原位置已留空'] : [],
+    omittedFields: referenceSlots.length && template.kind === 'carton'
+      ? [...MAIN, ...DIRECTIONS, ...REPRESENTATIVES].filter(key => sections.get(key) && !usedFields.has(key))
+      : [],
   };
 }

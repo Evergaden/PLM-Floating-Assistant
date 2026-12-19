@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { identifyArtwork, extractDimensions, readPhotoshop, panelGeometry, guidePanels, labelLayout, templateStructure, copyFields, rounded } = require('./packaging/packaging-layout.cjs');
 const { readRaster } = require('./packaging/raster-layout-reader.cjs');
+const { archivedCopySlots } = require('./packaging/copy-style.cjs');
 
 function* walk(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -103,6 +104,7 @@ function proofTemplate(row) {
       labelCopy: row.geometry.labelLayout.copyBoundsCm,
       labelFields: row.geometry.labelLayout.copyFields,
       labelRepresentatives: row.geometry.labelLayout.representativeSlots,
+      copySlots: archivedCopySlots(row, [[0, 0, ...row.canvasCm]]),
     };
   }
   if (templateStructure(row) !== 'four-panel-guides' || row.geometry.carton.formulaRotation !== 0) return null;
@@ -117,6 +119,7 @@ function proofTemplate(row) {
   return {
     ...common, sizeCm: row.geometry.carton.sizeCm,
     front: front.boundsCm, back: back.boundsCm, side: side.boundsCm, copySide: copySide.boundsCm,
+    copySlots: archivedCopySlots(row, panels.filter(panel => panel !== front).map(panel => panel.boundsCm)),
   };
 }
 

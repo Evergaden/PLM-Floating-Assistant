@@ -1,66 +1,88 @@
 import { renderDimensionPreview } from './dimension-preview.mjs';
 
-function sourceLines(text) {
-  return text.replace(/\r\n?/g, '\n').split('\n');
-}
+const font = (size, bold) => `${bold ? 'bold ' : ''}${size}px Arial`;
 
-function wrapLine(text, width, context) {
+function richLines(runs, maxWidth, context, size) {
   const lines = [];
-  // Keep a decimal or chemical number together, and wrap long lists after separators.
-  const tokens = text.match(/\s+|(?:\d[.,]\d|[^\s,;|、，；])+[,;|、，；]?|[,;|、，；]/gu) || [];
-  let current = '';
-  for (const token of tokens) {
-    const next = current + token;
-    if (context.measureText(next.trim()).width <= width) {
-      current = next.trimStart();
-    } else if (context.measureText(token.trim()).width <= width) {
-      if (current.trim()) lines.push(current.trimEnd());
-      current = token.trimStart();
-    } else {
-      return null;
+  let fragments = [];
+  let width = 0;
+  let space = null;
+  function endLine() {
+    lines.push({ fragments, width });
+    fragments = [];
+    width = 0;
+    space = null;
+  }
+  function add(text, bold) {
+    context.font = font(size, bold);
+    const w = context.measureText(text).width;
+    fragments.push({ text, bold, width: w });
+    width += w;
+  }
+  for (const run of runs) {
+    const tokens = run.text.match(/\r\n?|\n|[^\S\r\n]+|(?:\d[.,]\d|[^\s,;|、，；])+[,;|、，；]?|[,;|、，；]/gu) || [];
+    for (const token of tokens) {
+      if (/[\r\n]/.test(token)) { endLine(); continue; }
+      if (!token.trim()) { space = fragments.length ? { text: token, bold: !!run.bold } : null; continue; }
+      const bold = !!run.bold;
+      context.font = font(size, bold);
+      const tokenWidth = context.measureText(token).width;
+      if (tokenWidth > maxWidth) return null;
+      let spaceWidth = 0;
+      if (space) {
+        context.font = font(size, space.bold);
+        spaceWidth = context.measureText(space.text).width;
+      }
+      if (fragments.length && width + tokenWidth + spaceWidth > maxWidth) endLine();
+      if (space) add(space.text, space.bold);
+      space = null;
+      add(token, bold);
     }
   }
-  lines.push(current.trimEnd());
+  endLine();
   return lines;
 }
 
 export function fitCopy(block, context, dpi) {
   const [left, top, right, bottom] = block.boundsPx;
-  const paragraphs = sourceLines(block.text);
+  const runs = block.runs || [{ text: block.text }];
   const width = right - left;
   const height = bottom - top;
-  for (let tenths = Math.round(block.startPt * 10); tenths >= Math.round(block.minimumPt * 10); tenths--) {
-    const points = tenths / 10;
+  for (let sizeStep = 0; sizeStep <= Math.ceil((block.startPt - block.minimumPt) / 0.1); sizeStep++) {
+    const points = Math.round(Math.max(block.minimumPt, block.startPt - sizeStep * 0.1) * 100) / 100;
     const size = points * dpi / 72;
-    const leading = size * 1.18;
-    context.font = `${size}px Arial`;
-    const lines = [];
-    let fits = true;
-    for (const paragraph of paragraphs) {
-      const wrapped = wrapLine(paragraph, width * 0.97, context);
-      if (!wrapped) {
-        fits = false;
-        break;
-      }
-      lines.push(...wrapped);
-    }
-    if (fits && (lines.length + 1) * leading <= height) {
-      return { points, size, leading, lines, width, height, left, top, text: paragraphs.join('\n') };
+    const leading = size * (block.lineRatio ?? 1.18);
+    const lines = richLines(runs, width * 0.98, context, size);
+    if (lines && size * 0.98 + (lines.length - 1) * leading <= height) {
+      return { points, size, leading, lines, width, height, left, top, text: block.text, runs };
     }
   }
-  throw new Error(`Cannot fit ${block.name} within its panel at the allowed proof sizes`);
+  throw new Error(`「${block.name}」超出旧稿文案区域，已停止生成以免重叠或裁掉文字。`);
 }
 
 function textLayer(createCanvas, block, layout) {
   const { left, top, width, height, size, leading, lines } = layout;
-  const raster = createCanvas(width, Math.ceil((lines.length + 1) * leading));
+  const raster = createCanvas(width, Math.min(height, Math.ceil(size + (lines.length - 1) * leading)));
   const context = raster.getContext('2d');
   context.fillStyle = '#000';
-  context.font = `${size}px Arial`;
-  let baseline = Math.ceil(context.measureText('Mg').actualBoundingBoxAscent || size);
+  context.font = font(size, true);
+  let baseline = Math.ceil(context.measureText('Mg').actualBoundingBoxAscent || size * 0.8);
+  const alignment = block.alignment || 'left';
   for (const line of lines) {
-    context.fillText(line, 0, baseline);
+    let x = alignment === 'center' ? (width - line.width) / 2 : alignment === 'right' ? width - line.width : 0;
+    for (const fragment of line.fragments) {
+      context.font = font(size, fragment.bold);
+      context.fillText(fragment.text, x, baseline);
+      x += fragment.width;
+    }
     baseline += leading;
+  }
+  const styleRuns = [];
+  for (const run of layout.runs) {
+    if (!run.text) continue;
+    const name = run.bold ? 'Arial-BoldMT' : 'ArialMT';
+    if (styleRuns.at(-1)?.style.font.name === name) styleRuns.at(-1).length += run.text.length;
+    else styleRuns.push({ length: run.text.length, style: { font: { name } } });
   }
   return {
     raster,
@@ -75,7 +97,8 @@ function textLayer(createCanvas, block, layout) {
           fillColor: { c: 0, m: 0, y: 0, k: 255 },
           autoLeading: false, leading,
         },
-        paragraphStyle: { justification: 'left' },
+        styleRuns,
+        paragraphStyle: { justification: alignment },
       },
     },
   };

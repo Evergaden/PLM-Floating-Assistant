@@ -21,6 +21,12 @@ export interface PackagingTemplate {
   labelFields?: string[];
   labelShape?: string;
   labelRepresentatives?: { key: string; boundsCm: Frame }[];
+  copySlots?: {
+    fields: { key: string; arrangement?: "above" | "inline"; gap?: boolean; sameLine?: boolean; inlineSpace?: boolean }[];
+    part?: "title" | "body";
+    boundsCm: Frame;
+    type: { fontFamily: string; pointSize: number; lineRatio: number; alignment: "left" | "center" | "right" };
+  }[];
 }
 export interface PackagingCatalog { schemaVersion: 1; templates: PackagingTemplate[] }
 export interface ProofBlock {
@@ -29,6 +35,9 @@ export interface ProofBlock {
   boundsPx: Frame;
   startPt: number;
   minimumPt: number;
+  runs?: { text: string; bold?: boolean }[];
+  lineRatio?: number;
+  alignment?: "left" | "center" | "right";
 }
 export interface PackagingJob<T> {
   kind: ProofKind;
@@ -46,6 +55,9 @@ export interface PackagingJob<T> {
   sideBoundsPx: Frame | null;
   bodyBoundsPx: Frame;
   blocks: ProofBlock[];
+  layoutSource: "archived" | "generic";
+  omittedFields: string[];
+  reservedFields: string[];
 }
 export function selectPackagingTemplates(catalog: PackagingCatalog, product: FinalizedProduct, kind: ProofKind): PackagingTemplate[];
 export function packagingProofJob<T>(template: PackagingTemplate, product: FinalizedProduct, front: T, side: T | null): PackagingJob<T>;

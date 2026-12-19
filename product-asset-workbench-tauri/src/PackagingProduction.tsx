@@ -39,6 +39,7 @@ export default function PackagingProduction({
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [layoutNotes, setLayoutNotes] = useState<string[]>([]);
   const [output, setOutput] = useState<(SavedPackagingProof & { url: string; elapsedMs: number }) | null>(null);
   const frontInput = useRef<HTMLInputElement>(null);
   const sideInput = useRef<HTMLInputElement>(null);
@@ -82,6 +83,7 @@ export default function PackagingProduction({
     setReference("");
     setOutput(null);
     setError("");
+    setLayoutNotes([]);
   }
 
   async function chooseOutput() {
@@ -118,8 +120,16 @@ export default function PackagingProduction({
     setBusy(true);
     setError("");
     setOutput(null);
+    setLayoutNotes([]);
     try {
       const job = packagingProofJob(chosen, product, front, side);
+      setLayoutNotes([
+        ...job.reservedFields,
+        ...(job.layoutSource === "generic" ? ["此索引没有旧稿文字层位置记录，本次使用基础版式。"] : []),
+        ...(job.omittedFields.length
+          ? [`旧稿没有对应位置，待复核：${job.omittedFields.map(key => product.copywriting?.sections.find(section => section.key === key)?.label || key).join("、")}`]
+          : []),
+      ]);
       let folder = outputFolder || productFolder;
       if (!folder) {
         folder = await chooseOutput();
@@ -214,6 +224,7 @@ export default function PackagingProduction({
             {busy ? "正在本地生成…" : "生成 PSD 校样"}
           </button>
           {error && <p className="packaging-error" role="alert">{error}</p>}
+          {!!layoutNotes.length && <ul className="packaging-hint">{layoutNotes.map(note => <li key={note}>{note}</li>)}</ul>}
         </div>
         <div className="packaging-output" aria-live="polite">
           {output ? <>

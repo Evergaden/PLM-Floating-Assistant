@@ -43,6 +43,7 @@ async function main() {
     canvasPx: job.canvasPx,
     dpi: job.dpi,
     blocks: proof.blocks,
+    layoutSource: job.layoutSource, omittedFields: job.omittedFields, reservedFields: job.reservedFields,
     durationMs: Math.round(performance.now() - started),
     checksPending: ['printed color', 'dieline paths', 'approved icons and barcode', 'full production copy', 'Photoshop editing and print review'],
   };
