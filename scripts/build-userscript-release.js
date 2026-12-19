@@ -114,7 +114,25 @@ const npxArgs = [
   'false',
   ...(preview ? ['--format', 'beautify=true,semicolons=false,max_line_len=2000'] : []),
 ];
-const result = spawnSync(npx, process.platform === 'win32' && fs.existsSync(npxCli) ? [npxCli, ...npxArgs] : npxArgs, {
+const viaNpxCli = process.platform === 'win32' && fs.existsSync(npxCli);
+let command = npx;
+let commandArgs = viaNpxCli ? [npxCli, ...npxArgs] : npxArgs;
+if (process.platform === 'win32') {
+  // npx starts the package command through cmd.exe, which limits a command line to 8191
+  // characters; the keep_fnames pattern alone is some 6000 once cmd.exe escapes it. Ask npx
+  // where it put the pinned release and run Terser's entry script with node instead.
+  const located = spawnSync(command, [...(viaNpxCli ? [npxCli] : []), '--yes', '--package', npxArgs[1], '--call', 'where terser'], {
+    encoding: 'utf8',
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const shim = String(located.stdout || '').split(/\r?\n/).map((line) => line.trim()).find((line) => /[\\/]_npx[\\/]/.test(line));
+  if (shim) {
+    command = process.execPath;
+    commandArgs = [path.join(path.dirname(shim), '..', 'terser', 'bin', 'terser'), ...npxArgs.slice(2)];
+  }
+}
+const result = spawnSync(command, commandArgs, {
   encoding: 'utf8',
   cwd: root,
   maxBuffer: 16 * 1024 * 1024,
