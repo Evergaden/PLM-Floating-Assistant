@@ -1,6 +1,9 @@
   // Adobe PSD layer records contain text metadata before any channel pixels.
+  // The PSB large-document format keeps the same layout, but counts channels with 8-byte
+  // lengths and writes the layer sections and "8B64" tags with 8-byte lengths.
   async function productDevelopmentReadPsdText(file) {
     const fail = () => { throw new Error('PSD 图层数据不完整或格式不受支持'); };
+    const largeBlocks = new Set(['LMsk', 'Lr16', 'Lr32', 'Layr', 'Mt16', 'Mt32', 'Mtrn', 'Alph', 'FMsk', 'lnk2', 'FEid', 'FXid', 'PxSD']);
     const utf16 = new TextDecoder('utf-16be');
     const legacyName = new TextDecoder('macintosh');
     let buffer;
@@ -19,6 +22,10 @@
     }
     const key = (view, offset) => String.fromCharCode(...bytes(view, offset, 4));
     const lengthAt = async (offset, end) => (await read(offset, 4, end)).getUint32(0);
+    const length64At = async (offset, end) => {
+      const view = await read(offset, 8, end);
+      return view.getUint32(0) * 4294967296 + view.getUint32(4);
+    };
     const unicode = (view, offset) => utf16.decode(bytes(view, offset + 4, view.getUint32(offset) * 2)).replace(/\0+$/, '');
     function readTypeText(view) {
       if (view.getUint16(0) !== 1 || view.getUint16(50) !== 50 || view.getUint32(52) !== 16) fail();
@@ -72,17 +79,22 @@
     }
 
     const header = await read(0, 26);
-    if (key(header, 0) !== '8BPS' || header.getUint16(4) !== 1) throw new Error('请选择 Photoshop PSD 文件（.psd）');
+    // Version 1 is PSD, version 2 is the PSB large-document format.
+    const version = header.getUint16(4);
+    if (key(header, 0) !== '8BPS' || (version !== 1 && version !== 2)) throw new Error('请选择 Photoshop PSD 文件（.psd/.psb）');
+    const psb = version === 2;
+    // A "8B64" tag, and in a PSB the tags that can outgrow 4 length bytes, use an 8-byte length.
+    const wideBlock = (view, tag) => key(view, 0) === '8B64' || (psb && largeBlocks.has(tag));
     const depth = header.getUint16(22);
     let offset = 26;
     for (let section = 0; section < 2; section++) offset += 4 + await lengthAt(offset);
-    const layerMaskSize = await lengthAt(offset);
-    offset += 4;
+    const layerMaskSize = psb ? await length64At(offset) : await lengthAt(offset);
+    offset += psb ? 8 : 4;
     const layerMaskEnd = offset + layerMaskSize;
     if (layerMaskEnd > file.size) fail();
 
-    let infoSize = layerMaskSize ? await lengthAt(offset, layerMaskEnd) : 0;
-    let infoOffset = offset + 4;
+    let infoSize = layerMaskSize ? (psb ? await length64At(offset, layerMaskEnd) : await lengthAt(offset, layerMaskEnd)) : 0;
+    let infoOffset = offset + (psb ? 8 : 4);
     if (infoOffset + infoSize > layerMaskEnd && layerMaskSize) fail();
     if (layerMaskSize && (depth === 16 || depth === 32)) {
       offset = infoOffset + infoSize;
@@ -90,15 +102,17 @@
       if (offset > layerMaskEnd) fail();
       while (offset + 12 <= layerMaskEnd) {
         const block = await read(offset, 12, layerMaskEnd);
-        const size = block.getUint32(8);
         const tag = key(block, 4);
-        if (key(block, 0) !== '8BIM' || offset + 12 + size > layerMaskEnd) fail();
+        if (key(block, 0) !== '8BIM' && key(block, 0) !== '8B64') fail();
+        const head = wideBlock(block, tag) ? 16 : 12;
+        const size = head === 16 ? await length64At(offset + 8, layerMaskEnd) : block.getUint32(8);
+        if (offset + head + size > layerMaskEnd) fail();
         if (tag === (depth === 16 ? 'Lr16' : 'Lr32')) {
-          infoOffset = offset + 12;
+          infoOffset = offset + head;
           infoSize = size;
           break;
         }
-        offset += 12 + Math.ceil(size / 4) * 4;
+        offset += head + Math.ceil(size / 4) * 4;
       }
     }
 
@@ -111,7 +125,7 @@
         const record = await read(offset, 18, infoEnd);
         const bounds = { top: record.getInt32(0), left: record.getInt32(4), bottom: record.getInt32(8), right: record.getInt32(12) };
         const channels = record.getUint16(16);
-        offset += 18 + channels * 6;
+        offset += 18 + channels * (psb ? 10 : 6);
         const blend = await read(offset, 16, infoEnd);
         if (key(blend, 0) !== '8BIM') fail();
         const layer = { name: '', bounds, divider: 0, visible: !(blend.getUint8(10) & 2), smart: false, unreadable: false };
@@ -133,8 +147,9 @@
           }
           if (key(block, 0) !== '8BIM' && key(block, 0) !== '8B64') fail();
           const tag = key(block, 4);
-          const size = block.getUint32(8);
-          offset += 12;
+          const head = wideBlock(block, tag) ? 16 : 12;
+          const size = head === 16 ? await length64At(offset + 8, extraEnd) : block.getUint32(8);
+          offset += head;
           const blockEnd = offset + size;
           if (blockEnd > extraEnd) fail();
           if (tag === 'luni' && size >= 4 && size <= 65536) layer.name = unicode(await read(offset, size, blockEnd), 0);
@@ -148,7 +163,8 @@
               layer.unreadable = true;
             }
           }
-          offset = blockEnd;
+          // A tag with an 8-byte length declares it without the padding to 4 bytes after it.
+          offset = blockEnd + (head === 16 && largeBlocks.has(tag) ? (4 - size % 4) % 4 : 0);
         }
         offset = extraEnd;
         records.push(layer);

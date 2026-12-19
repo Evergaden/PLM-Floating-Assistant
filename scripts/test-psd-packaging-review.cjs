@@ -22,7 +22,7 @@ const state = {
     { sku: 'SKU00069246', packageCode: 'C07-001-0074', printCode: '', brand: 'Test', name: '第二个产品' },
   ],
 };
-const { reference, assess, render, highlight, unavailable, matchFilename, resolveFileReference } = vm.runInNewContext([copyValueSource, ...modules].join('\n') + `
+const { reference, assess, render, highlight, unavailable, matchFilename, resolveFileReference, issue } = vm.runInNewContext([copyValueSource, ...modules].join('\n') + `
   ({
     reference: productDevelopmentPsdReviewReference,
     assess: productDevelopmentPsdReviewAssess,
@@ -31,6 +31,7 @@ const { reference, assess, render, highlight, unavailable, matchFilename, resolv
     unavailable: plmCopywritingFileReviewUnavailable,
     matchFilename: productDevelopmentPsdReviewMatchFileName,
     resolveFileReference: productDevelopmentPsdReviewResolveFileReference,
+    issue: productDevelopmentPsdReviewIssue,
   })
 `, {
   state,
@@ -103,7 +104,11 @@ const layers = (text) => ({
 const map = (report) => Object.fromEntries(report.rows.map((row) => [row.key, row]));
 const label = assess(layers(titles + '\n' + common), '标签.psd', expected);
 assert.equal(label.type, 'label');
-assert.deepEqual(Object.keys(map(label)), ['name', 'translations', 'net', 'origin', 'distributor', 'address', 'eu']);
+// A heading is a row of its own, placed before the copy it introduces.
+assert.deepEqual(Object.keys(map(label)), ['name', 'translations', 'net', 'origin', 'title:distributor', 'distributor', 'title:address', 'address', 'eu']);
+assert.equal(map(label).name.actual, 'Firming Roll-On', 'a name strip starts with the English product name');
+assert.equal(map(label)['title:distributor'].status, 'match');
+assert.equal(map(label)['title:distributor'].expected, 'DISTRIBUTED BY');
 assert.equal(map(label).net.status, 'match');
 assert.equal(map(label).address.status, 'match');
 assert.equal(map(label).eu.status, 'difference');
@@ -122,6 +127,41 @@ assert.equal(map(carton).ingredients.status, 'match');
 assert.equal(map(carton).directions.status, 'difference');
 assert.equal(map(carton).warnings.status, 'match');
 assert.equal(map(carton).email.status, 'match');
+assert.equal(map(carton)['title:name'].status, 'match');
+assert.equal(map(carton)['title:ingredients'].status, 'match');
+assert.equal(map(carton)['title:ingredients'].actual, 'INGREDIENTS');
+assert.equal(map(carton)['title:directions'].status, 'match', 'heading case style is not a difference');
+assert.equal(map(carton)['title:warnings'].status, 'difference', 'a heading is compared with the PLM copy word for word');
+assert.equal(map(carton)['title:warnings'].actual, 'WARNING');
+assert.equal(map(carton)['title:warnings'].expected, 'WARNINGS');
+assert.equal(map(carton).warnings.status, 'match');
+assert.equal(map(carton).shelfLife.status, 'reference');
+assert.equal(map(carton)['title:shelfLife'], undefined, 'no approved heading to compare with when the PLM copy lacks the block');
+// A multilingual title row only exists once the PLM copy provides the approved title.
+const titledRecord = { ...record, sections: [...record.sections, { key: 'functionsHeading', text: 'Functions|Funktionen|Fonctions:' }] };
+assert.equal(map(carton)['title:translations'], undefined);
+assert.equal(map(assess(layers(cartonText), '纸盒.psd', reference(titledRecord)))['title:translations'].actual, 'Functions|Stray words|Fonctions');
+assert.equal(map(assess(layers(cartonText), '纸盒.psd', reference(titledRecord)))['title:translations'].status, 'difference');
+assert.equal(map(assess(layers(cartonText), '纸盒.psd', reference(titledRecord))).translations.status, 'match');
+const retyped = (from, to) => map(assess(layers(cartonText.replace(from, to)), '纸盒.psd', expected));
+const uses = retyped('DIRECTIONS OF SAFE USE:', 'USES:');
+assert.equal(uses.directions.actual, 'Massage onto damp skin.', 'the copy under a retyped heading is still read and compared');
+assert.equal(uses['title:directions'].actual, 'USES');
+assert.equal(uses['title:directions'].expected, 'Directions of Safe Use');
+assert.equal(uses['title:directions'].status, 'difference');
+assert.equal(retyped('INGREDIENTS:', 'INGREDIENTs:').ingredients.status, 'match');
+assert.equal(retyped('INGREDIENTS:', 'INGREDIENTs:')['title:ingredients'].status, 'difference');
+// A mistyped heading still introduces its copy, and the spelling is reported.
+const misspelled = retyped('INGREDIENTS:AQUA、1,2-HEXANEDIOL、GLYCERIN', 'ACTIVE INGREDIENTS:AQUA\nNACTIVE INGREDIENTS:1,2-HEXANEDIOL、GLYCERIN');
+assert.equal(misspelled.ingredients.status, 'match');
+assert.equal(misspelled['title:inactiveIngredients'].actual, 'NACTIVE INGREDIENTS');
+assert.equal(misspelled['title:inactiveIngredients'].status, 'difference');
+assert.match(misspelled['title:inactiveIngredients'].note, /拼写错误/);
+// A mistyped heading is reported even where the PLM copy has no block of its own.
+const shelfTypo = retyped('SHELF LIFE: 3 years', 'SHELF LIIFE: 3 years');
+assert.equal(shelfTypo.shelfLife.actual, '3 years');
+assert.equal(shelfTypo['title:shelfLife'].status, 'difference');
+assert.equal(shelfTypo['title:shelfLife'].expected, 'SHELF LIFE');
 const emailWithFollowingCopy = assess(layers(cartonText.replace('e-mail: contact@example.com', 'e-mail: contact@example.com\nINCLUDING: sample set')), '纸盒.psd', expected);
 assert.equal(map(emailWithFollowingCopy).email.status, 'match', 'trailing neighboring copy must not make a matching email differ');
 const ingredientWithUnicodeHyphen = assess(layers(cartonText.replace('1,2-HEXANEDIOL', '1,2‑HEXANEDIOL')), '纸盒.psd', expected);
@@ -129,9 +169,16 @@ assert.equal(map(ingredientWithUnicodeHyphen).ingredients.status, 'match', 'Unic
 assert.equal(map(carton).shelfLife.status, 'reference');
 assert.equal(map(assess(layers(cartonText.replace('WARNING:Keep away from children.\n', '')), '纸盒.psd', expected)).warnings.status, 'unread');
 assert.equal(map(assess(layers(cartonText.replace('50ML', '150ML')), '纸盒.psd', expected)).net.status, 'difference');
-assert.equal(assess(layers(cartonText), '标签.psd', expected).type, '');
-assert.equal(assess(layers('Unregistered layout'), '标签.psd', expected).rows.length, 0);
-assert.equal(assess({ layers: [...layers(cartonText).layers, ...label.layers] }, 'combined.psd', expected).type, '');
+// Artwork is recognized by the copy it carries, whatever the file name says.
+assert.equal(assess(layers(cartonText), '标签.psd', expected).type, 'label');
+assert.equal(assess(layers(cartonText), '标签.psd', expected).template, '标签 · 24 语言完整版');
+const bare = (text) => ({ hiddenCount: 0, smartCount: 0, layers: [{ name: 'Text', text }] });
+assert.equal(assess(bare('Unregistered layout'), '标签.psd', expected).rows.length, 0);
+assert.equal(assess(bare('Unregistered layout'), '标签.psd', expected).type, '');
+// A representative block on its own still identifies the artwork, and asks for the copy a label
+// of that kind is expected to carry.
+assert.deepEqual(Object.keys(map(assess(layers('Unregistered layout'), '标签.psd', expected))), ['name', 'net', 'eu']);
+assert.equal(assess({ layers: [...layers(cartonText).layers, ...label.layers] }, 'combined.psd', expected).type, 'carton');
 
 const herbalNames = [
   'Body Care Moisture Cream', 'Körperpflege-Feuchtigkeitscreme', 'Crème Hydratante Pour Le Soin Du Corps',
@@ -182,6 +229,9 @@ assert.equal(map(herbalLabel).ingredients.status, 'match');
 assert.equal(map(herbalLabel).directions.status, 'match');
 assert.equal(map(herbalLabel).warnings.status, 'match');
 assert.equal(map(herbalLabel).shelfLife.status, 'match');
+assert.equal(map(herbalLabel)['title:shelfLife'].status, 'match');
+assert.equal(map(herbalLabel)['title:ingredients'].actual, 'INGREDIENTS');
+assert.equal(map(herbalLabel)['title:directions'].status, 'match');
 assert.equal(map(herbalLabel).email.status, 'unread');
 assert.equal(map(herbalLabel).origin.status, 'match');
 assert.equal(map(herbalLabel).mfg.actual, '12/12/2026');
@@ -199,7 +249,78 @@ assert.equal(separateRows.distributor.status, 'difference');
 assert.equal(separateRows.address.actual, '5 Other Street,\nParis');
 assert.equal(separateRows.address.status, 'difference');
 separateDistributor.layers.push({ name: 'Another address panel', text: 'ADDRESS:\n8 Other Street' });
-assert.equal(map(assess(separateDistributor, '纸盒.psd', expected)).address.status, 'unread');
+const conflicting = map(assess(separateDistributor, '纸盒.psd', expected));
+assert.equal(conflicting.address.status, 'difference');
+assert.match(conflicting.address.actual, /5 Other Street,[\s\S]*8 Other Street/);
+assert.match(conflicting.address.note, /2 处内容不一致/);
+
+// Cartons usually keep each block in a text layer of its own.
+const split = assess({
+  hiddenCount: 2,
+  smartCount: 4,
+  layers: [
+    { name: 'Cover', text: '盖' },
+    { name: 'Name and titles', text: 'PRODUCT NAME:\nFirming Roll-On\nFunctions|Funktionen|Fonctions:\n' + titles },
+    { name: 'Ingredients', text: 'ACTIVE INGREDIENTS: AQUA\nINACTIVE INGREDIENTS: 1,2-HEXANEDIOL, GLYCERIN' },
+    { name: 'Directions', text: 'DIRECTIONS OF SAFE USE:\n1. Massage onto\nclean skin.' },
+    { name: 'Facts', text: '50ML/ 1.69 FL.OZ\tMADE IN CHINA\nSHELF LIFE: 3 years' },
+    { name: 'Legal', text: 'WARNINGS:Keep away from children.\ne-mail: contact@example.com\n' + common.replace(/^.*\n/, '') },
+  ],
+}, '纸盒（4x4x13cm）.psd', expected);
+assert.equal(split.type, 'carton');
+assert.equal(split.template, '纸盒 · 24 语言完整版');
+assert.equal(split.rows.length, 19);
+assert.equal(map(split)['title:activeIngredients'].status, 'match');
+assert.equal(map(split).ingredients.status, 'match');
+assert.equal(map(split).directions.status, 'match', 'line wraps and list numbers are not copy differences');
+assert.equal(map(split).net.status, 'match');
+assert.equal(map(split).origin.status, 'match');
+assert.equal(split.rows.every((row) => row.status === 'match' || row.status === 'reference'), true);
+
+// Front artwork: net content in any common spelling, and the product name as a line of its own.
+const only = (text, name = '标签.psd') => assess({ hiddenCount: 0, smartCount: 1, layers: [{ name: 'Front', text }] }, name, expected);
+assert.equal(map(only('50ml')).net.status, 'match');
+assert.equal(map(only('Net 50 mL / 1.69 fl. oz')).net.status, 'match');
+assert.equal(map(only('NET WT. 1.69 OZ / 50 G')).net.status, 'difference', 'the PLM unit must be present with the same amount');
+assert.equal(map(only('（50ML）')).net.status, 'match');
+assert.equal(map(only('30 ml/ 1.01 fl. OZ')).net.status, 'difference');
+assert.equal(map(only('50ML/1.69FL.0Z')).net.status, 'difference', 'a mistyped unit is reported even when the amount agrees');
+assert.match(map(only('50ML/1.69FL.0Z')).net.note, /单位写法/);
+assert.equal(only('24M').type, '', 'shelf life in months is not a net content');
+assert.equal(only('2 IN 1').type, '');
+assert.equal(only('DEEP\nWHITENING').type, '', 'a slogan has nothing to compare with');
+assert.equal(issue({ type: '', rows: [], layers: [{ text: 'DEEP WHITENING' }] }), '未识别到可核对的文案字段');
+assert.equal(issue({ type: '', rows: [], layers: [] }), '没有可编辑的可见文字');
+assert.equal(issue(assess({ layers: [], hiddenCount: 0, smartCount: 2 }, '纸盒.psb', {}), ''), '没有可编辑的可见文字');
+const front = assess({ hiddenCount: 0, smartCount: 2, layers: [
+  { name: 'Brand', text: 'AMZ' },
+  { name: 'Title', text: 'Firming\nRoll-On' },
+  { name: 'Net', text: '8G/0.28OZ' },
+] }, '标签（透明）.psd', expected);
+assert.equal(front.type, 'label');
+assert.equal(front.template, '标签 · 品名与净含量');
+assert.equal(map(front).name.status, 'match');
+assert.equal(map(front).name.actual, 'Firming Roll-On');
+assert.equal(map(front).net.status, 'difference');
+assert.deepEqual(Object.keys(map(front)), ['name', 'net']);
+
+// Copy set in another language has no approved text to compare with, so it is left to a person.
+const spanish = map(assess({ hiddenCount: 0, smartCount: 0, layers: [{ name: 'Texto', text: 'NOMBRE DEL PRODUCTO: Sérum Refirmante\nINGREDIENTES: AGUA, GLICERINA\n50 ML' }] }, '标签.psd', expected));
+assert.equal(spanish.name.status, 'unread');
+assert.match(spanish.name.note, /西班牙语/);
+assert.equal(spanish.name.actual, 'Sérum Refirmante');
+assert.equal(spanish.ingredients.status, 'unread');
+assert.equal(spanish['title:name'], undefined);
+assert.equal(spanish.net.status, 'match');
+const localized = map(assess({ hiddenCount: 0, smartCount: 0, layers: [{ name: 'Nombre', text: 'NOMBRE DEL PRODUCTO: Titre A' }] }, '标签.psd', expected));
+assert.equal(localized.name.status, 'match', 'a translated product name approved in the PLM copy');
+assert.equal(localized.name.expected, 'Titre A');
+const draft = map(assess({ layers: [...layers(cartonText).layers, { name: 'Draft', text: 'Lorem Ipsum' }], hiddenCount: 0, smartCount: 0 }, '纸盒.psd', expected));
+assert.equal(draft.placeholder.status, 'difference');
+assert.equal(draft.placeholder.expected, '（不应出现占位文字）');
+const other = map(assess(layers('PRODUCT NAME: Firming Roll-On\nKEY INGREDIENTS: Caffeine\nSTORAGE: Keep cool'), '标签.psd', expected));
+assert.equal(other.other.status, 'reference');
+assert.equal(other.other.actual, 'KEY INGREDIENTS\nSTORAGE');
 
 const html = render({ report: carton, field: 'directions', filter: 'review', raw: false });
 assert.match(html, /设计端 PLM 文案/);
@@ -208,6 +329,18 @@ assert.match(html, /<mark>clean<\/mark>/);
 assert.match(html, /<mark>damp<\/mark>/);
 assert.doesNotMatch(html, /Editorial prose|Stray words|Development draft only/);
 assert.doesNotMatch(html, /class="pfh-psd-pass"/);
+assert.match(render({ report: carton, field: 'title:warnings', filter: 'all', raw: false }), /<h4>警示语标题<\/h4>[\s\S]*逐字核对/);
+assert.match(render({ report: carton, field: 'title:warnings', filter: 'all', raw: false }), /<mark>WARNING<\/mark>/);
+assert.match(render({ report: carton, field: 'title:warnings', filter: 'all', raw: false }), /<mark>WARNINGS<\/mark>/);
+assert.match(render({ report: { ...carton, templateId: '' }, field: '', filter: 'all', raw: false }), /识别版面 · 纸盒 · 24 语言完整版/);
+assert.match(render({ report: herbalLabel, field: '', filter: 'all', raw: false }), /已登记模板 · AMZ 身体护理霜批次标签/);
+assert.match(render({ report: { layers: [{ name: 'Front', text: 'DEEP WHITENING' }], hiddenCount: 0, smartCount: 3, unreadableCount: 0, type: '' }, field: '', filter: 'review', raw: false }), /版面待确认[\s\S]*可核对的字段[\s\S]*查看图层原文/);
+assert.match(render({ report: { layers: [], hiddenCount: 0, smartCount: 3, unreadableCount: 0, type: '' }, field: '', filter: 'review', raw: false }), /版面待确认[\s\S]*没有读到可编辑的可见文字[\s\S]*智能对象/);
+// PSB large documents are accepted wherever a PSD is.
+assert.match(modules[1], /accept="\.psd,\.psb,image\/vnd\.adobe\.photoshop"/);
+assert.match(modules[1], /仅支持 PSD\/PSB。/);
+assert.match(modules[1], /file\.report \? \(file\.report\.type \? '有问题' : '待确认'\)/);
+assert.doesNotMatch(modules[1], /\\\.psd\$/);
 assert.doesNotMatch(highlight('<script>', '<img>').join(''), /<(script|img)>/);
 const summary = (rows, filter = 'review') => render({ report: { ...label, rows }, field: '', filter, raw: false });
 const matches = label.rows.filter(({ status }) => status === 'match');

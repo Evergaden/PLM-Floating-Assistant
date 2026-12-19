@@ -41,7 +41,9 @@
 
   function productDevelopmentPsdReviewIssue(report, error) {
     if (error) return String(error);
-    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) return '未识别到已登记纸盒/标签模板';
+    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) {
+      return report?.layers?.length ? '未识别到可核对的文案字段' : '没有可编辑的可见文字';
+    }
     const rows = report.rows.filter((row) => row.status === 'difference' || row.status === 'unread');
     return rows.length
       ? rows.map((row) => row.label + (row.status === 'unread' ? '未读取' : '有差异')).join('、')
@@ -76,7 +78,7 @@
         nested.forEach((archive) => archiveDirectories.push({ entryName: child.name, archive }));
       }
       let productPsdCount = 0;
-      for (const rootFile of productEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd)$/i.test(entry.name) && /纸盒|标签|印刷/.test(entry.name))) {
+      for (const rootFile of productEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name) && /纸盒|标签|印刷/.test(entry.name))) {
         const file = await rootFile.handle.getFile();
         files.push(file);
         metadata.push({
@@ -88,7 +90,7 @@
       }
       for (const { entryName, archive } of archiveDirectories) {
         const archiveFiles = (await productDevelopmentPsdReviewDirectoryEntries(archive.handle))
-          .filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
+          .filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name));
         for (const fileEntry of archiveFiles) {
           const file = await fileEntry.handle.getFile();
           files.push(file);
@@ -144,8 +146,8 @@
     if (!sourceEntry) throw new Error('商品目录中没有找到“品牌 产品名-编码”入口文件夹');
     const sourceDirectory = sourceEntry.handle;
     const sourceEntries = await productDevelopmentPsdReviewDirectoryEntries(sourceDirectory);
-    const psdEntries = sourceEntries.filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
-    if (!psdEntries.length) throw new Error('入口文件夹中没有 PSD 文件');
+    const psdEntries = sourceEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name));
+    if (!psdEntries.length) throw new Error('入口文件夹中没有 PSD/PSB 文件');
 
     message('正在审核 ' + psdEntries.length + ' 个 PSD…');
     const results = [];
@@ -247,8 +249,9 @@
         report.layers.map((layer) => '<details><summary>' + escapeHtml(layer.name) + '</summary><pre>' + escapeHtml(layer.text) + '</pre></details>').join('') + '</div>' + summary;
     }
     if (!report.type) {
-      return '<div class="pfh-psd-toolbar"><strong>模板待确认</strong>' + rawButton + '</div><div class="pfh-psd-empty">' +
-        (report.layers.length ? '<p>此文件的版面尚未登记。可查看图层原文。</p>' : '<p>没有读到可编辑的可见文字。请检查 Photoshop 源文件。</p>') + '</div>' + summary;
+      return '<div class="pfh-psd-toolbar"><strong>版面待确认</strong>' + rawButton + '</div><div class="pfh-psd-empty">' +
+        (report.layers.length ? '<p>可读文字里没有品名、净含量、成分、使用方法这类可核对的字段（常见于只有品牌和卖点的正面稿）。可查看图层原文。</p>'
+          : '<p>没有读到可编辑的可见文字。文字可能已合成为图像，或放在链接的智能对象里；请在 Photoshop 中确认。</p>') + '</div>' + summary;
     }
 
     const review = report.rows.filter((row) => row.status === 'difference' || row.status === 'unread');
@@ -258,7 +261,7 @@
     const controls = '<div class="pfh-psd-filter" aria-label="筛选审核字段">' +
       '<button type="button" data-psd-filter="review" aria-pressed="' + (file.filter === 'review') + '">待复核 <b>' + review.length + '</b></button>' +
       '<button type="button" data-psd-filter="all" aria-pressed="' + (file.filter === 'all') + '">全部字段 <b>' + report.rows.length + '</b></button></div>';
-    const templateLabel = report.template ? '<strong class="pfh-psd-template-label">已登记模板 · ' + escapeHtml(report.template) + '</strong>' : '';
+    const templateLabel = report.template ? '<strong class="pfh-psd-template-label">' + (report.templateId ? '已登记模板 · ' : '识别版面 · ') + escapeHtml(report.template) + '</strong>' : '';
     const nav = '<div class="pfh-psd-fields" aria-label="对照字段">' + rows.map((row) =>
       '<button type="button" data-psd-field="' + row.key + '" aria-pressed="' + (row === active) + '"><strong>' + row.label +
       '</strong><span data-status="' + row.status + '">' + PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS[row.status] + '</span></button>').join('') + '</div>';
@@ -273,11 +276,13 @@
       const [expected, actual] = active.status === 'difference'
         ? productDevelopmentPsdReviewHighlight(active.expected, active.actual)
         : [escapeHtml(active.expected), escapeHtml(active.actual)];
+      const note = active.note || (/^title:/.test(active.key) ? '标题与 PLM 文案逐字核对，忽略整体大小写与空格。'
+        : active.key === 'net' ? '按 PLM 文案里的计量单位核对。' : '');
       body = '<div class="pfh-psd-comparison">' + nav + '<section class="pfh-psd-readout"><div class="pfh-psd-field-heading"><h4>' +
         active.label + '</h4><span data-status="' + active.status + '">' + PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS[active.status] + '</span></div>' +
         '<div class="pfh-psd-pair"><div><h5>设计端 PLM 文案</h5><pre>' + (expected || '当前 PLM 文案中无此字段') +
         '</pre></div><div><h5>PSD 图层原文</h5><pre>' + (actual || '可读取的图层中未定位到此字段') + '</pre></div></div>' +
-        (active.key === 'net' ? '<p class="pfh-psd-field-note">按 PLM 文案里的计量单位核对。</p>' : '') + '</section></div>';
+        (note ? '<p class="pfh-psd-field-note">' + escapeHtml(note) + '</p>' : '') + '</section></div>';
     }
     return '<div class="pfh-psd-toolbar">' + templateLabel + controls + rawButton + '</div>' + passed + body + summary;
   }
@@ -419,10 +424,10 @@
       (autoMatch ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="audit-archive"><strong>只读审核已归档文件夹</strong><small>选择工作目录，逐个核对各产品“03 纸盒标签”里的 PSD；只读取和报告，不移动或改名</small></button>' : '') +
       (config.autoProcess ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="auto-process"><strong>选择当前商品文件夹，自动审核并归档通过的 PSD</strong><small>请选择名称包含当前 SKU 的商品目录，且其中有“品牌 产品名-编码”入口文件夹</small></button>' : '') +
       '<button type="button" class="pfh-psd-drop" data-psd-control="browse" autofocus>' + iconHtml('upload') +
-      '<span><strong>' + (autoMatch ? '批量拖入、选择或粘贴 PSD' : '单独拖入 PSD 检查') + '</strong><small>' + (autoMatch
+      '<span><strong>' + (autoMatch ? '批量拖入、选择或粘贴 PSD/PSB' : '单独拖入 PSD/PSB 检查') + '</strong><small>' + (autoMatch
         ? '按名称中的包装/印刷编码自动匹配产品；支持一次选择或粘贴多个文件'
         : '也可将鼠标停在这里，按 Ctrl+V 粘贴文件') + '</small></span></button>' +
-      '<input type="file" accept=".psd,image/vnd.adobe.photoshop" multiple hidden>' +
+      '<input type="file" accept=".psd,.psb,image/vnd.adobe.photoshop" multiple hidden>' +
       '<div class="pfh-psd-message" role="status" hidden></div><div data-psd-results></div></div>';
     const input = dialog.querySelector('input');
     const drop = dialog.querySelector('.pfh-psd-drop');
@@ -438,7 +443,7 @@
       const focused = previous && Array.from(previous.attributes).find(({ name }) => name.startsWith('data-psd-'));
       const files = entries.length ? '<nav class="pfh-psd-files" aria-label="包装文件">' + entries.map((file, index) => {
         const type = file.report?.type;
-        const label = file.moved ? '已归档' : file.moveError ? '未移动' : file.passed ? '通过' : file.error || file.matchError ? '失败' : file.report ? '有问题' : type === 'carton' ? '纸盒' : type === 'label' ? '标签' : '读取中';
+        const label = file.moved ? '已归档' : file.moveError ? '未移动' : file.passed ? '通过' : file.error || file.matchError ? '失败' : file.report ? (file.report.type ? '有问题' : '待确认') : type === 'carton' ? '纸盒' : type === 'label' ? '标签' : '读取中';
         return '<button type="button" data-psd-file="' + index + '" aria-pressed="' + (index === selected) + '" title="' +
           escapeHtml(file.name) + '"><span>' + label + '</span><strong>' + escapeHtml(file.name) + '</strong></button>';
       }).join('') + '</nav>' : '';
@@ -464,7 +469,7 @@
       const firstNewIndex = entries.length;
       for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
         const file = files[fileIndex];
-        if (!/\.psd$/i.test(file.name) && file.type !== 'image/vnd.adobe.photoshop') {
+        if (!/\.(psd|psb)$/i.test(file.name) && file.type !== 'image/vnd.adobe.photoshop') {
           unsupported++;
           continue;
         }
@@ -475,7 +480,7 @@
         entries.push({ id, name: file.name, pending: file, folderSku: metadata.sku || '', sourcePath: metadata.sourcePath || '', filter: 'review', field: '', raw: false });
         added++;
       }
-      message(unsupported ? '仅支持 PSD。已忽略 ' + unsupported + ' 个其他格式的文件。' : added ? '' : '所选 PSD 已在列表中。');
+      message(unsupported ? '仅支持 PSD/PSB。已忽略 ' + unsupported + ' 个其他格式的文件。' : added ? '' : '所选文件已在列表中。');
       if (!added) return;
       reading = true;
       render();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         浮绒
 // @namespace    https://plm.westmonth.com/
-// @version      3.2.83
+// @version      3.2.84
 // @description  VelvetFloat browser helper for product workflows.
 // @author       Violet
 // @match        https://plm.westmonth.com/*
@@ -41,7 +41,7 @@
 
   const PANEL_ID = 'plm-floating-helper';
   const LAUNCHER_ID = 'plm-floating-helper-launcher';
-  const SCRIPT_VERSION = '3.2.83';
+  const SCRIPT_VERSION = '3.2.84';
   const PRIVACY_GATE_FALLBACK_CSS = "/* Consent gate and privacy controls. */\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-search,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-my-avatar,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header .pfh-plan-badge,\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"home-main\"],\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"notifications\"],\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-header [data-action=\"about\"] { display: none; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-main { flex: 1 1 auto; min-height: 0; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-detail { min-width: 0; }\n#plm-floating-helper[data-privacy-blocked=\"true\"] .pfh-detail > .pfh-detail-scroll.pfh-privacy-stage {\n  display: grid;\n  width: 100%;\n  height: 100%;\n  max-height: 100%;\n  min-height: 0;\n  overflow: hidden;\n  padding: 16px;\n}\n#plm-floating-helper .pfh-privacy-stage {\n  display: grid;\n  place-items: center;\n  height: 100%;\n  min-height: 0;\n  overflow: hidden;\n  padding: 20px;\n  background: var(--pfh-theme-page);\n}\n#plm-floating-helper .pfh-privacy-dialog {\n  display: flex;\n  flex-direction: column;\n  width: min(820px, 100%);\n  height: min(860px, 100%);\n  max-height: 100%;\n  min-height: 0;\n  margin: auto;\n  padding: 22px 24px 18px;\n  overflow: hidden;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 20px;\n  background: var(--pfh-theme-surface);\n  box-shadow: 0 18px 52px var(--pfh-theme-shadow-soft);\n  color: var(--pfh-theme-text);\n}\n#plm-floating-helper .pfh-privacy-welcome {\n  width: min(480px, 100%);\n  height: auto;\n  gap: 16px;\n  padding: 26px;\n}\n#plm-floating-helper .pfh-privacy-welcome > header { padding: 0; border: 0; }\n#plm-floating-helper .pfh-privacy-welcome h2 { margin: 0; font-size: 24px; }\n#plm-floating-helper .pfh-privacy-welcome > p {\n  margin: 0;\n  color: var(--pfh-theme-muted);\n  font-size: 13px;\n  line-height: 1.7;\n}\n#plm-floating-helper .pfh-privacy-welcome .pfh-privacy-view-link {\n  min-height: auto;\n  align-self: flex-start;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--pfh-theme-primary);\n  text-decoration: underline;\n  text-underline-offset: 3px;\n}\n#plm-floating-helper .pfh-privacy-welcome-consent {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 12px;\n  background: var(--pfh-theme-surface-alt);\n  color: var(--pfh-theme-text);\n  font-size: 13px;\n  line-height: 1.5;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-welcome-consent input {\n  flex: 0 0 auto;\n  width: 17px;\n  height: 17px;\n  margin: 1px 0 0;\n  accent-color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-welcome-actions { display: grid; gap: 9px; }\n#plm-floating-helper .pfh-privacy-welcome-actions button { width: 100%; min-height: 42px; }\n#plm-floating-helper .pfh-privacy-dialog > header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 0 0 14px;\n  border-bottom: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-dialog > header span {\n  color: var(--pfh-theme-muted);\n  font-size: 11px;\n  line-height: 1.5;\n}\n#plm-floating-helper .pfh-privacy-dialog h2 {\n  margin: 3px 0 0;\n  color: var(--pfh-theme-text);\n  font-size: 21px;\n  line-height: 1.35;\n  font-weight: 400;\n}\n#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-lock,\n#plm-floating-helper .pfh-privacy-dialog > header .pfh-privacy-version {\n  flex: 0 0 auto;\n  padding: 5px 10px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 999px;\n  background: var(--pfh-theme-primary-soft);\n  color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-scroll {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n  padding: 14px 8px 14px 0;\n  scrollbar-width: thin;\n  scrollbar-color: var(--pfh-theme-border-strong) transparent;\n}\n#plm-floating-helper .pfh-privacy-policy {\n  display: grid;\n  gap: 12px;\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.75;\n}\n#plm-floating-helper .pfh-privacy-policy :is(p, h3, ul) { margin: 0; }\n#plm-floating-helper .pfh-privacy-policy section { display: grid; gap: 5px; }\n#plm-floating-helper .pfh-privacy-policy h3 {\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.6;\n  font-weight: 400;\n}\n#plm-floating-helper .pfh-privacy-policy ul { display: grid; gap: 5px; padding-left: 18px; }\n#plm-floating-helper .pfh-privacy-policy li { padding-left: 2px; }\n#plm-floating-helper .pfh-privacy-policy li span { color: var(--pfh-theme-text); font-weight: 400; }\n#plm-floating-helper .pfh-privacy-policy .pfh-privacy-lead,\n#plm-floating-helper .pfh-privacy-policy .pfh-privacy-contact { color: var(--pfh-theme-muted); }\n#plm-floating-helper .pfh-privacy-consent-foot {\n  display: grid;\n  flex: 0 0 auto;\n  gap: 12px;\n  padding-top: 12px;\n  border-top: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-consent-foot > label {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  color: var(--pfh-theme-text);\n  font-size: 12px;\n  line-height: 1.5;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-consent-foot input {\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 1px 0 0;\n  accent-color: var(--pfh-theme-primary);\n}\n#plm-floating-helper .pfh-privacy-actions,\n#plm-floating-helper .pfh-privacy-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n}\n#plm-floating-helper .pfh-privacy-dialog button {\n  min-height: 36px;\n  padding: 8px 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 10px;\n  background: var(--pfh-theme-control-surface);\n  color: var(--pfh-theme-text);\n  font: inherit;\n  line-height: 1.4;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-dialog button.is-primary {\n  border-color: var(--pfh-theme-primary);\n  background: var(--pfh-theme-primary);\n  color: #fff;\n}\n#plm-floating-helper .pfh-privacy-dialog button:disabled { opacity: .48; cursor: not-allowed; }\n#plm-floating-helper .pfh-privacy-dialog button:focus-visible,\n#plm-floating-helper .pfh-privacy-policy-dialog button:focus-visible {\n  outline: 2px solid var(--pfh-theme-primary);\n  outline-offset: 2px;\n}\n#plm-floating-helper .pfh-privacy-settings-only { width: min(520px, 100%); height: auto; gap: 16px; }\n#plm-floating-helper .pfh-privacy-settings-note,\n#plm-floating-helper .pfh-privacy-settings-footnote {\n  margin: 0;\n  color: var(--pfh-theme-muted);\n  font-size: 12px;\n  line-height: 1.7;\n}\n#plm-floating-helper .pfh-privacy-settings-only .pfh-privacy-settings-actions { margin-top: auto; }\n#plm-floating-helper .pfh-privacy-policy-dialog {\n  display: flex;\n  flex-direction: column;\n  width: min(760px, calc(100vw - 32px));\n  height: min(780px, calc(100vh - 64px));\n  max-height: calc(100vh - 32px);\n  padding: 20px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 18px;\n  background: var(--pfh-theme-surface);\n  color: var(--pfh-theme-text);\n}\n#plm-floating-helper .pfh-privacy-policy-dialog::backdrop { background: rgba(25, 20, 39, .38); }\n#plm-floating-helper .pfh-privacy-policy-dialog > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }\n#plm-floating-helper .pfh-privacy-policy-dialog h2 { margin: 0; font-size: 19px; font-weight: 400; }\n#plm-floating-helper .pfh-privacy-policy-dialog .pfh-privacy-scroll { flex: 1 1 auto; min-height: 0; margin-top: 12px; }\n#plm-floating-helper .pfh-privacy-policy-actions {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n  padding-top: 12px;\n  border-top: 1px solid var(--pfh-theme-border);\n}\n#plm-floating-helper .pfh-privacy-policy-dialog button {\n  min-height: 38px;\n  padding: 8px 13px;\n  border: 1px solid var(--pfh-theme-border);\n  border-radius: 10px;\n  background: var(--pfh-theme-control-surface);\n  color: var(--pfh-theme-text);\n  font: inherit;\n  cursor: pointer;\n}\n#plm-floating-helper .pfh-privacy-policy-dialog button.is-primary {\n  border-color: var(--pfh-theme-primary);\n  background: var(--pfh-theme-primary);\n  color: #fff;\n}\n@container (max-width: 620px) {\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog { padding: 16px; border-radius: 16px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-dialog h2 { font-size: 19px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions,\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions { justify-content: stretch; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-actions button,\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-settings-actions button { flex: 1 1 150px; }\n  #plm-floating-helper .pfh-privacy-stage .pfh-privacy-welcome { padding: 20px; }\n  #plm-floating-helper .pfh-privacy-policy-actions button { flex: 1 1 150px; }\n}";
   const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = "/* Copywriting form, template tools and actual generation stages. */\r\n#plm-floating-helper .pfh-detail-view-frame.pfh-cw-task-frame {\r\n  min-height: 0;\r\n  padding: 12px 14px 0;\r\n}\r\n#plm-floating-helper .pfh-cw-task-frame > .pfh-cw-task-content {\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0 4px 12px 0;\r\n}\r\n#plm-floating-helper .pfh-product-development.pfh-cw-workspace {\r\n  display: grid;\r\n  align-content: start;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  padding: 0 0 24px;\r\n  color: var(--pfh-theme-text);\r\n  font-family: \"MiSans\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-cw-workspace h3 { font-size: 14px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace h4 { font-size: 12px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field {\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--pfh-theme-text);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace .pfh-product-development-material-field > span {\r\n  overflow: visible;\r\n  white-space: normal;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input:not([type=\"file\"]), select, textarea) {\r\n  width: 100%;\r\n  min-width: 0;\r\n  box-sizing: border-box;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  caret-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-workspace textarea {\r\n  min-height: 192px;\r\n  resize: vertical;\r\n  scrollbar-width: thin;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace :is(input, select, textarea, button):focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-cw-workspace ::selection { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-form {\r\n  min-width: 0;\r\n  padding: var(--pfh-cw-form-padding, 16px);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 16px;\r\n  background: var(--pfh-theme-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-fields {\r\n  display: grid;\r\n  min-width: 0;\r\n  gap: 24px;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0;\r\n}\r\n#plm-floating-helper .pfh-cw-source { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-compose { display: grid; gap: 8px; align-content: start; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-settings small { color: var(--pfh-theme-muted); font-size: 11px; line-height: 1.5; }\r\n#plm-floating-helper .pfh-cw-product {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-cw-product strong { font-size: 16px; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-cw-product span { font-size: 11px; color: var(--pfh-theme-muted); }\r\n#plm-floating-helper .pfh-cw-settings {\r\n  display: grid;\r\n  grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr)));\r\n  align-items: start;\r\n  gap: 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-settings > .pfh-product-development-one-shot-settings-product { grid-column: 1 / -1; }\r\n#plm-floating-helper .pfh-cw-template-row {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-template-row > p {\r\n  grid-column: 1 / -1;\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\r\n#plm-floating-helper .pfh-cw-tools { position: relative; }\r\n#plm-floating-helper .pfh-cw-tools-toggle,\r\n#plm-floating-helper .pfh-cw-result-head button,\r\n#plm-floating-helper .pfh-cw-actions button {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-cw-action-border, var(--pfh-theme-border));\r\n  border-radius: 8px;\r\n  background: var(--pfh-cw-action-background, var(--pfh-theme-control-surface));\r\n  color: var(--pfh-cw-action-color, var(--pfh-theme-text));\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-menu {\r\n  display: none;\r\n  position: absolute;\r\n  z-index: 30;\r\n  top: calc(100% + 8px);\r\n  right: 0;\r\n  width: 216px;\r\n  max-width: calc(100cqw - 64px);\r\n  box-sizing: border-box;\r\n  padding: 8px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-surface);\r\n  box-shadow: 0 12px 32px var(--pfh-theme-shadow-soft);\r\n}\r\n#plm-floating-helper .pfh-cw-tools.is-open .pfh-cw-tools-menu { display: grid; gap: 4px; }\r\n#plm-floating-helper .pfh-cw-tools-menu button {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  min-height: 36px;\r\n  padding: 8px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-cw-tools-toggle:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-tools-menu button:hover:not(:disabled),\r\n#plm-floating-helper .pfh-cw-result-head button:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients { display: grid; gap: 12px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-ingredients > header,\r\n#plm-floating-helper .pfh-cw-progress > header,\r\n#plm-floating-helper .pfh-cw-result-head {\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  flex-wrap: wrap;\r\n  gap: 8px 12px;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredients > p,\r\n#plm-floating-helper .pfh-cw-ingredients > header > span,\r\n#plm-floating-helper .pfh-cw-progress > header > span,\r\n#plm-floating-helper .pfh-cw-result-head p,\r\n#plm-floating-helper .pfh-cw-count {\r\n  color: var(--pfh-theme-muted);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\r\n#plm-floating-helper .pfh-cw-ingredient-group { display: grid; gap: 8px; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-pair { display: grid; grid-template-columns: var(--pfh-cw-pair-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-cw-pair-wrap { grid-column: 1 / -1; min-width: 0; }\r\n#plm-floating-helper .pfh-cw-count.is-warning { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions,\r\n#plm-floating-helper .pfh-cw-result-head > div:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\r\n#plm-floating-helper .pfh-cw-actions { --pfh-cw-action-background: var(--pfh-theme-primary); --pfh-cw-action-border: var(--pfh-theme-primary); --pfh-cw-action-color: #fff; }\r\n#plm-floating-helper .pfh-cw-actions button:hover:not(:disabled) { background: var(--pfh-theme-primary-hover); }\r\n#plm-floating-helper .pfh-cw-actions button.is-secondary { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download { background: var(--pfh-theme-control-surface); border-color: var(--pfh-theme-border); color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-actions .pfh-cw-download.is-ready { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-cw-workspace :is(button, input, select, textarea):disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-cw-progress {\r\n  display: grid;\r\n  gap: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-theme-control-surface);\r\n}\r\n#plm-floating-helper .pfh-cw-progress[hidden] { display: none; }\r\n#plm-floating-helper .pfh-cw-progress ol { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }\r\n#plm-floating-helper .pfh-cw-progress li { display: flex; align-items: center; gap: 8px; color: var(--pfh-theme-muted); font-size: 11px; }\r\n#plm-floating-helper .pfh-cw-progress li.is-running { color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-cw-progress li.is-complete { color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-cw-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-cw-step-icon i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\r\n#plm-floating-helper .is-running > .pfh-cw-step-icon { animation: var(--pfh-cw-progress-animation, pfh-cw-pulse 1.4s ease-out infinite); }\r\n#plm-floating-helper [data-cw-elapsed] { font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-cw-progress-error { overflow-wrap: anywhere; }\r\n@keyframes pfh-cw-pulse { 50% { opacity: .4; } }\r\n@media (prefers-reduced-motion: reduce) {\r\n  #plm-floating-helper .pfh-cw-workspace:where([class]) { --pfh-cw-progress-animation: none; }\r\n}\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-cw-workspace { --pfh-cw-pair-columns: minmax(0, 1fr); --pfh-cw-form-padding: 12px; }\r\n}\r\n\n/* Text-only BOM controls, full-width material groups and aligned fields. */\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid input {\r\n  border-color: #d92d20;\r\n  background: color-mix(in srgb, var(--pfh-theme-control-surface) 94%, #d92d20);\r\n}\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field.is-invalid > span,\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { color: #b42318; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-field-error { font-size: 11px; font-weight: 400; line-height: 1.5; }\r\n#plm-floating-helper .pfh-product-development-material-planner.pfh-bom-form {\r\n  display: grid;\r\n  gap: 16px;\r\n  min-width: 0;\r\n  padding: 16px;\r\n  font-size: 12px;\r\n}\r\n#plm-floating-helper .pfh-bom-form > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form > header > .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; }\r\n#plm-floating-helper .pfh-product-development-detail-form > .pfh-product-development-product-form-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-detail-heading { display: contents; }\r\n#plm-floating-helper .pfh-product-development-product-form-header .pfh-product-development-material-save-status { flex: 1 1 60px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\r\n#plm-floating-helper .pfh-product-development-product-form-header > .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form :is(h3, h4, p) { margin: 0; }\r\n#plm-floating-helper .pfh-bom-form > header h3 { font-size: 16px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-header-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card button[data-action] {\r\n  min-height: 36px;\r\n  padding: 8px 12px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: var(--pfh-theme-control-surface);\r\n  color: var(--pfh-theme-text);\r\n  font: inherit;\r\n  line-height: 1.5;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-bom-form button.is-primary { background: var(--pfh-theme-primary); border-color: var(--pfh-theme-primary); color: #fff; }\r\n#plm-floating-helper .pfh-bom-form button:hover:not(:disabled) { border-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form button:disabled { opacity: .55; cursor: default; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-list { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card { align-content: start; gap: 12px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--pfh-theme-border); border-radius: 0; background: transparent; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header { flex-direction: row; align-items: center; min-height: 36px; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card > header strong { font-size: 20px; font-weight: 700; line-height: 1.4; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled { padding-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-card.is-disabled small { margin-left: 12px; color: var(--pfh-theme-muted); font-size: 11px; font-weight: 400; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row { display: flex; align-items: end; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-bom-code-row > label { flex: 1; min-width: 0; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-grid,\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-grid { grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); align-items: start; gap: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field { gap: 8px; color: var(--pfh-theme-text); font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field > span { overflow: visible; white-space: normal; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-field :is(input, select) { min-height: 36px; padding: 8px 12px; font: inherit; line-height: 1.5; }\r\n#plm-floating-helper .pfh-bom-form :is(button, input, select):focus-visible { outline: 2px solid var(--pfh-theme-primary); outline-offset: 2px; }\r\n#plm-floating-helper .pfh-bom-dimensions { display: grid; grid-column: 1 / -1; grid-template-columns: var(--pfh-bom-field-columns, repeat(2, minmax(0, 1fr))); gap: 12px; }\r\n#plm-floating-helper .pfh-bom-dimensions.is-box { grid-template-columns: var(--pfh-bom-field-columns, repeat(3, minmax(0, 1fr))); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-options { gap: 12px; padding-top: 12px; border-top-style: solid; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group { gap: 8px; font-size: 11px; color: var(--pfh-theme-text); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group > div { display: flex; min-height: 36px; box-sizing: border-box; align-items: center; gap: 16px; padding: 8px 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-material-option-group input { accent-color: var(--pfh-theme-primary); }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-product-binding { padding: 12px; border-radius: 8px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid { gap: 12px; margin-top: 12px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid small { font-size: 11px; }\r\n#plm-floating-helper .pfh-bom-form .pfh-product-development-binding-grid b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }\r\n@container (max-width: 540px) {\r\n  #plm-floating-helper .pfh-bom-form { --pfh-bom-field-columns: minmax(0, 1fr); }\r\n}\r\n\n#plm-floating-helper {\r\n  /* Pass palette follows the ready and selected states in export-readiness.css. */\r\n  --pfh-status-pass-surface: #edf8f0;\r\n  --pfh-status-pass-border: #7fba92;\r\n  --pfh-status-pass-text: #356649;\r\n}\r\n#plm-floating-helper .pfh-psd-review {\r\n  box-sizing: border-box;\r\n  width: min(1060px, calc(100vw - 32px));\r\n  max-height: min(880px, calc(100dvh - 32px));\r\n  margin: auto;\r\n  padding: 0;\r\n  overflow: auto;\r\n  scrollbar-color: var(--pfh-theme-border) transparent;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 20px;\r\n  box-shadow: 0 20px 68px rgba(34, 24, 59, .22);\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  color: var(--pfh-theme-text, #252037);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n}\r\n#plm-floating-helper .pfh-psd-review::backdrop { background: rgba(27, 22, 39, .44); }\r\n#plm-floating-helper .pfh-psd-review ::selection { background: var(--pfh-theme-primary-soft, #e9e1ff); color: var(--pfh-theme-text, #252037); }\r\n#plm-floating-helper .pfh-psd-review :is(h3, h4, h5, p, pre) { margin: 0; }\r\n#plm-floating-helper .pfh-psd-review svg { width: 18px; height: 18px; flex: none; }\r\n#plm-floating-helper .pfh-psd-review button {\r\n  appearance: none;\r\n  min-height: 34px;\r\n  padding: 6px 10px;\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\r\n#plm-floating-helper .pfh-psd-review button:hover { background: var(--pfh-theme-primary-soft); }\r\n#plm-floating-helper .pfh-psd-review button:focus-visible {\r\n  outline: 2px solid var(--pfh-theme-primary, #6c49ab);\r\n  outline-offset: 2px;\r\n}\r\n#plm-floating-helper .pfh-psd-review button[aria-pressed=\"true\"] {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-header {\r\n  position: sticky;\r\n  z-index: 1;\r\n  top: 0;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  gap: 16px;\r\n  padding: 18px 24px;\r\n  background: var(--pfh-theme-control-surface, #fff);\r\n  border-bottom: 1px solid var(--pfh-theme-border);\r\n}\r\n#plm-floating-helper .pfh-psd-header h3 { font-size: 22px; font-weight: 720; letter-spacing: -.025em; }\r\n#plm-floating-helper .pfh-psd-header > div { min-width: 0; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-header form { flex: none; margin: 0; }\r\n#plm-floating-helper .pfh-psd-header p { margin-top: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-close { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }\r\n#plm-floating-helper .pfh-psd-body { padding: 20px 24px 24px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-auto-process {\r\n  display: grid;\r\n  justify-items: start;\r\n  gap: 2px;\r\n  width: 100%;\r\n  min-height: 52px;\r\n  margin-bottom: 10px;\r\n  padding: 8px 12px;\r\n  border-color: var(--pfh-theme-primary);\r\n  background: var(--pfh-theme-primary);\r\n  color: #fff;\r\n  text-align: start;\r\n}\r\n#plm-floating-helper .pfh-psd-auto-process small {\r\n  color: rgba(255, 255, 255, .82);\r\n  font-size: 11px;\r\n  font-weight: 400;\r\n  line-height: 1.4;\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-auto-process strong {\r\n  font-size: 12px;\r\n  font-weight: 650;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-auto-process:hover:not(:disabled) {\r\n  background: var(--pfh-theme-primary-hover);\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop {\r\n  display: flex;\r\n  width: 100%;\r\n  align-items: center;\r\n  gap: 14px;\r\n  padding: 14px 16px;\r\n  text-align: left;\r\n  border-style: dashed;\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-drop span { display: grid; gap: 2px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-drop:is(.is-dragging, :hover, :focus-visible) {\r\n  background: var(--pfh-theme-primary-soft);\r\n  border-color: var(--pfh-theme-primary);\r\n}\r\n#plm-floating-helper .pfh-psd-review :is(.pfh-psd-message, .pfh-psd-coverage, .pfh-psd-header p, .pfh-psd-drop small, .pfh-psd-empty p) {\r\n  font-size: 12px;\r\n  color: var(--pfh-theme-muted, #625870);\r\n  overflow-wrap: anywhere;\r\n}\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-message { margin: 8px 0; white-space: pre-wrap; }\r\n#plm-floating-helper .pfh-psd-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }\r\n#plm-floating-helper .pfh-psd-files button { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: min(368px, 100%); }\r\n#plm-floating-helper .pfh-psd-files span { flex: none; font-weight: 650; }\r\n#plm-floating-helper .pfh-psd-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }\r\n#plm-floating-helper .pfh-psd-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\r\n#plm-floating-helper .pfh-psd-filter { display: flex; flex-wrap: wrap; gap: 6px; }\r\n#plm-floating-helper .pfh-psd-filter b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }\r\n#plm-floating-helper .pfh-psd-comparison {\r\n  display: grid;\r\n  grid-template-columns: minmax(168px, 218px) minmax(0, 1fr);\r\n  border: 1px solid var(--pfh-theme-border);\r\n  border-radius: 12px;\r\n}\r\n#plm-floating-helper .pfh-psd-fields { display: grid; align-content: start; max-height: 400px; overflow: auto; gap: 3px; padding: 8px; }\r\n#plm-floating-helper .pfh-psd-fields button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; border-color: transparent; }\r\n#plm-floating-helper .pfh-psd-fields [data-status] { flex-shrink: 0; }\r\n#plm-floating-helper .pfh-psd-readout { min-width: 0; border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-field-heading h4 { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-review [data-status] { font-size: 11px; font-weight: 620; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"difference\"] { color: #963e31; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"unread\"] { color: #825315; }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"match\"] { color: var(--pfh-status-pass-text); }\r\n#plm-floating-helper .pfh-psd-review [data-status=\"reference\"] { color: var(--pfh-theme-muted, #625870); }\r\n#plm-floating-helper .pfh-psd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r\n#plm-floating-helper .pfh-psd-pair > div { min-width: 0; padding: 12px 16px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-pair h5 { margin-bottom: 8px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }\r\n#plm-floating-helper .pfh-psd-pair pre { max-height: 320px; overflow: auto; overscroll-behavior: contain; }\r\n#plm-floating-helper .pfh-psd-pair mark { background: #fff0c9; color: #603b15; border-radius: 3px; }\r\n#plm-floating-helper .pfh-psd-pair > div + div mark { background: #fbe3de; color: #7c3028; }\r\n#plm-floating-helper .pfh-psd-coverage { margin-top: 10px; }\r\n#plm-floating-helper .pfh-psd-review .pfh-psd-field-note { padding: 0 16px 12px; color: var(--pfh-theme-muted, #625870); font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-empty { display: grid; gap: 4px; justify-items: start; padding: 24px 0; }\r\n#plm-floating-helper .pfh-psd-empty strong { font-size: 15px; }\r\n#plm-floating-helper .pfh-psd-pass {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n  padding: 16px;\r\n  border: 1px solid var(--pfh-status-pass-border);\r\n  border-radius: 12px;\r\n  background: var(--pfh-status-pass-surface);\r\n  color: var(--pfh-status-pass-text);\r\n}\r\n#plm-floating-helper .pfh-psd-pass-icon {\r\n  display: grid;\r\n  flex: none;\r\n  place-items: center;\r\n  width: 36px;\r\n  height: 36px;\r\n  border-radius: 50%;\r\n  background: color-mix(in srgb, var(--pfh-status-pass-border) 22%, var(--pfh-status-pass-surface));\r\n}\r\n#plm-floating-helper .pfh-psd-pass strong { font-size: 15px; font-weight: 700; }\r\n#plm-floating-helper .pfh-psd-pass p { margin-top: 2px; font-size: 12px; }\r\n#plm-floating-helper .pfh-psd-raw details { padding: 8px 0; border-top: 1px solid var(--pfh-theme-border); }\r\n#plm-floating-helper .pfh-psd-raw summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; overflow-wrap: anywhere; }\r\n#plm-floating-helper .pfh-psd-raw summary::-webkit-details-marker { display: none; }\r\n#plm-floating-helper .pfh-psd-raw summary::after { content: \"\"; width: 7px; height: 7px; flex: none; margin-right: 4px; border-inline-end: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }\r\n#plm-floating-helper .pfh-psd-raw details[open] summary::after { transform: rotate(45deg); }\r\n#plm-floating-helper .pfh-psd-raw pre { padding: 8px 0 4px; }\r\n@media (max-width: 700px) {\r\n  #plm-floating-helper :is(.pfh-psd-header, .pfh-psd-body) { padding: 14px; }\r\n  #plm-floating-helper .pfh-psd-comparison { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); max-height: 156px; }\r\n  #plm-floating-helper .pfh-psd-readout { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n@media (max-width: 480px) {\r\n  #plm-floating-helper .pfh-psd-review { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }\r\n  #plm-floating-helper .pfh-psd-pair { grid-template-columns: minmax(0, 1fr); }\r\n  #plm-floating-helper .pfh-psd-pair > div + div { border-inline-start: 0; border-top: 1px solid var(--pfh-theme-border); }\r\n}\r\n";
   const MIGRATED_UI_MODULES_GZIP = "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";
@@ -13479,8 +13479,11 @@
     return true;
   }
   // Adobe PSD layer records contain text metadata before any channel pixels.
+  // The PSB large-document format keeps the same layout, but counts channels with 8-byte
+  // lengths and writes the layer sections and "8B64" tags with 8-byte lengths.
   async function productDevelopmentReadPsdText(file) {
     const fail = () => { throw new Error('PSD 图层数据不完整或格式不受支持'); };
+    const largeBlocks = new Set(['LMsk', 'Lr16', 'Lr32', 'Layr', 'Mt16', 'Mt32', 'Mtrn', 'Alph', 'FMsk', 'lnk2', 'FEid', 'FXid', 'PxSD']);
     const utf16 = new TextDecoder('utf-16be');
     const legacyName = new TextDecoder('macintosh');
     let buffer;
@@ -13499,6 +13502,10 @@
     }
     const key = (view, offset) => String.fromCharCode(...bytes(view, offset, 4));
     const lengthAt = async (offset, end) => (await read(offset, 4, end)).getUint32(0);
+    const length64At = async (offset, end) => {
+      const view = await read(offset, 8, end);
+      return view.getUint32(0) * 4294967296 + view.getUint32(4);
+    };
     const unicode = (view, offset) => utf16.decode(bytes(view, offset + 4, view.getUint32(offset) * 2)).replace(/\0+$/, '');
     function readTypeText(view) {
       if (view.getUint16(0) !== 1 || view.getUint16(50) !== 50 || view.getUint32(52) !== 16) fail();
@@ -13552,17 +13559,22 @@
     }
 
     const header = await read(0, 26);
-    if (key(header, 0) !== '8BPS' || header.getUint16(4) !== 1) throw new Error('请选择 Photoshop PSD 文件（.psd）');
+    // Version 1 is PSD, version 2 is the PSB large-document format.
+    const version = header.getUint16(4);
+    if (key(header, 0) !== '8BPS' || (version !== 1 && version !== 2)) throw new Error('请选择 Photoshop PSD 文件（.psd/.psb）');
+    const psb = version === 2;
+    // A "8B64" tag, and in a PSB the tags that can outgrow 4 length bytes, use an 8-byte length.
+    const wideBlock = (view, tag) => key(view, 0) === '8B64' || (psb && largeBlocks.has(tag));
     const depth = header.getUint16(22);
     let offset = 26;
     for (let section = 0; section < 2; section++) offset += 4 + await lengthAt(offset);
-    const layerMaskSize = await lengthAt(offset);
-    offset += 4;
+    const layerMaskSize = psb ? await length64At(offset) : await lengthAt(offset);
+    offset += psb ? 8 : 4;
     const layerMaskEnd = offset + layerMaskSize;
     if (layerMaskEnd > file.size) fail();
 
-    let infoSize = layerMaskSize ? await lengthAt(offset, layerMaskEnd) : 0;
-    let infoOffset = offset + 4;
+    let infoSize = layerMaskSize ? (psb ? await length64At(offset, layerMaskEnd) : await lengthAt(offset, layerMaskEnd)) : 0;
+    let infoOffset = offset + (psb ? 8 : 4);
     if (infoOffset + infoSize > layerMaskEnd && layerMaskSize) fail();
     if (layerMaskSize && (depth === 16 || depth === 32)) {
       offset = infoOffset + infoSize;
@@ -13570,15 +13582,17 @@
       if (offset > layerMaskEnd) fail();
       while (offset + 12 <= layerMaskEnd) {
         const block = await read(offset, 12, layerMaskEnd);
-        const size = block.getUint32(8);
         const tag = key(block, 4);
-        if (key(block, 0) !== '8BIM' || offset + 12 + size > layerMaskEnd) fail();
+        if (key(block, 0) !== '8BIM' && key(block, 0) !== '8B64') fail();
+        const head = wideBlock(block, tag) ? 16 : 12;
+        const size = head === 16 ? await length64At(offset + 8, layerMaskEnd) : block.getUint32(8);
+        if (offset + head + size > layerMaskEnd) fail();
         if (tag === (depth === 16 ? 'Lr16' : 'Lr32')) {
-          infoOffset = offset + 12;
+          infoOffset = offset + head;
           infoSize = size;
           break;
         }
-        offset += 12 + Math.ceil(size / 4) * 4;
+        offset += head + Math.ceil(size / 4) * 4;
       }
     }
 
@@ -13591,7 +13605,7 @@
         const record = await read(offset, 18, infoEnd);
         const bounds = { top: record.getInt32(0), left: record.getInt32(4), bottom: record.getInt32(8), right: record.getInt32(12) };
         const channels = record.getUint16(16);
-        offset += 18 + channels * 6;
+        offset += 18 + channels * (psb ? 10 : 6);
         const blend = await read(offset, 16, infoEnd);
         if (key(blend, 0) !== '8BIM') fail();
         const layer = { name: '', bounds, divider: 0, visible: !(blend.getUint8(10) & 2), smart: false, unreadable: false };
@@ -13613,8 +13627,9 @@
           }
           if (key(block, 0) !== '8BIM' && key(block, 0) !== '8B64') fail();
           const tag = key(block, 4);
-          const size = block.getUint32(8);
-          offset += 12;
+          const head = wideBlock(block, tag) ? 16 : 12;
+          const size = head === 16 ? await length64At(offset + 8, extraEnd) : block.getUint32(8);
+          offset += head;
           const blockEnd = offset + size;
           if (blockEnd > extraEnd) fail();
           if (tag === 'luni' && size >= 4 && size <= 65536) layer.name = unicode(await read(offset, size, blockEnd), 0);
@@ -13628,7 +13643,8 @@
               layer.unreadable = true;
             }
           }
-          offset = blockEnd;
+          // A tag with an 8-byte length declares it without the padding to 4 bytes after it.
+          offset = blockEnd + (head === 16 && largeBlocks.has(tag) ? (4 - size % 4) % 4 : 0);
         }
         offset = extraEnd;
         records.push(layer);
@@ -13656,22 +13672,162 @@
     }
     return { layers, hiddenCount, unreadableCount, smartCount };
   }
-  // SKU00064102 established this template. Add new layouts as separate rules
-  // once a matching carton and/or label has been reviewed.
-  const PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS = [
-    ['name', '英文品名'], ['translations', '多语言品名'], ['net', '净含量'],
-    ['ingredients', '成分表', ['carton', 'amz-herbal-body-cream-batch-label']],
-    ['directions', '使用方法', ['carton', 'amz-herbal-body-cream-batch-label']],
-    ['warnings', '警示语', ['carton', 'amz-herbal-body-cream-batch-label']],
-    ['safeUse', '安全使用提示', 'carton'],
-    ['shelfLife', '保质期', ['carton', 'amz-herbal-body-cream-batch-label']],
-    ['email', '联系邮箱', ['carton', 'amz-herbal-body-cream-batch-label']],
+  // Packaging copy differs between artworks, but its building blocks repeat: a heading line
+  // ("PRODUCT NAME:"), the copy beneath it, and standalone facts ("MADE IN CHINA",
+  // "SHELF LIFE: 3 Years", "100G/3.53 OZ"). The review reads the visible text layers as those
+  // sections, so artwork no longer has to match one registered layout before it is recognized.
+  //
+  // The optional third item of a field lists the artwork types and template ids on which a copy
+  // block missing from the artwork is reported. Labels and prints often carry only the product
+  // name and net content, so a missing ingredients block is not a defect there. An empty list
+  // keeps a block that the artwork does carry, but never asks for it.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE = ['carton', 'amz-herbal-body-cream-batch-label'];
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_FIELDS = [
+    ['name', '英文品名'], ['translations', '多语言品名', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE], ['net', '净含量'],
+    ['ingredients', '成分表', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['directions', '使用方法', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['warnings', '警示语', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['safeUse', '安全使用提示', []], ['material', '材质', []],
+    ['shelfLife', '保质期', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['email', '联系邮箱', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
     ['mfg', '生产日期'], ['exp', '到期日期'], ['batchNumber', '批次号'],
-    ['origin', '产地'], ['distributor', '经销商'], ['address', '经销商地址'],
-    ['eu', '欧代 EU REP'], ['uk', '英代 UK REP'], ['us', '美代 US REP'],
+    ['origin', '产地', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['distributor', '经销商', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['address', '经销商地址', PRODUCT_DEVELOPMENT_PSD_REVIEW_INFO_SCOPE],
+    ['eu', '欧代 EU REP', []], ['uk', '英代 UK REP', []], ['us', '美代 US REP', []],
+    ['other', '其他标题'], ['placeholder', '占位文字'],
   ];
 
-  // This carton keeps its product name and copy in separate visible text layers.
+  // A heading is reviewed as a row of its own, so a retyped or mistyped title is reported even
+  // when the copy beneath it is correct.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_TITLE_LABELS = {
+    name: '品名标题', translations: '多语言标题', ingredients: '成分表标题', activeIngredients: '活性成分标题',
+    inactiveIngredients: '非活性成分标题', directions: '使用方法标题', warnings: '警示语标题', email: '邮箱标题',
+    shelfLife: '保质期标题', distributor: '经销商标题', address: '地址标题', material: '材质标题',
+    eu: '欧代标题', uk: '英代标题', us: '美代标题',
+  };
+  // Ingredients are compared under these titles when the PLM copy has none of its own.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_FALLBACK_TITLES = {
+    ingredients: 'INGREDIENTS', activeIngredients: 'ACTIVE INGREDIENTS', inactiveIngredients: 'INACTIVE INGREDIENTS',
+  };
+
+  // Headings seen on artwork, as plain phrases grouped by language. "[…]" marks an optional
+  // part whose "|"-separated alternatives each stand for themselves ("WARNING[S]" covers
+  // WARNING and WARNINGS); a "*" prefix marks a heading whose value follows without a colon
+  // ("MADE IN CHINA"). The English phrases also seed the match for mistyped headings.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_HEADING_WORDS = [
+    ['en', 'mfg', 'MFG[ DATE]', 'MFGD', 'MANUFACTUR[ED|ING][ DATE| ON]', 'MANUFACTURE DATE', 'PRODUCTION DATE', 'DATE OF [MANUFACTURE|PRODUCTION]'],
+    ['en', 'name', 'PRODUCT NAME'],
+    ['en', 'activeIngredients', 'ACTIVE INGREDIENT[S]'],
+    ['en', 'inactiveIngredients', 'INACTIVE INGREDIENT[S]'],
+    ['en', 'ingredients', '[FULL|TOTAL ]INGREDIENT[S][ LIST]'],
+    ['en', 'directions', 'DIRECTION[S][ OF USE| FOR USE| OF SAFE USE| FOR SAFE USE]', 'HOW TO [USE|APPLY]', 'USE[S]', 'USAGE',
+      'INSTRUCTION[S][ FOR USE| OF USE]', 'APPLICATION[ METHOD]', 'MODE OF USE', 'USE INSTRUCTIONS'],
+    ['en', 'warnings', 'WARNING[S][ STATEMENT]', 'CAUTION', 'PRECAUTION[S]'],
+    ['en', 'email', 'E[-| |]MAIL[ ADDRESS]', 'CONTACT EMAIL'],
+    ['en', 'shelfLife', 'SHELF LIFE', 'DURABILITY'],
+    ['en', 'exp', 'EXP[IRY|IRATION][ DATE]', 'EXPIRE[S]', 'BEST BEFORE', 'USE BY'],
+    ['en', 'batchNumber', 'BATCH[ NO.| NUMBER| NUM| CODE| #]', 'LOT[ NO.| NUMBER| NUM| CODE]'],
+    ['en', 'distributor', 'DISTRIBUTED BY', 'DISTRIBUTOR', 'IMPORTED BY', 'MARKETED BY', 'SOLD BY', 'SUPPLIER'],
+    ['en', 'address', 'ADDRESS'],
+    ['en', 'material', 'MATERIAL[S]', 'COMPOSITION'],
+    ['en', 'origin', '*MADE IN', 'ORIGIN', 'COUNTRY OF ORIGIN', '*PRODUCED IN', '*MANUFACTURED IN'],
+    ['en', 'other', 'PRODUCT TYPE', '[PRODUCT ]DESCRIPTION', 'KEY INGREDIENT[S]', 'EFFECTIVENESS', 'FUNCTION[S]', 'FEATURE[S]', 'BENEFIT[S]',
+      'STORAGE', 'INCLUDING', 'INCLUDE[S]', 'CONTAINS', 'SIZE', 'QUANTITY'],
+    ['es', 'mfg', 'FECHA DE FABRICACI[Ó|O]N', 'FABRICACI[Ó|O]N'],
+    ['es', 'exp', 'FECHA DE CADUCIDAD', 'CADUCIDAD', 'CADUCA[N]'],
+    ['es', 'batchNumber', 'N DE LOTE', 'Nº DE LOTE', 'LOTE'],
+    ['es', 'name', 'NOMBRE DEL PRODUCTO', 'NOMBRE DEL ART[Í|I]CULO'],
+    ['es', 'ingredients', 'INGREDIENTES'],
+    ['es', 'directions', 'INSTRUCCIONES[ DE USO[ SEGURO]]', 'MODO DE EMPLEO', 'MODO DE USO', 'INDICACIONES', 'USO'],
+    ['es', 'warnings', 'ADVERTENCIA[S]', 'PRECAUCIONES', 'ATENCI[Ó|O]N'],
+    ['es', 'email', 'CORREO ELECTR[Ó|O]NICO', 'E[-| |]MAIL'],
+    ['es', 'shelfLife', 'VIDA [Ú|U]TIL', 'DURACI[Ó|O]N', 'CONSERVACI[Ó|O]N'],
+    ['es', 'distributor', 'DISTRIBUID[O|A] POR', 'DISTRIBUIDOR'],
+    ['es', 'address', 'DIRECCI[Ó|O]N'],
+    ['es', 'material', 'MATERIA[LES]', 'COMPOSICI[Ó|O]N'],
+    ['es', 'origin', '*HECHO EN'],
+    ['es', 'other', 'TIPO DE PRODUCTO', 'DESCRIPCI[Ó|O]N[ DEL PRODUCTO]'],
+    ['fr', 'mfg', 'DATE DE FABRICATION', 'FABRIQU[É|E] LE'],
+    ['fr', 'exp', 'DATE DE P[É|E]REMPTION', 'P[É|E]REMPTION', '[À|A] CONSOMMER AVANT'],
+    ['fr', 'batchNumber', 'N DE LOT', 'N° DE LOT', 'LOT'],
+    ['fr', 'name', 'NOM DU PRODUIT', 'NOM DES PRODUIT[S]'],
+    ['fr', 'ingredients', 'INGR[É|E]DIENTS'],
+    ['fr', 'directions', "MODE D['|’| |]EMPLOI", "CONSEILS D['|’| |]UTILISATION", "INSTRUCTION[S][ D'UTILISATION| D’UTILISATION| D UTILISATION]", 'UTILISATION', 'MODE OP[É|E]RATOIRE'],
+    ['fr', 'warnings', 'AVERTISSEMENT[S]', 'MISE[S] EN GARDE', 'PR[É|E]CAUTION[S]', 'ATTENTION'],
+    ['fr', 'email', 'E[-| |]MAIL', 'COURRIEL'],
+    ['fr', 'shelfLife', 'DUR[É|E]E DE CONSERVATION', 'DUR[É|E]E DE VIE'],
+    ['fr', 'distributor', 'DISTRIBU[É|E] PAR', 'DISTRIBUTEUR'],
+    ['fr', 'address', 'ADRESSE'],
+    ['fr', 'material', 'MATI[È|E]RE[S]', 'COMPOSITION'],
+    ['fr', 'origin', '*FABRIQU[É|E] EN'],
+    ['fr', 'other', 'DESCRIPTION DU PRODUIT'],
+    ['it', 'mfg', 'DATA DI PRODUZIONE'],
+    ['it', 'exp', 'SCADENZA', 'DA CONSUMARSI ENTRO'],
+    ['it', 'batchNumber', 'NUMERO DI LOTTO', 'LOTTO'],
+    ['it', 'name', 'NOME[ DEL] PRODOTTO'],
+    ['it', 'ingredients', 'INGREDIENTI'],
+    ['it', 'directions', "MODO D['|’| |]USO", "ISTRUZIONI[ PER L'USO| PER L’USO| D'USO| D’USO]", "MODALIT[À|A] D['|’| |]USO", "ODO D['|’| |]USO", 'APPLICAZIONE'],
+    ['it', 'warnings', 'AVVERTENZE', 'AVVERTIMENTO', 'ATTENZIONE'],
+    ['it', 'email', 'E[-| |]MAIL'],
+    ['it', 'shelfLife', '[D|U]RATA DI CONSERVAZIONE'],
+    ['it', 'distributor', 'DISTRIBUITO DA', 'DISTRIBUTORE'],
+    ['it', 'address', 'INDIRIZZO'],
+    ['it', 'material', 'MATERIALE', 'COMPOSIZIONE'],
+    ['it', 'origin', '*FABBRICATO IN', '*PRODOTTO IN'],
+    ['it', 'other', 'DESCRIZIONE DEL PRODOTTO', 'TIPO DI PRODOTTO'],
+    ['de', 'mfg', 'HERGESTELLT AM', 'HERSTELLUNGSDATUM', 'PRODUKTIONSDATUM'],
+    ['de', 'exp', 'VERFALLSDATUM', 'HALTBAR BIS'],
+    ['de', 'batchNumber', 'CHARGENNUMMER', 'CHARGE', 'LOT'],
+    ['de', 'name', 'PRODUKTNAME', 'PRODUKTBEZEICHNUNG'],
+    ['de', 'ingredients', 'INHALTSSTOFFE', 'ZUTATEN', 'INHALT'],
+    ['de', 'directions', 'ANWENDUNG', 'GEBRAUCHSANWEISUNG', 'ANWENDUNGSWEISE', 'ANLEITUNG'],
+    ['de', 'warnings', 'WARNUNG[EN]', 'WARNHINWEIS[E]', 'ACHTUNG'],
+    ['de', 'email', 'E[-| |]MAIL'],
+    ['de', 'shelfLife', 'HALTBARKEIT'],
+    ['de', 'distributor', 'VERTRIEBEN VON', 'VERTRIEBSPARTNER'],
+    ['de', 'address', 'ANSCHRIFT'],
+    ['de', 'material', 'MATERIAL[IEN]', 'ZUSAMMENSETZUNG'],
+    ['de', 'origin', '*HERGESTELLT IN'],
+  ];
+  function productDevelopmentPsdReviewExpand(phrase) {
+    const group = /\[([^\]]*)\]/.exec(phrase);
+    if (!group) return [phrase];
+    return [...new Set([''].concat(group[1].split('|')).flatMap((option) => productDevelopmentPsdReviewExpand(phrase.replace(group[0], option))))];
+  }
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_HEADINGS = [];
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_FUZZY_HEADINGS = [];
+  for (const [lang, field, ...phrases] of PRODUCT_DEVELOPMENT_PSD_REVIEW_HEADING_WORDS) {
+    for (const phrase of phrases) {
+      const free = phrase[0] === '*';
+      for (const text of productDevelopmentPsdReviewExpand(free ? phrase.slice(1) : phrase)) {
+        const key = text.replace(/[^A-Z0-9]/g, '');
+        PRODUCT_DEVELOPMENT_PSD_REVIEW_HEADINGS.push({ lang, field, expression: new RegExp('^(?:' + text.replace(/\./g, '\\.').replace(/ /g, '\\s*') + ')\\s*(?:[:\\uFF1A]\\s*(.*))?' + (free ? '(?:\\s+(.*))?' : '') + '\\s*$', 'i') });
+        if (lang === 'en' && key.length >= 3) PRODUCT_DEVELOPMENT_PSD_REVIEW_FUZZY_HEADINGS.push({ field, word: text, key });
+      }
+    }
+  }
+
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_LANGUAGES = { es: '西班牙语', fr: '法语', it: '意大利语', de: '德语' };
+
+  // Net content is any standalone quantity, with or without a "NET"/"NET WT" label:
+  // "100G/3.53 OZ", "Net 100g / 3.53 oz", "NET WT. 10 g / 0.35 oz", "300 ml/ 10.1 fl. OZ".
+  // The unit is read as a short word so mistyped ones ("0.17FL.0Z", "1fI.oz") are still found;
+  // productDevelopmentPsdReviewNetUnits tells a real unit from a misspelled one.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_QUANTITY = String.raw`(\d+(?:[.,]\d+)?)\s*([A-Za-z](?:[A-Za-z0-9 .]{0,6}[A-Za-z0-9])?)`;
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_NET_RE = new RegExp(String.raw`^[（(]?\s*(?:(?:NET\s*(?:WT\.?|WEIGHT|CONTENTS?|VOLUME|FILL|QUANTITY)?|VOLUME|CONTENTS?|PESO\s+NETTO|POIDS\s+NET|PESO\s+L[ÍI]QUIDO|CONTENUTO\s+NETTO|NETTOGEWICHT|NETTOINHALT)\s*[:\uFF1A]?\s*)?`
+    + PRODUCT_DEVELOPMENT_PSD_REVIEW_QUANTITY + String.raw`(?:\s*[/|,，x×+()（）]\s*` + PRODUCT_DEVELOPMENT_PSD_REVIEW_QUANTITY + ')*[\\s.,;]*[)）]?$', 'i');
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_UNITS_RE = new RegExp(PRODUCT_DEVELOPMENT_PSD_REVIEW_QUANTITY, 'gi');
+  // Units of a quantity: the first word of a group is the unit, the others spell it out.
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_GROUPS = ['floz', 'oz', 'ml', 'l liter liters litre litres', 'g gram grams', 'kg', 'mg', 'cc',
+    'pack packs', 'pc pcs piece pieces', 'ct count', 'pad pads', 'patch patches', 'sheet sheets', 'pair pairs', 'capsule capsules caps',
+    'tablet tablets', 'wipe wipes', 'bag bags', 'teabag teabags', 'sachet sachets', 'stick sticks', 'unit units'];
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_NAMES = new Map(PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_GROUPS
+    .flatMap((group) => group.split(' ').map((word) => [word, group.split(' ')[0]])));
+  const PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_WORDS = [...PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_NAMES.keys()];
+
+  // Reviewed layouts that should keep their own name in the report. Recognition does not depend
+  // on them; add an entry once a layout has been reviewed under a specific label.
   const PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES = [
     {
       id: 'amz-eye-serum-carton-inner-card',
@@ -13711,10 +13867,6 @@
     return String(text || '').normalize('NFC').replace(/\s+/gu, ' ').trim();
   }
 
-  function productDevelopmentPsdReviewNameList(value) {
-    return String(value || '').split(/[;；]/).map((name) => name.trim()).filter(Boolean);
-  }
-
   function productDevelopmentPsdReviewIngredients(value) {
     // Preserve INCI locants such as 1,2-HEXANEDIOL and commas inside parentheses.
     const items = [];
@@ -13732,30 +13884,79 @@
     return items.concat(value.slice(start).trim()).filter(Boolean);
   }
 
-  function productDevelopmentPsdReviewBlocks(text) {
-    const blocks = Object.create(null);
-    let key = '';
-    for (const raw of text.split('\n')) {
-      const line = raw.trim();
-      const heading = /^(PRODUCT\s+NAME|ACTIVE\s+INGREDIENTS?|INACTIVE\s+INGREDIENTS?|INGREDIENTS?|DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?|WARNINGS?|SHELF\s+LIFE|E[ -]?MAIL|DISTRIBUTED\s+BY|ADDRESS|MFG|EXP|BATCH\s+NUMBER)\s*[:：]\s*(.*)$/i.exec(line);
-      if (heading) {
-        key = heading[1].toUpperCase().replace(/\s+/g, ' ');
-        blocks[key] = heading[2] || '';
-        continue;
+  // Amount and unit of every quantity in a net line. A mistyped unit ("FL.0Z", "1fI.oz") still
+  // resolves to its unit so the amounts can be compared, but `spelled` is false.
+  function productDevelopmentPsdReviewNetUnits(value) {
+    const names = PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_NAMES;
+    return Array.from(String(value || '').matchAll(PRODUCT_DEVELOPMENT_PSD_REVIEW_UNITS_RE), ([, amount, token]) => {
+      // A comma is a decimal separator ("2,12 OZ") unless it groups thousands ("1,000 ml").
+      const number = /,\d{3}$/.test(amount) ? amount.replace(',', '') : amount.replace(',', '.');
+      const raw = token.toLowerCase().replace(/[.\s]/g, '');
+      const key = names.has(raw) ? raw : raw.replace(/0/g, 'o').replace(/[1i|!]/g, 'l');
+      return { amount: Number(number), raw, unit: names.get(key) || key, spelled: names.has(raw) };
+    });
+  }
+
+  // A standalone quantity counts as net content when every unit is a real one, or one letter
+  // away from one. "24M" (shelf life) and "4 KIT" are left alone.
+  function productDevelopmentPsdReviewNetLine(line) {
+    if (!PRODUCT_DEVELOPMENT_PSD_REVIEW_NET_RE.test(line)) return false;
+    return productDevelopmentPsdReviewNetUnits(line).every(({ raw, unit, spelled }) => spelled
+      || (raw.length >= 3 && PRODUCT_DEVELOPMENT_PSD_REVIEW_UNIT_WORDS.some((word) => Math.abs(word.length - unit.length) <= 1
+        && productDevelopmentPsdReviewDistance(unit, word) <= 1)));
+  }
+
+  // Edit distance with adjacent transpositions, for spotting mistyped headings.
+  function productDevelopmentPsdReviewDistance(left, right) {
+    let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+    let older = null;
+    for (let i = 1; i <= left.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= right.length; j++) {
+        row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) row[j] = Math.min(row[j], older[j - 2] + 1);
       }
-      const net = line.match(/^(?:NET\s+(?:CONTENT|WT\.?)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?\s*(?:ML|G|L|MG)\b.*?)(?=\s+MADE\s+IN\b|$)/i);
-      const origin = line.match(/(?:^|\s)(MADE\s+IN\s+.+?)(?=\s+SHELF\s+LIFE\s*[:：]|$)/i);
-      const shelfLife = line.match(/(?:^|\s)(SHELF\s+LIFE\s*[:：]\s*.+)$/i);
-      if (net || origin || shelfLife) {
-        if (net) blocks.net = net[1];
-        if (origin) blocks.origin = origin[1];
-        if (shelfLife) blocks['SHELF LIFE'] = shelfLife[1].replace(/^SHELF\s+LIFE\s*[:：]\s*/i, '').trim();
-        key = '';
-      } else if (key && line) {
-        blocks[key] += (blocks[key] ? '\n' : '') + line;
-      }
+      older = previous;
+      previous = row;
     }
-    return blocks;
+    return previous[right.length];
+  }
+
+  // Tidy the copy of a text box for display: keep its lines, drop the padding around them.
+  function productDevelopmentPsdReviewTidy(text) {
+    return String(text || '').normalize('NFC').split('\n').map((line) => line.replace(/[^\S\n]+/g, ' ').trim()).filter(Boolean).join('\n');
+  }
+
+  // `isUsed` tells whether a field has already been read from the artwork.
+  function productDevelopmentPsdReviewHeading(line, isUsed) {
+    for (const entry of PRODUCT_DEVELOPMENT_PSD_REVIEW_HEADINGS) {
+      const match = entry.expression.exec(line);
+      if (!match) continue;
+      const rest = match[1] ?? match[2] ?? '';
+      const title = rest ? line.slice(0, line.length - rest.length) : line;
+      return { field: entry.field, lang: entry.lang, title: productDevelopmentPsdReviewNormalize(title.replace(/\s*[:\uFF1A]\s*$/, '')), inline: rest.trim() };
+    }
+    // A short colon-terminated line one or two edits away from a known heading is a mistyped
+    // heading: keep reading the copy under it and let the title row report the difference.
+    const match = /^([^\s:：][^:：]{0,47})\s*[:：]\s*(.*)$/.exec(line);
+    if (!match || (match[1].match(/\s/g) || []).length > 5) return null;
+    const key = match[1].normalize('NFC').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (key.length < 3) return null;
+    const limit = key.length <= 12 ? 1 : 2;
+    const candidates = [];
+    for (const candidate of PRODUCT_DEVELOPMENT_PSD_REVIEW_FUZZY_HEADINGS) {
+      if (Math.abs(candidate.key.length - key.length) > limit) continue;
+      const distance = productDevelopmentPsdReviewDistance(key, candidate.key);
+      if (distance <= limit) candidates.push({ ...candidate, distance, droppedFirst: candidate.key.length === key.length + 1 && candidate.key.endsWith(key) });
+    }
+    if (!candidates.length) return null;
+    const distance = Math.min(...candidates.map((candidate) => candidate.distance));
+    const closest = candidates.filter((candidate) => candidate.distance === distance);
+    // "NACTIVE INGREDIENTS" is one letter from both ACTIVE and INACTIVE INGREDIENTS: a heading
+    // that lost its first letter wins, then one whose copy has not been read yet.
+    const best = closest.find((candidate) => candidate.droppedFirst)
+      || (isUsed && closest.find((candidate) => !isUsed(candidate.field))) || closest[0];
+    return { field: best.field, lang: 'en', title: productDevelopmentPsdReviewNormalize(match[1]), inline: match[2].trim(), misspelled: best.word };
   }
 
   function productDevelopmentPsdReviewRepresentative(layers, role, company) {
@@ -13776,130 +13977,293 @@
   }
 
   function productDevelopmentPsdReviewReference(record) {
-    const sections = new Map(record.sections.map((section) => [section.key, section]));
-    const value = (key, heading) => {
-      const text = copywritingSectionCopyValue(sections.get(key));
-      return heading ? text.replace(heading, '').trim() : text;
+    const sections = new Map((record?.sections || []).map((section) => [section.key, section]));
+    // The approved heading is whatever the PLM copy writes before a colon. The section reader
+    // removes an uppercase heading; a mixed-case one ("Directions of Safe Use:") is removed here.
+    const headingOf = (key) => {
+      const match = /^([A-Za-z][A-Za-z0-9 &(\/).'_-]*?)\s*[:\uFF1A](?:\s|$)/.exec(String(sections.get(key)?.text || '').split(/\r?\n/, 1)[0].trim());
+      return match ? productDevelopmentPsdReviewNormalize(match[1]) : '';
     };
-    const name = value('productName', /^PRODUCT\s+NAME\s*[:：]\s*/i).split('\n')[0];
-    const names = productDevelopmentPsdReviewNameList((sections.get('functions')?.text || '').replace(/\n+/g, ';'));
+    const value = (key) => {
+      const text = copywritingSectionCopyValue(sections.get(key));
+      const heading = headingOf(key);
+      return heading && text.normalize('NFC').toLowerCase().startsWith(heading.toLowerCase()) ? text.slice(heading.length).replace(/^\s*[:：]\s*/, '') : text;
+    };
+    const headingIn = (pattern) => {
+      for (const section of record?.sections || []) {
+        const match = new RegExp('(?:^|\\n)(' + pattern + ')\\s*[:\\uFF1A]', 'im').exec(String(section.text || ''));
+        if (match) return productDevelopmentPsdReviewNormalize(match[1]);
+      }
+      return '';
+    };
+    const name = value('productName').split('\n')[0];
+    const names = (sections.get('functions')?.text || '').replace(/\n+/g, ';').split(/[;；]/).map((entry) => entry.trim()).filter(Boolean);
     if (name && productDevelopmentPsdReviewMatches(names[0] || '', name, 'name')) names.shift();
-    const ingredients = value('ingredients', /^INGREDIENTS?\s*[:：]\s*/i) ||
-      [value('activeIngredients', /^ACTIVE\s+INGREDIENTS?\s*[:：]\s*/i),
-        value('inactiveIngredients', /^INACTIVE\s+INGREDIENTS?\s*[:：]\s*/i)].filter(Boolean).join('\n');
+    // One cell can hold both lists with their headings, misspelled ones included.
+    const ingredients = [value('ingredients'), value('activeIngredients'), value('inactiveIngredients')]
+      .filter(Boolean).join('\n').replace(/^[A-Z ]*INGREDIENTS?\s*[:：][^\S\n]*/gim, '');
     const reference = {
       name,
       translations: names.join('\n'),
       net: sections.get('netContent')?.text || '',
       ingredients: productDevelopmentPsdReviewIngredients(ingredients).join('\n'),
-      directions: value('directions', /^DIRECTIONS(?:\s+OF\s+SAFE\s+USE)?\s*[:：]\s*/i),
-      warnings: value('warning', /^WARNINGS?\s*[:：]\s*/i),
+      directions: value('directions'),
+      warnings: value('warning'),
       safeUse: value('safeUse'),
-      shelfLife: value('shelfLife', /^SHELF\s+LIFE\s*[:：]\s*/i),
-      email: value('email', /^E[ -]?MAIL\s*[:：]\s*/i),
+      material: value('material'),
+      shelfLife: value('shelfLife'),
+      email: value('email'),
       origin: value('origin'),
-      distributor: value('distributedBy', /^DISTRIBUTED\s+BY\s*[:：]\s*/i),
-      address: value('address', /^ADDRESS\s*[:：]\s*/i),
+      distributor: value('distributedBy'),
+      address: value('address'),
       eu: value('euRep'),
       uk: value('ukRep'),
       us: value('usRep'),
+      titles: {
+        name: headingOf('productName'),
+        translations: String(sections.get('functionsHeading')?.text || '').replace(/\s*[:\uFF1A]\s*$/, '').trim(),
+        ingredients: headingOf('ingredients'),
+        activeIngredients: headingOf('activeIngredients') || headingIn(String.raw`ACTIVE\s+INGREDIENTS?`),
+        inactiveIngredients: headingOf('inactiveIngredients') || headingIn(String.raw`[A-Z]{1,8}\s?ACTIVE\s+INGREDIENTS?`),
+        directions: headingOf('directions'),
+        warnings: headingOf('warning'),
+        email: headingOf('email'),
+        shelfLife: headingOf('shelfLife'),
+        distributor: headingOf('distributedBy'),
+        address: headingOf('address'),
+        material: headingOf('material'),
+        eu: sections.has('euRep') ? 'EU REP' : '',
+        uk: sections.has('ukRep') ? 'UK REP' : '',
+        us: sections.has('usRep') ? 'US REP' : '',
+      },
     };
     if (reference.origin && !/^MADE\s+IN\b/i.test(reference.origin)) reference.origin = 'MADE IN ' + reference.origin;
     return reference;
   }
 
+  function productDevelopmentPsdReviewLayoutLabel(fileName, values, language) {
+    const material = /内卡/.test(fileName) ? '内卡' : /纸盒|carton|box/i.test(fileName) ? '纸盒'
+      : /印刷袋|袋/.test(fileName) ? '印刷袋' : /印刷管|软管/.test(fileName) ? '软管' : /印刷/.test(fileName) ? '印刷'
+        : /标签|label|sticker/i.test(fileName) ? '标签' : '';
+    const complete = Boolean(values.ingredients && values.directions && values.warnings);
+    const family = values.translations && complete ? '24 语言完整版'
+      : values.translations && (values.ingredients || values.directions || values.warnings) ? '24 语言版'
+        : values.translations ? '多语言名称条' : complete ? '完整信息版'
+          : values.ingredients || values.directions || values.warnings ? '信息版'
+            : values.net ? (values.name ? '品名与净含量' : '正面净含量') : values.name ? '正面品名' : '';
+    return [material, family, language ? language + '版' : ''].filter(Boolean).join(' · ');
+  }
+
   function productDevelopmentPsdReviewExtract(layers, fileName, reference) {
-    const candidates = layers.map((layer) => {
-      const blocks = productDevelopmentPsdReviewBlocks(layer.text);
-      const names = productDevelopmentPsdReviewNameList(layer.text.split('\n').find((line) => line.split(/[;；]/).length >= 5) || '');
-      const cartonName = blocks['PRODUCT NAME']?.split('\n')[0] || '';
-      const cartonEvidence = Boolean(blocks.INGREDIENTS || blocks['ACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENTS']
-        || blocks['DIRECTIONS OF SAFE USE'] || blocks.DIRECTIONS);
-      const distributorBlock = /^(?:DISTRIBUTED\s+BY|ADDRESS)\s*[:：]/i.test(layer.text.trim());
-      return { blocks, names, cartonName, cartonEvidence, distributorBlock };
-    });
-    const cartons = candidates.filter((item) => item.cartonName && item.cartonEvidence);
-    const labels = candidates.filter((item) => item.names.length >= 5 && item.blocks.net &&
-      (item.blocks['DISTRIBUTED BY'] || item.blocks.ADDRESS) && !item.cartonName && !item.cartonEvidence);
-    const matchingTemplate = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => (!template.fileName || template.fileName.test(fileName))
-      && template.markers.every((marker) => marker.test(layers.map((layer) => layer.text).join('\n'))));
-    const templateProductNames = matchingTemplate && candidates.filter((item) => item.cartonName);
-    const templateCopyEvidence = matchingTemplate && candidates.some((item) => item.cartonEvidence);
-    const registeredTemplate = templateProductNames && templateProductNames.length === 1 && templateCopyEvidence && labels.length === 0
-      ? {
-        ...templateProductNames[0],
-        blocks: candidates.reduce((merged, item) => {
-          Object.entries(item.blocks).forEach(([key, value]) => {
-            if (!value) return;
-            if (!merged[key]) merged[key] = value;
-            else if (/^(?:ACTIVE|INACTIVE) INGREDIENTS?$/.test(key)
-              && productDevelopmentPsdReviewNormalize(merged[key]) !== productDevelopmentPsdReviewNormalize(value)) {
-              merged[key] += '\n' + value;
-            }
-          });
-          return merged;
-        }, Object.create(null)),
+    const sections = Object.create(null);
+    // Field -> the heading a mistyped one was read as.
+    const misspelled = new Map();
+    const nets = [];
+    const strayNames = [];
+    const others = [];
+    let placeholder = '';
+    const open = (field, lang, title, inline) => {
+      const section = { field, lang, title, lines: inline ? [inline] : [] };
+      (sections[field] || (sections[field] = [])).push(section);
+      return section;
+    };
+    for (const layer of layers) {
+      // A section never continues into the next text layer.
+      let current = null;
+      let pipe = '';
+      const queue = [];
+      const isUsed = (field) => Boolean(sections[field]);
+      // "Functions|Funktionen|…" headings wrap over several lines and end at their colon.
+      const finishPipe = (title, rest) => {
+        const field = /^functions?\s*\|/i.test(title) ? 'translations' : /^safe\s*use\s*\|/i.test(title) ? 'safeUse'
+          : productDevelopmentPsdReviewHeading(title.split('|')[0].trim() + ':')?.field;
+        if (rest.trim()) queue.unshift(rest.trim());
+        current = field ? open(field, 'multi', title.trim(), '') : null;
+      };
+      for (const raw of String(layer.text || '').split('\n')) {
+        const line = raw.trim();
+        if (line) queue.push(line);
       }
-      : null;
-    if (!registeredTemplate && cartons.length + labels.length !== 1) return null;
-    const carton = registeredTemplate || cartons[0];
-    const [label] = labels;
-    const type = registeredTemplate ? matchingTemplate.type : carton ? 'carton' : 'label';
-    if (!registeredTemplate && (type === 'label' && /纸盒|carton/i.test(fileName) || type === 'carton' && /标签|(?:^|\b)label\b/i.test(fileName))) return null;
-    const { blocks, names } = carton || label;
-    const activeIngredients = blocks['ACTIVE INGREDIENTS'] || blocks['ACTIVE INGREDIENT'] || '';
-    const inactiveIngredients = blocks['INACTIVE INGREDIENTS'] || blocks['INACTIVE INGREDIENT'] || '';
-    const ingredients = blocks.INGREDIENTS || blocks.INGREDIENT || [activeIngredients, inactiveIngredients].filter(Boolean).join('\n');
-    // Some cartons keep the distributor panel in its own editable text layer.
-    const distributorBlocks = carton ? candidates.filter((item) => item.distributorBlock) : [];
-    const distributorValue = (key) => {
-      if (blocks[key]) return blocks[key];
-      const values = [...new Set(distributorBlocks.map((item) => item.blocks[key]).filter(Boolean))];
-      return values.length === 1 ? values[0] : '';
-    };
-    const values = {
-      name: carton ? carton.cartonName : names[0],
-      translations: names.slice(1).join('\n'),
-      net: blocks.net,
-      origin: blocks.origin,
-      distributor: distributorValue('DISTRIBUTED BY'),
-      address: distributorValue('ADDRESS'),
-      ingredients: ingredients && productDevelopmentPsdReviewIngredients(ingredients).join('\n'),
-      directions: blocks['DIRECTIONS OF SAFE USE'] || blocks.DIRECTIONS,
-      warnings: blocks.WARNING || blocks.WARNINGS,
-      shelfLife: blocks['SHELF LIFE'],
-      email: blocks['E-MAIL'] || blocks.EMAIL || blocks['E MAIL'],
-      mfg: blocks.MFG,
-      exp: blocks.EXP,
-      batchNumber: blocks['BATCH NUMBER'],
-      safeUse: layers.find((layer) => /^safe\s+use\s*\|/i.test(layer.text))?.text.match(/[:：]\s*([\s\S]+)/)?.[1]?.trim(),
-    };
-    for (const role of ['eu', 'uk', 'us']) {
-      values[role] = productDevelopmentPsdReviewRepresentative(layers, role, reference[role]?.split('\n')[0]);
+      if (queue.length === 1 && /^lorem\s+ipsum$/i.test(queue[0])) { placeholder = queue[0]; continue; }
+      while (queue.length) {
+        const line = queue.shift();
+        if (pipe) {
+          const joined = pipe + '\n' + line;
+          const colon = joined.search(/[:\uFF1A]/);
+          if (colon >= 0) { pipe = ''; finishPipe(joined.slice(0, colon), joined.slice(colon + 1)); continue; }
+          if (line.includes('|')) { pipe = joined; continue; }
+          finishPipe(pipe, '');
+          pipe = '';
+        }
+        if ((line.match(/\|/g) || []).length >= 2 && !productDevelopmentPsdReviewHeading(line, isUsed)) {
+          const colon = line.search(/[:\uFF1A]/);
+          if (colon >= 0) finishPipe(line.slice(0, colon), line.slice(colon + 1));
+          else pipe = line;
+          continue;
+        }
+        const heading = productDevelopmentPsdReviewHeading(line, isUsed);
+        if (heading) {
+          // Several facts can share a line: "100ML/ 3.38 FL.OZ\tMADE IN CHINA".
+          const tail = heading.inline.split(/\s{2,}|\t+/).map((part) => part.trim()).filter(Boolean);
+          heading.inline = tail.shift() || '';
+          queue.unshift(...tail);
+          if (heading.field === 'other') { others.push(heading.title); current = null; }
+          else {
+            current = open(heading.field, heading.lang, heading.title, heading.inline);
+            if (heading.misspelled) misspelled.set(heading.field, heading.misspelled);
+          }
+          continue;
+        }
+        if (productDevelopmentPsdReviewNetLine(line)) {
+          nets.push(line);
+          if (productDevelopmentPsdReviewNetUnits(line).some((part) => !part.spelled)) misspelled.set('net', 'NET');
+          current = null;
+          continue;
+        }
+        const parts = line.split(/\s{2,}|\t+/).map((part) => part.trim()).filter(Boolean);
+        if (parts.length > 1 && parts.slice(1).some((part) => productDevelopmentPsdReviewNetLine(part) || productDevelopmentPsdReviewHeading(part, isUsed))) {
+          queue.unshift(...parts);
+          continue;
+        }
+        if (current) current.lines.push(line);
+        else if ((line.match(/[;；]/g) || []).length >= 3) strayNames.push(line);
+      }
     }
-    return { type, template: registeredTemplate ? matchingTemplate.label : '', templateId: registeredTemplate ? matchingTemplate.id : '', values };
+
+    const english = (field) => (sections[field] || []).filter((section) => section.lang === 'en');
+    const values = {};
+    const titles = {};
+    const notes = {};
+    const conflicts = new Set();
+    // Every occurrence is collected so two panels that disagree are reported.
+    const scalar = (field, transform) => {
+      const found = (english(field).length ? english(field) : sections[field] || [])
+        .map((section) => ({ section, value: productDevelopmentPsdReviewTidy((transform || ((item) => item.lines.join('\n')))(section)) }))
+        .filter((item) => item.value);
+      if (!found.length) return;
+      const distinct = [];
+      for (const item of found) {
+        if (!distinct.some((other) => productDevelopmentPsdReviewComparable(other.value, field) === productDevelopmentPsdReviewComparable(item.value, field))) distinct.push(item);
+      }
+      values[field] = distinct.map((item) => item.value).join('\n\n');
+      if (distinct.length > 1) conflicts.add(field);
+      titles[field] = distinct[0].section.title;
+      if (!['en', 'multi'].includes(distinct[0].section.lang)) notes[field] = distinct[0].section.lang;
+    };
+
+    scalar('name', (section) => section.lines[0] || '');
+    const names = [];
+    const addNames = (text) => String(text).split(/[;；\n]/).map((piece) => productDevelopmentPsdReviewNormalize(piece)).filter(Boolean)
+      .forEach((piece) => { if (!names.includes(piece)) names.push(piece); });
+    if (values.name) values.name.split(/[;；]/).slice(1).map((piece) => piece.trim()).filter(Boolean).forEach(addNames);
+    strayNames.forEach(addNames);
+    for (const section of sections.translations || []) {
+      section.lines.forEach(addNames);
+      titles.translations = titles.translations || section.title;
+    }
+    if (values.name) values.name = values.name.split(/[;；]/)[0].trim();
+    // The name strip on a label starts with the English name, which the PLM name list leaves out.
+    if (!values.name && names.length && productDevelopmentPsdReviewMatches(names[0], reference?.name, 'name')) values.name = names.shift();
+    // A front label often carries nothing but the product name, set as a line of its own.
+    if (!values.name && reference?.name) {
+      const isName = (text) => productDevelopmentPsdReviewComparable(text, 'name') === productDevelopmentPsdReviewComparable(reference.name, 'name');
+      const lines = layers.map((layer) => productDevelopmentPsdReviewTidy(layer.text).split('\n'))
+        .find((candidate) => candidate.some(isName) || isName(candidate.join(' ')));
+      values.name = lines ? (lines.find(isName) || lines.join(' ')) : '';
+    }
+    if (values.name && names.length && productDevelopmentPsdReviewMatches(names[0], values.name, 'name')) names.shift();
+    if (names.length) values.translations = names.join('\n');
+
+    for (const field of ['directions', 'warnings', 'safeUse', 'material']) scalar(field);
+    for (const field of ['shelfLife', 'email', 'mfg', 'exp', 'batchNumber']) scalar(field, (section) => section.lines[0] || '');
+    for (const field of ['distributor', 'address']) scalar(field);
+    scalar('origin', (section) => [section.title.replace(/^(?:ORIGIN|COUNTRY\s+OF\s+ORIGIN)$/i, ''), section.lines.join(' ')].filter(Boolean).join(' '));
+    const ingredientParts = [];
+    for (const field of ['activeIngredients', 'inactiveIngredients', 'ingredients']) {
+      const list = english(field).length ? english(field) : sections[field] || [];
+      const section = list[0];
+      if (!section) continue;
+      titles[field] = section.title;
+      if (!['en', 'multi'].includes(section.lang)) notes[field] = notes.ingredients = section.lang;
+      const text = section.lines.join('\n');
+      if (text.trim()) ingredientParts.push(productDevelopmentPsdReviewIngredients(text).join('\n'));
+    }
+    if (ingredientParts.length) values.ingredients = ingredientParts.join('\n\n');
+    if (nets.length) values.net = Array.from(new Set(nets.map((net) => productDevelopmentPsdReviewNormalize(net)))).join('\n');
+    if (others.length) values.other = Array.from(new Set(others)).join('\n');
+    if (placeholder) values.placeholder = placeholder;
+    for (const role of ['eu', 'uk', 'us']) {
+      values[role] = productDevelopmentPsdReviewRepresentative(layers, role, reference?.[role]?.split('\n')[0]);
+      const marker = layers.find((layer) => layer.text.trim().toUpperCase() === role.toUpperCase());
+      // "EU" and "REP" are usually two small layers beside the address.
+      if (values[role] && (layers.some((layer) => /^rep$/i.test(layer.text.trim())) || (marker && /\bREP\b/i.test(marker.text)))) titles[role] = role.toUpperCase() + ' REP';
+    }
+    if (!Object.values(values).some(Boolean)) return null;
+
+    const info = Boolean(values.ingredients || values.directions || values.warnings);
+    const type = /纸盒|内卡|carton|box/i.test(fileName) ? 'carton'
+      : /标签|印刷|贴|袋|软管|label|print|sticker|bag|tube/i.test(fileName) ? 'label' : info ? 'carton' : 'label';
+    const registered = PRODUCT_DEVELOPMENT_PSD_REVIEW_TEMPLATES.find((template) => (!template.fileName || template.fileName.test(fileName))
+      && template.markers.every((marker) => marker.test(layers.map((layer) => layer.text).join('\n'))));
+    const language = PRODUCT_DEVELOPMENT_PSD_REVIEW_LANGUAGES[notes.name || notes.ingredients || ''] || '';
+    return {
+      type: registered ? registered.type : type,
+      template: registered ? registered.label : productDevelopmentPsdReviewLayoutLabel(fileName, values, language),
+      templateId: registered ? registered.id : '',
+      values,
+      titles,
+      notes,
+      conflicts,
+      misspelled,
+    };
+  }
+
+  // Whole-word case styles ("PRODUCT NAME:" and "Product Name:") are the same title; a word
+  // that changes case midway ("INGREDIENTs", "WarningS") is reported as a difference.
+  function productDevelopmentPsdReviewTitleKey(text) {
+    return String(text || '').normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2018\u2019`]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, '').replace(/:+$/, '').toLowerCase();
+  }
+
+  function productDevelopmentPsdReviewTitleMixedCase(text) {
+    // Only English headings are compared, so ASCII case is all that matters here.
+    return String(text || '').normalize('NFC').split(/[^A-Za-z]+/).some((word) => {
+      if (word.length < 2) return false;
+      const upper = /[A-Z]/;
+      const lower = /[a-z]/;
+      return lower.test(word[0]) ? upper.test(word.slice(1)) : upper.test(word.slice(1)) && lower.test(word.slice(1));
+    });
+  }
+
+  function productDevelopmentPsdReviewTitleStatus(actual, expected) {
+    if (productDevelopmentPsdReviewTitleKey(actual) !== productDevelopmentPsdReviewTitleKey(expected)) return 'difference';
+    return productDevelopmentPsdReviewTitleMixedCase(actual) ? 'difference' : 'match';
   }
 
   function productDevelopmentPsdReviewComparable(value, field) {
-    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).replace(/[‐‑‒–—−]/g, '-').toLowerCase();
+    const normalize = (text) => productDevelopmentPsdReviewNormalize(text).replace(/[‐‑‒–—−]/g, '-').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
     if (field === 'email') {
       const addresses = String(value || '').match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi) || [];
       return addresses.map(normalize).sort().join('\n');
     }
-    if (field === 'ingredients' || field === 'translations') return String(value || '').split('\n').map(normalize).filter(Boolean).join('\n');
-    if (field === 'directions') {
-      return String(value || '').split('\n').map((line) => normalize(line).replace(/^\s*\d+\s*[.)、]\s*/, '')).join('\n');
+    if (field === 'ingredients') return String(value || '').split('\n').map((line) => normalize(line).replace(/\s+/g, '')).filter(Boolean).join('\n');
+    if (field === 'origin') return 'made in ' + normalize(value).replace(/^(?:made|produced|manufactured)\s+in\s+/, '');
+    // Prose is compared without line wraps and list numbering, which differ per text box.
+    if (field === 'directions' || field === 'warnings') {
+      return String(value || '').split(/\n\s*\n/).map((block) => block.split('\n')
+        .map((line) => normalize(line).replace(/(^|\s)\d{1,2}\s*[.)、．](?=\s|$)/g, ' ').replace(/^[\s•·▪◦*-]+/, ''))
+        .join('').replace(/\s+/g, '')).join('\n\n');
     }
-    return normalize(value).replace(/\s*([,，])\s*/g, ',');
+    if (field === 'translations') return String(value || '').split('\n').map(normalize).filter(Boolean).join('\n');
+    return normalize(value).replace(/\s*[,，、]\s*/g, ',');
   }
 
   function productDevelopmentPsdReviewMatches(actual, expected, field) {
+    // Net content is compared amount by amount, so "100G/3.53 OZ" and "Net 100g / 3.53 oz" agree.
     if (field === 'net') {
-      const units = (value) => Array.from(value.toLowerCase().matchAll(/(\d+(?:[.,]\d+)?)\s*(fl\.?\s*oz\.?|ml|g|l|mg|oz\.?)\b/g),
-        ([, amount, unit]) => ({ amount: Number(amount.replace(',', '.')), unit: unit.replace(/[.\s]/g, '') }));
-      const target = units(expected);
+      const target = productDevelopmentPsdReviewNetUnits(expected);
       if (target.length) {
-        const measured = units(actual);
+        const measured = productDevelopmentPsdReviewNetUnits(actual);
         return target.every(({ unit, amount }) => {
           const sameUnit = measured.filter((item) => item.unit === unit);
           return sameUnit.length && sameUnit.every((item) => item.amount === amount);
@@ -13912,17 +14276,50 @@
   function productDevelopmentPsdReviewAssess(report, fileName, reference) {
     const extracted = productDevelopmentPsdReviewExtract(report.layers, fileName, reference);
     if (!extracted) return { ...report, type: '', rows: [] };
-    const rows = PRODUCT_DEVELOPMENT_ROLL_ON_PSD_FIELDS.flatMap(([key, label, scope]) => {
-      const scopes = scope ? Array.isArray(scope) ? scope : [scope] : [];
-      if (scopes.length && !scopes.includes(extracted.type) && !scopes.includes(extracted.templateId)) return [];
-      const actual = extracted.values[key] || '';
+    const rows = [];
+    for (const [key, label, scope] of PRODUCT_DEVELOPMENT_PSD_REVIEW_FIELDS) {
+      const actualValue = extracted.values[key] || '';
       const expected = reference[key] || '';
-      if (!actual && !expected) return [];
-      const status = !actual ? 'unread' : !expected ? 'reference' :
-        productDevelopmentPsdReviewMatches(actual, expected, key) ? 'match' : 'difference';
-      return [{ key, label, actual, expected, status }];
-    });
-    return { ...report, type: extracted.type, template: extracted.template, rows };
+      // A copy block that the artwork does not carry at all is only a finding on the artwork
+      // types named for the field; anything the artwork does carry is always compared.
+      const outsideScope = Array.isArray(scope) && (!scope.length || (!scope.includes(extracted.type) && !scope.includes(extracted.templateId)));
+      if (!actualValue && (!expected || outsideScope)) continue;
+      for (const titleField of key === 'ingredients' ? ['ingredients', 'activeIngredients', 'inactiveIngredients'] : [key]) {
+        const titleLabel = PRODUCT_DEVELOPMENT_PSD_REVIEW_TITLE_LABELS[titleField];
+        const title = extracted.titles[titleField];
+        const misspelled = extracted.misspelled.get(titleField);
+        const expectedTitle = reference.titles?.[titleField] || PRODUCT_DEVELOPMENT_PSD_REVIEW_FALLBACK_TITLES[titleField] || misspelled || '';
+        // A heading is compared where the PLM copy has the block under it, or when it is
+        // misspelled; never when the artwork heading is in another language.
+        if (!titleLabel || !title || !expectedTitle || extracted.notes[titleField] || (!misspelled && !expected)) continue;
+        const same = productDevelopmentPsdReviewTitleKey(title) === productDevelopmentPsdReviewTitleKey(expectedTitle);
+        rows.push(misspelled
+          ? { key: 'title:' + titleField, label: titleLabel, actual: title, expected: expectedTitle, status: 'difference',
+            note: !expected ? 'PSD 标题疑似拼写错误。' : same ? 'PSD 与 PLM 文案里的标题都有拼写错误，需一并更正。' : 'PSD 标题疑似拼写错误。' }
+          : { key: 'title:' + titleField, label: titleLabel, actual: title, expected: expectedTitle,
+            status: productDevelopmentPsdReviewTitleStatus(title, expectedTitle) });
+      }
+      const note = extracted.notes[key] ? 'PSD 是' + (PRODUCT_DEVELOPMENT_PSD_REVIEW_LANGUAGES[extracted.notes[key]] || extracted.notes[key]) + '文案，PLM 文案里没有该语言，请人工核对。' : '';
+      let shown = key === 'placeholder' && !expected ? '（不应出现占位文字）' : expected;
+      const actual = key === 'origin' && actualValue && !/^MADE\s+IN\b/i.test(actualValue) ? 'MADE IN ' + actualValue : actualValue;
+      let status;
+      if (key === 'placeholder') status = 'difference';
+      else if (extracted.conflicts.has(key)) status = 'difference';
+      else if (key === 'net' && extracted.misspelled.has('net')) status = 'difference';
+      else if (key === 'name' && note && actual) {
+        // A localized product name is approved when it is one of the translated names; any other
+        // is left for a person to read, since the PLM copy has no translation to disagree with.
+        shown = (reference.translations || '').split('\n').find((entry) => productDevelopmentPsdReviewComparable(entry, 'name') === productDevelopmentPsdReviewComparable(actual, 'name')) || expected;
+        status = shown !== expected ? 'match' : 'unread';
+      } else if (!actual) status = 'unread';
+      else if (!expected) status = 'reference';
+      else if (note) status = 'unread';
+      else status = productDevelopmentPsdReviewMatches(actual, expected, key) ? 'match' : 'difference';
+      const rowNote = extracted.conflicts.has(key) ? '图中有 ' + String(actual).split(/\n\s*\n/).length + ' 处内容不一致的' + label + '。'
+        : key === 'net' && extracted.misspelled.has('net') ? '净含量的单位写法疑似有误（如 0Z 应为 OZ）。' : note;
+      rows.push(rowNote ? { key, label, actual, expected: shown, status, note: rowNote } : { key, label, actual, expected: shown, status });
+    }
+    return { ...report, type: extracted.type, template: extracted.template, templateId: extracted.templateId, rows };
   }
   const PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS = {
     difference: '有差异', unread: '待确认图层', match: '一致', reference: '仅提取',
@@ -13967,7 +14364,9 @@
 
   function productDevelopmentPsdReviewIssue(report, error) {
     if (error) return String(error);
-    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) return '未识别到已登记纸盒/标签模板';
+    if (!report || !report.type || !Array.isArray(report.rows) || !report.rows.length) {
+      return report?.layers?.length ? '未识别到可核对的文案字段' : '没有可编辑的可见文字';
+    }
     const rows = report.rows.filter((row) => row.status === 'difference' || row.status === 'unread');
     return rows.length
       ? rows.map((row) => row.label + (row.status === 'unread' ? '未读取' : '有差异')).join('、')
@@ -14002,7 +14401,7 @@
         nested.forEach((archive) => archiveDirectories.push({ entryName: child.name, archive }));
       }
       let productPsdCount = 0;
-      for (const rootFile of productEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd)$/i.test(entry.name) && /纸盒|标签|印刷/.test(entry.name))) {
+      for (const rootFile of productEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name) && /纸盒|标签|印刷/.test(entry.name))) {
         const file = await rootFile.handle.getFile();
         files.push(file);
         metadata.push({
@@ -14014,7 +14413,7 @@
       }
       for (const { entryName, archive } of archiveDirectories) {
         const archiveFiles = (await productDevelopmentPsdReviewDirectoryEntries(archive.handle))
-          .filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
+          .filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name));
         for (const fileEntry of archiveFiles) {
           const file = await fileEntry.handle.getFile();
           files.push(file);
@@ -14070,8 +14469,8 @@
     if (!sourceEntry) throw new Error('商品目录中没有找到“品牌 产品名-编码”入口文件夹');
     const sourceDirectory = sourceEntry.handle;
     const sourceEntries = await productDevelopmentPsdReviewDirectoryEntries(sourceDirectory);
-    const psdEntries = sourceEntries.filter((entry) => entry.handle.kind === 'file' && /\.psd$/i.test(entry.name));
-    if (!psdEntries.length) throw new Error('入口文件夹中没有 PSD 文件');
+    const psdEntries = sourceEntries.filter((entry) => entry.handle.kind === 'file' && /\.(psd|psb)$/i.test(entry.name));
+    if (!psdEntries.length) throw new Error('入口文件夹中没有 PSD/PSB 文件');
 
     message('正在审核 ' + psdEntries.length + ' 个 PSD…');
     const results = [];
@@ -14173,8 +14572,9 @@
         report.layers.map((layer) => '<details><summary>' + escapeHtml(layer.name) + '</summary><pre>' + escapeHtml(layer.text) + '</pre></details>').join('') + '</div>' + summary;
     }
     if (!report.type) {
-      return '<div class="pfh-psd-toolbar"><strong>模板待确认</strong>' + rawButton + '</div><div class="pfh-psd-empty">' +
-        (report.layers.length ? '<p>此文件的版面尚未登记。可查看图层原文。</p>' : '<p>没有读到可编辑的可见文字。请检查 Photoshop 源文件。</p>') + '</div>' + summary;
+      return '<div class="pfh-psd-toolbar"><strong>版面待确认</strong>' + rawButton + '</div><div class="pfh-psd-empty">' +
+        (report.layers.length ? '<p>可读文字里没有品名、净含量、成分、使用方法这类可核对的字段（常见于只有品牌和卖点的正面稿）。可查看图层原文。</p>'
+          : '<p>没有读到可编辑的可见文字。文字可能已合成为图像，或放在链接的智能对象里；请在 Photoshop 中确认。</p>') + '</div>' + summary;
     }
 
     const review = report.rows.filter((row) => row.status === 'difference' || row.status === 'unread');
@@ -14184,7 +14584,7 @@
     const controls = '<div class="pfh-psd-filter" aria-label="筛选审核字段">' +
       '<button type="button" data-psd-filter="review" aria-pressed="' + (file.filter === 'review') + '">待复核 <b>' + review.length + '</b></button>' +
       '<button type="button" data-psd-filter="all" aria-pressed="' + (file.filter === 'all') + '">全部字段 <b>' + report.rows.length + '</b></button></div>';
-    const templateLabel = report.template ? '<strong class="pfh-psd-template-label">已登记模板 · ' + escapeHtml(report.template) + '</strong>' : '';
+    const templateLabel = report.template ? '<strong class="pfh-psd-template-label">' + (report.templateId ? '已登记模板 · ' : '识别版面 · ') + escapeHtml(report.template) + '</strong>' : '';
     const nav = '<div class="pfh-psd-fields" aria-label="对照字段">' + rows.map((row) =>
       '<button type="button" data-psd-field="' + row.key + '" aria-pressed="' + (row === active) + '"><strong>' + row.label +
       '</strong><span data-status="' + row.status + '">' + PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS[row.status] + '</span></button>').join('') + '</div>';
@@ -14199,11 +14599,13 @@
       const [expected, actual] = active.status === 'difference'
         ? productDevelopmentPsdReviewHighlight(active.expected, active.actual)
         : [escapeHtml(active.expected), escapeHtml(active.actual)];
+      const note = active.note || (/^title:/.test(active.key) ? '标题与 PLM 文案逐字核对，忽略整体大小写与空格。'
+        : active.key === 'net' ? '按 PLM 文案里的计量单位核对。' : '');
       body = '<div class="pfh-psd-comparison">' + nav + '<section class="pfh-psd-readout"><div class="pfh-psd-field-heading"><h4>' +
         active.label + '</h4><span data-status="' + active.status + '">' + PRODUCT_DEVELOPMENT_PSD_REVIEW_STATUS[active.status] + '</span></div>' +
         '<div class="pfh-psd-pair"><div><h5>设计端 PLM 文案</h5><pre>' + (expected || '当前 PLM 文案中无此字段') +
         '</pre></div><div><h5>PSD 图层原文</h5><pre>' + (actual || '可读取的图层中未定位到此字段') + '</pre></div></div>' +
-        (active.key === 'net' ? '<p class="pfh-psd-field-note">按 PLM 文案里的计量单位核对。</p>' : '') + '</section></div>';
+        (note ? '<p class="pfh-psd-field-note">' + escapeHtml(note) + '</p>' : '') + '</section></div>';
     }
     return '<div class="pfh-psd-toolbar">' + templateLabel + controls + rawButton + '</div>' + passed + body + summary;
   }
@@ -14345,10 +14747,10 @@
       (autoMatch ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="audit-archive"><strong>只读审核已归档文件夹</strong><small>选择工作目录，逐个核对各产品“03 纸盒标签”里的 PSD；只读取和报告，不移动或改名</small></button>' : '') +
       (config.autoProcess ? '<button type="button" class="pfh-psd-auto-process" data-psd-control="auto-process"><strong>选择当前商品文件夹，自动审核并归档通过的 PSD</strong><small>请选择名称包含当前 SKU 的商品目录，且其中有“品牌 产品名-编码”入口文件夹</small></button>' : '') +
       '<button type="button" class="pfh-psd-drop" data-psd-control="browse" autofocus>' + iconHtml('upload') +
-      '<span><strong>' + (autoMatch ? '批量拖入、选择或粘贴 PSD' : '单独拖入 PSD 检查') + '</strong><small>' + (autoMatch
+      '<span><strong>' + (autoMatch ? '批量拖入、选择或粘贴 PSD/PSB' : '单独拖入 PSD/PSB 检查') + '</strong><small>' + (autoMatch
         ? '按名称中的包装/印刷编码自动匹配产品；支持一次选择或粘贴多个文件'
         : '也可将鼠标停在这里，按 Ctrl+V 粘贴文件') + '</small></span></button>' +
-      '<input type="file" accept=".psd,image/vnd.adobe.photoshop" multiple hidden>' +
+      '<input type="file" accept=".psd,.psb,image/vnd.adobe.photoshop" multiple hidden>' +
       '<div class="pfh-psd-message" role="status" hidden></div><div data-psd-results></div></div>';
     const input = dialog.querySelector('input');
     const drop = dialog.querySelector('.pfh-psd-drop');
@@ -14364,7 +14766,7 @@
       const focused = previous && Array.from(previous.attributes).find(({ name }) => name.startsWith('data-psd-'));
       const files = entries.length ? '<nav class="pfh-psd-files" aria-label="包装文件">' + entries.map((file, index) => {
         const type = file.report?.type;
-        const label = file.moved ? '已归档' : file.moveError ? '未移动' : file.passed ? '通过' : file.error || file.matchError ? '失败' : file.report ? '有问题' : type === 'carton' ? '纸盒' : type === 'label' ? '标签' : '读取中';
+        const label = file.moved ? '已归档' : file.moveError ? '未移动' : file.passed ? '通过' : file.error || file.matchError ? '失败' : file.report ? (file.report.type ? '有问题' : '待确认') : type === 'carton' ? '纸盒' : type === 'label' ? '标签' : '读取中';
         return '<button type="button" data-psd-file="' + index + '" aria-pressed="' + (index === selected) + '" title="' +
           escapeHtml(file.name) + '"><span>' + label + '</span><strong>' + escapeHtml(file.name) + '</strong></button>';
       }).join('') + '</nav>' : '';
@@ -14390,7 +14792,7 @@
       const firstNewIndex = entries.length;
       for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
         const file = files[fileIndex];
-        if (!/\.psd$/i.test(file.name) && file.type !== 'image/vnd.adobe.photoshop') {
+        if (!/\.(psd|psb)$/i.test(file.name) && file.type !== 'image/vnd.adobe.photoshop') {
           unsupported++;
           continue;
         }
@@ -14401,7 +14803,7 @@
         entries.push({ id, name: file.name, pending: file, folderSku: metadata.sku || '', sourcePath: metadata.sourcePath || '', filter: 'review', field: '', raw: false });
         added++;
       }
-      message(unsupported ? '仅支持 PSD。已忽略 ' + unsupported + ' 个其他格式的文件。' : added ? '' : '所选 PSD 已在列表中。');
+      message(unsupported ? '仅支持 PSD/PSB。已忽略 ' + unsupported + ' 个其他格式的文件。' : added ? '' : '所选文件已在列表中。');
       if (!added) return;
       reading = true;
       render();
