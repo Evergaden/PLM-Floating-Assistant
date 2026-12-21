@@ -64,6 +64,28 @@
   background: #faf9fd;
   cursor: pointer;
 }
+.packaging-front-paste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 7px 8px;
+  border: 1px solid #deddea;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .78);
+}
+.packaging-front-paste:not(:has(button:disabled)):is(:hover, :focus-within) {
+  border-color: #a290ed;
+  background: #f6f3ff;
+}
+.packaging-front-paste button {
+  flex: none;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.packaging-front-details { display: grid; gap: 2px; min-width: 0; }
+.packaging-front-details span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#packaging-front-paste-hint { color: #54546b; font-size: 12px; font-weight: 400; }
 .packaging-output-location span {
   flex: 1;
   min-width: 0;

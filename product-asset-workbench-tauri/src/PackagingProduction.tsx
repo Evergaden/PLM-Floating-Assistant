@@ -12,6 +12,7 @@ import "./packaging-production.css";
 
 const CATALOG_PATH = "plm-workbench.packaging-catalog-path";
 const OUTPUT_PATH = "plm-workbench.packaging-proof-output";
+const FRONT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const labels = { carton: "纸盒", label: "标签" };
 const filename = (path: string) => path.split(/[\\/]/).at(-1) ?? path;
 const normalise = (value: string) => value.trim().toLowerCase();
@@ -42,6 +43,7 @@ export default function PackagingProduction({
   const [layoutNotes, setLayoutNotes] = useState<string[]>([]);
   const [output, setOutput] = useState<(SavedPackagingProof & { url: string; elapsedMs: number }) | null>(null);
   const frontInput = useRef<HTMLInputElement>(null);
+  const frontField = useRef<HTMLDivElement>(null);
   const sideInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -61,6 +63,28 @@ export default function PackagingProduction({
     if (output) URL.revokeObjectURL(output.url);
   }, [output]);
 
+  useEffect(() => {
+    if (!active || busy) return;
+
+    function pasteFront(event: ClipboardEvent) {
+      const field = frontField.current;
+      const clipboard = event.clipboardData;
+      if (!clipboard || !field?.matches(":hover, :focus-within")) return;
+
+      const image = Array.from(clipboard.files).find(file => FRONT_IMAGE_TYPES.includes(file.type))
+        ?? Array.from(clipboard.items).find(item => item.kind === "file" && FRONT_IMAGE_TYPES.includes(item.type))?.getAsFile();
+      if (!image) return;
+
+      event.preventDefault();
+      const extension = image.type === "image/jpeg" ? "jpg" : image.type.split("/")[1];
+      setFront(new File([image], `剪贴板图片.${extension}`, { type: image.type }));
+      setError("");
+    }
+
+    document.addEventListener("paste", pasteFront);
+    return () => document.removeEventListener("paste", pasteFront);
+  }, [active, busy]);
+
   const results = useMemo(() => {
     if (sku || !normalise(query)) return [];
     const words = normalise(query).split(/\s+/);
@@ -76,7 +100,6 @@ export default function PackagingProduction({
   const productFolder = product && rows.find(row => row.product.sku === product.sku)?.folder;
 
   function resetArtwork() {
-    if (frontInput.current) frontInput.current.value = "";
     if (sideInput.current) sideInput.current.value = "";
     setFront(null);
     setSide(null);
@@ -201,10 +224,24 @@ export default function PackagingProduction({
           {chosen && <p className="packaging-reference" title={chosen.reference}><Box size={16} />{describeTemplate(chosen)}</p>}
           {product && catalog && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的{labels[kind]}模板。</p>}
           {catalog === null && <p className="packaging-hint">导入分析生成的 packaging-template-catalog.json 后即可匹配旧稿。</p>}
-          <label className="packaging-field">
+          <div className="packaging-field">
             <span>正面设计图 <small>必选</small></span>
-            <input ref={frontInput} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || !chosen} onChange={event => setFront(event.target.files?.[0] ?? null)} />
-          </label>
+            <div className="packaging-front-paste" ref={frontField}>
+              <input ref={frontInput} type="file" hidden accept={FRONT_IMAGE_TYPES.join(",")} disabled={busy} onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) {
+                  setFront(file);
+                  setError("");
+                }
+              }} />
+              <button className="secondary" type="button" disabled={busy} aria-label="选择正面设计图" aria-describedby="packaging-front-paste-hint" onClick={() => frontInput.current?.click()}>选择文件</button>
+              <div className="packaging-front-details">
+                {front && <span title={front.name} aria-live="polite">{front.name}</span>}
+                <span id="packaging-front-paste-hint">悬停后按 Ctrl+V 粘贴图片</span>
+              </div>
+            </div>
+          </div>
           {chosen?.side && (
             <div className="packaging-side">
               <label className="packaging-field">
