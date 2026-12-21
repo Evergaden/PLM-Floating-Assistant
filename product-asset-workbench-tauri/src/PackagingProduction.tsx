@@ -5,7 +5,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { Box, FileImage, FolderOpen, LoaderCircle, Search } from "lucide-react";
 import type { FinalizedProduct, ProductPreview } from "./types";
 import {
-  packagingProofJob, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
+  packagingProofJob, requiresMultilingualCarton, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
 } from "./packaging/proof-plan.mjs";
 import { generatePackagingProof, savePackagingProof, type SavedPackagingProof } from "./packaging/proof-client";
 import "./packaging-production.css";
@@ -222,7 +222,11 @@ export default function PackagingProduction({
             </label>
           )}
           {chosen && <p className="packaging-reference" title={chosen.reference}><Box size={16} />{describeTemplate(chosen)}</p>}
-          {product && catalog && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的{labels[kind]}模板。</p>}
+          {product && catalog && !templates.length && <p className="packaging-hint">
+            {kind === "carton" && requiresMultilingualCarton(product)
+              ? "没有匹配的 24 国纸盒模板。需要同尺寸、包含多语言功效标题和正文位置的旧稿。"
+              : `找不到尺寸和结构已核对的${labels[kind]}模板。`}
+          </p>}
           {catalog === null && <p className="packaging-hint">导入分析生成的 packaging-template-catalog.json 后即可匹配旧稿。</p>}
           <div className="packaging-field">
             <span>正面设计图 <small>必选</small></span>

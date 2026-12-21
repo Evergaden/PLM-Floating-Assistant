@@ -59,5 +59,6 @@ export interface PackagingJob<T> {
   omittedFields: string[];
   reservedFields: string[];
 }
+export function requiresMultilingualCarton(product: FinalizedProduct): boolean;
 export function selectPackagingTemplates(catalog: PackagingCatalog, product: FinalizedProduct, kind: ProofKind): PackagingTemplate[];
 export function packagingProofJob<T>(template: PackagingTemplate, product: FinalizedProduct, front: T, side: T | null): PackagingJob<T>;

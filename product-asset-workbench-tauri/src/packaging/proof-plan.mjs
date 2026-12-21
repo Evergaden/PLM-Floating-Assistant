@@ -1,17 +1,19 @@
 const MAIN = ['productName', 'functionsHeading', 'functions', 'activeIngredients', 'inactiveIngredients', 'ingredients', 'warning'];
 const DIRECTIONS = ['directions', 'origin', 'shelfLife', 'netContent'];
 const REPRESENTATIVES = ['distributedBy', 'address', 'email', 'euRep', 'ukRep', 'usRep'];
+const MULTILINGUAL_FUNCTIONS = ['functionsHeading', 'functions'];
 
 const sameSize = (a, b) => a?.length === b?.length && a.every((value, index) => Math.abs(value - b[index]) <= 0.03);
 const basename = value => value.split(/[\\/]/).at(-1);
 const TITLES = {
   productName: 'PRODUCT NAME', ingredients: 'INGREDIENTS', activeIngredients: 'ACTIVE INGREDIENTS',
   inactiveIngredients: 'INACTIVE INGREDIENTS', directions: 'DIRECTIONS OF SAFE USE', warning: 'WARNING',
-  email: 'E-MAIL', netContent: 'NET', distributedBy: 'DISTRIBUTED BY', shelfLife: 'SHELF LIFE', address: 'ADDRESS',
+  email: 'E-MAIL', distributedBy: 'DISTRIBUTED BY', shelfLife: 'SHELF LIFE', address: 'ADDRESS',
 };
 
 function sectionRuns(key, value, arrangement, inlineSpace) {
   if (!value) return [];
+  if (key === 'netContent') return [{ text: value, bold: true }];
   if (key === 'functionsHeading') {
     const divider = value.indexOf('|');
     return divider < 0 ? [{ text: value.toUpperCase(), bold: true }]
@@ -28,7 +30,7 @@ function sectionRuns(key, value, arrangement, inlineSpace) {
   const content = match ? value.slice(match[0].length) : value;
   const heading = match ? match[1].trim().toUpperCase() : title;
   const separator = (arrangement ?? (match?.[0].includes('\n') ? 'above' : 'inline')) === 'above' ? '\n' : inlineSpace === false ? '' : ' ';
-  return [{ text: `${heading}:`, bold: true }, { text: separator + content, bold: ['shelfLife', 'netContent'].includes(key) }];
+  return [{ text: `${heading}:`, bold: true }, { text: separator + content, bold: key === 'shelfLife' }];
 }
 
 function assembleRuns(fields, sections, defaultGap) {
@@ -46,11 +48,25 @@ function intersects(a, b) {
   return a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 }
 
+export function requiresMultilingualCarton(product) {
+  return product.copywriting?.sections.some(section =>
+    MULTILINGUAL_FUNCTIONS.includes(section.key) && Boolean(section.text?.trim()) && /24\s*国/u.test(section.label || '')
+  ) ?? false;
+}
+
+function hasMultilingualFunctions(template) {
+  return MULTILINGUAL_FUNCTIONS.every(key => template.copySlots?.some(slot =>
+    slot.fields.some(field => field.key === key)
+  ));
+}
+
 export function selectPackagingTemplates(catalog, product, kind) {
   const carton = kind === 'carton';
   const size = product.packageNums;
   if (carton && (size?.length !== 3 || !size.every(value => Number.isFinite(value) && value > 0))) return [];
+  const multilingual = carton && requiresMultilingualCarton(product);
   const onlyUsable = catalog.templates.filter(template => template.kind === kind &&
+    (!multilingual || hasMultilingualFunctions(template)) &&
     (carton ? sameSize(template.sizeCm, size) : product.printCode ? template.materials.includes(product.printCode) : template.sku === product.sku));
   const sameSku = onlyUsable.filter(template => template.sku === product.sku);
   const relevant = sameSku.length ? sameSku : onlyUsable;
@@ -67,6 +83,9 @@ export function selectPackagingTemplates(catalog, product, kind) {
 export function packagingProofJob(template, product, front, side) {
   if (!front) throw new Error('请提供正面设计图。');
   if (side && !template.side) throw new Error('当前模板没有独立侧面。');
+  if (template.kind === 'carton' && requiresMultilingualCarton(product) && !hasMultilingualFunctions(template)) {
+    throw new Error('此 SKU 使用 24 国文案，请选择含多语言功效标题和正文位置的纸盒旧稿。');
+  }
   const entries = product.copywriting?.sections;
   if (!entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
   const sections = new Map(entries.map(section => [section.key, section.text?.trim()]));

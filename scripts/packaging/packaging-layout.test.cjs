@@ -73,6 +73,35 @@ test('uses the matched finalized carton and only reserves a side for art when th
   assert.match(withSide.blocks[1].text, /EU REP Test/);
 });
 
+test('requires a multilingual carton layout and preserves the finalized net-content wording', () => {
+  const row = {
+    kind: 'carton', sku: 'SKU00000001', materials: ['MTL00000001'], reference: 'single-language.psd',
+    sizeCm: [3.2, 3.2, 10.5], canvasPx: [4140, 6270], canvasCm: [13.8, 20.9], dpi: 762, guides: [],
+    front: [3.7, 5, 6.9, 15.5], side: [0.5, 5, 3.7, 15.5], back: [10.1, 5, 13.3, 15.5], copySide: [6.9, 5, 10.1, 15.5],
+  };
+  const product = {
+    sku: 'SKU00000002', packageCode: 'MTL00000002', packageNums: row.sizeCm,
+    copywriting: { sections: [
+      { key: 'functionsHeading', label: '24国语言功效标题', text: 'Functions|Funktionen:' },
+      { key: 'functions', label: '24国语言功效内容', text: 'Serum;Serum' },
+      { key: 'netContent', label: '净含量', text: '30ML/ 1 FL.OZ' },
+    ] },
+  };
+  const multilingual = {
+    ...row, reference: 'multilingual.psd',
+    copySlots: [{
+      fields: [{ key: 'functionsHeading' }, { key: 'functions' }, { key: 'netContent' }],
+      boundsCm: row.back,
+      type: { pointSize: 4, lineRatio: 1, alignment: 'left' },
+    }],
+  };
+  assert.deepEqual(selectPackagingTemplates({ templates: [row, multilingual] }, product, 'carton'), [multilingual]);
+  assert.throws(() => packagingProofJob(row, product, 'front.png', null), /24 国文案/);
+  const proof = packagingProofJob(multilingual, product, 'front.png', null);
+  assert.equal(proof.blocks[0].text, 'FUNCTIONS|Funktionen:\nSerum;Serum\n30ML/ 1 FL.OZ');
+  assert.deepEqual(proof.omittedFields, []);
+});
+
 test('keeps label physical dimensions and uses its own copy fields and representative slots', () => {
   const item = {
     kind: 'label', sku: 'SKU00000001', materials: ['MTL00000002'], reference: 'label.psd',
