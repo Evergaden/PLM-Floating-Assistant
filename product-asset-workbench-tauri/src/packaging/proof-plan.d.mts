@@ -5,6 +5,7 @@ export type ProofKind = "carton" | "label";
 export interface ProofGuide { axis: "x" | "y"; px: number }
 export interface PackagingTemplate {
   kind: ProofKind;
+  generated?: boolean;
   sku: string | null;
   materials: string[];
   reference: string;
@@ -44,7 +45,7 @@ export interface PackagingJob<T> {
   name: string;
   front: T;
   side: T | null;
-  sourceReference: string;
+  sourceReference: string | null;
   referenceName: string;
   canvasPx: [number, number];
   dpi: number;
@@ -55,10 +56,12 @@ export interface PackagingJob<T> {
   sideBoundsPx: Frame | null;
   bodyBoundsPx: Frame;
   blocks: ProofBlock[];
-  layoutSource: "archived" | "generic";
+  autoCopy: { frames: { name: string; boundsPx: Frame }[]; sections: { key: string; group: string; runs: NonNullable<ProofBlock["runs"]> }[] } | null;
+  layoutSource: "archived" | "generic" | "dimensions";
   omittedFields: string[];
   reservedFields: string[];
 }
 export function requiresMultilingualCarton(product: FinalizedProduct): boolean;
+export function buildCartonLayout(product: FinalizedProduct): PackagingTemplate | null;
 export function selectPackagingTemplates(catalog: PackagingCatalog, product: FinalizedProduct, kind: ProofKind): PackagingTemplate[];
 export function packagingProofJob<T>(template: PackagingTemplate, product: FinalizedProduct, front: T, side: T | null): PackagingJob<T>;

@@ -18,16 +18,17 @@ async function main() {
   if (!path.isAbsolute(relative) && !/^\.\.(?:[\\/]|$)/.test(relative)) throw new Error('Use a proof output folder outside the reference corpus');
   const products = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'));
   const product = products.find(item => item.sku === sku);
-  if (!product?.copywriting?.sections?.length) throw new Error('The SKU needs a finalized PLM copywriting snapshot');
+  if (!product) throw new Error('The SKU is missing from the finalized PLM snapshot');
   const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
   const planning = await import('../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
   const templates = planning.selectPackagingTemplates(catalog, product, kind);
-  if (templates.length !== 1) throw new Error(`Expected one verified ${kind} layout, found ${templates.length}`);
+  const template = kind === 'carton' ? planning.buildCartonLayout(product) : templates.length === 1 ? templates[0] : null;
+  if (!template) throw new Error(`Missing dimensions or a verified ${kind} layout`);
   const load = process.env.PLM_PACKAGING_DEPS ? createRequire(path.join(fs.realpathSync(process.env.PLM_PACKAGING_DEPS), 'package.json')) : require;
   const canvas = load('@napi-rs/canvas');
   const psd = load('ag-psd');
   const { renderProof } = await import('../product-asset-workbench-tauri/src/packaging/render-proof.mjs');
-  const job = planning.packagingProofJob(templates[0], product, front, side);
+  const job = planning.packagingProofJob(template, product, front, side);
   const proof = await renderProof(job, canvas, psd);
   const folder = fs.mkdtempSync(path.join(parent, `${sku}-`));
   const destination = path.join(folder, `${job.name}.psd`);
@@ -40,7 +41,7 @@ async function main() {
   const metadata = {
     status: 'proof',
     sourceReference: job.sourceReference,
-    canvasPx: job.canvasPx,
+    canvasPx: job.canvasPx, physicalSizeCm: job.physicalSizeCm,
     dpi: job.dpi,
     blocks: proof.blocks,
     layoutSource: job.layoutSource, omittedFields: job.omittedFields, reservedFields: job.reservedFields,

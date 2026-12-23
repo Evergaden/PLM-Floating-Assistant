@@ -1,5 +1,5 @@
 const MAIN = ['productName', 'functionsHeading', 'functions', 'activeIngredients', 'inactiveIngredients', 'ingredients', 'warning'];
-const DIRECTIONS = ['directions', 'origin', 'shelfLife', 'netContent'];
+const DIRECTIONS = ['directionsMultilingual', 'directions', 'origin', 'shelfLife', 'netContent'];
 const REPRESENTATIVES = ['distributedBy', 'address', 'email', 'euRep', 'ukRep', 'usRep'];
 const MULTILINGUAL_FUNCTIONS = ['functionsHeading', 'functions'];
 
@@ -60,10 +60,40 @@ function hasMultilingualFunctions(template) {
   ));
 }
 
+export function buildCartonLayout(product) {
+  const size = product.packageNums;
+  if (!validCartonSize(size)) return null;
+
+  const [length, width, height] = size;
+  // The archived four-panel layout uses 300 px/cm, 5 mm side margins and 20 mm tuck allowance.
+  const dpi = 762;
+  const top = 2 + width;
+  const bottom = top + height;
+  const folds = [0.5, 0.5 + width, 0.5 + width + length, 0.5 + 2 * width + length, 0.5 + 2 * (width + length)];
+  const canvasCm = [folds[4] + 0.5, bottom + width + 2];
+  const px = cm => Math.round(cm * dpi / 2.54);
+  const canvasPx = canvasCm.map(px);
+  if (px(Math.min(...size)) < 2 || canvasPx[0] * canvasPx[1] > 65_000_000) return null;
+
+  const [side, front, copySide, back] = folds.slice(0, -1).map((left, i) => [left, top, folds[i + 1], bottom]);
+  const guides = [
+    ...folds.map(cm => ({ axis: 'x', px: px(cm) })),
+    ...[2, top, bottom, bottom + width].map(cm => ({ axis: 'y', px: px(cm) })),
+  ];
+  return {
+    kind: 'carton', sku: product.sku, materials: [], reference: '',
+    generated: true, canvasCm, canvasPx, dpi, guides, sizeCm: size, front, side, copySide, back,
+  };
+}
+
+function validCartonSize(size) {
+  return size?.length === 3 && size.every(value => Number.isFinite(value) && value > 0);
+}
+
 export function selectPackagingTemplates(catalog, product, kind) {
   const carton = kind === 'carton';
   const size = product.packageNums;
-  if (carton && (size?.length !== 3 || !size.every(value => Number.isFinite(value) && value > 0))) return [];
+  if (carton && !validCartonSize(size)) return [];
   const multilingual = carton && requiresMultilingualCarton(product);
   const onlyUsable = catalog.templates.filter(template => template.kind === kind &&
     (!multilingual || hasMultilingualFunctions(template)) &&
@@ -83,12 +113,12 @@ export function selectPackagingTemplates(catalog, product, kind) {
 export function packagingProofJob(template, product, front, side) {
   if (!front) throw new Error('请提供正面设计图。');
   if (side && !template.side) throw new Error('当前模板没有独立侧面。');
-  if (template.kind === 'carton' && requiresMultilingualCarton(product) && !hasMultilingualFunctions(template)) {
+  if (template.kind === 'carton' && !template.generated && requiresMultilingualCarton(product) && !hasMultilingualFunctions(template)) {
     throw new Error('此 SKU 使用 24 国文案，请选择含多语言功效标题和正文位置的纸盒旧稿。');
   }
   const entries = product.copywriting?.sections;
-  if (!entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
-  const sections = new Map(entries.map(section => [section.key, section.text?.trim()]));
+  if (!template.generated && !entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
+  const sections = new Map((entries || []).map(section => [section.key, section.text?.trim()]));
   const toPixels = cm => cm.map(value => Math.round(value * template.dpi / 2.54));
   const referenceSlots = template.copySlots?.filter(slot => slot.fields.some(field => sections.get(field.key))) || [];
   const reservedFields = [...new Set(template.copySlots?.flatMap(slot => slot.fields.map(field => field.key)).filter(key => !sections.get(key)))];
@@ -112,7 +142,7 @@ export function packagingProofJob(template, product, front, side) {
     block('标签定稿文案', template.labelFields || [], template.labelCopy, 'label'),
     ...(template.labelRepresentatives || []).map(slot => block(slot.key.toUpperCase() + ' · 代表信息', [slot.key], slot.boundsCm, 'representative')),
   ];
-  const blocks = referenceSlots.length ? referenceSlots.map(slot => {
+  const blocks = template.generated ? [] : referenceSlots.length ? referenceSlots.map(slot => {
     if (side && intersects(slot.boundsCm, template.side)) throw new Error('旧稿在选定侧面有文案区。请清除侧面图片，保留这些文案的位置。');
     const fields = slot.fields.flatMap(field => field.key === 'ingredients' && !sections.get('ingredients')
       ? [field, ...['activeIngredients', 'inactiveIngredients'].filter(key => !referenceSlots.some(slot => slot.fields.some(item => item.key === key))).map(key => ({ ...field, key }))]
@@ -132,11 +162,23 @@ export function packagingProofJob(template, product, front, side) {
       startPt: pointSize, minimumPt: Math.min(pointSize, Math.max(pointSize * 0.93, 2.8)),
     };
   }) : legacyBlocks();
-  if (!blocks.some(Boolean)) throw new Error('定稿文案没有与此模板对应的字段。');
+  if (!template.generated && !blocks.some(Boolean)) throw new Error('定稿文案没有与此模板对应的字段。');
+  const autoCopy = template.generated ? {
+    frames: [['背面', template.back], ['侧面文案', template.copySide], ...(!side ? [['另一侧面', template.side]] : [])].map(([name, frame], i, faces) => {
+      const [left, top, right, bottom] = frame;
+      const inset = Math.min(0.22, Math.min(right - left, bottom - top) * 0.07);
+      const reserve = i === faces.length - 1 ? Math.min(1.6, (bottom - top) * 0.17) : 0;
+      return { name, boundsPx: toPixels([left + inset, top + inset, right - inset, bottom - inset - reserve]) };
+    }),
+    sections: [MAIN, DIRECTIONS, REPRESENTATIVES].flatMap(keys => keys.flatMap(key => {
+      const value = sections.get(key);
+      return value ? [{ key, group: keys[0], runs: sectionRuns(key, value) }] : [];
+    })),
+  } : null;
   return {
     kind: template.kind, front, side,
     name: `${product.sku}-${template.kind}-proof`,
-    sourceReference: template.reference,
+    sourceReference: template.reference || null,
     referenceName: basename(template.reference),
     canvasPx: template.canvasPx,
     dpi: template.dpi, guides: template.guides,
@@ -151,8 +193,12 @@ export function packagingProofJob(template, product, front, side) {
       template.front[3],
     ]) : [0, 0, ...template.canvasPx],
     blocks: blocks.filter(Boolean),
-    layoutSource: referenceSlots.length ? 'archived' : 'generic',
-    reservedFields: reservedFields.includes('directionsMultilingual') ? ['旧稿的多语言用法未出现在当前定稿，原位置已留空'] : [],
+    autoCopy,
+    layoutSource: template.generated ? 'dimensions' : referenceSlots.length ? 'archived' : 'generic',
+    reservedFields: template.generated ? [
+      ...(autoCopy.sections.length ? [] : ['未同步到可用的 PLM 定稿文案，信息面留空。']),
+      ...(product.hasInnerCard ? ['此 SKU 含内卡，校样仅生成外盒，内卡需核对原结构。'] : []),
+    ] : reservedFields.includes('directionsMultilingual') ? ['旧稿的多语言用法未出现在当前定稿，原位置已留空'] : [],
     omittedFields: referenceSlots.length && template.kind === 'carton'
       ? [...MAIN, ...DIRECTIONS, ...REPRESENTATIVES].filter(key => sections.get(key) && !usedFields.has(key))
       : [],

@@ -5,7 +5,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { Box, FileImage, FolderOpen, LoaderCircle, Search } from "lucide-react";
 import type { FinalizedProduct, ProductPreview } from "./types";
 import {
-  packagingProofJob, requiresMultilingualCarton, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
+  buildCartonLayout, packagingProofJob, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
 } from "./packaging/proof-plan.mjs";
 import { generatePackagingProof, savePackagingProof, type SavedPackagingProof } from "./packaging/proof-client";
 import "./packaging-production.css";
@@ -95,8 +95,14 @@ export default function PackagingProduction({
   }, [products, query, sku]);
 
   const product = products.find(product => product.sku === sku) ?? products.find(product => normalise(product.sku) === normalise(query));
-  const templates = useMemo(() => catalog && product ? selectPackagingTemplates(catalog, product, kind) : [], [catalog, product, kind]);
-  const chosen = templates.length === 1 ? templates[0] : templates.find(template => template.reference === reference);
+  const templates = useMemo(() => {
+    if (!catalog || !product) return [];
+    const matches = selectPackagingTemplates(catalog, product, kind);
+    return kind === "carton" ? matches.filter(template => template.sku === product.sku) : matches;
+  }, [catalog, product, kind]);
+  const cartonLayout = kind === "carton" && product ? buildCartonLayout(product) : null;
+  const chosen = templates.find(template => template.reference === reference)
+    ?? (kind === "carton" ? cartonLayout : templates.length === 1 ? templates[0] : null);
   const productFolder = product && rows.find(row => row.product.sku === product.sku)?.folder;
 
   function resetArtwork() {
@@ -174,7 +180,7 @@ export default function PackagingProduction({
       <div className="panel-heading">
         <div>
           <h2>包装生成</h2>
-          <p>按定稿 SKU 和旧稿结构生成分层 CMYK 校样。</p>
+          <p>按定稿尺寸和文案生成分层 CMYK 校样。</p>
         </div>
         <div className="packaging-controls">
           <button className="secondary" disabled={busy} onClick={chooseCatalog}><FolderOpen size={16} />{catalog ? "更换模板索引" : "导入模板索引"}</button>
@@ -212,22 +218,24 @@ export default function PackagingProduction({
               <label key={value}><input type="radio" name="packaging-kind" checked={value === kind} onChange={() => { setKind(value); resetArtwork(); }} />{labels[value]}</label>
             ))}
           </fieldset>
-          {templates.length > 1 && (
+          {(kind === "carton" ? templates.length > 0 : templates.length > 1) && (
             <label className="packaging-field">
-              <span>选择旧稿结构</span>
+              <span>{kind === "carton" ? "排版方式" : "选择旧稿结构"}</span>
               <select value={reference} disabled={busy} onChange={event => setReference(event.target.value)}>
-                <option value="">选择匹配的结构</option>
+                <option value="">{kind === "carton" ? "按尺寸自动排版" : "选择匹配的结构"}</option>
                 {templates.map(template => <option key={template.reference} value={template.reference}>{describeTemplate(template)}</option>)}
               </select>
             </label>
           )}
-          {chosen && <p className="packaging-reference" title={chosen.reference}><Box size={16} />{describeTemplate(chosen)}</p>}
-          {product && catalog && !templates.length && <p className="packaging-hint">
-            {kind === "carton" && requiresMultilingualCarton(product)
-              ? "没有匹配的 24 国纸盒模板。需要同尺寸、包含多语言功效标题和正文位置的旧稿。"
-              : `找不到尺寸和结构已核对的${labels[kind]}模板。`}
+          {chosen && <p className="packaging-reference" title={chosen.reference || undefined}>
+            <Box size={16} />{chosen.generated ? `按尺寸自动排版 · ${chosen.sizeCm?.join(" × ")} cm · 常规四面纸盒` : describeTemplate(chosen)}
           </p>}
-          {catalog === null && <p className="packaging-hint">导入分析生成的 packaging-template-catalog.json 后即可匹配旧稿。</p>}
+          {chosen?.generated && !product?.copywriting?.sections?.some(section => section.text?.trim()) && (
+            <p className="packaging-hint">未同步到定稿文案，可先生成正面与结构校样。<button type="button" disabled={busy} onClick={refresh}>刷新定稿数据</button></p>
+          )}
+          {product && kind === "carton" && !chosen && <p className="packaging-hint">请核对 PLM 中纸盒的长、宽、高是否完整，以及尺寸单位是否正确。</p>}
+          {product && kind === "label" && catalog && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的标签旧稿。</p>}
+          {kind === "label" && catalog === null && <p className="packaging-hint">导入包装模板索引后即可匹配标签旧稿。</p>}
           <div className="packaging-field">
             <span>正面设计图 <small>必选</small></span>
             <div className="packaging-front-paste" ref={frontField}>

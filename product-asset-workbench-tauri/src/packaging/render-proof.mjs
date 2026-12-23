@@ -43,7 +43,7 @@ function richLines(runs, maxWidth, context, size) {
   return lines;
 }
 
-export function fitCopy(block, context, dpi) {
+function tryFitCopy(block, context, dpi) {
   const [left, top, right, bottom] = block.boundsPx;
   const runs = block.runs || [{ text: block.text }];
   const width = right - left;
@@ -57,7 +57,49 @@ export function fitCopy(block, context, dpi) {
       return { points, size, leading, lines, width, height, left, top, text: block.text, runs };
     }
   }
-  throw new Error(`「${block.name}」超出旧稿文案区域，已停止生成以免重叠或裁掉文字。`);
+  return null;
+}
+
+export function fitCopy(block, context, dpi) {
+  const layout = tryFitCopy(block, context, dpi);
+  if (layout) return layout;
+  throw new Error(`「${block.name}」超出文案区域，请调整版面后再生成。`);
+}
+
+function placeCartonCopy({ frames, sections }, ruler, dpi) {
+  if (!sections.length) return [];
+  for (let tenths = 52; tenths >= 35; tenths--) {
+    const points = tenths / 10;
+    const failed = new Set();
+    function place(face, start) {
+      if (start === sections.length) return [];
+      if (face === frames.length || failed.has(`${face}:${start}`)) return null;
+
+      const options = [];
+      const runs = [];
+      for (let end = start; end < sections.length; end++) {
+        const section = sections[end];
+        if (runs.length) runs.push({ text: section.group === sections[end - 1].group ? '\n' : '\n\n' });
+        runs.push(...section.runs);
+        const block = { ...frames[face], runs: runs.slice(), text: runs.map(run => run.text).join(''), startPt: points, minimumPt: points };
+        const layout = tryFitCopy(block, ruler, dpi);
+        if (!layout) break;
+        const next = sections[end + 1];
+        if (section.key === 'functionsHeading' && next?.key === 'functions') continue;
+        options.push({ block, layout, nextIndex: end + 1, groupEnd: section.group !== next?.group });
+      }
+      options.sort((a, b) => Number(b.groupEnd) - Number(a.groupEnd) || b.nextIndex - a.nextIndex);
+      for (const option of options) {
+        const remaining = place(face + 1, option.nextIndex);
+        if (remaining) return [option, ...remaining];
+      }
+      failed.add(`${face}:${start}`);
+      return null;
+    }
+    const placed = place(0, 0);
+    if (placed) return placed;
+  }
+  throw new Error('定稿文案在可用信息面内排不下，请调整分面或盒型。');
 }
 
 function textLayer(createCanvas, block, layout) {
@@ -133,8 +175,9 @@ export async function renderProof(job, canvas, psd) {
   }
   const artwork = [await artworkLayer(canvas, job.front, job.frontBoundsPx, 'Front artwork')];
   if (job.side) artwork.push(await artworkLayer(canvas, job.side, job.sideBoundsPx, 'Optional side artwork'));
-  const copy = job.blocks.map(block => {
-    const layout = fitCopy(block, ruler, job.dpi);
+  const placements = job.autoCopy ? placeCartonCopy(job.autoCopy, ruler, job.dpi)
+    : job.blocks.map(block => ({ block, layout: fitCopy(block, ruler, job.dpi) }));
+  const copy = placements.map(({ block, layout }) => {
     seen.push({ block: block.name, sizePt: layout.points, previewLines: layout.lines.length });
     return textLayer(createCanvas, block, layout);
   });

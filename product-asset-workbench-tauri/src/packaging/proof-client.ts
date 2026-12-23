@@ -28,7 +28,7 @@ export async function savePackagingProof(
   const header = new TextEncoder().encode(JSON.stringify({
     sku, kind: job.kind, folder, psdBytes: proof.psd.byteLength, pngBytes: proof.png.byteLength,
     report: {
-      status: "proof", sourceReference: job.sourceReference, canvasPx: job.canvasPx, dpi: job.dpi,
+      status: "proof", sourceReference: job.sourceReference, canvasPx: job.canvasPx, dpi: job.dpi, physicalSizeCm: job.physicalSizeCm,
       blocks: proof.blocks, elapsedMs: proof.elapsedMs,
       layoutSource: job.layoutSource, omittedFields: job.omittedFields, reservedFields: job.reservedFields,
       pending: ["刀版与出血", "印刷色", "图标和条码暂留空", "完整文案与印刷确认"],

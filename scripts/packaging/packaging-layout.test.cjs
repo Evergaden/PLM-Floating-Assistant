@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { identifyArtwork, extractDimensions, panelGeometry, guidePanels } = require('./packaging-layout.cjs');
-const { selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
+const { buildCartonLayout, selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
 const { fieldsFromLayer } = require('./copy-style.cjs');
 
 test('separates archive artwork from reference images and keeps multiple dimension pairs', () => {
@@ -100,6 +100,22 @@ test('requires a multilingual carton layout and preserves the finalized net-cont
   const proof = packagingProofJob(multilingual, product, 'front.png', null);
   assert.equal(proof.blocks[0].text, 'FUNCTIONS|Funktionen:\nSerum;Serum\n30ML/ 1 FL.OZ');
   assert.deepEqual(proof.omittedFields, []);
+});
+
+test('recalculates the panel geometry without an archive or copy snapshot', () => {
+  const product = { sku: 'SKU00071306', packageNums: [4.1, 4.1, 9.5], hasInnerCard: true };
+  const proof = packagingProofJob(buildCartonLayout(product), product, 'front.png', null);
+  assert.equal(proof.sourceReference, null);
+  assert.equal(proof.layoutSource, 'dimensions');
+  assert.deepEqual(proof.canvasPx, [5220, 6510]);
+  assert.deepEqual(proof.frontBoundsPx, [1380, 1830, 2610, 4680]);
+  assert.deepEqual(proof.autoCopy.sections, []);
+  assert.equal(proof.reservedFields.length, 2);
+  const rectangular = buildCartonLayout({ ...product, packageNums: [5.5, 3.5, 13] });
+  assert.deepEqual(rectangular.canvasPx, [5700, 7200]);
+  assert.deepEqual(rectangular.front, [4, 5.5, 9.5, 18.5]);
+  assert.deepEqual(rectangular.side, [0.5, 5.5, 4, 18.5]);
+  assert.equal(buildCartonLayout({ packageNums: [4.1, 0, 9.5] }), null);
 });
 
 test('keeps label physical dimensions and uses its own copy fields and representative slots', () => {
