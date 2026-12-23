@@ -330,6 +330,7 @@ interface LabelCheckItem {
   uploadFiles: LabelCheckFile[];
   psdFiles: LabelCheckFile[];
   otherFiles: LabelCheckFile[];
+  manualNoBox: boolean;
   status: "ready" | "missing-upload" | "missing-preview" | "conflict" | string;
   message: string;
 }
@@ -344,6 +345,7 @@ interface LabelCheckRecord {
   confirmedAtMs: number;
   movedFiles: string[];
   movedPsdFiles: string[];
+  manualNoBox: boolean;
 }
 
 interface LabelCheckScanResult {
@@ -1712,11 +1714,21 @@ export default function App() {
     }
   }
 
-  async function confirmLabelCheck(item: LabelCheckItem) {
-    if (item.status !== "ready") return notify(item.message);
+  async function confirmLabelCheck(item: LabelCheckItem, manualNoBox = false) {
+    const isManualNoBox = manualNoBox && (item.status === "missing-preview" || item.status === "missing-upload");
+    if (item.status !== "ready" && !isManualNoBox) return notify(item.message);
     const targetFolderName = labelCheckTargetFolder.trim();
     if (!targetFolderName) return notify("请输入 03 纸盒标签名称");
-    if (!window.confirm(`确认 ${item.sku} 的纸盒标签文件？\n\nJPG/PNG 仅用于检查预览；印刷 PSD 会移到产品根目录，其余正确文件会移入“${targetFolderName}”，入口文件夹也会按产品名称和 SKU 自动改名。`)) return;
+    const manualWarning = isManualNoBox
+      ? item.status === "missing-upload"
+        ? "\n\n注意：没有识别到可归档文件。如果这是无纸盒产品，将仅记录手动确认状态，不会移动任何文件。"
+        : "\n\n注意：没有纸盒 JPG/PNG 预览。如果这是无纸盒产品，将按你的手动确认归档现有文件。"
+      : "";
+    const confirmationTitle = isManualNoBox ? `将 ${item.sku} 手动标记为无纸盒产品？` : `确认 ${item.sku} 的纸盒标签文件？`;
+    const archiveDetails = isManualNoBox && item.status === "missing-upload"
+      ? "没有文件会被移动；入口文件夹仍会按产品名称和 SKU 规范命名并记录确认状态。"
+      : `印刷 PSD 会移到产品根目录，其余文件会移入“${targetFolderName}”，入口文件夹也会按产品名称和 SKU 自动改名。`;
+    if (!window.confirm(`${confirmationTitle}${manualWarning}\n\n${archiveDetails}`)) return;
     setLabelCheckBusy(true);
     try {
       const result = await invoke<LabelCheckConfirmResult>("confirm_label_check", {
@@ -1724,6 +1736,7 @@ export default function App() {
         targetFolderName,
         sourcePath: item.sourcePath,
         sku: item.sku,
+        manualNoBox: isManualNoBox,
       });
       const refreshed = await invoke<LabelCheckScanResult>("scan_label_check", { root, targetFolderName });
       setLabelCheckItems(refreshed.pending);
@@ -1758,6 +1771,7 @@ export default function App() {
             targetFolderName,
             sourcePath: item.sourcePath,
             sku: item.sku,
+            manualNoBox: false,
           });
           succeeded += 1;
           setLabelCheckLogs((current) => [...current, ...result.logs]);
@@ -2437,7 +2451,7 @@ export default function App() {
                     }}
                     disabled={Boolean(labelCheckDraggingSku)}
                     title="按住并拖到网盘应用，传递当前暂存/入口文件夹"
-                  ><GripVertical size={15} />{labelCheckDraggingSku === item.sku ? "拖动中…" : "拖到网盘"}</button>{item.status === "confirmed" ? <span className="label-check-confirmed-note"><Check size={14} />正确文件已归档</span> : <button className="primary" onClick={() => confirmLabelCheck(item)} disabled={labelCheckBusy || item.status !== "ready"}><Check size={15} />确认并移动</button>}</div>
+                  ><GripVertical size={15} />{labelCheckDraggingSku === item.sku ? "拖动中…" : "拖到网盘"}</button>{item.status === "confirmed" ? <span className="label-check-confirmed-note"><Check size={14} />{item.manualNoBox ? "已手动确认为无纸盒" : "正确文件已归档"}</span> : item.status === "missing-preview" || item.status === "missing-upload" ? <button className="secondary" onClick={() => confirmLabelCheck(item, true)} disabled={labelCheckBusy} title="这是无纸盒产品时可手动确认；该操作不会视为预览检查通过"><Check size={15} />{item.status === "missing-upload" ? "手动确认无文件" : "手动确认无纸盒"}</button> : <button className="primary" onClick={() => confirmLabelCheck(item)} disabled={labelCheckBusy || item.status !== "ready"}><Check size={15} />确认并移动</button>}</div>
                 </article>
                 );
               })}

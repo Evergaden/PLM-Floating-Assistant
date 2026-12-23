@@ -452,6 +452,7 @@ struct LabelCheckItem {
     upload_files: Vec<LabelCheckFile>,
     psd_files: Vec<LabelCheckFile>,
     other_files: Vec<LabelCheckFile>,
+    manual_no_box: bool,
     status: String,
     message: String,
 }
@@ -469,6 +470,8 @@ struct LabelCheckRecord {
     confirmed_at_ms: u64,
     moved_files: Vec<String>,
     moved_psd_files: Vec<String>,
+    #[serde(default)]
+    manual_no_box: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -3417,11 +3420,10 @@ fn label_staging_folder(
         if expected_name
             .as_deref()
             .is_some_and(|expected| name.eq_ignore_ascii_case(expected))
-            && label_check_folder_has_files(&path)
         {
             return Some(path);
         }
-        if name.eq_ignore_ascii_case(original_entry_name) && label_check_folder_has_files(&path) {
+        if name.eq_ignore_ascii_case(original_entry_name) {
             return Some(path);
         }
         if organizer_sku(name).as_deref() == Some(sku) {
@@ -3514,18 +3516,18 @@ fn build_label_check_item(
     let psd_conflict = psd_files
         .iter()
         .any(|file| product_folder.join(&file.name).exists());
-    let status = if upload_files.is_empty() {
+    let status = if upload_conflict || psd_conflict {
+        "conflict"
+    } else if upload_files.is_empty() {
         "missing-upload"
     } else if !has_paper_box_preview(&preview_images) {
         "missing-preview"
-    } else if upload_conflict || psd_conflict {
-        "conflict"
     } else {
         "ready"
     };
     let message = match status {
-        "missing-upload" => "没有识别到可上传文件（AI/JPG/PNG/纸盒 PSD 等）".to_string(),
-        "missing-preview" => "缺少纸盒 JPG/PNG 预览图，暂不展示或确认".to_string(),
+        "missing-upload" => "没有识别到可归档文件；如果这是无纸盒产品，可手动确认并仅记录状态".to_string(),
+        "missing-preview" => "缺少纸盒 JPG/PNG 预览图；请人工核对文件后手动确认".to_string(),
         "conflict" => "目标位置已有同名文件，确认前请先处理冲突".to_string(),
         _ if !other_files.is_empty() => format!(
             "可确认；有 {} 个未识别文件会留在暂存目录",
@@ -3545,6 +3547,7 @@ fn build_label_check_item(
         upload_files,
         psd_files,
         other_files,
+        manual_no_box: false,
         status: status.to_string(),
         message,
     })
@@ -3569,7 +3572,7 @@ fn build_confirmed_label_check_item(record: &LabelCheckRecord) -> Option<LabelCh
     };
     let (preview_images, upload_files, mut psd_files, other_files) =
         collect_label_check_files(&target).ok()?;
-    if !has_paper_box_preview(&preview_images) {
+    if !record.manual_no_box && !has_paper_box_preview(&preview_images) {
         return None;
     }
     for file_name in &record.moved_psd_files {
@@ -3601,11 +3604,16 @@ fn build_confirmed_label_check_item(record: &LabelCheckRecord) -> Option<LabelCh
         upload_files,
         psd_files,
         other_files,
+        manual_no_box: record.manual_no_box,
         status: "confirmed".to_string(),
-        message: format!(
-            "已确认并归档于 {}；拖动卡片可直接把入口文件夹及其内部文件交给网盘应用",
-            path_text(&target)
-        ),
+        message: if record.manual_no_box {
+            format!("已手动确认为无纸盒产品；归档目录：{}", path_text(&target))
+        } else {
+            format!(
+                "已确认并归档于 {}；拖动卡片可直接把入口文件夹及其内部文件交给网盘应用",
+                path_text(&target)
+            )
+        },
     })
 }
 
@@ -3671,10 +3679,6 @@ fn scan_label_check_plan(
         if already_confirmed && item.upload_files.is_empty() && item.psd_files.is_empty() {
             continue;
         }
-        if item.upload_files.is_empty() && item.psd_files.is_empty() && item.other_files.is_empty()
-        {
-            continue;
-        }
         pending.push(item);
     }
     pending.sort_by(|left, right| {
@@ -3716,6 +3720,7 @@ fn confirm_label_check_at(
     target_folder_name: &str,
     source: &Path,
     sku: &str,
+    manual_no_box: bool,
     history_path: &Path,
 ) -> Result<LabelCheckConfirmResult, String> {
     let target_folder_name = label_check_target_folder_name(target_folder_name)?;
@@ -3746,7 +3751,9 @@ fn confirm_label_check_at(
         return Err("确认请求中的产品目录与 SKU 不匹配".to_string());
     }
     let item = build_label_check_item(product_folder, source, &target_folder_name, &expected_sku)?;
-    if item.status != "ready" {
+    let manual_no_box_confirmation =
+        manual_no_box && matches!(item.status.as_str(), "missing-preview" | "missing-upload");
+    if item.status != "ready" && !manual_no_box_confirmation {
         return Err(item.message);
     }
     let (_, renamed_source) = folder_organizer_target(product_folder)
@@ -3820,6 +3827,7 @@ fn confirm_label_check_at(
         confirmed_at_ms: label_check_now_ms(),
         moved_files,
         moved_psd_files,
+        manual_no_box: manual_no_box_confirmation,
     };
     let mut history = match read_label_check_history(history_path) {
         Ok(history) => history,
@@ -3847,6 +3855,9 @@ fn confirm_label_check_at(
         record.moved_files.len(),
         path_text(&target)
     )];
+    if manual_no_box_confirmation {
+        logs.push("警告：用户手动确认为无纸盒产品；该记录不代表文件或预览检查通过。".to_string());
+    }
     if renamed_source != source {
         logs.push(format!(
             "入口文件夹已改名：{}",
@@ -3889,12 +3900,14 @@ fn confirm_label_check(
     target_folder_name: String,
     source_path: String,
     sku: String,
+    manual_no_box: bool,
 ) -> Result<LabelCheckConfirmResult, String> {
     confirm_label_check_at(
         &PathBuf::from(root),
         &target_folder_name,
         &PathBuf::from(source_path),
         &sku,
+        manual_no_box,
         &label_check_history_path(),
     )
 }
@@ -4985,7 +4998,7 @@ mod tests {
         assert_eq!(item.status, "ready");
 
         let confirmed =
-            confirm_label_check_at(&root, "03 纸盒标签", &staging, "SKU00047381", &history)
+            confirm_label_check_at(&root, "03 纸盒标签", &staging, "SKU00047381", false, &history)
                 .unwrap();
         assert_eq!(confirmed.record.sku, "SKU00047381");
         let renamed = product.join("AMZ 强健清新牙膏-SKU00047381");
@@ -5046,6 +5059,67 @@ mod tests {
         assert_eq!(scan.pending.len(), 1);
         assert_eq!(scan.pending[0].status, "missing-preview");
         assert!(scan.confirmed_items.is_empty());
+        assert!(confirm_label_check_at(
+            &root,
+            "03 纸盒标签",
+            &staging,
+            "SKU00047382",
+            false,
+            &history,
+        )
+        .is_err());
+        let confirmed = confirm_label_check_at(
+            &root,
+            "03 纸盒标签",
+            &staging,
+            "SKU00047382",
+            true,
+            &history,
+        )
+        .unwrap();
+        assert!(confirmed.logs.iter().any(|log| log.contains("用户手动确认")));
+        assert!(PathBuf::from(&confirmed.record.target_path)
+            .join("印刷MTL00064837.jpg")
+            .is_file());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn manually_confirms_no_box_product_with_no_files_and_keeps_history_visible() {
+        let root = std::env::temp_dir().join(format!("plm-label-check-no-files-{}", Uuid::new_v4()));
+        let product = root.join("AMZ 无纸盒产品 SKU00047383");
+        let staging = product.join("AMZ 无纸盒产品-SKU00047383");
+        fs::create_dir_all(&staging).unwrap();
+        let history = root.join("state").join("label-check.json");
+
+        let scan = scan_label_check_plan(&root, "03 纸盒标签", &history).unwrap();
+        assert_eq!(scan.pending.len(), 1);
+        assert_eq!(scan.pending[0].status, "missing-upload");
+        assert!(confirm_label_check_at(
+            &root,
+            "03 纸盒标签",
+            &staging,
+            "SKU00047383",
+            false,
+            &history,
+        )
+        .is_err());
+        let confirmed = confirm_label_check_at(
+            &root,
+            "03 纸盒标签",
+            &staging,
+            "SKU00047383",
+            true,
+            &history,
+        )
+        .unwrap();
+        assert!(confirmed.record.manual_no_box);
+        assert!(confirmed.record.moved_files.is_empty());
+        assert!(PathBuf::from(&confirmed.record.target_path).is_dir());
+        let rescanned = scan_label_check_plan(&root, "03 纸盒标签", &history).unwrap();
+        assert!(rescanned.pending.is_empty());
+        assert_eq!(rescanned.confirmed_items.len(), 1);
+        assert!(rescanned.confirmed_items[0].manual_no_box);
         fs::remove_dir_all(&root).unwrap();
     }
 
