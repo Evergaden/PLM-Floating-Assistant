@@ -1,4 +1,5 @@
 import { renderDimensionPreview } from './dimension-preview.mjs';
+import { skuBarcodePattern } from './sku-barcode.mjs';
 
 const font = (size, bold) => `${bold ? 'bold ' : ''}${size}px Arial`;
 
@@ -165,6 +166,52 @@ async function artworkLayer(canvas, file, frame, name) {
   };
 }
 
+function podMarkLayers(canvas, { batchFrame, barcodeFrame, sku }, dpi) {
+  const createMark = ([left, top, right, bottom], name, draw) => {
+    const raster = canvas.createCanvas(right - left, bottom - top);
+    const context = raster.getContext('2d');
+    draw(context, raster.width, raster.height);
+    return { raster, layer: { name, left, top, imageData: context.getImageData(0, 0, raster.width, raster.height) } };
+  };
+  const batch = createMark(batchFrame, '批号与日期虚线框', (context, width, height) => {
+    context.lineWidth = 3;
+    context.setLineDash([12, 6]);
+    context.strokeRect(1.5, 1.5, width - 3, height - 3);
+  });
+  const [left, top, right, bottom] = batchFrame;
+  const corners = [[left + 1.5, top + 1.5], [right - 1.5, top + 1.5], [right - 1.5, bottom - 1.5], [left + 1.5, bottom - 1.5]];
+  batch.layer.vectorMask = { paths: [{
+    open: false, operation: 'combine', fillRule: 'even-odd',
+    knots: corners.map(point => ({ linked: true, points: [...point, ...point, ...point] })),
+  }] };
+  batch.layer.vectorStroke = {
+    strokeEnabled: true, fillEnabled: false, lineWidth: { value: 3, units: 'Pixels' },
+    lineDashSet: [{ value: 4, units: 'None' }, { value: 2, units: 'None' }],
+    lineCapType: 'butt', lineJoinType: 'miter', resolution: dpi,
+    content: { type: 'color', color: { c: 0, m: 0, y: 0, k: 255 } },
+  };
+  const barcode = createMark(barcodeFrame, `SKU 条码 · ${sku}`, (context, width, height) => {
+    const runs = skuBarcodePattern(sku);
+    const modules = runs.reduce((total, run) => total + run, 0);
+    const moduleWidth = Math.floor(width / (modules + 20));
+    if (!moduleWidth) throw new Error('POD 标签条码区宽度不足。');
+    let x = Math.floor((width - modules * moduleWidth) / 2);
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#000';
+    const barTop = Math.round(height * 0.085);
+    const barHeight = Math.round(height * 0.66);
+    for (const [index, run] of runs.entries()) {
+      if (index % 2 === 0) context.fillRect(x, barTop, run * moduleWidth, barHeight);
+      x += run * moduleWidth;
+    }
+    context.font = `${Math.round(height * 0.14)}px Arial`;
+    context.textAlign = 'center';
+    context.fillText(sku, width / 2, Math.round(height * 0.92));
+  });
+  return [batch, barcode];
+}
+
 export async function renderProof(job, canvas, psd) {
   const [width, height] = job.canvasPx;
   const createCanvas = (width, height) => canvas.createCanvas(width, height);
@@ -175,6 +222,7 @@ export async function renderProof(job, canvas, psd) {
   }
   const artwork = [await artworkLayer(canvas, job.front, job.frontBoundsPx, 'Front artwork')];
   if (job.side) artwork.push(await artworkLayer(canvas, job.side, job.sideBoundsPx, 'Optional side artwork'));
+  if (job.podMarks) artwork.push(...podMarkLayers(canvas, job.podMarks, job.dpi));
   const placements = job.autoCopy ? placeCartonCopy(job.autoCopy, ruler, job.dpi)
     : job.blocks.map(block => ({ block, layout: fitCopy(block, ruler, job.dpi) }));
   const copy = placements.map(({ block, layout }) => {

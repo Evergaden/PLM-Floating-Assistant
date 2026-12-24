@@ -5,7 +5,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { Box, FileImage, FolderOpen, LoaderCircle, Search } from "lucide-react";
 import type { FinalizedProduct, ProductPreview } from "./types";
 import {
-  buildCartonLayout, packagingProofJob, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
+  buildCartonLayout, buildPodLabel, isPodLabel, packagingProofJob, selectPackagingTemplates, type PackagingCatalog, type PackagingTemplate, type ProofKind,
 } from "./packaging/proof-plan.mjs";
 import { generatePackagingProof, savePackagingProof, type SavedPackagingProof } from "./packaging/proof-client";
 import "./packaging-production.css";
@@ -101,8 +101,9 @@ export default function PackagingProduction({
     return kind === "carton" ? matches.filter(template => template.sku === product.sku) : matches;
   }, [catalog, product, kind]);
   const cartonLayout = kind === "carton" && product ? buildCartonLayout(product) : null;
+  const podLayout = kind === "label" && product && (reference === "pod" || (!reference && isPodLabel(product))) ? buildPodLabel(product) : null;
   const chosen = templates.find(template => template.reference === reference)
-    ?? (kind === "carton" ? cartonLayout : templates.length === 1 ? templates[0] : null);
+    ?? (kind === "carton" ? cartonLayout : podLayout ?? (templates.length === 1 ? templates[0] : null));
   const productFolder = product && rows.find(row => row.product.sku === product.sku)?.folder;
 
   function resetArtwork() {
@@ -218,24 +219,26 @@ export default function PackagingProduction({
               <label key={value}><input type="radio" name="packaging-kind" checked={value === kind} onChange={() => { setKind(value); resetArtwork(); }} />{labels[value]}</label>
             ))}
           </fieldset>
-          {(kind === "carton" ? templates.length > 0 : templates.length > 1) && (
+          {product && (kind === "label" || templates.length > 0) && (
             <label className="packaging-field">
               <span>{kind === "carton" ? "排版方式" : "选择旧稿结构"}</span>
               <select value={reference} disabled={busy} onChange={event => setReference(event.target.value)}>
-                <option value="">{kind === "carton" ? "按尺寸自动排版" : "选择匹配的结构"}</option>
+                <option value="">{kind === "carton" ? "按尺寸自动排版" : isPodLabel(product) ? "自动匹配 POD 圆弧标签" : "自动匹配标签"}</option>
+                {kind === "label" && <option value="pod">POD 圆弧标签（20.5 × 2.6 cm）</option>}
                 {templates.map(template => <option key={template.reference} value={template.reference}>{describeTemplate(template)}</option>)}
               </select>
             </label>
           )}
           {chosen && <p className="packaging-reference" title={chosen.reference || undefined}>
-            <Box size={16} />{chosen.generated ? `按尺寸自动排版 · ${chosen.sizeCm?.join(" × ")} cm · 常规四面纸盒` : describeTemplate(chosen)}
+            <Box size={16} />{chosen.podMarks ? "POD 圆弧标签 · 20.5 × 2.6 cm · 自动生成 SKU 条码和批号框"
+              : chosen.generated ? `按尺寸自动排版 · ${chosen.sizeCm?.join(" × ")} cm · 常规四面纸盒` : describeTemplate(chosen)}
           </p>}
-          {chosen?.generated && !product?.copywriting?.sections?.some(section => section.text?.trim()) && (
+          {(chosen?.generated || chosen?.podMarks) && !product?.copywriting?.sections?.some(section => section.text?.trim()) && (
             <p className="packaging-hint">未同步到定稿文案，可先生成正面与结构校样。<button type="button" disabled={busy} onClick={refresh}>刷新定稿数据</button></p>
           )}
           {product && kind === "carton" && !chosen && <p className="packaging-hint">请核对 PLM 中纸盒的长、宽、高是否完整，以及尺寸单位是否正确。</p>}
-          {product && kind === "label" && catalog && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的标签旧稿。</p>}
-          {kind === "label" && catalog === null && <p className="packaging-hint">导入包装模板索引后即可匹配标签旧稿。</p>}
+          {product && kind === "label" && catalog && !chosen && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的标签旧稿。</p>}
+          {kind === "label" && catalog === null && !chosen && <p className="packaging-hint">导入包装模板索引后即可匹配标签旧稿。</p>}
           <div className="packaging-field">
             <span>正面设计图 <small>必选</small></span>
             <div className="packaging-front-paste" ref={frontField}>

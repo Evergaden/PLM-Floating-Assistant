@@ -22,7 +22,9 @@ async function main() {
   const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
   const planning = await import('../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
   const templates = planning.selectPackagingTemplates(catalog, product, kind);
-  const template = kind === 'carton' ? planning.buildCartonLayout(product) : templates.length === 1 ? templates[0] : null;
+  const template = kind === 'carton' ? planning.buildCartonLayout(product)
+    : kind === 'label' && planning.isPodLabel(product) ? planning.buildPodLabel(product)
+      : templates.length === 1 ? templates[0] : null;
   if (!template) throw new Error(`Missing dimensions or a verified ${kind} layout`);
   const load = process.env.PLM_PACKAGING_DEPS ? createRequire(path.join(fs.realpathSync(process.env.PLM_PACKAGING_DEPS), 'package.json')) : require;
   const canvas = load('@napi-rs/canvas');
@@ -45,8 +47,10 @@ async function main() {
     dpi: job.dpi,
     blocks: proof.blocks,
     layoutSource: job.layoutSource, omittedFields: job.omittedFields, reservedFields: job.reservedFields,
+    ...(job.podMarks && { barcode: { format: 'Code 128-B', value: job.podMarks.sku }, batchFrame: 'empty' }),
     durationMs: Math.round(performance.now() - started),
-    checksPending: ['printed color', 'dieline paths', 'approved icons and barcode', 'full production copy', 'Photoshop editing and print review'],
+    checksPending: ['printed color', 'dieline paths', job.podMarks ? 'printed barcode and batch box' : 'approved icons and barcode',
+      'full production copy', 'Photoshop editing and print review'],
   };
   fs.writeFileSync(report, JSON.stringify(metadata, null, 2) + '\n', { flag: 'wx' });
   console.log(JSON.stringify({ proof: destination, preview, dimensions, report, durationMs: metadata.durationMs }));

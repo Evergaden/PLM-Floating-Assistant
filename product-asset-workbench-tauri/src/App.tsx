@@ -14,7 +14,7 @@ import type { BridgeInfo, FinalizedProduct, ProductPreview, RowJob, UploadPair }
 import MainImageLookup from "./MainImageLookup";
 import PackagingProduction from "./PackagingProduction";
 
-const APP_VERSION = "0.2.5";
+const APP_VERSION = "0.2.6";
 
 const ROOT_KEY = "plm-workbench.asset-root";
 const WORKSPACE_ROOTS_KEY = "plm-workbench.workspace-roots-v1";

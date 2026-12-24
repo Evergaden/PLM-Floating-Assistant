@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { identifyArtwork, extractDimensions, panelGeometry, guidePanels } = require('./packaging-layout.cjs');
-const { buildCartonLayout, selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
+const { buildCartonLayout, buildPodLabel, isPodLabel, selectPackagingTemplates, packagingProofJob } = require('../../product-asset-workbench-tauri/src/packaging/proof-plan.mjs');
 const { fieldsFromLayer } = require('./copy-style.cjs');
 
 test('separates archive artwork from reference images and keeps multiple dimension pairs', () => {
@@ -116,6 +116,34 @@ test('recalculates the panel geometry without an archive or copy snapshot', () =
   assert.deepEqual(rectangular.front, [4, 5.5, 9.5, 18.5]);
   assert.deepEqual(rectangular.side, [0.5, 5.5, 4, 18.5]);
   assert.equal(buildCartonLayout({ packageNums: [4.1, 0, 9.5] }), null);
+});
+
+test('builds POD label fields and marks in non-overlapping regions for the current SKU', () => {
+  const product = {
+    sku: 'SKU00071468', printCode: 'MTL00104387',
+    copywriting: { sections: [
+      { key: 'productName', text: 'PRODUCT NAME: Body Cream' },
+      { key: 'functions', text: 'Body Cream; Crème pour le corps' },
+      { key: 'netContent', text: '50G/ 1.76 OZ' },
+      { key: 'directions', text: 'DIRECTIONS OF SAFE USE: Apply evenly.' },
+    ] },
+  };
+  assert.equal(isPodLabel(product), true);
+  assert.equal(isPodLabel({ ...product, printCode: '' }), false);
+  const job = packagingProofJob(buildPodLabel(product), product, 'front.png', null);
+  assert.deepEqual(job.canvasPx, [6150, 780]);
+  assert.equal(job.layoutSource, 'pod');
+  assert.deepEqual(job.podMarks, {
+    sku: product.sku, batchFrame: [5581, 122, 6038, 344], barcodeFrame: [5032, 407, 6104, 735],
+  });
+  assert.equal(job.blocks.length, 3);
+  assert.equal(job.blocks[1].text, '50G/ 1.76 OZ');
+  for (const block of job.blocks) {
+    const [left, top, right, bottom] = block.boundsPx;
+    for (const [x1, y1, x2, y2] of [job.podMarks.batchFrame, job.podMarks.barcodeFrame]) {
+      assert.ok(right <= x1 || x2 <= left || bottom <= y1 || y2 <= top);
+    }
+  }
 });
 
 test('keeps label physical dimensions and uses its own copy fields and representative slots', () => {

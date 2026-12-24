@@ -90,6 +90,29 @@ function validCartonSize(size) {
   return size?.length === 3 && size.every(value => Number.isFinite(value) && value > 0);
 }
 
+export function isPodLabel(product) {
+  return product.printCode?.trim().toUpperCase() === 'MTL00104387' || product.sku === 'SKU00071467';
+}
+
+export function buildPodLabel(product) {
+  const cm = frame => frame.map(pixel => pixel / 300);
+  return {
+    kind: 'label', sku: product.sku, materials: [], reference: '', labelShape: 'curved',
+    canvasCm: [20.5, 2.6], sizeCm: [20.5, 2.6], canvasPx: [6150, 780], dpi: 762,
+    guides: [{ axis: 'x', px: 0 }, { axis: 'x', px: 6150 }, { axis: 'y', px: 0 }, { axis: 'y', px: 780 }],
+    front: cm([0, 0, 1567, 780]),
+    podMarks: { batchFrame: [5581, 122, 6038, 344], barcodeFrame: [5032, 407, 6104, 735] },
+    copySlots: [
+      { boundsCm: cm([1819, 77, 3535, 705]), fields: [{ key: 'productName', arrangement: 'inline' }, { key: 'functionsHeading' }, { key: 'functions' }] },
+      { boundsCm: cm([3563, 77, 5525, 403]), fields: [
+        { key: 'ingredients', arrangement: 'inline' }, { key: 'netContent' }, { key: 'origin', sameLine: true },
+        { key: 'shelfLife', sameLine: true }, { key: 'warning', arrangement: 'inline' },
+      ] },
+      { boundsCm: cm([3563, 443, 4992, 705]), fields: [{ key: 'directions', arrangement: 'above' }] },
+    ].map(slot => ({ ...slot, type: { fontFamily: 'Arial', pointSize: 4.1, lineRatio: 1.05, alignment: 'left' } })),
+  };
+}
+
 export function selectPackagingTemplates(catalog, product, kind) {
   const carton = kind === 'carton';
   const size = product.packageNums;
@@ -117,7 +140,7 @@ export function packagingProofJob(template, product, front, side) {
     throw new Error('此 SKU 使用 24 国文案，请选择含多语言功效标题和正文位置的纸盒旧稿。');
   }
   const entries = product.copywriting?.sections;
-  if (!template.generated && !entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
+  if (!template.generated && !template.podMarks && !entries?.some(section => section.text?.trim())) throw new Error('该 SKU 还没有可用的 PLM 定稿文案。');
   const sections = new Map((entries || []).map(section => [section.key, section.text?.trim()]));
   const toPixels = cm => cm.map(value => Math.round(value * template.dpi / 2.54));
   const referenceSlots = template.copySlots?.filter(slot => slot.fields.some(field => sections.get(field.key))) || [];
@@ -142,7 +165,7 @@ export function packagingProofJob(template, product, front, side) {
     block('标签定稿文案', template.labelFields || [], template.labelCopy, 'label'),
     ...(template.labelRepresentatives || []).map(slot => block(slot.key.toUpperCase() + ' · 代表信息', [slot.key], slot.boundsCm, 'representative')),
   ];
-  const blocks = template.generated ? [] : referenceSlots.length ? referenceSlots.map(slot => {
+  const blocks = template.generated ? [] : referenceSlots.length || template.podMarks ? referenceSlots.map(slot => {
     if (side && intersects(slot.boundsCm, template.side)) throw new Error('旧稿在选定侧面有文案区。请清除侧面图片，保留这些文案的位置。');
     const fields = slot.fields.flatMap(field => field.key === 'ingredients' && !sections.get('ingredients')
       ? [field, ...['activeIngredients', 'inactiveIngredients'].filter(key => !referenceSlots.some(slot => slot.fields.some(item => item.key === key))).map(key => ({ ...field, key }))]
@@ -159,10 +182,10 @@ export function packagingProofJob(template, product, front, side) {
       name: slot.part ? `${key.toUpperCase()} ${slot.part === 'title' ? '标题' : '正文'}` : key === 'functions' ? '标签正文' : '原稿文案 · ' + key,
       text: runs.map(run => run.text).join(''), runs, boundsPx: toPixels(slot.boundsCm),
       alignment: slot.type.alignment, lineRatio: slot.type.lineRatio,
-      startPt: pointSize, minimumPt: Math.min(pointSize, Math.max(pointSize * 0.93, 2.8)),
+      startPt: pointSize, minimumPt: template.podMarks ? 3.4 : Math.min(pointSize, Math.max(pointSize * 0.93, 2.8)),
     };
   }) : legacyBlocks();
-  if (!template.generated && !blocks.some(Boolean)) throw new Error('定稿文案没有与此模板对应的字段。');
+  if (!template.generated && !template.podMarks && !blocks.some(Boolean)) throw new Error('定稿文案没有与此模板对应的字段。');
   const autoCopy = template.generated ? {
     frames: [['背面', template.back], ['侧面文案', template.copySide], ...(!side ? [['另一侧面', template.side]] : [])].map(([name, frame], i, faces) => {
       const [left, top, right, bottom] = frame;
@@ -193,12 +216,14 @@ export function packagingProofJob(template, product, front, side) {
       template.front[3],
     ]) : [0, 0, ...template.canvasPx],
     blocks: blocks.filter(Boolean),
+    podMarks: template.podMarks ? { ...template.podMarks, sku: product.sku } : null,
     autoCopy,
-    layoutSource: template.generated ? 'dimensions' : referenceSlots.length ? 'archived' : 'generic',
+    layoutSource: template.podMarks ? 'pod' : template.generated ? 'dimensions' : referenceSlots.length ? 'archived' : 'generic',
     reservedFields: template.generated ? [
       ...(autoCopy.sections.length ? [] : ['未同步到可用的 PLM 定稿文案，信息面留空。']),
       ...(product.hasInnerCard ? ['此 SKU 含内卡，校样仅生成外盒，内卡需核对原结构。'] : []),
-    ] : reservedFields.includes('directionsMultilingual') ? ['旧稿的多语言用法未出现在当前定稿，原位置已留空'] : [],
+    ] : template.podMarks ? (blocks.some(Boolean) ? [] : ['未同步到可用的 POD 定稿文案，信息区留空。'])
+      : reservedFields.includes('directionsMultilingual') ? ['旧稿的多语言用法未出现在当前定稿，原位置已留空'] : [],
     omittedFields: referenceSlots.length && template.kind === 'carton'
       ? [...MAIN, ...DIRECTIONS, ...REPRESENTATIVES].filter(key => sections.get(key) && !usedFields.has(key))
       : [],

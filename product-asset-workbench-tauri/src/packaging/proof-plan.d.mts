@@ -1,11 +1,13 @@
 import type { FinalizedProduct } from "../types";
 
 type Frame = [number, number, number, number];
+interface PodMarks { batchFrame: Frame; barcodeFrame: Frame }
 export type ProofKind = "carton" | "label";
 export interface ProofGuide { axis: "x" | "y"; px: number }
 export interface PackagingTemplate {
   kind: ProofKind;
   generated?: boolean;
+  podMarks?: PodMarks;
   sku: string | null;
   materials: string[];
   reference: string;
@@ -56,12 +58,15 @@ export interface PackagingJob<T> {
   sideBoundsPx: Frame | null;
   bodyBoundsPx: Frame;
   blocks: ProofBlock[];
+  podMarks: (PodMarks & { sku: string }) | null;
   autoCopy: { frames: { name: string; boundsPx: Frame }[]; sections: { key: string; group: string; runs: NonNullable<ProofBlock["runs"]> }[] } | null;
-  layoutSource: "archived" | "generic" | "dimensions";
+  layoutSource: "archived" | "generic" | "dimensions" | "pod";
   omittedFields: string[];
   reservedFields: string[];
 }
 export function requiresMultilingualCarton(product: FinalizedProduct): boolean;
 export function buildCartonLayout(product: FinalizedProduct): PackagingTemplate | null;
+export function isPodLabel(product: FinalizedProduct): boolean;
+export function buildPodLabel(product: FinalizedProduct): PackagingTemplate;
 export function selectPackagingTemplates(catalog: PackagingCatalog, product: FinalizedProduct, kind: ProofKind): PackagingTemplate[];
 export function packagingProofJob<T>(template: PackagingTemplate, product: FinalizedProduct, front: T, side: T | null): PackagingJob<T>;

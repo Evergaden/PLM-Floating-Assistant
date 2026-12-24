@@ -31,7 +31,8 @@ export async function savePackagingProof(
       status: "proof", sourceReference: job.sourceReference, canvasPx: job.canvasPx, dpi: job.dpi, physicalSizeCm: job.physicalSizeCm,
       blocks: proof.blocks, elapsedMs: proof.elapsedMs,
       layoutSource: job.layoutSource, omittedFields: job.omittedFields, reservedFields: job.reservedFields,
-      pending: ["刀版与出血", "印刷色", "图标和条码暂留空", "完整文案与印刷确认"],
+      ...(job.podMarks && { barcode: { format: "Code 128-B", value: job.podMarks.sku }, batchFrame: "empty" }),
+      pending: ["刀版与出血", "印刷色", job.podMarks ? "正式印刷前核对条码与批号区域" : "图标和条码暂留空", "完整文案与印刷确认"],
     },
   }));
   const body = new Uint8Array(4 + header.length + proof.psd.byteLength + proof.png.byteLength + proof.jpg.byteLength);
