@@ -19,6 +19,23 @@ database_id = "75a4e636-aa91-4e95-a617-e42bb2e23bc7"
 binding = "BACKUP_R2_PILOT"
 bucket_name = "plm-backup-snapshot-pilot"
 
+# Private chat images. Keep this bucket separate from backup snapshots and do not enable public access.
+[[r2_buckets]]
+binding = "CHAT_IMAGES"
+bucket_name = "plm-chat-images"
+
+[[durable_objects.bindings]]
+name = "CHAT_HUB"
+class_name = "ChatUserHub"
+
+[[migrations]]
+tag = "v1-chat-hub"
+new_sqlite_classes = ["ChatUserHub"]
+
+[vars]
+CHAT_IMAGE_MAX_BYTES = "5242880"
+CHAT_IMAGE_ACCOUNT_QUOTA_BYTES = "209715200"
+
 [assets]
 directory = "./static"
 binding = "ASSETS"

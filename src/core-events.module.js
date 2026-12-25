@@ -251,6 +251,10 @@
       openNotificationModal();
       return;
     }
+    if (String(action || '').indexOf('chat-') === 0) {
+      handleChatAction(action, actionTarget).catch((error) => showToast(formatErrorMessage(error)));
+      return;
+    }
     if (action === 'notification-close') {
       if (actionTarget.classList.contains('pfh-notification-layer') && event.target !== actionTarget) return;
       closeNotificationModal();
@@ -1999,6 +2003,7 @@
   }
 
   function handlePanelInput(event) {
+    if (typeof handleChatPanelInput === 'function' && handleChatPanelInput(event)) return;
     if (isPrivacyConsentRequired()) return Boolean(event.target && event.target.matches && event.target.matches('[data-privacy-consent-check], [data-privacy-ai-consent-check]'));
     const freeField = event.target && event.target.getAttribute && event.target.getAttribute('data-size-image-free-field');
     if (state.sizeImageFreeMode && freeField && state.sizeImageCustomDraft) {
@@ -2155,6 +2160,7 @@
       event.stopPropagation();
       return;
     }
+    if (typeof handleChatPaste === 'function' && handleChatPaste(event)) return;
     if (event.defaultPrevented) return;
     if (state.view === 'magicUpload' && handleMagicUploadPaste(event)) return;
     if (state.view === 'upload') {
@@ -2405,6 +2411,7 @@
   }
 
   function handlePanelChange(event) {
+    if (typeof handleChatPanelChange === 'function' && handleChatPanelChange(event)) return;
     if (isPrivacyConsentRequired()) {
       handlePrivacyConsentChange(event);
       return;

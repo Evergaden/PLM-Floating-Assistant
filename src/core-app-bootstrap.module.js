@@ -768,6 +768,7 @@
       refreshParameterImageEffectAccess({ force: true }).catch(() => {});
     });
     scheduleNotificationRefresh(1600);
+    window.setTimeout(() => scheduleChatBootstrap(), 900);
     scheduleScriptUpdateRefresh(2400, true);
     scheduleHomeGreetingRefresh(700 + Math.floor(Math.random() * 4500));
     window.addEventListener('resize', () => positionLauncher(document.getElementById(LAUNCHER_ID)));

@@ -5,11 +5,14 @@ import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
 import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
 import { mirrorBackupR2Snapshot, readBackupR2LiveChunk, readDirectBackupR2, storeDirectBackupR2 } from './backup-r2-live.js';
+import { ChatUserHub, cleanupChatOrphans, ensureChatSchema, handleChatRequest, listChatAccounts, upsertChatAccountAccess } from './chat.js';
+
+export { ChatUserHub };
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
-  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id,x-plm-backup-meta',
+  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id,x-plm-backup-meta,x-chat-conversation-id,x-chat-image-name',
   'access-control-expose-headers': 'x-request-id,server-timing',
 };
 
@@ -5267,6 +5270,18 @@ async function handleLuluThemeAccess(request, env) {
   return json({ ...status, enabled: Boolean(status.permissions.luluTheme) });
 }
 
+async function handleAdminChatAccessSave(request, env) {
+  if (!await isAdminSession(request, env)) return adminRedirect('/admin/login');
+  const body = await parseBodyParams(request);
+  const result = await upsertChatAccountAccess(env, {
+    accountId: body.accountId,
+    displayName: body.displayName,
+    enabled: body.enabled === '1' || body.enabled === 'on' || body.enabled === true,
+  });
+  if (!result.ok) return adminRedirect('/admin?saved=chat-error#chat-access');
+  return adminRedirect('/admin?saved=chat-access#chat-access');
+}
+
 async function handleFeatureAccessSave(request, env) {
   if (!await isAdminSession(request, env)) return adminRedirect('/admin/login');
   await ensureFeatureAccessColumns(env);
@@ -7491,7 +7506,8 @@ async function handleAdminPage(request, env) {
   await ensureFeedbackTables(env);
   await ensureHomeGreetingsTable(env);
   await ensureDiagnosticTable(env);
-  const [users, dashboard, usageTotals, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnosticSummary, diagnosticTop, diagnosticRecent] = await Promise.all([
+  await ensureChatSchema(env);
+  const [users, dashboard, usageTotals, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnosticSummary, diagnosticTop, diagnosticRecent, chatAccounts] = await Promise.all([
     env.DB.prepare('SELECT u.*, COALESCE(a.size_image_enabled,0) AS size_image_enabled, COALESCE(a.magic_upload_enabled,0) AS magic_upload_enabled, COALESCE(a.parameter_image_enabled,0) AS parameter_image_enabled, COALESCE(a.parameter_image_effect_enabled,0) AS parameter_image_effect_enabled, COALESCE(a.lulu_theme_enabled,0) AS lulu_theme_enabled, COALESCE(a.development_review_enabled,0) AS development_review_enabled, COALESCE(a.development_copywriting_enabled,0) AS development_copywriting_enabled, COALESCE(a.development_ingredient_enabled,0) AS development_ingredient_enabled, a.updated_at AS access_updated_at, a.plan_tier AS plan_tier, a.pro_expires_at AS pro_expires_at, a.pro_fallback_tier AS pro_fallback_tier, a.cbt_features_json AS cbt_features_json FROM plm_users u LEFT JOIN feature_access a ON a.user_name=u.user_name UNION SELECT a.user_name, NULL, NULL, 0, 0, 0, 0, NULL, a.updated_at, a.updated_at, a.size_image_enabled, a.magic_upload_enabled, a.parameter_image_enabled, a.parameter_image_effect_enabled, a.lulu_theme_enabled, a.development_review_enabled, a.development_copywriting_enabled, a.development_ingredient_enabled, a.updated_at, a.plan_tier, a.pro_expires_at, a.pro_fallback_tier, a.cbt_features_json FROM feature_access a WHERE NOT EXISTS (SELECT 1 FROM plm_users u WHERE u.user_name=a.user_name) ORDER BY last_seen_at DESC LIMIT 500').all(),
     env.DB.prepare(`SELECT
       COUNT(*) AS users,
@@ -7537,6 +7553,7 @@ async function handleAdminPage(request, env) {
       ORDER BY CASE lower(severity) WHEN 'error' THEN 0 WHEN 'warn' THEN 1 ELSE 2 END ASC,
         event_count DESC,last_seen DESC LIMIT 20`).all(),
     env.DB.prepare('SELECT * FROM diagnostic_events ORDER BY datetime(received_at) DESC LIMIT 50').all(),
+    listChatAccounts(env),
   ]);
   let campaignRows = campaigns.results || [];
   if (!campaignRows.length) {
@@ -7555,7 +7572,7 @@ async function handleAdminPage(request, env) {
     summary: diagnosticSummary || {},
     top: diagnosticTop.results || [],
     recent: diagnosticRecent.results || [],
-  }, saved));
+  }, chatAccounts || [], saved));
 }
 
 function renderBrandRepresentativeFields(label, prefix, representative) {
@@ -7625,6 +7642,7 @@ const ADMIN_NAV_GROUPS = Object.freeze([
   ]) }),
   Object.freeze({ label: '用户与权限', items: Object.freeze([
     Object.freeze({ target: 'users', title: '使用人与权限', description: '账号与功能开关', icon: 'users', badgeKey: 'userCount' }),
+    Object.freeze({ target: 'chat-access', title: '聊天权限管理', description: '开通与关闭聊天', icon: 'users', badgeKey: 'chatEnabledCount' }),
   ]) }),
   Object.freeze({ label: '业务配置', items: Object.freeze([
     Object.freeze({ target: 'brand-compliance', title: '品牌合规', description: 'REP 与分销商', icon: 'brand', badgeKey: 'brandCount' }),
@@ -7916,7 +7934,56 @@ function renderUserPlanAdminSection(users, saved) {
   ].join('');
 }
 
-function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnostics, saved) {
+function formatChatImageUsage(bytes) {
+  const size = Number(bytes) || 0;
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function formatChatUpdatedAt(value) {
+  const ms = Number(value);
+  if (!Number.isFinite(ms) || ms <= 0) return '—';
+  return formatBeijingDateTime(new Date(ms).toISOString()) || '—';
+}
+
+function renderChatAccessAdminSection(chatAccounts, saved) {
+  const accounts = Array.isArray(chatAccounts) ? chatAccounts : [];
+  const counts = { all: accounts.length, enabled: 0, disabled: 0 };
+  const rows = accounts.map((account) => {
+    const enabled = Boolean(account.enabled);
+    if (enabled) counts.enabled += 1;
+    else counts.disabled += 1;
+    const searchText = [account.accountId, account.displayName, enabled ? '已开通' : '已关闭', formatChatImageUsage(account.imageBytesUsed), formatChatUpdatedAt(account.updatedAt)].join(' ').toLocaleLowerCase();
+    return '<tr data-chat-row data-chat-enabled="' + String(enabled) + '" data-chat-search="' + htmlEscape(searchText) + '">' +
+      '<td><strong>' + htmlEscape(account.accountId || '') + '</strong></td>' +
+      '<td>' + htmlEscape(account.displayName || '—') + '</td>' +
+      '<td><span class="chat-access-badge' + (enabled ? ' is-on' : '') + '">' + (enabled ? '已开通' : '已关闭') + '</span></td>' +
+      '<td>' + htmlEscape(formatChatImageUsage(account.imageBytesUsed)) + '</td>' +
+      '<td>' + htmlEscape(formatChatUpdatedAt(account.updatedAt)) + '</td>' +
+      '<td><form method="post" action="/admin/chat/access"><input type="hidden" name="accountId" value="' + htmlEscape(account.accountId || '') + '"><input type="hidden" name="displayName" value="' + htmlEscape(account.displayName || '') + '"><input type="hidden" name="enabled" value="' + (enabled ? '0' : '1') + '"><button class="ghost" type="submit">' + (enabled ? '关闭' : '开通') + '</button></form></td>' +
+    '</tr>';
+  }).join('');
+  const filterButton = (key, label, active) => '<button type="button" class="user-plan-filter' + (active ? ' is-active' : '') + '" data-chat-filter="' + key + '" aria-pressed="' + String(active) + '">' + label + '<span>' + counts[key] + '</span></button>';
+  return [
+    '<section class="card chat-access-admin" id="chat-access" data-chat-access-admin>',
+    '<div class="cardhead"><div><h2>聊天权限管理</h2><div class="sub">聊天默认关闭，按 PLM 账号 ID 单独开通。可查看已用图片空间，并手动添加或切换开通状态。</div></div></div>',
+    saved === 'chat-access' ? '<p class="user-plan-saved" role="status">聊天权限已更新</p>' : '',
+    saved === 'chat-error' ? '<p class="chat-access-error" role="status">PLM 账号 ID 不能为空</p>' : '',
+    '<div class="user-plan-add-wrap"><div class="user-plan-block-label">手动添加并开通</div>',
+    '<form class="chat-access-add" method="post" action="/admin/chat/access"><input type="text" name="accountId" maxlength="160" autocomplete="off" placeholder="PLM 账号 ID" aria-label="PLM 账号 ID" required><input type="text" name="displayName" maxlength="120" autocomplete="off" placeholder="显示名（可选）" aria-label="显示名"><input type="hidden" name="enabled" value="1"><button type="submit">添加并开通</button></form>',
+    '<p class="user-plan-add-help">账号 ID 需与现有 PLM 登录校验签发的身份一致。未出现在列表中的账号默认不能使用聊天。</p></div>',
+    '<div class="user-plan-toolbar"><label class="user-plan-search"><span class="user-plan-search-label">搜索</span><input type="search" data-chat-search autocomplete="off" placeholder="账号 ID、显示名或状态" aria-label="搜索聊天账号"><button type="button" data-chat-search-clear aria-label="清空搜索" title="清空搜索">×</button></label><span class="user-plan-result-count" data-chat-result-count role="status">' + counts.all + ' 个聊天账号</span></div>',
+    '<div class="user-plan-filters" role="group" aria-label="按开通状态筛选">',
+    filterButton('all', '全部', true), filterButton('enabled', '已开通', false), filterButton('disabled', '已关闭', false),
+    '</div>',
+    '<div class="user-plan-table-wrap"><table class="user-plan-table"><thead><tr><th>PLM 账号 ID</th><th>显示名</th><th>开通状态</th><th>已用图片空间</th><th>更新时间</th><th>操作</th></tr></thead><tbody data-chat-table-body>' + (rows || '<tr class="user-plan-no-users"><td colspan="6">尚未添加聊天账号。添加后才会开通对应账号的聊天权限。</td></tr>') + (rows ? '<tr data-chat-no-match hidden><td colspan="6">没有匹配的聊天账号，试试更短的关键词或清除筛选条件。</td></tr>' : '') + '</tbody></table></div>',
+    '<script>(function(){var root=document.querySelector("[data-chat-access-admin]");if(!root)return;var search=root.querySelector("[data-chat-search]");var clear=root.querySelector("[data-chat-search-clear]");var result=root.querySelector("[data-chat-result-count]");var rows=Array.prototype.slice.call(root.querySelectorAll("[data-chat-row]"));var noMatch=root.querySelector("[data-chat-no-match]");var filters=Array.prototype.slice.call(root.querySelectorAll("[data-chat-filter]"));var activeFilter="all";function refresh(){var query=String(search&&search.value||"").trim().toLocaleLowerCase();var visible=0;rows.forEach(function(row){var matchesText=!query||String(row.dataset.chatSearch||"").indexOf(query)>=0;var matchesFilter=activeFilter==="all"||(activeFilter==="enabled"?row.dataset.chatEnabled==="true":row.dataset.chatEnabled==="false");var matches=matchesText&&matchesFilter;row.hidden=!matches;if(matches)visible+=1;});if(result)result.textContent=visible+" / "+rows.length+" 个聊天账号";if(noMatch)noMatch.hidden=visible>0||rows.length===0;}if(search)search.addEventListener("input",refresh);if(clear)clear.addEventListener("click",function(){if(!search)return;search.value="";search.focus();refresh();});filters.forEach(function(button){button.addEventListener("click",function(){activeFilter=button.dataset.chatFilter||"all";filters.forEach(function(item){var active=item===button;item.classList.toggle("is-active",active);item.setAttribute("aria-pressed",String(active));});refresh();});});refresh();})();</script>',
+    '</section>',
+  ].join('');
+}
+
+function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holidays, featureRules, notifications, notificationReads, brands, feedbackEntries, homeGreetings, diagnostics, chatAccounts, saved) {
   const knownUserNames = Array.from(new Set(users.map((user) => String(user.user_name || '').trim()).filter(Boolean)));
   const readsByNotification = new Map();
   (notificationReads || []).forEach((row) => {
@@ -7956,6 +8023,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
     renderBrandComplianceEditor({}, 0, true) + brandEditorRows +
     '</div></div></section>';
   const userAdminSection = renderUserPlanAdminSection(users, saved);
+  const chatAccessAdminSection = renderChatAccessAdminSection(chatAccounts, saved);
   const metrics = [
     ['使用人', dashboard.users || 0], ['今日活跃', dashboard.active_today || 0], ['近7日活跃', dashboard.active_week || 0],
     ['云端SKU汇总', dashboard.sku_total || 0], ['云备份用户', dashboard.backup_users || 0],
@@ -7970,6 +8038,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
     brandCount: (brands || []).length,
     pendingFeedback,
     diagnosticEventsToday: Number(diagnostics && diagnostics.summary && diagnostics.summary.events_today || 0),
+    chatEnabledCount: (chatAccounts || []).filter((account) => account && account.enabled).length,
   };
   const overviewSection = renderAdminOverviewSection(metrics, dashboard, trendData || {}, campaigns, notifications, feedbackEntries, brands);
   const notificationAdminSection = '<section class="card" id="notifications"><div class="cardhead"><h2>发布通知</h2><div class="sub">发送给所有安装新版脚本的用户；标题或内容包含“新版本 / 版本更新 / 更新提示 / 脚本更新”时，用户端会自动弹出并显示“去更新”。</div></div>' +
@@ -7985,7 +8054,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
     renderAdminSidebar(sidebarCounts) +
     '<div class="admin-content"><header class="head"><div><h1>PLM 助手控制台</h1><div class="sub">运营工作台 · 用户、权限、云端数据与轮播小提示</div></div><div class="admin-head-actions"><span class="admin-last-updated">数据更新于 ' + htmlEscape(formatBeijingDateTime(trendData && trendData.lastUpdatedAt) || '刚刚') + '</span><button type="button" class="btn ghost" id="admin-refresh">刷新数据</button><a class="btn ghost" href="/admin/logout">退出登录</a></div></header>' +
     (saved === 'home-greetings' ? '<div class="notice">主页问候语已保存，用户刷新页面后生效</div>' : '') +
-    (saved && saved !== 'home-greetings' && saved !== 'plan' && saved !== 'cbt' ? '<div class="notice">' + (saved === 'notifications' ? '通知已保存' : (saved === 'feedback' ? '反馈处理结果已保存' : (saved === 'brands' ? '品牌地址已保存，用户刷新页面后生效' : (saved === 'brands-deleted' ? '品牌地址已删除' : (saved === 'brands-duplicate' ? '品牌名与现有数据重复，未保存' : (saved === 'brands-error' ? '品牌名不能为空' : (saved === 'holidays' ? '节假日设置已保存' : (saved === 'features' ? '参数图 FEATURES 词典已保存' : (saved === 'added' ? '新提示已添加' : '轮播小提示与推送条件已保存'))))))))) + '</div>' : '') +
+    (saved && saved !== 'home-greetings' && saved !== 'plan' && saved !== 'cbt' && saved !== 'chat-access' && saved !== 'chat-error' ? '<div class="notice">' + (saved === 'notifications' ? '通知已保存' : (saved === 'feedback' ? '反馈处理结果已保存' : (saved === 'brands' ? '品牌地址已保存，用户刷新页面后生效' : (saved === 'brands-deleted' ? '品牌地址已删除' : (saved === 'brands-duplicate' ? '品牌名与现有数据重复，未保存' : (saved === 'brands-error' ? '品牌名不能为空' : (saved === 'holidays' ? '节假日设置已保存' : (saved === 'features' ? '参数图 FEATURES 词典已保存' : (saved === 'added' ? '新提示已添加' : '轮播小提示与推送条件已保存'))))))))) + '</div>' : '') +
     overviewSection + '<div class="grid" style="margin-top:18px">' +
     diagnosticAdminSection +
     notificationAdminSection +
@@ -7993,6 +8062,7 @@ function renderAdminDashboardPage(users, dashboard, trendData, campaigns, holida
     '<section class="card" id="tips"><div class="cardhead"><h2>新增轮播小提示</h2><div class="sub">每行一条，可同时设置本次新增提示的推送条件</div></div><form class="form" method="post" action="/admin/tips/bulk-save"><textarea name="texts" placeholder="在这里输入新提示，每行一条"></textarea><div class="row"><label><span>权重</span><input type="number" name="weight" min="1" max="20" value="1"></label><label><span>每日展示上限</span><input type="number" name="dailyLimit" min="1" max="20" value="3"></label><label><span>冷却分钟</span><input type="number" name="cooldownMinutes" min="0" value="60"></label><label><span>尺寸图权限</span><select name="accessMode"><option value="">不限</option><option value="enabled">已开通</option><option value="disabled">未开通</option></select></label></div><div class="row two"><label><span>指定姓名（逗号分隔）</span><input name="includeNames"></label><label><span>排除姓名</span><input name="excludeNames"></label></div><div class="row"><label><span>开始日期</span><input type="date" name="startDate"></label><label><span>结束日期</span><input type="date" name="endDate"></label><label><span>开始时间</span><input type="time" name="startTime"></label><label><span>结束时间</span><input type="time" name="endTime"></label></div><div class="row"><label><span>脚本版本包含</span><input name="versionRule"></label><label><span>星期（0周日，逗号分隔）</span><input name="weekdays" placeholder="1,2,3,4,5"></label><label class="checks"><input type="checkbox" name="holidayEve" value="1">仅法定节假日前一天</label></div><div class="actions"><button type="submit">添加提示</button></div></form></section>' +
     '<section class="card" id="saved-tips"><div class="cardhead"><h2>已保存的小提示（' + campaigns.length + '）</h2><div class="sub">勾选可批量删除；展开任意一条可维护详细条件</div></div><form class="form tip-manage-form" method="post" action="/admin/tips/manage-save"><input type="hidden" name="tipCount" value="' + campaigns.length + '"><div class="actions"><button class="ghost" type="button" data-tip-select="all">全选</button><button class="ghost" type="button" data-tip-select="none">取消全选</button><button type="submit" data-delete-selected="1">删除选中</button></div><div class="tiplist">' + tipEditorRows + '</div><div class="actions"><button type="submit">保存全部修改</button></div></form></section>' +
     userAdminSection +
+    chatAccessAdminSection +
     brandAdminSection +
     '<section class="card" id="parameter-features"><div class="cardhead"><h2>参数图 FEATURES 词典</h2><div class="sub">每行：品类|匹配关键词（逗号分隔）|英文短句|优先级</div></div><form class="form" method="post" action="/admin/parameter-features/save"><textarea name="rules" placeholder="精华|精华,serum|Anti-wrinkle & glow|100">' + htmlEscape(featureRuleTexts) + '</textarea><div class="actions"><button type="submit">保存 FEATURES 词典</button></div></form></section>' +
     '<section class="card" id="holidays"><div class="cardhead"><h2>法定节假日</h2><div class="sub">每行格式：节日名称|放假开始日期，提醒日期自动取前一天</div></div><form class="form" method="post" action="/admin/holidays/bulk-save"><textarea name="holidays" placeholder="国庆节|2026-10-01">' + htmlEscape(holidayTexts) + '</textarea><div class="actions"><button type="submit">保存节假日</button></div></form></section>' +
@@ -9081,6 +9151,15 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === '/diagnostics/report' && request.method === 'POST') return handleDiagnosticReport(request, env);
     if (url.pathname === '/auth/exchange' && request.method === 'POST') return handleAuthExchange(request, env);
+    if (url.pathname.startsWith('/chat/')) {
+      const chatResponse = await handleChatRequest(request, env, {
+        requireApiKey,
+        parseJson,
+        getAuthContext: (req) => requestAuthContexts.get(req) || null,
+        isAdminSession,
+      });
+      if (chatResponse) return chatResponse;
+    }
     if (url.pathname === '/remote-api/login' && request.method === 'POST') return handleRemoteLogin(request, env);
     if (url.pathname === '/remote-api/backup' && request.method === 'GET') return handleRemoteBackup(request, env);
     if (url.pathname === '/remote-api/overview' && request.method === 'GET') return handleRemoteOverview(request, env);
@@ -9095,6 +9174,7 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/admin/login' && request.method === 'POST') return handleAdminLogin(request, env);
     if (url.pathname === '/admin/logout' && request.method === 'GET') return handleAdminLogout();
     if (url.pathname === '/admin' && request.method === 'GET') return handleAdminPage(request, env);
+    if (url.pathname === '/admin/chat/access' && request.method === 'POST') return handleAdminChatAccessSave(request, env);
     if (url.pathname === '/admin/access/save' && request.method === 'POST') return handleFeatureAccessSave(request, env);
     if (url.pathname === '/admin/access/plan' && request.method === 'POST') return handleAdminAccessPlanSave(request, env);
     if (url.pathname === '/admin/access/cbt-features' && request.method === 'POST') return handleAdminCbtFeaturesSave(request, env);
@@ -9173,10 +9253,15 @@ async function handleRequest(request, env, ctx) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    const task = processAccessoryDimensionQueue(env).catch((error) => {
-      console.error('Scheduled accessory dimension cleaning failed', cleanText(error && error.stack || error && error.message, 800));
-      throw error;
-    });
+    const task = Promise.all([
+      processAccessoryDimensionQueue(env).catch((error) => {
+        console.error('Scheduled accessory dimension cleaning failed', cleanText(error && error.stack || error && error.message, 800));
+        throw error;
+      }),
+      cleanupChatOrphans(env).catch((error) => {
+        console.error('Scheduled chat orphan cleanup failed', cleanText(error && error.stack || error && error.message, 800));
+      }),
+    ]);
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(task);
     else await task;
   },
@@ -9186,10 +9271,11 @@ export default {
     const path = new URL(request.url).pathname;
     try {
       const response = await handleRequest(request, env, ctx);
+      console.log(JSON.stringify({ type: 'request', requestId, method: request.method, path, status: response.status, durationMs: Date.now() - startedAt }));
+      if (response.status === 101 || response.webSocket) return response;
       const headers = new Headers(response.headers);
       headers.set('x-request-id', requestId);
       headers.set('server-timing', 'total;dur=' + (Date.now() - startedAt));
-      console.log(JSON.stringify({ type: 'request', requestId, method: request.method, path, status: response.status, durationMs: Date.now() - startedAt }));
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     } catch (error) {
       console.error('Unhandled Worker request error', {

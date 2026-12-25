@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const worker = vm.createContext({ Request, Response, URL, console, crypto: require('node:crypto').webcrypto, btoa, atob, TextEncoder, TextDecoder });
-vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
+vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace(/^export \{.+\};\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
 const now = Date.now();
 const cbtPlan = worker.effectiveAccessPlan({ plan_tier: 'cbt', parameter_image_enabled: 1 }, now);
 assert.equal(cbtPlan.permissions.parameterImage, true, 'CBT keeps manual parameter images');

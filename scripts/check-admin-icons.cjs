@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const context = vm.createContext({ console, URL, Response, Request });
 vm.runInContext(read('cloudflare/plm-cloud-backup/src/generated-admin-icons.js').replace('export const', 'const'), context);
-vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace('export default {', 'const workerExport = {'), context);
+vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace(/^export \{.+\};\r?$/gm, '').replace('export default {', 'const workerExport = {'), context);
 for (const icon of ['overview', 'notifications', 'tips', 'greetings', 'users', 'brand', 'features', 'holidays', 'feedback', 'diagnostics', 'publish', 'backup']) {
   const svg = context.renderAdminNavIcon(icon);
   assert.match(svg, /class="lucide lucide-/);
