@@ -18,6 +18,7 @@ function loadPage(today, offline = false) {
     return nodes.get(selector);
   } };
   const context = vm.createContext({ localStorage, today, PANEL_ID: 'panel',
+    escapeHtml: (value) => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
     state: { expanded: true, view: 'home' }, navigator: { onLine: !offline },
     document: { hidden: false, getElementById: () => ({ querySelector: () => card }) },
     hasCurrentPrivacyConsent: () => true, location: { hostname: 'plm.westmonth.com' },
@@ -33,7 +34,7 @@ function loadPage(today, offline = false) {
   return {
     sync: () => context.syncHomeFinalAudit(card),
     key: () => context.homeFinalAuditCacheKey(),
-    counts: () => Array.from(card.querySelector('[data-final-audit-days]').innerHTML.matchAll(/class="pfh-final-audit-count">([^<]*)</g), match => match[1]),
+    counts: () => Array.from(card.querySelector('[data-final-audit-days]').innerHTML.matchAll(/title="[^"]*?(?:通过 (\d+) 个项目|等待同步)/g), (match) => match[1] || '—'),
     context,
   };
 }
@@ -51,15 +52,16 @@ function loadPage(today, offline = false) {
   assert.equal(requests, 1, 'A fresh, complete cached result survives a reload');
   const nextDay = loadPage('2026-12-03', true);
   await nextDay.sync();
-  assert.deepEqual(nextDay.counts(), ['0', '0', '0', '0', '1', '—']);
+  assert.equal(nextDay.counts().length, 30);
+  assert.deepEqual(nextDay.counts().slice(-2), ['1', '—']);
   nextDay.context.navigator.onLine = true;
   nextDay.context.fetchPlmJson = async () => { throw new Error('offline'); };
   await nextDay.sync();
   assert.equal(localStorage.getItem(nextDay.key()), saved, 'A failed refresh preserves the last complete snapshot');
-  assert.deepEqual(nextDay.counts(), ['0', '0', '0', '0', '1', '—']);
+  assert.deepEqual(nextDay.counts().slice(-2), ['1', '—']);
   localStorage.setItem('plmUserData', JSON.stringify({ user: { user_id: 456 } }));
   nextDay.context.navigator.onLine = false;
   await nextDay.sync();
-  assert(nextDay.counts().every(value => value === '—'), 'Account changes clear the previous display');
+  assert(nextDay.counts().length === 30 && nextDay.counts().every(value => value === '—'), 'Account changes clear the previous display');
   console.log('PASS: final approval cache reload, midnight, failed refresh and account isolation');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,10 +1,10 @@
   const networkDiagnostics = {
-    checking: false, open: false, offerOpen: false, checkedAt: 0, results: [],
-    permissions: Object.create(null), promise: null, lastOfferedAt: 0,
-    reason: '', runtimeFailure: false, runtimeComponent: '', simulation: false,
+    checking: false, open: false, checkedAt: 0, results: [],
+    permissions: Object.create(null), promise: null,
+    reason: '', pendingReason: '', pendingRuntimeFailure: false, pendingRuntimeComponent: '',
+    runtimeFailure: false, runtimeComponent: '', simulation: false,
   };
   const NETWORK_DIAGNOSTICS_TIMEOUT_MS = 8000;
-  const NETWORK_DIAGNOSTICS_OFFER_COOLDOWN_MS = 60000;
 
   function networkFailureKind(error) {
     const status = Number(error && error.status) || 0;
@@ -23,16 +23,11 @@
 
   function offerNetworkDiagnostics(reason, error) {
     if (isPrivacyConsentRequired() || error?.privacyConsentRequired || error?.privacyAiConsentDenied) return;
-    if (networkDiagnostics.checking || networkDiagnostics.open || networkDiagnostics.offerOpen) return;
-    if (networkDiagnostics.lastOfferedAt && Date.now() - networkDiagnostics.lastOfferedAt < NETWORK_DIAGNOSTICS_OFFER_COOLDOWN_MS) return;
-    networkDiagnostics.reason = reason || '当前操作未能完成';
-    networkDiagnostics.simulation = false;
-    networkDiagnostics.runtimeFailure = Boolean(error && error.scriptRuntimeFailure);
-    networkDiagnostics.runtimeComponent = String(error && error.componentKey || '');
-    networkDiagnostics.lastOfferedAt = Date.now();
-    networkDiagnostics.offerOpen = true;
-    expandPanel();
-    renderNetworkDiagnostics(ensurePanel());
+    if (networkDiagnostics.checking || networkDiagnostics.open) return;
+    // Keep the latest failure for a later user-requested check; never open UI here.
+    networkDiagnostics.pendingReason = reason || '当前操作未能完成';
+    networkDiagnostics.pendingRuntimeFailure = Boolean(error && error.scriptRuntimeFailure);
+    networkDiagnostics.pendingRuntimeComponent = String(error && error.componentKey || '');
   }
 
   function networkDiagnosticsTargets() {
@@ -146,7 +141,6 @@
 
   function closeNetworkDiagnostics(panel) {
     networkDiagnostics.open = false;
-    networkDiagnostics.offerOpen = false;
     panel?.querySelector('[data-network-diagnostics-layer]')?.remove();
   }
 
@@ -157,7 +151,7 @@
       return;
     }
     let layer = panel.querySelector('[data-network-diagnostics-layer]');
-    if (!networkDiagnostics.open && !networkDiagnostics.offerOpen) { if (layer) layer.remove(); return; }
+    if (!networkDiagnostics.open) { if (layer) layer.remove(); return; }
     const full = panel.querySelector('.pfh-full');
     if (!full) return;
     if (!layer) {
@@ -167,14 +161,6 @@
       full.appendChild(layer);
     }
     const header = (title) => '<header class="pfh-network-header"><div><small>连接诊断' + (networkDiagnostics.simulation ? ' · 动画演示' : '') + '</small><h3>' + escapeHtml(title) + '</h3></div><button type="button" class="pfh-network-close" data-action="network-diagnostics-close" aria-label="关闭">×</button></header>';
-    if (networkDiagnostics.offerOpen && !networkDiagnostics.open) {
-      layer.innerHTML = '<dialog open class="pfh-network-dialog pfh-network-offer" role="dialog" aria-label="网络波动提示">' + header('连接遇到了一点波动')
-        + '<div class="pfh-network-body"><div class="pfh-network-reason"><span aria-hidden="true">!</span><p>' + escapeHtml(networkDiagnostics.reason.replace(/^动画演示：/, '')) + '</p></div>'
-        + '<p class="pfh-network-description">检测一下，看看是网络连接还是服务出了问题。</p>'
-        + (networkDiagnostics.simulation ? '<p class="pfh-network-demo-note">这是动画演示，不代表当前网络状态。</p>' : '') + '</div>'
-        + '<footer class="pfh-network-footer"><small>约 8 秒 · 不修改设置</small><div><button type="button" class="pfh-network-secondary" data-action="network-diagnostics-close">暂不检测</button><button type="button" class="pfh-network-primary" data-action="network-diagnostics-retry">开始检测</button></div></footer></dialog>';
-      return;
-    }
     const conclusion = networkDiagnosticsConclusion();
     const rows = networkDiagnosticsRows();
     const finished = rows.filter((row) => row.kind !== 'waiting').length;
@@ -196,22 +182,25 @@
 
   function openNetworkDiagnosticsDemo() {
     if (isPrivacyConsentRequired() || networkDiagnostics.checking) return;
-    networkDiagnostics.open = false;
-    networkDiagnostics.offerOpen = true;
     networkDiagnostics.simulation = true;
     networkDiagnostics.runtimeFailure = false;
     networkDiagnostics.runtimeComponent = '';
     networkDiagnostics.reason = '动画演示：模拟 Excel 下载失败';
-    expandPanel();
-    renderNetworkDiagnostics(ensurePanel());
+    requestNetworkDiagnostics(true, true);
   }
 
   function requestNetworkDiagnostics(open, simulation) {
     // Consent must come from Start/Retry or the userscript menu, never a failed background request.
     if (!open || isPrivacyConsentRequired()) return Promise.resolve(networkDiagnostics.results);
-    networkDiagnostics.offerOpen = false;
+    if (!simulation && networkDiagnostics.pendingReason) {
+      networkDiagnostics.reason = networkDiagnostics.pendingReason;
+      networkDiagnostics.runtimeFailure = networkDiagnostics.pendingRuntimeFailure;
+      networkDiagnostics.runtimeComponent = networkDiagnostics.pendingRuntimeComponent;
+      networkDiagnostics.pendingReason = '';
+      networkDiagnostics.pendingRuntimeFailure = false;
+      networkDiagnostics.pendingRuntimeComponent = '';
+    }
     networkDiagnostics.open = true;
-    networkDiagnostics.lastOfferedAt = Date.now();
     expandPanel();
     if (networkDiagnostics.promise) { renderNetworkDiagnostics(ensurePanel()); return networkDiagnostics.promise; }
     if (!simulation && networkDiagnostics.simulation) {

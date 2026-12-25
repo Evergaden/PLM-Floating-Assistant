@@ -6,6 +6,10 @@
     return String(value || '').trim().replace(/\s+/g, ' ');
   }
 
+  function isTraceWatermarkEnabled() {
+    return !state.settings || state.settings.watermarkEnabled !== false;
+  }
+
   function currentTraceName() {
     return normalizeTraceName(findCurrentPlmUserName() || state.sizeImageAccessName || state.parameterImageAccessName || (state.settings && state.settings.cloudBackupOwnerName));
   }
@@ -36,6 +40,7 @@
   }
 
   function ensureCurrentTraceNameInitials(quiet) {
+    if (!isTraceWatermarkEnabled()) return Promise.resolve();
     const name = currentTraceName();
     if (!name || getTraceNameInitials(name) || !/\p{Script=Han}/u.test(name)) return Promise.resolve();
     if (traceNameInitialsPending.has(name)) return traceNameInitialsPending.get(name);
@@ -48,13 +53,8 @@
         traceNameInitialsRetryAt.delete(name);
       }).catch(() => {
         traceNameInitialsRetryAt.set(name, Date.now() + 30000);
-        if (!quiet && !getTraceNameInitials(name)) showToast('姓名缩写暂未获取，水印使用原姓名；可在设置中填写缩写');
+        if (!quiet && !getTraceNameInitials(name)) showToast('姓名缩写暂未获取，水印使用默认代号；稍后自动重试');
       }).finally(() => { traceNameInitialsPending.delete(name); });
     traceNameInitialsPending.set(name, pending);
     return pending;
-  }
-
-  function traceNameInitialsSettingsHtml() {
-    const name = currentTraceName();
-    return '<label class="pfh-setting-row"><span>水印署名缩写</span><input type="text" name="pfh-trace-name-initials" data-trace-name="' + escapeHtml(name) + '" maxlength="20" value="' + escapeHtml(getTraceNameInitials(name)) + '" placeholder="自动获取，可手动修改"' + (name ? '' : ' disabled') + '></label>';
   }

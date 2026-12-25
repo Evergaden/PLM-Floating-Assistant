@@ -383,6 +383,7 @@
   }
 
   async function productDevelopmentTraceDocxBlob(blob) {
+    if (!isTraceWatermarkEnabled()) return blob;
     await ensureCurrentTraceNameInitials();
     const codec = productDevelopmentDocxCodec();
     if (!codec) throw new Error('DOCX 水印组件未加载，请刷新页面后重试');

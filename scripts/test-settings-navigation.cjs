@@ -17,6 +17,7 @@ const scroll = source.slice(source.indexOf('  function capturePanelScroll('), so
 const detail = {};
 const context = {
   state: { settings: {}, settingsPage: 'general', index: [], developerToolsOpen: false, developerInsightsOpen: false },
+  imageTraceWatermarkDecoderHtml: () => '',
   L: new Proxy({}, { get: (_, key) => String(key) }),
   CORE_ICON_ASSETS: { settings: '' }, SETTINGS_GROUP_ICONS: {}, SCRIPT_VERSION: 'test',
   escapeHtml: String, getCloudBackupStatusText: () => '', cloudBackupKeyGuideHtml: () => '',
@@ -31,6 +32,7 @@ const context = {
   privacySettingsHtml: () => '',
   isScriptUpdateAvailable: () => true,
   isNoPermissionPreviewActive: () => false, isFeatureAccessGranted: () => false,
+  networkDiagnostics: { checking: false, checkedAt: 0 },
   SETTINGS_KEY: 'test:settings', PANEL_ID: 'panel', LAUNCHER_ID: 'launcher', WORKSPACE_PREVIEW: false,
   SKU_LIST_PREFERENCE_VERSION: 1, DEFAULT_HOME_FEATURE_GROUPS: {}, DEFAULT_PRODUCT_DEVELOPMENT_FEATURE_GROUPS: {},
   normalizeHomeFeatureGroups: (value) => value, normalizeProductDevelopmentFeatureGroups: (value) => value,
@@ -41,7 +43,7 @@ vm.createContext(context);
 context.window = { requestAnimationFrame: (callback) => callback() };
 vm.runInContext(themeConfig + themeFunctions + settingsStorage + pages + render + actions + scroll, context);
 const expected = {
-  general: ['LAYOUT', 'PIXEL_ROOM', '黑夜模式'], export: ['WATERMARK', 'pfh-keyword-mode', 'pfh-download-mode'],
+  general: ['LAYOUT', 'PIXEL_ROOM', '黑夜模式'], export: ['pfh-watermark-disabled', 'pfh-keyword-mode', 'pfh-download-mode'],
   data: ['pfh-cloud-backup-key', 'export-cache', 'import-cache'], connect: ['DESKTOP'],
   shortcuts: ['SHORTCUTS'], updates: ['SCRIPT_UPDATE', 'CLOUD_RULES'], runtime: ['LOGS'],
 };

@@ -16,6 +16,7 @@ function context(outcomes = {}, defer = false) {
     document: { createElement: () => ({ setAttribute: () => {}, remove: () => { layer = null; } }) },
     SCRIPT_VERSION: 'test', EXCELJS_URL: 'https://cdn.test/excel.js', GREASYFORK_SCRIPT_URL: 'https://update.test/script',
     CLOUD_BACKUP_API_BASE: 'https://cloud.test', CLOUD_ASSET_FALLBACK_API_BASE: 'https://fallback.test',
+    LAZY_EXTERNAL_SCRIPT_DEFINITIONS: { zxing: { url: 'https://cdn.test/zxing.js' } },
     ensurePanel: () => panel, expandPanel: () => {}, findCurrentPlmUserName: () => 'private-user',
     isPrivacyConsentRequired: () => false,
     formatErrorMessage: (error) => error && error.message || '',
@@ -50,28 +51,27 @@ function context(outcomes = {}, defer = false) {
 (async () => {
   const consent = context();
   consent.sandbox.recordNetworkPermissionResult('/features/size-image', null, { cloudTransportFailure: true, message: 'network' });
-  assert.equal(consent.sandbox.diagnostics.offerOpen, false, 'Background attempts must not interrupt automatic retries');
+  assert.equal(Boolean(consent.sandbox.diagnostics.offerOpen), false, 'Background attempts must not interrupt automatic retries');
   consent.sandbox.offerNetworkDiagnostics('当前操作失败');
-  assert.match(consent.html(), /暂不检测/);
-  assert.match(consent.html(), /开始检测/);
-  assert.match(consent.html(), /role="dialog"/, 'Shortcut handling must recognize the offer dialog');
+  assert.equal(consent.sandbox.diagnostics.pendingReason, '当前操作失败', 'Failures are retained for a later manual check');
+  assert.equal(consent.html(), '', 'Background failures never open diagnostics UI');
   await consent.sandbox.requestNetworkDiagnostics(false);
   assert.equal(consent.calls(), 0, 'No public probes before user chooses Start');
   assert.equal(consent.accessCalls(), 0, 'No permission probes before consent');
   consent.sandbox.diagnostics.offerOpen = false;
   consent.sandbox.renderNetworkDiagnostics(consent.sandbox.ensurePanel());
   consent.sandbox.offerNetworkDiagnostics('另一次失败');
-  assert.equal(consent.sandbox.diagnostics.offerOpen, false, 'Dismissed offers must not immediately reopen');
+  assert.equal(consent.sandbox.diagnostics.offerOpen, false, 'Background failures never open an offer');
 
   const locked = context();
   let privacyRequired = false;
   locked.sandbox.isPrivacyConsentRequired = () => privacyRequired;
   locked.sandbox.offerNetworkDiagnostics('现有提示');
-  assert.match(locked.html(), /暂不检测/);
+  assert.equal(locked.sandbox.diagnostics.pendingReason, '现有提示');
   privacyRequired = true;
   locked.sandbox.renderNetworkDiagnostics(locked.sandbox.ensurePanel());
   assert.equal(locked.html(), '', 'Locking for privacy removes the active diagnostics layer');
-  assert.equal(locked.sandbox.diagnostics.offerOpen, false);
+  assert.equal(Boolean(locked.sandbox.diagnostics.offerOpen), false);
   locked.sandbox.diagnostics.lastOfferedAt = 0;
   locked.sandbox.offerNetworkDiagnostics('撤回后迟到的权限检查');
   locked.sandbox.openNetworkDiagnosticsDemo();
@@ -81,13 +81,14 @@ function context(outcomes = {}, defer = false) {
   assert.equal(locked.accessCalls(), 0);
   privacyRequired = false;
   locked.sandbox.offerNetworkDiagnostics('撤回期间拦截的旧请求', { privacyConsentRequired: true });
-  assert.equal(locked.html(), '', 'An old privacy denial must not be presented as a connection failure');
+  assert.equal(locked.sandbox.diagnostics.pendingReason, '现有提示', 'An old privacy denial must not overwrite the pending reason');
   locked.sandbox.offerNetworkDiagnostics('真正的通信故障');
-  assert.match(locked.html(), /真正的通信故障/);
+  assert.equal(locked.sandbox.diagnostics.pendingReason, '真正的通信故障');
+  assert.equal(locked.html(), '', 'The user must open diagnostics manually from settings');
 
   const incremental = context({}, true);
   const pending = incremental.sandbox.requestNetworkDiagnostics(true);
-  assert.equal(incremental.sandbox.diagnostics.results.filter((row) => row.kind === 'waiting').length, 9);
+  assert.equal(incremental.sandbox.diagnostics.results.filter((row) => row.kind === 'waiting').length, 10);
   assert.match(incremental.html(), /class="pfh-api-spinner"/);
   assert.match(incremental.html(), /role="dialog"/, 'Shortcut handling must recognize the results dialog');
   assert.match(incremental.html(), /value="0"/);
@@ -95,13 +96,13 @@ function context(outcomes = {}, defer = false) {
   incremental.queue.shift()();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(incremental.sandbox.diagnostics.results.filter((row) => row.kind !== 'waiting').length, 5);
-  assert.match(incremental.html(), /5 \/ 9/);
+  assert.match(incremental.html(), /5 \/ 10/);
   incremental.sandbox.diagnostics.open = false;
   incremental.sandbox.renderNetworkDiagnostics(incremental.sandbox.ensurePanel());
   incremental.queue.forEach((complete) => complete());
   await pending;
   assert.equal(incremental.sandbox.diagnostics.open, false, 'Finishing a closed check must not reopen it');
-  assert.equal(incremental.calls(), 5);
+  assert.equal(incremental.calls(), 6);
   assert.equal(incremental.accessCalls(), 4);
   assert.equal(incremental.sandbox.networkDiagnosticsConclusion().kind, 'recovered');
 
@@ -120,7 +121,7 @@ function context(outcomes = {}, defer = false) {
     await test.sandbox.requestNetworkDiagnostics(true);
     assert.equal(test.sandbox.networkDiagnosticsConclusion().kind, expected, JSON.stringify(outcomes));
     assert.doesNotMatch(test.sandbox.networkDiagnosticsReport(), /private-user|Authorization|Bearer/);
-    assert.match(test.html(), /9 \/ 9/);
+    assert.match(test.html(), /10 \/ 10/);
     assert.doesNotMatch(test.html(), /class="pfh-api-spinner"/, 'Spinner must stop once checking finishes');
   }
 
@@ -148,14 +149,14 @@ function context(outcomes = {}, defer = false) {
   demo.sandbox.window.setTimeout = (callback) => { frames.push(callback); return frames.length; };
   demo.sandbox.window.clearTimeout = () => {};
   demo.sandbox.openNetworkDiagnosticsDemo();
-  assert.match(demo.html(), /开始检测/);
+  assert.match(demo.html(), /正在检查通信/);
   assert.match(demo.html(), /动画演示/);
   const animation = demo.sandbox.requestNetworkDiagnostics(true, demo.sandbox.diagnostics.simulation);
   assert.equal(demo.calls(), 0);
   assert.equal(demo.accessCalls(), 0, 'Animation preview must not fetch real permissions');
   frames[0]();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.match(demo.html(), /1 \/ 9/);
+  assert.match(demo.html(), /1 \/ 10/);
   assert.match(demo.html(), /class="pfh-api-spinner"/);
   frames.slice(1).forEach((frame) => frame());
   await animation;
@@ -165,7 +166,7 @@ function context(outcomes = {}, defer = false) {
   demo.sandbox.window.setTimeout = setTimeout;
   demo.sandbox.window.clearTimeout = clearTimeout;
   await demo.sandbox.requestNetworkDiagnostics(true);
-  assert.equal(demo.calls(), 5, 'Manual real check after demo must use real probes');
+  assert.equal(demo.calls(), 6, 'Manual real check after demo must use real probes');
   assert.equal(demo.sandbox.diagnostics.simulation, false);
   assert.doesNotMatch(demo.sandbox.networkDiagnosticsReport(), /所有结果为模拟|动画演示：模拟/);
 
@@ -229,7 +230,7 @@ function context(outcomes = {}, defer = false) {
   assert.equal((await auth.cloudRequest('/features/size-image', { method: 'GET' })).enabled, false);
   assert.equal(cleared, 1);
   assert.equal(auth.diagnostics.permissions['/features/size-image'].kind, 'ok');
-  assert.equal(auth.diagnostics.offerOpen, false);
+  assert.equal(Boolean(auth.diagnostics.offerOpen), false);
   let reports = 0;
   auth.reportDiagnosticRequest = () => reports++;
   auth.cloudTransport = async () => { throw { status: 403, message: 'Forbidden' }; };

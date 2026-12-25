@@ -24,7 +24,7 @@ if (!lucianModulePattern.test(source)) throw new Error('Lucian module build mark
 source = source.replace(lucianModulePattern, () => '  // <lucian-preview-module>\n' + lucianModule + '\n  // </lucian-preview-module>');
 // The cloud stylesheet is authoritative. Keep a compressed snapshot for offline
 // starts and for older cached stylesheets that do not contain these modules.
-const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'sku-search-filters.css',
+const migratedModules = ['workspace-preview.css', 'lucian-preview.css', 'header-search.css', 'sku-search-filters.css',
   'ledger-workspace.css', 'data-log-trigger.css', 'home-collection.css', 'detail-view-tabs.css', 'privacy-consent.css',
   'sku-detail-layout.css', 'material-cards.css', 'parameter-focus.css', 'development-detail-jump.css',
   'typography.css', 'shared-typography.css', 'my-profile.css', 'pro-preview.css', 'parameter-image-layout.css',
@@ -41,8 +41,10 @@ if (!/^  const PRIVACY_GATE_FALLBACK_CSS = .*;$/m.test(syncedSource)) throw new 
 syncedSource = syncedSource.replace(/^  const PRIVACY_GATE_FALLBACK_CSS = .*;$/m, () => '  const PRIVACY_GATE_FALLBACK_CSS = ' + JSON.stringify(privacyConsentCss) + ';');
 const copywritingCss = ['product-development-copywriting.css', 'bom-material-form.css', 'product-development-file-review.css']
   .map((name) => fs.readFileSync(path.join(root, 'cloudflare', 'plm-cloud-backup', 'ui-src', 'modules', name), 'utf8')).join('\n');
-if (!/^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = .*;$/m.test(syncedSource)) throw new Error('Copywriting CSS build marker is missing');
-syncedSource = syncedSource.replace(/^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = .*;$/m, () => '  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS = ' + JSON.stringify(copywritingCss) + ';');
+const copywritingCssGzip = gzipSync(Buffer.from(copywritingCss), { level: 9 }).toString('base64');
+const copywritingCssMarker = /^  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS(?:_GZIP)? = .*;$/m;
+if (!copywritingCssMarker.test(syncedSource)) throw new Error('Copywriting CSS build marker is missing');
+syncedSource = syncedSource.replace(copywritingCssMarker, () => '  const PRODUCT_DEVELOPMENT_COPYWRITING_CSS_GZIP = ' + JSON.stringify(copywritingCssGzip) + ';');
 if (syncedSource !== fs.readFileSync(sourcePath, 'utf8')) fs.writeFileSync(sourcePath, syncedSource, 'utf8');
 source = syncedSource;
 if (workspacePreview) {

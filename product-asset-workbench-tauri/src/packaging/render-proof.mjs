@@ -1,5 +1,5 @@
 import { renderDimensionPreview } from './dimension-preview.mjs';
-import { skuBarcodePattern } from './sku-barcode.mjs';
+import { buildSkuBarcodeSvg } from './sku-barcode-svg.mjs';
 
 const font = (size, bold) => `${bold ? 'bold ' : ''}${size}px Arial`;
 
@@ -139,9 +139,10 @@ function textLayer(createCanvas, block, layout) {
           font: { name: 'ArialMT' }, fontSize: size,
           fillColor: { c: 0, m: 0, y: 0, k: 255 },
           autoLeading: false, leading,
+          ligatures: false, dLigatures: false,
         },
         styleRuns,
-        paragraphStyle: { justification: alignment },
+        paragraphStyle: { justification: alignment, autoHyphenate: false },
       },
     },
   };
@@ -166,7 +167,7 @@ async function artworkLayer(canvas, file, frame, name) {
   };
 }
 
-function podMarkLayers(canvas, { batchFrame, barcodeFrame, sku }, dpi) {
+async function podMarkLayers(canvas, { batchFrame, barcodeFrame, sku }, barcodeImage) {
   const createMark = ([left, top, right, bottom], name, draw) => {
     const raster = canvas.createCanvas(right - left, bottom - top);
     const context = raster.getContext('2d');
@@ -178,41 +179,37 @@ function podMarkLayers(canvas, { batchFrame, barcodeFrame, sku }, dpi) {
     context.setLineDash([12, 6]);
     context.strokeRect(1.5, 1.5, width - 3, height - 3);
   });
-  const [left, top, right, bottom] = batchFrame;
-  const corners = [[left + 1.5, top + 1.5], [right - 1.5, top + 1.5], [right - 1.5, bottom - 1.5], [left + 1.5, bottom - 1.5]];
-  batch.layer.vectorMask = { paths: [{
-    open: false, operation: 'combine', fillRule: 'even-odd',
-    knots: corners.map(point => ({ linked: true, points: [...point, ...point, ...point] })),
-  }] };
-  batch.layer.vectorStroke = {
-    strokeEnabled: true, fillEnabled: false, lineWidth: { value: 3, units: 'Pixels' },
-    lineDashSet: [{ value: 4, units: 'None' }, { value: 2, units: 'None' }],
-    lineCapType: 'butt', lineJoinType: 'miter', resolution: dpi,
-    content: { type: 'color', color: { c: 0, m: 0, y: 0, k: 255 } },
-  };
+  const [left, top, right, bottom] = barcodeFrame;
+  const viewport = { width: right - left, height: bottom - top };
+  const image = barcodeImage ?? await canvas.loadImage(
+    'data:image/svg+xml;base64,' + btoa(buildSkuBarcodeSvg(sku, viewport)),
+  );
   const barcode = createMark(barcodeFrame, `SKU 条码 · ${sku}`, (context, width, height) => {
-    const runs = skuBarcodePattern(sku);
-    const modules = runs.reduce((total, run) => total + run, 0);
-    const moduleWidth = Math.floor(width / (modules + 20));
-    if (!moduleWidth) throw new Error('POD 标签条码区宽度不足。');
-    let x = Math.floor((width - modules * moduleWidth) / 2);
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, width, height);
-    context.fillStyle = '#000';
-    const barTop = Math.round(height * 0.085);
-    const barHeight = Math.round(height * 0.66);
-    for (const [index, run] of runs.entries()) {
-      if (index % 2 === 0) context.fillRect(x, barTop, run * moduleWidth, barHeight);
-      x += run * moduleWidth;
-    }
-    context.font = `${Math.round(height * 0.14)}px Arial`;
-    context.textAlign = 'center';
-    context.fillText(sku, width / 2, Math.round(height * 0.92));
+    context.drawImage(image, 0, 0, width, height);
   });
   return [batch, barcode];
 }
 
-export async function renderProof(job, canvas, psd) {
+function dominantOpaqueColor(raster) {
+  const { data } = raster.getContext('2d').getImageData(0, 0, raster.width, raster.height);
+  const bins = new Map();
+  for (let offset = 0; offset < data.length; offset += 4) {
+    const alpha = data[offset + 3];
+    if (!alpha) continue;
+    const r = data[offset]; const g = data[offset + 1]; const b = data[offset + 2];
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let bin = bins.get(key);
+    if (!bin) bins.set(key, bin = { weight: 0, r: 0, g: 0, b: 0 });
+    bin.weight += alpha;
+    bin.r += r * alpha; bin.g += g * alpha; bin.b += b * alpha;
+  }
+  const dominant = [...bins.values()].sort((a, b) => b.weight - a.weight)[0];
+  if (!dominant) return '#ffffff';
+  const channel = value => Math.round(value / dominant.weight).toString(16).padStart(2, '0');
+  return `#${channel(dominant.r)}${channel(dominant.g)}${channel(dominant.b)}`;
+}
+
+export async function renderProof(job, canvas, psd, barcodeImage) {
   const [width, height] = job.canvasPx;
   const createCanvas = (width, height) => canvas.createCanvas(width, height);
   const ruler = createCanvas(1, 1).getContext('2d');
@@ -222,7 +219,7 @@ export async function renderProof(job, canvas, psd) {
   }
   const artwork = [await artworkLayer(canvas, job.front, job.frontBoundsPx, 'Front artwork')];
   if (job.side) artwork.push(await artworkLayer(canvas, job.side, job.sideBoundsPx, 'Optional side artwork'));
-  if (job.podMarks) artwork.push(...podMarkLayers(canvas, job.podMarks, job.dpi));
+  if (job.podMarks) artwork.push(...await podMarkLayers(canvas, job.podMarks, barcodeImage));
   const placements = job.autoCopy ? placeCartonCopy(job.autoCopy, ruler, job.dpi)
     : job.blocks.map(block => ({ block, layout: fitCopy(block, ruler, job.dpi) }));
   const copy = placements.map(({ block, layout }) => {
@@ -231,8 +228,9 @@ export async function renderProof(job, canvas, psd) {
   });
   const composite = createCanvas(width, height);
   const context = composite.getContext('2d');
-  context.fillStyle = '#fff';
+  context.fillStyle = job.podMarks ? dominantOpaqueColor(artwork[0].raster) : '#fff';
   context.fillRect(0, 0, width, height);
+  const background = job.podMarks ? [{ name: '正面主色背景', left: 0, top: 0, imageData: context.getImageData(0, 0, width, height) }] : [];
   for (const { raster, layer } of [...artwork, ...copy]) context.drawImage(raster, layer.left, layer.top);
   const resolutionInfo = {
     horizontalResolution: job.dpi, horizontalResolutionUnit: 'PPI', widthUnit: 'Centimeters',
@@ -244,6 +242,7 @@ export async function renderProof(job, canvas, psd) {
     imageResources: { resolutionInfo, gridAndGuidesInformation: { guides } },
     imageData: context.getImageData(0, 0, width, height),
     children: [
+      ...background,
       ...artwork.map(item => item.layer),
       { name: 'PLM editable copy', children: copy.map(item => item.layer) },
     ],

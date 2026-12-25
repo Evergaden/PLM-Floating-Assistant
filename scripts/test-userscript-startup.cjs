@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 
 function checkStartup(file, login, cached) {
   const { document } = parseHTML('<html><head></head><body></body></html>');
+  document.defaultView.Element.prototype.getClientRects = () => [{ width: 1, height: 1 }];
   const location = new URL(login ? 'https://auth.westmonth.com/auth/login' : 'https://plm.westmonth.com/');
   const storage = { getItem: () => null, setItem() {}, removeItem() {} };
   const timeouts = [];
@@ -26,7 +27,8 @@ function checkStartup(file, login, cached) {
     setTimeout: window.setTimeout, clearTimeout: window.clearTimeout,
     setInterval: window.setInterval, clearInterval: window.clearInterval,
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', getPropertyValue: () => '' }),
-    GM_getValue: (key, fallback) => cached && key === 'plm-floating-helper:tutorial-seen' ? true
+    GM_getValue: (key, fallback) => key === 'plm-floating-helper:privacy-consent:v1' ? { version: '2026-12-04.1', acceptedAt: '2026-12-22T00:00:00.000Z' }
+      : cached && key === 'plm-floating-helper:tutorial-seen' ? true
       : cached && key === 'plm-floating-helper:index' ? [{ sku: 'SKU00065456', name: 'Test product' }]
       : fallback,
     GM_setValue() {}, GM_listValues: () => [],

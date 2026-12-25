@@ -18,6 +18,7 @@ const panel = {
 };
 const context = vm.createContext({
   state, PANEL_ID: 'panel', skuSearchFacetsReady: true,
+  isPrivacyConsentRequired: () => false,
   ensureCloudUiModuleStyle: (id, paths) => { assert.equal(paths[0], 'modules/sku-search-filters.css'); if (!styles.has(id)) styles.set(id, {}); },
   getSkuSearchFacet: (item) => item, syncSkuImageColorControls: () => {}, ensurePanel: () => panel,
   window: { requestAnimationFrame: (callback) => callback() },

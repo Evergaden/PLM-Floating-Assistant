@@ -67,7 +67,8 @@
     if (excludedPackaging && !isTubePrintRow(text) && !hasExplicitPrintSize) return false;
     return (/\u5305\u6750/.test(text) && /(\u6807\u7b7e|\u4e1d\u5370|\u5370\u5237\u8f6f\u7ba1|\u5370\u5237\u5c3a\u5bf8|\u5370\u5237\u7ba1|\u5370\u5237\u74f6|\u5370\u5237\u4e73\u6db2\u74f6)/.test(text))
       || (/\u5305\u6750/.test(text) && /(?:\u5370\u5237|\u4e1d\u5370)/.test(text) && hasPrintDimensionText(text))
-      || (/(?:\u5370\u5237|\u4e1d\u5370)(?:\u74f6|\u7ba1|\u8f6f\u7ba1|\u4e73\u6db2\u74f6|\u5c3a\u5bf8)/.test(text) && hasPrintDimensionText(text));
+      || (/(?:\u5370\u5237|\u4e1d\u5370)(?:\u74f6|\u7ba1|\u8f6f\u7ba1|\u4e73\u6db2\u74f6|\u5c3a\u5bf8)/.test(text) && hasPrintDimensionText(text))
+      || (/\u6807\u7b7e/.test(text) && Boolean(extractIrregularLabelDimensionString(text)));
   }
 
   function getProjectField(text, fieldName) {
@@ -210,6 +211,8 @@
       const tubeDim = extractPrintDimensionString(source);
       return tubeDim ? [tubeDim] : [];
     }
+    const irregularLabelDim = extractIrregularLabelDimensionString(source);
+    if (irregularLabelDim) return [irregularLabelDim];
     const axisDim = extractAxisDimensionString(source);
     const pattern = /(?:([\u4e00-\u9fa5A-Za-z0-9锛堬級()_-]{1,16})[:\uff1a]\s*)?(\d+(?:\.\d+)?\s*[xX\u00d7*]\s*\d+(?:\.\d+)?(?:\s*[xX\u00d7*]\s*\d+(?:\.\d+)?){0,4}\s*(?:cm|mm))/ig;
     const items = [];
@@ -234,7 +237,25 @@
     const source = String(text || '');
     return /\d+(?:\.\d+)?\s*[xX\u00d7*]\s*\d+(?:\.\d+)?(?:\s*[xX\u00d7*]\s*\d+(?:\.\d+)?){0,4}\s*(?:cm|mm)/i.test(source)
       || !!extractAxisDimensionString(source)
+      || !!extractIrregularLabelDimensionString(source)
       || !!detectMaterialDimensionUnitIssue(source);
+  }
+
+  function extractIrregularLabelDimensionString(text) {
+    const source = String(text || '');
+    const top = source.match(/\u4e0a\u5bbd\s*[:\uff1a]?\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/i);
+    const bottom = source.match(/\u4e0b\u5bbd\s*[:\uff1a]?\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/i);
+    const height = source.match(/\u9ad8(?:\u5ea6)?\s*[:\uff1a]?\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/i);
+    if (!top || !bottom || !height) return '';
+    const defaultUnit = String(height[2] || bottom[2] || top[2] || 'cm').toLowerCase();
+    const toCm = (match) => {
+      const value = Number(match[1]);
+      const unit = String(match[2] || defaultUnit).toLowerCase();
+      return unit === 'mm' ? value / 10 : value;
+    };
+    const values = [toCm(top), toCm(bottom), toCm(height)];
+    if (values.some((value) => !Number.isFinite(value) || value <= 0)) return '';
+    return '\u4e0a\u5bbd' + trimNumber(values[0]) + 'x\u4e0b\u5bbd' + trimNumber(values[1]) + 'x\u9ad8' + trimNumber(values[2]) + 'cm';
   }
 
   function extractPrintDimensionString(text) {

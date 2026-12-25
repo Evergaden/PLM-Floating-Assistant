@@ -5,7 +5,7 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../outputs/
 assert.match(source, /const materialPackageData = withoutPlaceholderBomPackageDimensions\(material\)/);
 assert.match(source, /const useToyProductDetailPackage = Boolean\(toyApiPackageNums && !hasApiBomPackageDimensions\(materialPackageData\)\)/);
 function extract(name) {
-  const start = source.indexOf('  function ' + name + '(');
+  const start = source.search(new RegExp('  (?:async )?function ' + name + '\\('));
   assert.ok(start >= 0, name);
   const next = source.indexOf('\n  function ', start + 1);
   return source.slice(start, next);

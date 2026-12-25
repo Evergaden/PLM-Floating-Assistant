@@ -503,6 +503,11 @@
       'specification_model', 'specificationModelName', 'specificationModel', 'spec_model',
       'specification', 'specification_text', 'specificationText', 'product_specification', 'productSpecification',
     ]) || getApiAttributeText(attrs, /specification[_\s-]*(?:model|name)?|规格型号|规格|型号/i, 1);
+    const specificationDimensionText = extractDimensionString(specificationText);
+    const parsedSpecificationNums = parseDimension(specificationDimensionText, 3);
+    const specificationNums = parsedSpecificationNums && parsedSpecificationNums.length >= 3
+      ? parsedSpecificationNums.slice(0, 3)
+      : null;
     const specificationNetContent = normalizeNetContentValue(specificationText);
     const rawProductSizeText = getApiObjectFieldValue(objects, ['product_size', 'productSize', 'product_size_text', 'size_text'])
       || getApiAttributeText(attrs, /product[_\s-]*size|产品尺寸|成品尺寸/i, 1);
@@ -543,6 +548,8 @@
       productType: productCategory || getApiObjectFieldValue(objects, ['product_type_name', 'productTypeName', 'product_type', 'productType']),
       plmCategory: productCategory,
       specificationText,
+      specificationNums,
+      specificationSizeText: formatApiDimensionText(specificationNums),
       plmIngredientText: ingredientTexts.chinese,
       plmIngredientEnglishText: ingredientTexts.english,
       netContent: specificationNetContent,
@@ -1830,8 +1837,9 @@
       return;
     }
     setApiReadStatus(sku, 'success', 'PLM 数据读取完成');
-    if (state.selectedSku === sku && merged) {
-      state.data = merged;
+    const latestSavedData = merged ? normalizeData(loadData(sku) || merged) : null;
+    if (state.selectedSku === sku && latestSavedData) {
+      state.data = latestSavedData;
       try {
         phase = '刷新详情界面';
         renderShell('已刷新 PLM 数据');
@@ -1966,6 +1974,13 @@
     const materialPackageData = withoutPlaceholderBomPackageDimensions(material);
     const useToyProductDetailPackage = Boolean(toyApiPackageNums && !hasApiBomPackageDimensions(materialPackageData));
     const apiSingleBottle = Boolean(current.singleBottle || isApiSingleBottleProduct(product, seed, material));
+    const specificationPackageNums = product && Array.isArray(product.specificationNums)
+      && product.specificationNums.length >= 3
+      && product.specificationNums.slice(0, 3).every((value) => Number.isFinite(Number(value)) && Number(value) > 0)
+      ? product.specificationNums.slice(0, 3).map(Number)
+      : null;
+    const hasExistingPackageDimensions = !isPlaceholderPackageDimensions(seed)
+      && (isUsefulValue(seed.packageSizeText) || isUsefulValue(seed.packageNums));
     const apiBottleNums = apiSingleBottle
       ? (product && product.outerPackageNums || current.bottleNums || current.productNums || null)
       : null;
@@ -1984,6 +1999,21 @@
     ];
     const projectCartonSpec = getApiObjectFieldValue(projectObjects, ['carton_spec', 'cartonSpec', 'outer_carton_spec', 'outerCartonSpec', 'carton_size', 'cartonSize', 'outer_box_spec', 'outerBoxSpec', 'box_spec', 'boxSpec']);
     const projectPackageMaterial = getApiObjectFieldValue(projectObjects, ['package_material', 'packageMaterial', 'packaging_material', 'packagingMaterial', 'material']);
+    const cartonSpecValues = [seed.cartonSpec, projectCartonSpec].map((value) => compactText(value)).filter(Boolean);
+    const hasDeclaredCartonSpec = cartonSpecValues.some((value) => !/^(?:--+|无|没有|未填写|无包装|无纸盒|无外箱)$/i.test(value)
+      && !/(?:无|没有|不含|无需|不使用)\s*(?:纸盒|彩盒|纸箱|包装盒|外盒|外箱|carton|box)/i.test(value));
+    const packageMaterialValues = [seed.packageMaterial, projectPackageMaterial, materialPackageData.packageSizeLabel]
+      .map((value) => compactText(value)).filter(Boolean);
+    const hasPaperBoxMaterial = packageMaterialValues.some((value) => isPaperBoxMaterialText(value)
+      && !/(?:无|没有|不含|无需|不使用)\s*(?:纸盒|彩盒|纸箱|包装盒|外盒)/i.test(value));
+    const useSpecificationPackage = Boolean(apiProductFound
+      && specificationPackageNums
+      && !isToyDimensionProduct(apiProductCategoryData)
+      && !apiSingleBottle
+      && !hasApiBomPackageDimensions(materialPackageData)
+      && !hasExistingPackageDimensions
+      && !hasDeclaredCartonSpec
+      && !hasPaperBoxMaterial);
     const projectLeadTimeText = getApiObjectFieldValue(projectObjects, ['lead_time', 'leadTime', 'delivery_text', 'deliveryText', 'delivery_note', 'deliveryNote', 'delivery_time', 'deliveryTime', 'shipping_time', 'shippingTime']);
     const projectAlibabaLink = getApiObjectFieldValue(projectObjects, ['alibaba_link', 'alibabaLink', '1688_link', '1688Link', 'alibaba_url', 'alibabaUrl'])
       .match(/https?:\/\/[^\s]+/i)?.[0] || '';
@@ -2010,6 +2040,11 @@
         packageNums: toyApiPackageNums,
         packageSizeText: product.outerPackageSizeText || formatApiDimensionText(toyApiPackageNums),
       } : {}),
+      ...(useSpecificationPackage ? {
+        packageNums: specificationPackageNums,
+        packageSizeText: product.specificationSizeText || formatApiDimensionText(specificationPackageNums),
+        packageSizeLabel: '\u89c4\u683c\u4fe1\u606f',
+      } : {}),
       apiFieldStates: mergeApiFieldStates(
         seed.apiFieldStates,
         materialPackageData.apiFieldStates,
@@ -2017,10 +2052,11 @@
         apiBottleNums ? { productSize: 'value' } : {},
         apiNetContentValue ? { netContent: 'value' } : {},
         useToyProductDetailPackage ? { packageSize: 'value' } : {},
+        useSpecificationPackage ? { packageSize: 'value' } : {},
       ),
       packageSource: useToyProductDetailPackage
         ? 'plm-product-detail'
-        : resolveApiMaterialPackageSource(seed, materialPackageData),
+        : (useSpecificationPackage ? 'plm-product-detail' : resolveApiMaterialPackageSource(seed, materialPackageData)),
       referenceUrl: seed.referenceUrl || projectReferenceUrl || current.referenceUrl || '',
       benchmarkLink: seed.benchmarkLink || projectReferenceUrl || current.benchmarkLink || '',
       cartonSpec: seed.cartonSpec || projectCartonSpec || current.cartonSpec || '',

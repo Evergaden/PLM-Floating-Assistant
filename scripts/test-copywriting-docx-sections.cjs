@@ -99,19 +99,19 @@ async function testRuleRefresh() {
   assert.equal(checks, 1);
   assert.equal(downloads, 1);
   const parsed = client.buildMainstreamCopywriting(entries, {});
-  assert.equal(parsed.parserVersion, String(newVersion));
+  assert.equal(parsed.parserVersion, String(Math.max(newVersion, codeVersion)));
   assert.equal(parsed.sections.find((section) => section.key === 'productName').text, 'title:\nExample');
   await client.ensureCopywritingParserRules();
   assert.equal(checks, 1, 'Recent rules do not make an extra cloud request');
 
   payload = '{}';
   await assert.rejects(client.ensureCopywritingParserRules(true), /版本不匹配/);
-  assert.equal(client.getCopywritingParserVersion(), String(newVersion));
+  assert.equal(client.getCopywritingParserVersion(), String(Math.max(newVersion, codeVersion)));
   error = new Error('Offline');
   const secondTab = vm.createContext({ ...runtime });
   vm.runInContext(source, secondTab);
   await assert.rejects(secondTab.ensureCopywritingParserRules(true), /Offline/);
-  assert.equal(secondTab.getCopywritingParserVersion(), String(newVersion));
+  assert.equal(secondTab.getCopywritingParserVersion(), String(Math.max(newVersion, codeVersion)));
   stored = null;
   const freshOfflineClient = vm.createContext({ ...runtime });
   vm.runInContext(source, freshOfflineClient);

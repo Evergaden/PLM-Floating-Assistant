@@ -366,17 +366,30 @@
       // already looks complete; otherwise stale page/manual values can reach Excel.
       extra = await collectExcelExtraData(sku, { force: true });
       data = normalizeData(mergeData(data, extra.liveData || {}));
-      if (getExcelDrawerFallbackMissingFields(data, extra).length) {
-        const currentDrawer = getProjectDrawer();
-        const currentSku = currentDrawer ? getProjectDrawerHeaderSku(currentDrawer) : '';
-        if (currentDrawer && currentSku && currentSku !== sku) await closeProjectDetailDrawerForSku(currentSku).catch(() => false);
-        if (!(await ensureProjectDrawerForData(data))) throw new Error('\u672a\u80fd\u6253\u5f00 ' + sku + ' \u9879\u76ee\u8be6\u60c5\u62bd\u5c49');
+      const drawerFallbackMissing = getExcelDrawerFallbackMissingFields(data, extra);
+      if (drawerFallbackMissing.length) {
+        const apiData = data;
+        const apiExtra = extra;
         try {
-          extra = await collectExcelExtraData(sku, { force: true });
-        } finally {
-          await closeProjectDetailDrawerForSku(sku).catch(() => false);
+          const currentDrawer = getProjectDrawer();
+          const currentSku = currentDrawer ? getProjectDrawerHeaderSku(currentDrawer) : '';
+          if (currentDrawer && currentSku && currentSku !== sku) await closeProjectDetailDrawerForSku(currentSku).catch(() => false);
+          if (await ensureProjectDrawerForData(data)) {
+            try {
+              extra = await collectExcelExtraData(sku, { force: true });
+            } finally {
+              await closeProjectDetailDrawerForSku(sku).catch(() => false);
+            }
+            data = normalizeData(mergeData(data, extra.liveData || {}));
+          } else {
+            addLog('warn', 'Excel API 数据已保留，项目详情抽屉不可用', sku + ' | 仍缺：' + drawerFallbackMissing.join('、'));
+          }
+        } catch (error) {
+          if (error && error.name === 'AbortError') throw error;
+          extra = apiExtra;
+          data = apiData;
+          addLog('warn', 'Excel 页面补全失败，保留 API 字段', sku + ' | 仍缺：' + drawerFallbackMissing.join('、') + ' | ' + formatErrorMessage(error));
         }
-        data = normalizeData(mergeData(data, extra.liveData || {}));
       }
       const ingredientValue = extra.ingredients || extra.ingredientChinese || extra.ingredientEnglish || data.ingredientChinese || data.ingredientEnglish || '';
       const enriched = {
@@ -477,7 +490,7 @@
     if (!name) return 'U';
     const cached = getTraceNameInitials(name);
     if (cached) return cached;
-    if (/\p{Script=Han}/u.test(name)) return name;
+    if (/\p{Script=Han}/u.test(name)) return 'U';
     const parts = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[\p{Script=Han}]+|[A-Za-z]+/gu) || [];
     const initials = parts.map((part) => {
       return part[0];
@@ -488,6 +501,7 @@
   const IMAGE_TRACE_OBFUSCATION_KEY = 'velvet-float:image-trace:v1';
 
   function buildImageTraceWatermark(generatedAt) {
+    if (!isTraceWatermarkEnabled()) return '';
     const date = generatedAt instanceof Date && !Number.isNaN(generatedAt.getTime()) ? generatedAt : new Date();
     const pad = (value) => String(value).padStart(2, '0');
     const timestamp = String(date.getFullYear()) + pad(date.getMonth() + 1) + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
@@ -551,6 +565,7 @@
   }
 
   function buildExcelTraceWatermark(exportedAt) {
+    if (!isTraceWatermarkEnabled()) return '';
     const date = exportedAt instanceof Date && !Number.isNaN(exportedAt.getTime()) ? exportedAt : new Date();
     const pad = (value) => String(value).padStart(2, '0');
     const timestamp = pad(date.getFullYear() % 100) + pad(date.getMonth() + 1) + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes());
@@ -559,7 +574,7 @@
   }
 
   function applyExcelTraceWatermark(workbook, exportedAt) {
-    if (!workbook) return '';
+    if (!workbook || !isTraceWatermarkEnabled()) return '';
     const date = exportedAt instanceof Date && !Number.isNaN(exportedAt.getTime()) ? exportedAt : new Date();
     const watermark = buildExcelTraceWatermark(date);
     workbook.creator = watermark;

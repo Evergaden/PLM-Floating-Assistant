@@ -11,8 +11,8 @@ const take = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(
 const groups = vm.runInNewContext(take(config, 'const HOME_FEATURE_DEFINITIONS', '  const DEFAULT_THEME_ID') + '\nnormalizeHomeFeatureGroups({common:["upload"],more:["detail"]})');
 assert.equal(groups.common.includes('freeSizeImage'), true);
 assert.equal(groups.more.includes('detail'), true);
-assert.match(home, /entry\.id === 'freeSizeImage'[\s\S]*?entry\.disabled = !state\.sizeImageAccessEnabled/);
-assert.match(events, /action === 'home-size-image' \|\| action === 'home-free-size-image'[\s\S]*?if \(!state\.sizeImageAccessEnabled\)[\s\S]*?return;[\s\S]*?action === 'home-free-size-image'/);
+assert.match(home, /entry\.id === 'freeSizeImage'[\s\S]*?entry\.disabled = !isFeatureAccessGranted\('size-image'\)/);
+assert.match(events, /action === 'home-size-image' \|\| action === 'home-free-size-image'[\s\S]*?if \(isNoPermissionPreviewActive\(\) && !isFeatureAccessGranted\('size-image'\)\)[\s\S]*?openSizeImageTrialPreview\(actionTarget, action\)/);
 
 const values = { sku: '', packageSizeText: '2×3×4cm', flatSizeText: '10×2cm', flatKind: 'label', packageTitle: '纸盒', flatTitle: '标签' };
 const panel = { querySelector(selector) {
@@ -22,6 +22,7 @@ const panel = { querySelector(selector) {
 let regenerated = 0;
 const state = { sizeImageFreeMode: true, sizeImageCustomData: null, sizeImageSessions: {}, view: 'sizeImage' };
 const context = vm.createContext({ state, ensurePanel: () => panel, normalizeData: (x) => x,
+  getSizeImageDefaultBatchNumber: () => '',
   getSizeImageSpec: (x) => x.packageSizeText ? { length: 2, width: 3, height: 4 } : null,
   getLabelSizeImageSpecs: (x) => x.printSizeText ? [{ key: x.printSizeText, kind: x.sizeImageCustomFlatKind }] : [],
   isPrintedBagPackageDimensionData: () => false, expandPanel: () => {}, renderShell: () => {}, showToast: () => {},
@@ -61,6 +62,7 @@ const freePanel = { querySelector(selector) {
 const freeState = { sizeImageFreeMode: true, sizeImageSessions: {}, sizeImageCustomDraft: { flatKind: 'label', packageSizeText: '', flatSizeText: '' } };
 let freeRegenerated = 0;
 const free = vm.createContext({ state: freeState, normalizeData: (x) => x, ensurePanel: () => freePanel,
+  getSizeImageDefaultBatchNumber: () => '',
   getSizeImageSpec: (data) => /^\d+×\d+×\d+$/.test(data.packageSizeText) ? {} : null,
   getLabelSizeImageSpecs: (data) => /^\d+×\d+$/.test(data.printSizeText) ? [{ key: data.printSizeText, kind: data.sizeImageCustomFlatKind, width: 10, height: 2 }] : [],
   renderShell: () => {}, regenerateCurrentSizeImages: () => { freeRegenerated += 1; } });

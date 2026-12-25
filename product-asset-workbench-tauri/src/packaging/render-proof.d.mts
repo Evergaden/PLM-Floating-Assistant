@@ -6,7 +6,7 @@ interface WebCanvas {
   loadImage(file: Blob): Promise<ImageBitmap>;
 }
 export interface ProofBlockResult { block: string; sizePt: number; previewLines: number }
-export function renderProof(job: PackagingJob<Blob>, canvas: WebCanvas, psd: typeof PSD): Promise<{
+export function renderProof(job: PackagingJob<Blob>, canvas: WebCanvas, psd: typeof PSD, barcodeImage?: ImageBitmap): Promise<{
   buffer: ArrayBuffer;
   preview: OffscreenCanvas;
   dimensions: OffscreenCanvas;

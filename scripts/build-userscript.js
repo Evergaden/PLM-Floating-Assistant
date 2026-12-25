@@ -153,7 +153,13 @@ const modules = [
   },
   {
     name: 'core-lazy-externals',
-    file: path.join(root, 'src', 'core-lazy-externals.module.js'),
+    files: [
+      path.join(root, 'src', 'core-lazy-externals.module.js'),
+      path.join(root, 'product-asset-workbench-tauri', 'src', 'packaging', 'sku-barcode-svg.mjs'),
+    ],
+    wrapSource(source) {
+      return source.replace(/\nexport \{ buildSkuBarcodeSvg \};$/, '');
+    },
     requiredSourceMarkers: ['LAZY_EXTERNAL_SCRIPT_DEFINITIONS', 'ASSIGNED_DESIGN_TASK_ENDPOINT'],
   },
   { name: 'parameter-logo-assets', file: path.join(root, 'src', 'parameter-logo-assets.module.js') },

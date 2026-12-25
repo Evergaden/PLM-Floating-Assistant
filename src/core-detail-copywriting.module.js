@@ -398,6 +398,11 @@
     if (developmentTab?.view === 'copywriting' && !introConfirmed && openProductDevelopmentCopywritingIntro(() => {
       switchDetailViewTab(target, trigger, true);
     })) return;
+    if (!developmentTab && state.designDevelopmentTab) {
+      if (state.productDevelopmentReview) saveProductDevelopmentReviewDraft(state.productDevelopmentReview);
+      state.productDevelopmentReviewEditorOpen = false;
+      state.designDevelopmentTab = '';
+    }
     if (current === 'sizeImage') {
       state.sizeImageTrialSessionActive = false;
       state.sizeImageTrialSessionName = '';
@@ -422,10 +427,6 @@
     state.detailViewPreviousTab = current;
     state.selectedSku = data.sku;
     state.data = data;
-    if (state.designDevelopmentTab && !developmentTab) {
-      if (state.productDevelopmentReview) saveProductDevelopmentReviewDraft(state.productDevelopmentReview);
-      state.productDevelopmentReviewEditorOpen = false;
-    }
     state.designDevelopmentTab = developmentTab ? target : '';
     if (developmentTab) {
       state.view = 'detail';

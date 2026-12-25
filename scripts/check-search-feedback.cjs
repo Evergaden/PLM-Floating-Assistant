@@ -13,6 +13,8 @@ function search(query, matches, filtered = false, unfiltered = []) {
     normalizeDetailViewTab: (value) => value,
     getCurrentDetailViewTab: () => 'detail',
     ensurePanel: () => ({ querySelector: () => input }),
+    rememberSkuSearchQuery() {},
+    hideSkuSearchHistoryDropdown() {},
     normalizeSearchInput: (value) => value.trim(),
     parseSearchTokens: (value) => value.trim() ? value.trim().split(/\s+/) : [],
     hasSkuFilters: () => filtered,

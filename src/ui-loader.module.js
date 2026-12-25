@@ -106,15 +106,23 @@
     return typeof getCachedCloudUiStyles === 'function' ? getCachedCloudUiStyles() : '';
   }
 
-  function getBundledUiStyleText() {
-    if (!BUNDLED_UI_CSS_GZIP) return '';
+  function getEmbeddedGzipText(value) {
+    if (!value) return '';
     const codec = (typeof fflate !== 'undefined' && fflate) || (typeof unsafeWindow !== 'undefined' && unsafeWindow.fflate);
     try {
-      const bytes = Uint8Array.from(atob(BUNDLED_UI_CSS_GZIP), (value) => value.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
       return codec.strFromU8(codec.gunzipSync(bytes));
     } catch {
       return '';
     }
+  }
+
+  function getBundledUiStyleText() {
+    return getEmbeddedGzipText(BUNDLED_UI_CSS_GZIP);
+  }
+
+  function getProductDevelopmentCopywritingCss() {
+    return getEmbeddedGzipText(PRODUCT_DEVELOPMENT_COPYWRITING_CSS_GZIP);
   }
 
   function getStaleCloudUiStyleText() {
@@ -225,13 +233,7 @@
   function getMigratedUiFallbackText() {
     if (!MIGRATED_UI_MODULES_GZIP) return getBundledUiStyleText();
     if (getMigratedUiFallbackText.cache) return getMigratedUiFallbackText.cache;
-    const codec = (typeof fflate !== 'undefined' && fflate) || (typeof unsafeWindow !== 'undefined' && unsafeWindow.fflate);
-    try {
-      const bytes = Uint8Array.from(atob(MIGRATED_UI_MODULES_GZIP), (value) => value.charCodeAt(0));
-      return (getMigratedUiFallbackText.cache = codec.strFromU8(codec.gunzipSync(bytes)));
-    } catch {
-      return '';
-    }
+    return (getMigratedUiFallbackText.cache = getEmbeddedGzipText(MIGRATED_UI_MODULES_GZIP));
   }
 
   function refreshCloudUiModuleStyle(style, paths, css) {

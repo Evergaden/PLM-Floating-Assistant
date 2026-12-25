@@ -82,7 +82,7 @@ context.renderProductDevelopmentTaskSidebarList(panel);
 assert.equal(list.querySelector('img'), taskImage);
 assert.equal(setups, setupCount, 'Development detail refresh does not restart thumbnails');
 const workspace = extract(tasks, '  function renderProductDevelopmentTaskWorkspace(', '  function renderProductDevelopmentTaskSidebarList(');
-assert(!/list\.innerHTML\s*=/.test(workspace));
+assert(/renderProductDevelopmentTaskSidebarList\(panel\)/.test(workspace), 'Development workspace delegates sidebar updates to the stable list renderer');
 const events = read('src/core-events.module.js');
 const sortToggle = extract(events, "    if (action === 'sku-sort-toggle')", "    if (action === 'sku-list-sort')");
 assert(!/renderShell|renderSkuListContent|renderProductDevelopmentTaskSidebarList/.test(sortToggle));

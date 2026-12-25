@@ -479,12 +479,12 @@
 
     scalar('name', (section) => section.lines[0] || '');
     const names = [];
-    const addNames = (text) => String(text).split(/[;；\n]/).map((piece) => productDevelopmentPsdReviewNormalize(piece)).filter(Boolean)
-      .forEach((piece) => { if (!names.includes(piece)) names.push(piece); });
-    if (values.name) values.name.split(/[;；]/).slice(1).map((piece) => piece.trim()).filter(Boolean).forEach(addNames);
-    strayNames.forEach(addNames);
+    const addNames = (text, preserveDuplicates) => String(text).split(/[;；\n]/).map((piece) => productDevelopmentPsdReviewNormalize(piece)).filter(Boolean)
+      .forEach((piece) => { if (preserveDuplicates || !names.includes(piece)) names.push(piece); });
+    if (values.name) values.name.split(/[;；]/).slice(1).map((piece) => piece.trim()).filter(Boolean).forEach((piece) => addNames(piece));
+    strayNames.forEach((line) => addNames(line, true));
     for (const section of sections.translations || []) {
-      section.lines.forEach(addNames);
+      section.lines.forEach((line) => addNames(line, true));
       titles.translations = titles.translations || section.title;
     }
     if (values.name) values.name = values.name.split(/[;；]/)[0].trim();

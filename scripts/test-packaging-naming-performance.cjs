@@ -26,6 +26,7 @@ const context = vm.createContext({
   state, document, performance, PANEL_ID: 'panel',
   window: { requestAnimationFrame: (callback) => frames.push(callback), setTimeout: (callback) => { yields++; if (cancelAtYield) context.closePackagingNamingCard(panel); return setTimeout(callback, 0); } },
   compactText: (value) => String(value || '').trim(), cleanName: (value) => String(value || '').trim(),
+  isNdcCopywritingProduct: () => false,
   escapeHtml: (value) => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   normalizeData: (value) => value,
   loadData: (sku) => {

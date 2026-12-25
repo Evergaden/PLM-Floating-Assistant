@@ -281,7 +281,7 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
     /\u7eb8\u76d2\u4e3b\u4f53\u900f\u660e\u8f6e\u5ed3\u4e0d\u5b8c\u6574/, 'does not treat a missing panel as an open window');
   const workerContext = vm.createContext({ sizeImageWorkerSource: '' });
   [
-    'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark',
+    'clamp', 'trimNumber', 'formatSizeImageNumber', 'createSizeImageCanvas', 'drawImageTraceWatermark', 'drawNoShelfLifeCallout',
     'exportSizeImageCanvas', 'getSizeImageSourceDimensions', 'getCartonBodyWidths', 'drawSizeImageLine',
     'isDoubleSidedPrintedBagSizeImage', 'drawSizeImageContained', 'drawPrintedBagSealDimension',
     'isCircularSizeImageLabel', 'sizeImageTitleForCircularContour', 'hasCircularSizeImageAlphaContour', 'traceSizeImageCirclePath',
@@ -300,8 +300,8 @@ vm.runInContext(extract('getFrontBackSizeImageSpecs') + '\n' + extract('sizeImag
   const workerSource = workerContext.getSizeImageWorkerSource();
   assert(source.includes('纸盒轮廓识别失败：'), 'automatic flat-size errors preserve the carton geometry failure context');
   assert(source.includes("spec && spec.kind === 'print' ? '\\u5370\\u5237' : '\\u6807\\u7b7e'"), 'flat ratio errors select print or label terminology by material kind');
-  assert(workerSource.includes('topPanelIndex: flapPair.top.panelIndex'), 'worker detects the top flap panel');
-  assert(workerSource.includes('bottomPanelIndex: flapPair.bottom.panelIndex'), 'worker detects the bottom flap panel');
+  assert(workerSource.includes('topPanelIndex: useIrregularContour ? null : flapPair.top.panelIndex'), 'worker detects the top flap panel while allowing irregular contours');
+  assert(workerSource.includes('bottomPanelIndex: useIrregularContour ? null : flapPair.bottom.panelIndex'), 'worker detects the bottom flap panel while allowing irregular contours');
   assert(workerSource.includes('windowed: windowRects.length > 0'), 'worker carries the open-window classification');
   assert(workerSource.includes('panelOffset(topPanelIndex)'), 'worker clips the detected top flap panel');
   assert(workerSource.includes('panelOffset(bottomPanelIndex)'), 'worker clips the detected bottom flap panel');

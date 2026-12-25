@@ -25,7 +25,7 @@ const context = vm.createContext({
     documentElement: { appendChild: (node) => { nodes.set(node.id, node); ordered.push(node); } },
   },
 });
-for (const name of ['extractUiSourceModule', 'getMigratedUiFallbackText', 'refreshCloudUiModuleStyle', 'ensureCloudUiModuleStyle', 'setUiStyleText']) {
+for (const name of ['extractUiSourceModule', 'getEmbeddedGzipText', 'getMigratedUiFallbackText', 'refreshCloudUiModuleStyle', 'ensureCloudUiModuleStyle', 'setUiStyleText']) {
   vm.runInContext(extract(name), context);
 }
 const assetVersion = source.match(/const UI_ASSET_VERSION = '([^']+)'/)[1];

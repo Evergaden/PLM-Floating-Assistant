@@ -332,6 +332,10 @@
 
     const labels = String(data.printSizeLabel || '').split(/[;；]/).map((value) => value.trim()).filter(Boolean);
     const codes = String(data.printCode || '').split(/[;；]/).map((value) => value.trim()).filter(Boolean);
+    if (codes.length === 1) {
+      const itemTitle = labels.length === 1 ? labels[0] : title;
+      return materialSummaryCardHtml('print', itemTitle, sizes.join('；'), codes[0], data);
+    }
     return sizes.map((itemSize, index) => {
       const itemTitle = labels[index] || (labels.length === 1 ? labels[0] : L.printSize);
       const itemCode = codes.length === sizes.length ? codes[index] : '';
@@ -382,6 +386,11 @@
       '</div></div></section>';
   }
 
+  function designPackagingActionHtml(sku, className) {
+    if (state.workMode !== 'daily' || !/^SKU\d{8}$/.test(sku)) return '';
+    return '<button type="button" class="' + className + '" data-action="design-packaging-open" data-sku="' + escapeHtml(sku) + '">包装生成</button>';
+  }
+
   function copywritingHeroSectionHtml(data) {
     const sku = String(data && data.sku || L.sku);
     const imageUrl = getSkuListImageUrl(data);
@@ -408,7 +417,8 @@
       + '<div class="pfh-copywriting-identity-row">' + heroThumb
       + '<div class="pfh-parameter-hero-copy"><h3 title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</h3>'
       + '<p title="' + escapeHtml(subtitle) + '">' + escapeHtml(subtitle) + '</p></div>'
-      + '<div class="pfh-copywriting-primary-actions">' + barcodeAction + downloadAction + reviewAction + '</div></div>'
+      + '<div class="pfh-copywriting-primary-actions">' + barcodeAction + downloadAction + reviewAction
+      + designPackagingActionHtml(sku, 'pfh-copywriting-review-action') + '</div></div>'
       + copywritingHeroControlsHtml(record) + '</header></section>';
   }
 

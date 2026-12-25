@@ -2,6 +2,9 @@
   // The PLM drawer is shared; wait for the active open and keep only the latest selection.
   let selectedProjectDetailOpenPromise = null;
   const HOME_PLM_TASK_SEARCH_CACHE_PREFIX = 'plm-floating-helper:home-task-search:v1:';
+  const SKU_SEARCH_HISTORY_KEY = 'plm-floating-helper:sku-search-history:v1';
+  const SKU_SEARCH_HISTORY_LIMIT = 8;
+  let skuSearchHistoryCache = null;
   const CREATE_PROJECT_TEMPLATE_KEY = 'pfh.createProjectTemplate.v1';
   const CREATE_PROJECT_TEMPLATE_SELECTS = [
     ['form_item_design_type', '设计类型'], ['form_item_priority', '美工处理优先级'],
@@ -10,6 +13,78 @@
     ['form_item_design_head_user_id', '设计主管/组长'], ['form_item_design_work_user_id', '设计人员'],
   ];
   const CREATE_PROJECT_TEMPLATE_CHECKS = [['form_item_is_popular', '是否爆款'], ['form_item_is_agent_sent', '是否代发']];
+
+  function normalizeSkuSearchHistory(value) {
+    const seen = new Set();
+    return (Array.isArray(value) ? value : []).map((item) => normalizeSearchInput(item).trim()).filter((item) => {
+      const key = item.toLowerCase();
+      if (!item || item.length > 1000 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, SKU_SEARCH_HISTORY_LIMIT);
+  }
+
+  function getSkuSearchHistory() {
+    if (Array.isArray(skuSearchHistoryCache)) return skuSearchHistoryCache;
+    try {
+      const value = typeof GM_getValue === 'function' ? GM_getValue(SKU_SEARCH_HISTORY_KEY, []) : JSON.parse(localStorage.getItem(SKU_SEARCH_HISTORY_KEY) || '[]');
+      skuSearchHistoryCache = normalizeSkuSearchHistory(value);
+    } catch (_) {
+      skuSearchHistoryCache = [];
+    }
+    return skuSearchHistoryCache;
+  }
+
+  function writeSkuSearchHistory(value) {
+    skuSearchHistoryCache = normalizeSkuSearchHistory(value);
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(SKU_SEARCH_HISTORY_KEY, skuSearchHistoryCache);
+      else localStorage.setItem(SKU_SEARCH_HISTORY_KEY, JSON.stringify(skuSearchHistoryCache));
+    } catch (_) {}
+    return skuSearchHistoryCache;
+  }
+
+  function rememberSkuSearchQuery(value) {
+    const query = normalizeSearchInput(value).trim();
+    if (!query || query.length > 1000) return getSkuSearchHistory();
+    const key = query.toLowerCase();
+    return writeSkuSearchHistory([query, ...getSkuSearchHistory().filter((item) => item.toLowerCase() !== key)]);
+  }
+
+  function removeSkuSearchHistory(value) {
+    const key = normalizeSearchInput(value).trim().toLowerCase();
+    if (!key) return getSkuSearchHistory();
+    return writeSkuSearchHistory(getSkuSearchHistory().filter((item) => item.toLowerCase() !== key));
+  }
+
+  function clearSkuSearchHistory() {
+    return writeSkuSearchHistory([]);
+  }
+
+  function renderSkuSearchHistoryDropdown(panel) {
+    const input = panel && panel.querySelector('.pfh-search-input');
+    const menu = panel && panel.querySelector('.pfh-search-history');
+    if (!input || !menu) return;
+    const history = getSkuSearchHistory();
+    if (!history.length) { hideSkuSearchHistoryDropdown(panel); return; }
+    const query = normalizeSearchInput(input.value).trim().toLowerCase();
+    const visible = query ? history.filter((item) => item.toLowerCase().includes(query)) : history;
+    menu.innerHTML = '<div class="pfh-search-history-head"><strong>最近搜索</strong><button type="button" data-action="search-history-clear">清空</button></div>' +
+      (visible.length ? '<div class="pfh-search-history-list">' + visible.map((item) => {
+        const escaped = escapeHtml(item);
+        return '<div class="pfh-search-history-row"><button type="button" class="pfh-search-history-query" data-action="search-history-run" data-search-query="' + escaped + '" aria-label="再次搜索 ' + escaped + '" title="再次搜索">' + escaped + '</button>' +
+          '<button type="button" class="pfh-search-history-remove" data-action="search-history-remove" data-search-query="' + escaped + '" aria-label="删除搜索记录 ' + escaped + '" title="删除记录">×</button></div>';
+      }).join('') + '</div>' : '<p class="pfh-search-history-empty">没有匹配的搜索记录</p>');
+    menu.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function hideSkuSearchHistoryDropdown(panel) {
+    const input = panel && panel.querySelector('.pfh-search-input');
+    const menu = panel && panel.querySelector('.pfh-search-history');
+    if (menu) menu.hidden = true;
+    if (input) input.setAttribute('aria-expanded', 'false');
+  }
 
   function createProjectTemplateRead() {
     try {
@@ -297,6 +372,8 @@
     const input = ensurePanel().querySelector('.pfh-search-input');
     if (input) input.value = normalizeSearchInput(input.value);
     state.searchQuery = input ? input.value.trim() : '';
+    if (state.searchQuery) rememberSkuSearchQuery(state.searchQuery);
+    hideSkuSearchHistoryDropdown(ensurePanel());
     if (state.homePlmTaskSearch && state.searchQuery !== state.homePlmTaskSearch.query) state.homePlmTaskSearch = null;
     state.skuPage = 1;
     updateSearchClear();
@@ -359,6 +436,7 @@
   function clearSearch() {
     state.homePlmTaskSearch = null;
     setSkuSearchQuery('');
+    hideSkuSearchHistoryDropdown(ensurePanel());
     expandPanel();
     renderShell();
   }

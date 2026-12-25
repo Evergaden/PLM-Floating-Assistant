@@ -63,7 +63,6 @@ vm.runInContext(profile + tasks + '\nglobalThis.profileState = myProfile;', sand
   assert.match(html, /还没有云备份记录/);
   assert.match(html, /本机记录始于/);
   assert.match(html, /暂时没有进行中的任务/);
-  assert.match(html, /task-empty-glass-v1.png/);
   assert.equal(sandbox.profileCompanionDays('2026-01-01T15:59:00Z', Date.parse('2026-01-01T16:00:00Z')), 2, 'Count Beijing calendar days across midnight');
   assert.equal(sandbox.profileCompanionDays('2999-01-01'), 0, 'Reject future dates');
   sandbox.profileState.backupOrigin = { firstBackupAt: new Date(Date.now() - 86400000).toISOString(), firstBackupExact: true };

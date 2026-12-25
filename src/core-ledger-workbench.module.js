@@ -994,9 +994,11 @@
     const src = sourceUrl || getSkuListImageUrl(data);
     if (!src) return '<span class="pfh-product-thumb is-empty">' + iconHtml('image') + '</span>';
     const thumbnail = getLedgerThumbnailUrl(src);
+    const imageOwner = String(data && data.sku || '').trim();
+    const imageOwnerAttr = imageOwner ? ' data-product-image-sku="' + escapeHtml(imageOwner) + '"' : '';
     return '<button type="button" class="pfh-product-thumb" data-product-thumb-source="' + escapeHtml(src) + '" data-product-thumb-thumbnail="' + escapeHtml(thumbnail) + '" title="悬浮放大预览">' +
-      '<span class="pfh-thumb-frame"><img data-local-image="' + escapeHtml(thumbnail) + '" data-local-image-fallback="' + escapeHtml(src) + '" alt=""><span class="pfh-product-image-fallback" aria-hidden="true">' + iconHtml('image') + '</span></span>' +
-      '<span class="pfh-thumb-preview"><img data-local-image="' + escapeHtml(src) + '" data-local-image-fallback="' + escapeHtml(thumbnail) + '" alt=""></span>' +
+      '<span class="pfh-thumb-frame"><img data-local-image="' + escapeHtml(thumbnail) + '" data-local-image-fallback="' + escapeHtml(src) + '"' + imageOwnerAttr + ' alt=""><span class="pfh-product-image-fallback" aria-hidden="true">' + iconHtml('image') + '</span></span>' +
+      '<span class="pfh-thumb-preview"><img data-local-image="' + escapeHtml(src) + '" data-local-image-fallback="' + escapeHtml(thumbnail) + '"' + imageOwnerAttr + ' alt=""></span>' +
       '</button>';
   }
 
@@ -1363,8 +1365,9 @@
   function materialSummaryCardHtml(kind, title, size, code, data, copySizeValue) {
     if (state.skuEditMode) return materialSummaryEditCardHtml(kind, title, size, code, data);
     const copySizeAttribute = copySizeValue == null ? '' : ' data-copy-value="' + escapeHtml(copySizeValue) + '"';
+    const namingCodeAttribute = kind === 'print' && code ? ' data-naming-code="' + escapeHtml(code) + '"' : '';
     return '<article class="pfh-material-card"><small>' + escapeHtml(title) + '</small>' +
-      '<span role="button" tabindex="0" class="pfh-material-size" data-key="' + kind + 'SizeText" data-material-copy-key="' + kind + 'SizeText"' + copySizeAttribute + ' title="左键复制尺寸，右键查看命名与历史编码">' + escapeHtml(size).replace(/\n/g, '<br>') + '</span>' +
+      '<span role="button" tabindex="0" class="pfh-material-size" data-key="' + kind + 'SizeText" data-material-copy-key="' + kind + 'SizeText"' + copySizeAttribute + namingCodeAttribute + ' title="左键复制尺寸，右键查看命名与历史编码">' + escapeHtml(size).replace(/\n/g, '<br>') + '</span>' +
       (code ? '<span role="button" tabindex="0" class="pfh-material-code" data-key="' + kind + 'Code" data-material-copy-key="' + kind + 'Code" title="点击复制物料编码">' + escapeHtml(code) + '</span>' : '') + '</article>';
   }
 
@@ -1619,11 +1622,13 @@
     card.style.top = top + 'px';
   }
 
-  function showPackagingNamingCard(row, key) {
+  function showPackagingNamingCard(row, key, namingCode) {
     const panel = row && row.closest('#' + PANEL_ID);
     const data = normalizeData(state.data || (state.selectedSku ? loadData(state.selectedSku) : null));
     if (!panel || !data) return;
-    const entries = packagingNamingEntries(data, key);
+    const allEntries = packagingNamingEntries(data, key);
+    const targetCode = namingCodes(namingCode)[0] || '';
+    const entries = targetCode ? allEntries.filter((entry) => namingCodes(entry.code).includes(targetCode)) : allEntries;
     if (!entries.length) {
       showToast('当前尺寸无法生成命名', { quiet: true });
       return;
@@ -1691,51 +1696,7 @@
     if (!row) return;
     event.preventDefault();
     event.stopPropagation();
-    showPackagingNamingCard(row, row.getAttribute('data-key'));
-  }
-
-  function encodeSkuCode128B(value) {
-    const text = String(value || '').trim();
-    if (!text) throw new Error('SKU 不能为空');
-    if (!/^[\x20-\x7e]+$/.test(text)) throw new Error('SKU 含有 Code 128 不支持的字符');
-    const values = [104];
-    let checksum = 104;
-    for (let index = 0; index < text.length; index += 1) {
-      const code = text.charCodeAt(index) - 32;
-      values.push(code);
-      checksum += code * (index + 1);
-    }
-    values.push(checksum % 103);
-    return { value: text, pattern: values.map((code) => CODE128_PATTERNS[code]).concat(CODE128_PATTERNS[106]).join('') };
-  }
-
-  function buildSkuBarcodeSvg(value) {
-    const encoded = encodeSkuCode128B(value);
-    const format = (number) => Number(number.toFixed(4));
-    const moduleWidth = 1.13;
-    const barReduction = 0.13;
-    const barStartX = 11.268;
-    const barY = 9.8218;
-    const barHeight = 36.01;
-    let moduleOffset = 0;
-    let isBar = true;
-    const bars = [];
-    for (const token of encoded.pattern) {
-      const modules = Number(token);
-      if (isBar) {
-        bars.push('<rect x="' + format(barStartX + moduleOffset * moduleWidth) + '" y="' + barY + '" width="' + format(modules * moduleWidth - barReduction) + '" height="' + barHeight + '"></rect>');
-      }
-      moduleOffset += modules;
-      isBar = !isBar;
-    }
-    return '<?xml version="1.0" encoding="UTF-8"?>' +
-      '<svg xmlns="http://www.w3.org/2000/svg" width="198.463pt" height="60.4398pt" viewBox="0 0 198.463 60.4398">' +
-      '<rect width="198.463" height="60.4398" fill="#fff"></rect>' +
-      '<rect x="11.203" y="9.8218" width="176.28" height="45.01" fill="#fff"></rect>' +
-      '<g fill="#000">' + bars.join('') + '</g>' +
-      '<rect x="77.343" y="46.8318" width="44" height="8" fill="#fff"></rect>' +
-      '<text x="77.3433" y="54.0306" fill="#000" font-family="SimSun, Songti SC, serif" font-size="8pt" font-weight="400" textLength="44" lengthAdjust="spacingAndGlyphs">' + escapeHtml(encoded.value) + '</text>' +
-      '</svg>';
+    showPackagingNamingCard(row, row.getAttribute('data-key'), row.getAttribute('data-naming-code') || '');
   }
 
   async function downloadSkuBarcode(sku, productName) {

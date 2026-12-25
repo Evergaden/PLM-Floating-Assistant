@@ -69,8 +69,8 @@ function fixture(settings = {}) {
   assert.equal(f.context.state.cloudBackupQueued, false);
   assert.equal(f.timers.size, 0);
   assert.equal(f.context.state.cloudBackupRunning, false);
-  assert(f.guide.innerHTML.includes('自动备份已暂停'));
-  assert(f.toasts.some((message) => message.includes('生成个人密钥并验证')));
+  assert.match(f.context.getCloudBackupStatusText(), /自动备份已暂停/);
+  assert(f.toasts.some((message) => message.includes('保存并验证密钥')), 'Conflict toast points to the current revalidation action');
   f.context.queueCloudBackup();
   await f.context.saveCloudBackup({ silent: true });
   assert.equal(attempts, 1, 'blocked keys must not make further uploads');
