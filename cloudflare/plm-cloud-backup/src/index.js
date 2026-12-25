@@ -5,11 +5,14 @@ import { nameInitials } from './trace-name-initials.js';
 import { ADMIN_ICONS } from './generated-admin-icons.js';
 import { migrateBackupR2Pilot, readBackupR2Pilot } from './backup-r2-pilot.js';
 import { mirrorBackupR2Snapshot, readBackupR2LiveChunk, readDirectBackupR2, storeDirectBackupR2 } from './backup-r2-live.js';
+import { ChatUserHub, cleanupChatOrphans, handleChatRequest } from './chat.js';
+
+export { ChatUserHub };
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
-  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id,x-plm-backup-meta',
+  'access-control-allow-headers': 'content-type,authorization,x-api-key,x-plm-request-id,x-plm-backup-meta,x-chat-conversation-id,x-chat-image-name',
   'access-control-expose-headers': 'x-request-id,server-timing',
 };
 
@@ -9081,6 +9084,14 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === '/diagnostics/report' && request.method === 'POST') return handleDiagnosticReport(request, env);
     if (url.pathname === '/auth/exchange' && request.method === 'POST') return handleAuthExchange(request, env);
+    if (url.pathname.startsWith('/chat/')) {
+      const chatResponse = await handleChatRequest(request, env, {
+        requireApiKey,
+        parseJson,
+        getAuthContext: (req) => requestAuthContexts.get(req) || null,
+      });
+      if (chatResponse) return chatResponse;
+    }
     if (url.pathname === '/remote-api/login' && request.method === 'POST') return handleRemoteLogin(request, env);
     if (url.pathname === '/remote-api/backup' && request.method === 'GET') return handleRemoteBackup(request, env);
     if (url.pathname === '/remote-api/overview' && request.method === 'GET') return handleRemoteOverview(request, env);
@@ -9173,10 +9184,15 @@ async function handleRequest(request, env, ctx) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    const task = processAccessoryDimensionQueue(env).catch((error) => {
-      console.error('Scheduled accessory dimension cleaning failed', cleanText(error && error.stack || error && error.message, 800));
-      throw error;
-    });
+    const task = Promise.all([
+      processAccessoryDimensionQueue(env).catch((error) => {
+        console.error('Scheduled accessory dimension cleaning failed', cleanText(error && error.stack || error && error.message, 800));
+        throw error;
+      }),
+      cleanupChatOrphans(env).catch((error) => {
+        console.error('Scheduled chat orphan cleanup failed', cleanText(error && error.stack || error && error.message, 800));
+      }),
+    ]);
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(task);
     else await task;
   },
@@ -9186,10 +9202,11 @@ export default {
     const path = new URL(request.url).pathname;
     try {
       const response = await handleRequest(request, env, ctx);
+      console.log(JSON.stringify({ type: 'request', requestId, method: request.method, path, status: response.status, durationMs: Date.now() - startedAt }));
+      if (response.status === 101 || response.webSocket) return response;
       const headers = new Headers(response.headers);
       headers.set('x-request-id', requestId);
       headers.set('server-timing', 'total;dur=' + (Date.now() - startedAt));
-      console.log(JSON.stringify({ type: 'request', requestId, method: request.method, path, status: response.status, durationMs: Date.now() - startedAt }));
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     } catch (error) {
       console.error('Unhandled Worker request error', {

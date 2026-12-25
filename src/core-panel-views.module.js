@@ -1071,6 +1071,7 @@
     updatePanelPinButton(panel);
     updateSettingsNotice(panel);
     updateNotificationButton(panel);
+    if (typeof updateChatBadge === 'function') updateChatBadge(panel);
     renderMyProfile(panel);
     renderUploadProgressOverlay(panel);
     renderFirstRunTutorialModal(panel);

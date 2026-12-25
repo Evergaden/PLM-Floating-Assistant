@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/src/index.js'), 'utf8');
 const worker = vm.createContext({ Request, Response, URL, console });
-vm.runInContext(source.replace(/^import .+;\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
+vm.runInContext(source.replace(/^import .+;\r?$/gm, '').replace(/^export \{.+\};\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
 
 const fields = Object.fromEntries([
   'usage', 'sellingPoints', 'efficacy', 'advantages', 'ingredientSummary', 'ingredientEfficacy',

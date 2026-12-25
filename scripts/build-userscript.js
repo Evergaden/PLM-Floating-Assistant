@@ -13,6 +13,10 @@ const parameterImageFeatureSource = path.join(root, 'src', 'parameter-image.modu
 const parameterImageFeatureBytes = fs.readFileSync(parameterImageFeatureSource);
 const parameterImageFeatureHash = crypto.createHash('sha256').update(parameterImageFeatureBytes).digest('hex');
 const parameterImageFeatureAssetName = 'parameter-image-feature-' + parameterImageFeatureHash.slice(0, 16) + '.js';
+const chatFeatureSource = path.join(root, 'src', 'chat-feature.module.js');
+const chatFeatureBytes = fs.readFileSync(chatFeatureSource);
+const chatFeatureHash = crypto.createHash('sha256').update(chatFeatureBytes).digest('hex');
+const chatFeatureAssetName = 'chat-feature-' + chatFeatureHash.slice(0, 16) + '.js';
 const productDevelopmentPrefillPricingFiles = [
   path.join(root, 'src', 'product-development', 'pd-prefill.module.js'),
   path.join(root, 'src', 'product-development', 'pd-pricing-drafts.module.js'),
@@ -124,6 +128,7 @@ const remoteUserScriptAssetDirectory = path.join(root, 'cloudflare', 'plm-cloud-
 const remoteUserScriptAssets = [
   ...copywritingLoadingAssets.map(([, file, remoteName]) => [file, remoteName]),
   [parameterImageFeatureSource, parameterImageFeatureAssetName],
+  [chatFeatureSource, chatFeatureAssetName],
   [path.join(root, 'docs', 'previews', 'assets', 'size-image-artwork-example-v1.webp'), 'size-image-artwork-example-v1.webp'],
   [path.join(root, 'assets', 'permission-paimon.webp'), 'permission-paimon-v1.webp'],
 ];
@@ -280,11 +285,20 @@ const modules = [
       path.join(root, 'src', 'core-ledger-ai.module.js'),
       path.join(root, 'src', 'core-cloud-backup.module.js'),
       path.join(root, 'src', 'core-cloud-client.module.js'),
+      path.join(root, 'src', 'core-chat.module.js'),
       path.join(root, 'src', 'core-insights-support.module.js'),
       path.join(root, 'src', 'core-storage.module.js'),
       path.join(root, 'src', 'core-layout-utils.module.js'),
     ],
-    requiredSourceMarkers: ['function handlePanelClick', 'function trimNumber'],
+    wrapSource(source) {
+      const descriptor = {
+        path: 'remote/userscript/' + chatFeatureAssetName,
+        bytes: chatFeatureBytes.length,
+        sha256: chatFeatureHash,
+      };
+      return '  const CHAT_FEATURE_ASSET = Object.freeze(' + JSON.stringify(descriptor) + ');\n' + source;
+    },
+    requiredSourceMarkers: ['function handlePanelClick', 'function trimNumber', 'CHAT_FEATURE_ASSET'],
   },
 ];
 
