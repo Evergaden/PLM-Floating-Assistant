@@ -116,6 +116,67 @@ function detectImageMime(bytes) {
   return '';
 }
 
+async function requireChatAdmin(request, env, helpers) {
+  if (env.API_KEY && request.headers.get('x-api-key') === env.API_KEY) return true;
+  if (helpers && typeof helpers.isAdminSession === 'function') {
+    return Boolean(await helpers.isAdminSession(request, env));
+  }
+  return false;
+}
+
+function publicChatAccount(row) {
+  return {
+    accountId: row.account_id,
+    displayName: row.display_name || '',
+    enabled: Boolean(Number(row.chat_enabled)),
+    imageBytesUsed: Number(row.image_bytes_used) || 0,
+    createdAt: Number(row.created_at) || 0,
+    updatedAt: Number(row.updated_at) || 0,
+  };
+}
+
+export async function listChatAccounts(env, filters = {}) {
+  await ensureChatSchema(env);
+  const result = await env.DB.prepare(`
+    SELECT account_id, display_name, chat_enabled, image_bytes_used, created_at, updated_at
+    FROM chat_accounts
+    ORDER BY updated_at DESC, account_id ASC
+    LIMIT 500
+  `).all();
+  let rows = result.results || [];
+  const query = cleanId(filters.q, 160).toLowerCase();
+  if (query) {
+    rows = rows.filter((row) => String(row.account_id || '').toLowerCase().includes(query)
+      || String(row.display_name || '').toLowerCase().includes(query));
+  }
+  if (filters.enabled === true || filters.enabled === 1 || filters.enabled === '1') {
+    rows = rows.filter((row) => Number(row.chat_enabled));
+  } else if (filters.enabled === false || filters.enabled === 0 || filters.enabled === '0') {
+    rows = rows.filter((row) => !Number(row.chat_enabled));
+  }
+  return rows.map(publicChatAccount);
+}
+
+export async function upsertChatAccountAccess(env, input) {
+  await ensureChatSchema(env);
+  const accountId = cleanId(input && input.accountId);
+  if (!accountId) return { ok: false, error: 'accountId required' };
+  const enabled = input && (input.enabled === false || input.enabled === 0 || input.enabled === '0') ? 0 : 1;
+  const requestedName = cleanId(input && input.displayName, 120);
+  const existing = await env.DB.prepare('SELECT display_name FROM chat_accounts WHERE account_id = ?').bind(accountId).first();
+  const displayName = requestedName || (existing && existing.display_name) || accountId;
+  const now = nowMs();
+  await env.DB.prepare(`
+    INSERT INTO chat_accounts (account_id, display_name, chat_enabled, image_bytes_used, created_at, updated_at)
+    VALUES (?, ?, ?, 0, ?, ?)
+    ON CONFLICT(account_id) DO UPDATE SET
+      chat_enabled = excluded.chat_enabled,
+      display_name = excluded.display_name,
+      updated_at = excluded.updated_at
+  `).bind(accountId, displayName, enabled, now, now).run();
+  return { ok: true, accountId, enabled: Boolean(enabled), displayName };
+}
+
 export async function ensureChatSchema(env) {
   if (!env || !env.DB) return;
   if (!chatSchemaPromise) {
@@ -304,20 +365,21 @@ async function handleStatus(request, env, helpers) {
 }
 
 async function handleAdminAccess(request, env, helpers) {
-  if (!env.API_KEY || request.headers.get('x-api-key') !== env.API_KEY) return json({ error: 'unauthorized' }, 401);
-  await ensureChatSchema(env);
+  if (!await requireChatAdmin(request, env, helpers)) return json({ error: 'unauthorized' }, 401);
   const body = await helpers.parseJson(request);
-  const accountId = cleanId(body && body.accountId);
-  if (!accountId) return json({ error: 'accountId required' }, 400);
-  const enabled = body && body.enabled === false ? 0 : 1;
-  const displayName = cleanId(body && body.displayName, 120) || accountId;
-  const now = nowMs();
-  await env.DB.prepare(`
-    INSERT INTO chat_accounts (account_id, display_name, chat_enabled, image_bytes_used, created_at, updated_at)
-    VALUES (?, ?, ?, 0, ?, ?)
-    ON CONFLICT(account_id) DO UPDATE SET chat_enabled = excluded.chat_enabled, display_name = CASE WHEN excluded.display_name <> '' THEN excluded.display_name ELSE chat_accounts.display_name END, updated_at = excluded.updated_at
-  `).bind(accountId, displayName, enabled, now, now).run();
-  return json({ ok: true, accountId, enabled: Boolean(enabled), displayName });
+  const result = await upsertChatAccountAccess(env, body || {});
+  if (!result.ok) return json({ error: result.error || 'accountId required' }, 400);
+  return json(result);
+}
+
+async function handleAdminAccounts(request, env, helpers) {
+  if (!await requireChatAdmin(request, env, helpers)) return json({ error: 'unauthorized' }, 401);
+  const url = new URL(request.url);
+  const accounts = await listChatAccounts(env, {
+    q: url.searchParams.get('q') || '',
+    enabled: url.searchParams.get('enabled'),
+  });
+  return json({ ok: true, accounts });
 }
 
 async function handleGetCode(request, env, helpers) {
@@ -759,6 +821,7 @@ export async function handleChatRequest(request, env, helpers) {
   if (request.method === 'OPTIONS') return json({ ok: true });
   if (url.pathname === '/chat/ws' && request.method === 'GET') return handleWebSocket(request, env);
   if (url.pathname === '/chat/admin/access' && request.method === 'POST') return handleAdminAccess(request, env, helpers);
+  if (url.pathname === '/chat/admin/accounts' && request.method === 'GET') return handleAdminAccounts(request, env, helpers);
   if (url.pathname === '/chat/status' && request.method === 'GET') return handleStatus(request, env, helpers);
   if (url.pathname === '/chat/code' && request.method === 'GET') return handleGetCode(request, env, helpers);
   if (url.pathname === '/chat/code' && request.method === 'POST') return handleCreateCode(request, env, helpers);

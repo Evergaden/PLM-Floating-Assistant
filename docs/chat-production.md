@@ -20,15 +20,20 @@ VALUES ('PLM账号ID', '显示名', 1, 0, unixepoch()*1000, unixepoch()*1000)
 ON CONFLICT(account_id) DO UPDATE SET chat_enabled = 1, updated_at = unixepoch()*1000;
 ```
 
-也可以用已有 `API_KEY` 调用：
+也可以在管理后台 `/admin#chat-access` 手动添加并开通，或用已有 `API_KEY` / 管理员会话调用：
 
 ```http
+GET /chat/admin/accounts
+x-api-key: <API_KEY>
+
 POST /chat/admin/access
 x-api-key: <API_KEY>
 content-type: application/json
 
 { "accountId": "PLM账号ID", "displayName": "显示名", "enabled": true }
 ```
+
+未登录管理员且未携带 `API_KEY` 时，上述接口返回 401。
 
 用户身份取自现有 Worker PLM 校验签发的账号 ID（token `sub`），不使用客户端自行填写的名字。
 
@@ -64,7 +69,8 @@ D1 只保存 `image_id`、会话、上传者、R2 key、MIME 和大小。读取 
 | `CHAT_IMAGE_MAX_BYTES` | `5242880` | 单张图片上限 |
 | `CHAT_IMAGE_ACCOUNT_QUOTA_BYTES` | `209715200` | 每个账号累计图片用量上限 |
 | `WORKER_TOKEN_SECRET` | 已有 | 继续用于 PLM 身份交换 |
-| `API_KEY` | 已有 | 用于 `/chat/admin/access` 开通账号 |
+| `API_KEY` | 已有 | 用于 `/chat/admin/access` 和 `/chat/admin/accounts` |
+| `ADMIN_PASSWORD` / `ADMIN_SESSION_SECRET` | 已有 | 管理后台登录后可在 `/admin#chat-access` 管理聊天权限 |
 
 Worker 会校验 JPEG / PNG / GIF / WEBP 文件头。上传成功但消息未保存的图片保持 `pending`，定时任务会清理超过 1 小时的遗留文件。
 
@@ -79,6 +85,7 @@ cd cloudflare/plm-cloud-backup
 npx wrangler d1 execute plm-cloud-backup-db --local --file=./schema.sql
 npx wrangler dev --local --port 8787
 node ../../scripts/chat-local-verify.cjs
+node ../../scripts/chat-admin-verify.cjs
 ```
 
-本地 `.dev.vars` 需要 `WORKER_TOKEN_SECRET` 和 `API_KEY`，不要提交该文件。
+本地 `.dev.vars` 需要 `WORKER_TOKEN_SECRET`、`API_KEY`、`ADMIN_PASSWORD` 和 `ADMIN_SESSION_SECRET`，不要提交该文件。
