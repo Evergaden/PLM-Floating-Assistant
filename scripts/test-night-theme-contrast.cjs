@@ -101,6 +101,9 @@ let session;
 const context = vm.createContext({
   state, getActiveSizeImageData: () => data, getSizeImageSpec: () => spec, getLabelSizeImageSpecs: () => [],
   ensureSizeImageSession: () => session, migrateLegacySizeImageResult() {}, hasTransparentSizeImageLabel: () => false,
+  getFrontBackSizeImageSpecs: (specs) => specs,
+  sizeImageControlsToggleIconHtml: () => '<svg></svg>',
+  isNonChemicalCompositionProduct: () => false,
   formatSizeImageNumber: String, supportsFrontBackLabelLayout: () => false, escapeHtml: String,
   getSizeImageRemarks: () => ({ carton: '' }), syncSizeImageCartonRemark() {}, sizeImagePendingMatchHtml: () => '',
   getSizeImageSpecError: () => '未找到可用尺寸', sizeImageCustomModalHtml: () => '', sizeImageSettingsModalHtml: () => '',
@@ -145,12 +148,11 @@ for (const [selector, property, color] of [
   ['.pfh-size-image-options span', 'color', '#eeedf7'],
   ['.pfh-size-image-drop:disabled', 'background', '#232535'],
   ['.pfh-size-image-drop:disabled span:not(.pfh-icon)', 'color', '#acaec5'],
-  ['.pfh-size-image-actions button:disabled', 'color', '#acaec5'],
 ]) assert.equal(paint(selector, property), color, selector + ' ' + property);
 
 spec = carton;
 paint = render();
-assert.equal(paint('.pfh-size-image-placeholder', 'background'), '#232535');
+assert.equal(paint('.pfh-size-image-drop', 'background'), '#232535');
 state.sizeImageBusySku = data.sku;
 paint = render();
 assert.equal(paint('.pfh-size-image-drop.is-processing', 'background'), '#302747');
@@ -158,9 +160,8 @@ assert.equal(paint('.pfh-size-image-status.is-processing span', 'color'), '#bdaa
 state.sizeImageBusySku = '';
 session.cartonResultDataUrl = 'data:image/png;base64,AA==';
 paint = render();
-assert.equal(paint('.pfh-size-image-preview-type', 'color'), '#bdaaff');
 assert.equal(paint('.pfh-size-image-status.is-ready', 'color'), '#8bdbaf');
-assert.match(paint('.pfh-size-image-actions button', 'background'), /#6848bf/);
+assert.match(paint('.pfh-size-image-canvas-save', 'background'), /#6848bf/);
 paint = render('default');
 assert.equal(paint('.pfh-heading strong', 'color'), '#16163a');
 assert.equal(paint('.pfh-size-image-hero h3', 'color'), '#21194f');

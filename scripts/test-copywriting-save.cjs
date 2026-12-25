@@ -6,6 +6,7 @@ const codec = require(process.env.PLM_DOCX_FFLATE || '../tmp/docx-save-check/nod
 const { DOMParser, XMLSerializer } = require(process.env.PLM_XML_DOM_MODULE || '../tmp/docx-save-check/node_modules/@xmldom/xmldom');
 const root = path.resolve(__dirname, '..');
 const context = vm.createContext({ Blob, Uint8Array, DOMParser, XMLSerializer, console, Date,
+  isTraceWatermarkEnabled: () => true,
   state: { settings: { excelDownloadMode: 'direct' } },
   productDevelopmentDocxCodec: () => codec,
   ensureCurrentTraceNameInitials: async () => {},

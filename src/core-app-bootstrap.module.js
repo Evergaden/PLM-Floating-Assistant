@@ -711,6 +711,11 @@
     });
   }
 
+  function isolateAssistantWheel(event) {
+    const target = event.target;
+    if (document.getElementById(PANEL_ID)?.contains(target)) event.stopImmediatePropagation();
+  }
+
   let privacyStartupStarted = false;
 
   function startUserscriptAfterConsent() {
@@ -789,6 +794,7 @@
   // Run only after every concatenated module has initialized its constants.
   // Before consent, initialize only the locked shell and the privacy screen.
   function startUserscript() {
+    window.addEventListener('wheel', isolateAssistantWheel, true);
     injectStyle();
     ensurePanel();
     installModalCloseButtonStyle();

@@ -174,6 +174,21 @@
     }
   }
 
+  function handleSearchHistoryFocusIn(event) {
+    if (event.target && event.target.matches && event.target.matches('.pfh-search-input')) renderSkuSearchHistoryDropdown(event.currentTarget);
+  }
+
+  function handleSearchHistoryFocusOut(event) {
+    const search = event.target && event.target.closest && event.target.closest('.pfh-search');
+    if (!search || (event.relatedTarget && search.contains(event.relatedTarget))) return;
+    hideSkuSearchHistoryDropdown(event.currentTarget);
+  }
+
+  function handleSearchHistoryPointerDown(event) {
+    if (event.target && event.target.closest && event.target.closest('.pfh-search')) return;
+    hideSkuSearchHistoryDropdown(event.currentTarget);
+  }
+
   function ensurePanel() {
     ensureCloudUiModuleStyle(PANEL_ID + '-pro-preview-style', ['modules/pro-preview.css', 'modules/ui-components.css']);
     ensureCloudUiModuleStyle(PANEL_ID + '-my-profile-style', ['modules/my-profile.css']);
@@ -188,7 +203,7 @@
     if (!document.getElementById(PANEL_ID + '-copywriting-layout-style')) {
       const style = document.createElement('style');
       style.id = PANEL_ID + '-copywriting-layout-style';
-      style.textContent = PRODUCT_DEVELOPMENT_COPYWRITING_CSS;
+      style.textContent = getProductDevelopmentCopywritingCss();
       document.documentElement.appendChild(style);
     }
     let panel = document.getElementById(PANEL_ID);
@@ -210,6 +225,14 @@
     panel.id = PANEL_ID;
     panel.dataset.version = SCRIPT_VERSION;
     panel.innerHTML = '<div class="pfh-full"><div class="pfh-header"><div class="pfh-heading"><strong></strong><div class="pfh-search"><span class="pfh-search-box"><input type="search" name="plm-sku-search" role="searchbox" class="pfh-search-input" autocomplete="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true"><button type="button" class="pfh-search-clear" data-action="clear-search"></button></span><button type="button" data-action="search"></button></div></div><div class="pfh-actions"><button type="button" data-action="home-main"></button><button type="button" data-action="notifications"></button><button type="button" data-action="about"></button><button type="button" data-action="collapse"></button></div></div><div class="pfh-main"><aside class="pfh-list"></aside><div class="pfh-splitter" title="\u62d6\u52a8\u8c03\u6574\u5de6\u53f3\u5bbd\u5ea6"></div><div class="pfh-detail"></div></div><input type="file" class="pfh-import-file" accept="application/json,.json"><div class="pfh-resize-handle pfh-resize-n" data-resize-dir="n"></div><div class="pfh-resize-handle pfh-resize-e" data-resize-dir="e"></div><div class="pfh-resize-handle pfh-resize-s" data-resize-dir="s"></div><div class="pfh-resize-handle pfh-resize-w" data-resize-dir="w"></div><div class="pfh-resize-handle pfh-resize-ne" data-resize-dir="ne"></div><div class="pfh-resize-handle pfh-resize-nw" data-resize-dir="nw"></div><div class="pfh-resize-handle pfh-resize-se" data-resize-dir="se" title="\u62d6\u52a8\u8c03\u6574\u7a97\u53e3\u5927\u5c0f"></div><div class="pfh-resize-handle pfh-resize-sw" data-resize-dir="sw"></div></div>';
+    const searchBox = panel.querySelector('.pfh-search-box');
+    const searchHistory = document.createElement('div');
+    searchHistory.id = PANEL_ID + '-search-history';
+    searchHistory.className = 'pfh-search-history';
+    searchHistory.setAttribute('role', 'group');
+    searchHistory.setAttribute('aria-label', '最近搜索');
+    searchHistory.hidden = true;
+    searchBox.after(searchHistory);
     document.documentElement.appendChild(panel);
     ensureUiFallbackSkeleton(panel);
     const full = panel.querySelector('.pfh-full');
@@ -240,6 +263,8 @@
     panel.querySelector('strong').textContent = L.title;
     panel.querySelector('.pfh-search-input').placeholder = L.searchPlaceholder;
     panel.querySelector('.pfh-search-input').setAttribute('aria-label', L.searchPlaceholder);
+    panel.querySelector('.pfh-search-input').setAttribute('aria-controls', PANEL_ID + '-search-history');
+    panel.querySelector('.pfh-search-input').setAttribute('aria-expanded', 'false');
     panel.querySelector('.pfh-search-clear').textContent = '\u00d7';
     panel.querySelector('.pfh-search-clear').title = L.clearSearch;
     panel.querySelector('.pfh-search-clear').setAttribute('aria-label', L.clearSearch);
@@ -266,6 +291,9 @@
     panel.addEventListener('contextmenu', handlePanelContextMenu);
     panel.addEventListener('keydown', (event) => runDiagnosticAction(handlePanelKeydown, event));
     panel.addEventListener('input', (event) => runDiagnosticAction(handlePanelInput, event));
+    panel.addEventListener('focusin', handleSearchHistoryFocusIn);
+    panel.addEventListener('focusout', handleSearchHistoryFocusOut);
+    panel.addEventListener('pointerdown', handleSearchHistoryPointerDown, true);
     panel.addEventListener('paste', (event) => runDiagnosticAction(handlePanelPaste, event));
     panel.addEventListener('change', (event) => runDiagnosticAction(handlePanelChange, event));
     ['dblclick', 'focusin', 'focusout'].forEach((type) => panel.addEventListener(type, productDevelopmentHandleProtectedField));
@@ -1660,7 +1688,7 @@
       '<div class="pfh-about-actions"><button type="button" data-action="cloud-backup-save">保存并验证密钥</button><button type="button" data-action="cloud-backup-restore">' + escapeHtml(L.cloudBackupRestore) + '</button><span class="pfh-cloud-status">' + escapeHtml(getCloudBackupStatusText()) + '</span></div>' +
       '<div class="pfh-cloud-key-guide" aria-live="polite">' + cloudBackupKeyGuideHtml() + '</div>';
     const preferenceBody = [
-      traceNameInitialsSettingsHtml(),
+      '<div class="pfh-setting-row"><span>水印</span><label><input type="checkbox" name="pfh-watermark-disabled"' + (state.settings.watermarkEnabled === false ? ' checked' : '') + '> 关闭水印</label></div>',
       imageTraceWatermarkDecoderHtml(),
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelKeywordSetting) + '</span><label><input type="radio" name="pfh-keyword-mode" value="brandName"' + (state.settings.excelKeywordMode === 'brandName' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordBrandName) + '</label><label><input type="radio" name="pfh-keyword-mode" value="english"' + (state.settings.excelKeywordMode === 'english' ? ' checked' : '') + '> ' + escapeHtml(L.excelKeywordEnglish) + '</label></div>',
       '<div class="pfh-setting-row"><span>' + escapeHtml(L.excelDownloadSetting) + '</span><label><input type="radio" name="pfh-download-mode" value="picker"' + (state.settings.excelDownloadMode === 'picker' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadPicker) + '</label><label><input type="radio" name="pfh-download-mode" value="direct"' + (state.settings.excelDownloadMode === 'direct' ? ' checked' : '') + '> ' + escapeHtml(L.excelDownloadDirect) + '</label></div>',
@@ -1695,7 +1723,11 @@
     const cloudBackupCard = settingsCardHtml(L.cloudBackupTitle, '\u4f18\u5148', cloudBody, 'pfh-cloud-backup');
     const cacheCard = settingsCardHtml('\u672c\u5730\u7f13\u5b58', '\u5907\u4efd\u8fc1\u79fb', cacheBody);
     const exportCard = settingsCardHtml('\u5bfc\u51fa\u504f\u597d', 'Excel', preferenceBody) + barcodeDirectoryCard;
-    const runtimeBody = (state.developerToolsOpen ? renderDeveloperTools() : '') + (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
+    const networkDiagnosticsBody = '<p class="pfh-about-note">遇到连接问题时可在此手动检测。系统不会因操作失败主动弹出诊断。</p>' +
+      '<div class="pfh-about-actions"><button type="button" data-action="network-diagnostics-manual"' + (networkDiagnostics.checking ? ' disabled' : '') + '>' + (networkDiagnostics.checking ? '正在检测…' : '手动检测连接') + '</button>' +
+      (networkDiagnostics.checkedAt ? '<span class="pfh-cloud-status">上次检测：' + escapeHtml(new Date(networkDiagnostics.checkedAt).toLocaleString()) + '</span>' : '') + '</div>';
+    const networkDiagnosticsCard = settingsCardHtml('网络连接诊断', '手动', networkDiagnosticsBody, 'pfh-network-diagnostics-settings');
+    const runtimeBody = networkDiagnosticsCard + (state.developerToolsOpen ? renderDeveloperTools() : '') + (state.developerToolsOpen && state.developerInsightsOpen ? renderInsightsSection() : '') + renderLogSection();
     const page = SETTINGS_PAGES.some((item) => item.id === state.settingsPage) ? state.settingsPage : 'general';
     const pageContent = {
       general: () => settingsGroupHtml('appearance', '外观与布局', workspaceLayoutSettingsHtml() + themeBody),
@@ -2143,8 +2175,10 @@
 
   function assistantPanelImageSource(image) {
     if (!image || image.nodeName !== 'IMG') return '';
-    return image.getAttribute('data-local-image') || image.pfhLocalImageSource ||
+    const source = image.getAttribute('data-local-image') || image.pfhLocalImageSource ||
       image.getAttribute('data-sku-image') || image.getAttribute('src') || '';
+    const owner = image.getAttribute('data-product-image-sku') || '';
+    return source && owner ? owner + '|' + source : source;
   }
 
   function preserveAssistantPanelImages(currentRoot, nextRoot) {

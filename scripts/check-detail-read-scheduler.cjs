@@ -45,6 +45,36 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   assert.deepEqual(refreshStarted, ['SKU-A', 'SKU-B', 'SKU-C'], 'unique detail refreshes keep click order');
   assert.equal(maxActiveRefreshes, 1, 'detail refreshes do not overlap');
 
+  const materialCache = { 'SKU-X': { sku: 'SKU-X', name: 'Product' } };
+  const materialState = { settings: { collectionEnabled: true }, index: [], selectedSku: 'SKU-X', data: materialCache['SKU-X'] };
+  let resolveMaterialRefresh;
+  const materialContext = vm.createContext({
+    state: materialState,
+    normalizeData: (data) => data,
+    loadData: (sku) => materialCache[sku] || null,
+    setApiReadStatus() {},
+    fetchApiExcelData: () => new Promise((resolve) => { resolveMaterialRefresh = resolve; }),
+    retainKnownMaterialFields: (data) => data,
+    saveData: (sku, data) => {
+      const latest = materialCache[sku] || {};
+      const next = { ...data, copywriting: data.copywriting || latest.copywriting };
+      materialCache[sku] = next;
+      if (materialState.selectedSku === sku) materialState.data = next;
+    },
+    renderShell() {},
+    showApiDataChangeNotice() {},
+    addLog() {},
+  });
+  vm.runInContext(extract('refreshMaterialFromApiWithoutDrawerNow'), materialContext);
+  const materialRefresh = materialContext.refreshMaterialFromApiWithoutDrawerNow('SKU-X', materialState.data);
+  const copywriting = { fullText: '文案刚解析完成', sections: [] };
+  materialCache['SKU-X'] = { sku: 'SKU-X', name: 'Product', copywriting };
+  materialState.data = materialCache['SKU-X'];
+  resolveMaterialRefresh({ found: true, data: { packageSizeText: '7x3x8cm' } });
+  await materialRefresh;
+  assert.equal(materialCache['SKU-X'].copywriting.fullText, copywriting.fullText, 'PLM refresh saves the copywriting result');
+  assert.equal(materialState.data.copywriting.fullText, copywriting.fullText, 'PLM refresh keeps the saved copywriting in the visible state');
+
   const detailOpenOrder = [];
   const openedDrawers = new Set();
   let activeOpens = 0;

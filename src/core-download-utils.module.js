@@ -109,6 +109,87 @@
     return null;
   }
 
+  const SIZE_IMAGE_DIRECTORY_DB_NAME = 'plm-floating-helper-size-image-output-v1';
+  const SIZE_IMAGE_DIRECTORY_DB_STORE = 'handles';
+  const sizeImageDirectoryHandles = new Map();
+  let sizeImageDirectoryLoadPromise = null;
+
+  function getSizeImageDirectoryIndexedDb() {
+    if (typeof unsafeWindow !== 'undefined' && unsafeWindow.indexedDB) return unsafeWindow.indexedDB;
+    if (typeof window !== 'undefined' && window.indexedDB) return window.indexedDB;
+    return typeof indexedDB !== 'undefined' ? indexedDB : null;
+  }
+
+  function openSizeImageDirectoryDb() {
+    const indexedDb = getSizeImageDirectoryIndexedDb();
+    if (!indexedDb) return Promise.reject(new Error('当前浏览器无法记住尺寸图保存位置'));
+    return new Promise((resolve, reject) => {
+      const request = indexedDb.open(SIZE_IMAGE_DIRECTORY_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(SIZE_IMAGE_DIRECTORY_DB_STORE)) request.result.createObjectStore(SIZE_IMAGE_DIRECTORY_DB_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('打开尺寸图保存位置失败'));
+      request.onblocked = () => reject(new Error('尺寸图保存位置存储正在升级，请关闭其他 PLM 标签页后重试'));
+    });
+  }
+
+  function readSizeImageDirectoryHandles() {
+    return openSizeImageDirectoryDb().then((db) => new Promise((resolve, reject) => {
+      const handles = new Map();
+      const transaction = db.transaction(SIZE_IMAGE_DIRECTORY_DB_STORE, 'readonly');
+      const request = transaction.objectStore(SIZE_IMAGE_DIRECTORY_DB_STORE).openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (typeof cursor.key === 'string' && cursor.value && typeof cursor.value.getFileHandle === 'function') {
+          handles.set(cursor.key, cursor.value);
+        }
+        cursor.continue();
+      };
+      transaction.oncomplete = () => { db.close(); resolve(handles); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('读取尺寸图保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('读取尺寸图保存位置失败')); };
+    }));
+  }
+
+  function writeSizeImageDirectoryHandle(sku, handle) {
+    const key = String(sku || '').trim();
+    if (!key) return Promise.resolve();
+    return openSizeImageDirectoryDb().then((db) => new Promise((resolve, reject) => {
+      const transaction = db.transaction(SIZE_IMAGE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(SIZE_IMAGE_DIRECTORY_DB_STORE).put(handle, key);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('记住尺寸图保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('记住尺寸图保存位置失败')); };
+    }));
+  }
+
+  function deleteSizeImageDirectoryHandle(sku) {
+    const key = String(sku || '').trim();
+    if (!key) return Promise.resolve();
+    return openSizeImageDirectoryDb().then((db) => new Promise((resolve, reject) => {
+      const transaction = db.transaction(SIZE_IMAGE_DIRECTORY_DB_STORE, 'readwrite');
+      transaction.objectStore(SIZE_IMAGE_DIRECTORY_DB_STORE).delete(key);
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error || new Error('清除尺寸图保存位置失败')); };
+      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('清除尺寸图保存位置失败')); };
+    }));
+  }
+
+  function hydrateSizeImageDirectoryHandles() {
+    if (!sizeImageDirectoryLoadPromise) {
+      sizeImageDirectoryLoadPromise = readSizeImageDirectoryHandles().then((handles) => {
+        handles.forEach((handle, sku) => sizeImageDirectoryHandles.set(sku, handle));
+      }).catch((error) => {
+        console.warn('VelvetFloat size image directories could not be loaded:', error);
+      });
+    }
+    return sizeImageDirectoryLoadPromise;
+  }
+
+  hydrateSizeImageDirectoryHandles();
+
   const BARCODE_DIRECTORY_DB_NAME = 'plm-floating-helper-barcode-output-v1';
   const BARCODE_DIRECTORY_DB_STORE = 'handles';
   const BARCODE_DIRECTORY_DB_KEY = 'sku-barcode-output';
@@ -290,6 +371,8 @@
 
   async function saveImageFiles(files, options) {
     const beforeWrite = options && typeof options.beforeWrite === 'function' ? options.beforeWrite : null;
+    const directoryKey = String(options && options.directoryKey || '').trim();
+    const forceDirectoryPicker = Boolean(options && options.forceDirectoryPicker);
     const items = (Array.isArray(files) ? files : [])
       .map((item) => ({ name: sanitizeDownloadFileName(item && item.name), dataUrl: String(item && (item.dataUrl || item.url) || '') }))
       .filter((item) => item.name && item.dataUrl);
@@ -297,9 +380,26 @@
 
     const directoryPicker = getDirectoryPicker();
     let directoryPromise = null;
-    if (directoryPicker) {
+    let directoryPromiseUsesRemembered = false;
+    let directoryPromiseUsesPicker = false;
+    const rememberedDirectory = directoryKey && !forceDirectoryPicker ? sizeImageDirectoryHandles.get(directoryKey) : null;
+    if (rememberedDirectory) {
+      directoryPromiseUsesRemembered = true;
       try {
-        directoryPromise = directoryPicker({ mode: 'readwrite' });
+        const permissionRequest = typeof rememberedDirectory.requestPermission === 'function'
+          ? rememberedDirectory.requestPermission({ mode: 'readwrite' })
+          : typeof rememberedDirectory.queryPermission === 'function' ? rememberedDirectory.queryPermission({ mode: 'readwrite' }) : 'denied';
+        directoryPromise = Promise.resolve(permissionRequest).then((permission) => {
+          if (permission !== 'granted') throw new Error('尺寸图保存文件夹的写入授权已失效');
+          return rememberedDirectory;
+        });
+      } catch (error) {
+        directoryPromise = Promise.reject(error);
+      }
+    } else if (directoryPicker) {
+      directoryPromiseUsesPicker = true;
+      try {
+        directoryPromise = directoryPicker({ id: 'pfh-size-image-output', mode: 'readwrite' });
       } catch (error) {
         if (error && error.name === 'AbortError') return { mode: 'cancelled', cancelled: true, count: 0 };
         // Permission/security errors fall back to the existing per-file picker.
@@ -315,11 +415,29 @@
     })).then((value) => ({ value }), (error) => ({ error }));
 
     let directory = null;
+    let directoryPermissionExpired = false;
+    let directoryRemembered = false;
     if (directoryPromise) {
       try {
         directory = await directoryPromise;
+        if (directory && directoryPromiseUsesPicker && directoryKey) {
+          sizeImageDirectoryHandles.set(directoryKey, directory);
+          try {
+            await writeSizeImageDirectoryHandle(directoryKey, directory);
+            directoryRemembered = true;
+          } catch (error) {
+            console.warn('VelvetFloat size image directory could not be persisted:', error);
+          }
+        } else if (directory && directoryPromiseUsesRemembered) {
+          directoryRemembered = true;
+        }
       } catch (error) {
         if (error && error.name === 'AbortError') return { mode: 'cancelled', cancelled: true, count: 0 };
+        if (directoryPromiseUsesRemembered) {
+          directoryPermissionExpired = true;
+          sizeImageDirectoryHandles.delete(directoryKey);
+          deleteSizeImageDirectoryHandle(directoryKey).catch(() => {});
+        }
         // Permission/security errors fall back to the existing per-file picker.
       }
     }
@@ -327,6 +445,12 @@
     const prepared = await blobPreparation;
     if (prepared.error) throw prepared.error;
     const blobs = prepared.value;
+
+    if (directoryPermissionExpired) {
+      if (beforeWrite && await beforeWrite() === false) return { mode: 'cancelled', cancelled: true, count: 0 };
+      blobs.forEach((item) => downloadBlob(item.blob, item.name));
+      return { mode: 'download-fallback', count: blobs.length, directoryName: String(rememberedDirectory && rememberedDirectory.name || '') };
+    }
 
     if (directory) {
       // Entitlement checks run only after the user chose the directory and before any write.
@@ -349,7 +473,7 @@
         }
         throw failedWrite.reason;
       }
-      return { mode: 'folder', count: blobs.length, directoryName: String(directory.name || '') };
+      return { mode: 'folder', count: blobs.length, directoryName: String(directory.name || ''), directoryRemembered };
     }
 
     const picker = getSaveFilePicker();

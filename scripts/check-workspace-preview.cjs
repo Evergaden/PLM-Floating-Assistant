@@ -133,6 +133,17 @@ assert.ok(full.includes('const WORKSPACE_PREVIEW = true;'));
 assert.ok(moduleFallback.includes(css.trim()));
 const bundledDeclaration = full.match(/const BUNDLED_UI_CSS_GZIP = ("[^"]+");/);
 assert.ok(bundledDeclaration, 'Full preview includes the compiled stylesheet snapshot');
+const copywritingDeclaration = source.match(/const PRODUCT_DEVELOPMENT_COPYWRITING_CSS_GZIP = ("[^"]+");/);
+assert.ok(copywritingDeclaration, 'The copywriting CSS fallback is compressed in the source artifact');
+const copywritingModules = ['product-development-copywriting.css', 'bom-material-form.css', 'product-development-file-review.css'];
+const copywritingCss = copywritingModules.map((name) => fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/ui-src/modules', name), 'utf8')).join('\n');
+const copywritingContext = vm.createContext({
+  PRODUCT_DEVELOPMENT_COPYWRITING_CSS_GZIP: JSON.parse(copywritingDeclaration[1]), atob,
+  fflate: { gunzipSync, strFromU8: (bytes) => bytes.toString('utf8') },
+});
+vm.runInContext(functionText('getEmbeddedGzipText'), copywritingContext);
+vm.runInContext(functionText('getProductDevelopmentCopywritingCss'), copywritingContext);
+assert.equal(copywritingContext.getProductDevelopmentCopywritingCss(), copywritingCss, 'Compressed copywriting CSS preserves its source modules');
 const assetVersion = source.match(/const UI_ASSET_VERSION = '([^']+)'/)[1];
 const compiledCss = fs.readFileSync(path.join(root, 'cloudflare/plm-cloud-backup/static/assets/v15', 'ui-' + assetVersion + '.css'), 'utf8');
 const previewContext = vm.createContext({
@@ -141,6 +152,7 @@ const previewContext = vm.createContext({
   atob,
   fflate: { gunzipSync, strFromU8: (bytes) => bytes.toString('utf8') },
 });
+vm.runInContext(functionText('getEmbeddedGzipText'), previewContext);
 vm.runInContext(functionText('getBundledUiStyleText'), previewContext);
 vm.runInContext(functionText('getMigratedUiFallbackText'), previewContext);
 assert.equal(previewContext.getBundledUiStyleText(), compiledCss, 'Preview can load the exact release stylesheet without the hosted asset');

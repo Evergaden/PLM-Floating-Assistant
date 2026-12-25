@@ -172,6 +172,17 @@
     }
     if (myProfile.open && action && (action === 'collapse' || actionTarget.closest('.pfh-my-dialog'))) closeMyProfile(false);
     if (action === 'network-diagnostics-retry') { requestNetworkDiagnostics(true, networkDiagnostics.simulation); return; }
+    if (action === 'network-diagnostics-manual') {
+      networkDiagnostics.reason = networkDiagnostics.pendingReason || '设置中手动发起通信检测';
+      networkDiagnostics.runtimeFailure = networkDiagnostics.pendingRuntimeFailure;
+      networkDiagnostics.runtimeComponent = networkDiagnostics.pendingRuntimeComponent;
+      networkDiagnostics.pendingReason = '';
+      networkDiagnostics.pendingRuntimeFailure = false;
+      networkDiagnostics.pendingRuntimeComponent = '';
+      networkDiagnostics.simulation = false;
+      requestNetworkDiagnostics(true, false);
+      return;
+    }
     if (action === 'network-diagnostics-copy') { copyText(networkDiagnosticsReport()); showToast('已复制检测结果，请发给 IT 或脚本维护人员。'); return; }
     if (action === 'network-diagnostics-close') {
       closeNetworkDiagnostics(ensurePanel());
@@ -469,6 +480,11 @@
       });
       return;
     }
+    if (action === 'design-packaging-open') {
+      openDesktopPackagingForDesign(actionTarget.getAttribute('data-sku') || '')
+        .catch(error => showToast(formatErrorMessage(error)));
+      return;
+    }
     if (action === 'sku-context-barcode') {
       const sku = actionTarget.getAttribute('data-sku') || '';
       if (!sku) return;
@@ -680,6 +696,31 @@
       const searchView = getCurrentDetailViewTab();
       state.skuPage = 1;
       runSearch(searchView);
+      return;
+    }
+    if (action === 'search-history-run') {
+      const input = ensurePanel().querySelector('.pfh-search-input');
+      if (!input) return;
+      input.value = actionTarget.getAttribute('data-search-query') || '';
+      input.focus({ preventScroll: true });
+      hideSkuSearchHistoryDropdown(ensurePanel());
+      runSearch(getCurrentDetailViewTab());
+      return;
+    }
+    if (action === 'search-history-remove') {
+      const panel = ensurePanel();
+      removeSkuSearchHistory(actionTarget.getAttribute('data-search-query') || '');
+      const input = panel.querySelector('.pfh-search-input');
+      if (input) input.focus({ preventScroll: true });
+      renderSkuSearchHistoryDropdown(panel);
+      return;
+    }
+    if (action === 'search-history-clear') {
+      const panel = ensurePanel();
+      clearSkuSearchHistory();
+      hideSkuSearchHistoryDropdown(panel);
+      const input = panel.querySelector('.pfh-search-input');
+      if (input) input.focus({ preventScroll: true });
       return;
     }
     if (action === 'clear-search') {
@@ -1059,7 +1100,7 @@
       return;
     }
     if (action === 'size-image-save-all') {
-      saveCurrentSizeImagesToFolder();
+      saveCurrentSizeImagesToFolder({ forceDirectoryPicker: Boolean(event.shiftKey) });
       return;
     }
     if (action === 'size-image-regenerate') {
@@ -1744,21 +1785,10 @@
       renderShell();
       return;
     }
-    if (event.target && event.target.name === 'pfh-trace-name-initials') {
-      const name = event.target.getAttribute('data-trace-name');
-      if (!name || name !== currentTraceName()) { renderShell(); return; }
-      const initials = String(event.target.value || '').trim().toUpperCase();
-      if (initials && !/^[A-Z]{1,20}$/.test(initials)) {
-        showToast('缩写请输入 1–20 个英文字母');
-        event.target.value = getTraceNameInitials(currentTraceName());
-        return;
-      }
-      saveTraceNameInitials(name, initials);
-      event.target.value = initials;
-      if (!initials) {
-        traceNameInitialsRetryAt.delete(currentTraceName());
-        ensureCurrentTraceNameInitials().then(() => renderShell());
-      }
+    if (event.target && event.target.name === 'pfh-watermark-disabled') {
+      state.settings.watermarkEnabled = !event.target.checked;
+      saveSettings(state.settings);
+      renderShell();
       return;
     }
     if (event.target && event.target.name === 'pfh-ai-model') {
@@ -1878,7 +1908,7 @@
       closeMyProfile();
       return;
     }
-    if (event.key === 'Escape' && (networkDiagnostics.open || networkDiagnostics.offerOpen)) {
+    if (event.key === 'Escape' && networkDiagnostics.open) {
       event.preventDefault();
       event.stopPropagation();
       closeNetworkDiagnostics(ensurePanel());
@@ -1949,9 +1979,22 @@
       event.target.click();
       return;
     }
-    if (event.target && event.target.classList && event.target.classList.contains('pfh-search-input') && event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      runSearch();
+    if (event.target && event.target.classList && event.target.classList.contains('pfh-search-input')) {
+      const panel = document.getElementById(PANEL_ID);
+      const menu = panel && panel.querySelector('.pfh-search-history');
+      if (event.key === 'Escape' && menu && !menu.hidden) {
+        event.preventDefault();
+        hideSkuSearchHistoryDropdown(panel);
+        return;
+      }
+      if (event.key === 'ArrowDown' && menu && !menu.hidden) {
+        const first = menu.querySelector('.pfh-search-history-query');
+        if (first) { event.preventDefault(); first.focus({ preventScroll: true }); return; }
+      }
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        runSearch();
+      }
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-tail-input') && event.key === 'Enter') {
       event.preventDefault();
@@ -2066,6 +2109,7 @@
     if (event.target && event.target.classList && event.target.classList.contains('pfh-search-input')) {
       event.target.value = normalizeSearchInput(event.target.value);
       updateSearchClear();
+      renderSkuSearchHistoryDropdown(ensurePanel());
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-excel-price')) {
       state.excelPurchasePrice = event.target.value;
@@ -2391,7 +2435,7 @@
       session.frontBackResultDataUrl = '';
       const pairFiles = session.frontBackLabelFiles || {};
       const hasSources = Boolean(session.cartonFile || Object.keys(session.flatFiles || {}).length || pairFiles.front || pairFiles.back);
-      if (hasSources) regenerateCurrentSizeImages();
+      if (hasSources) regenerateCurrentSizeImages({ scope: 'labels' });
       else renderShell();
       return;
     }
@@ -2475,7 +2519,9 @@
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-remark-text')) {
-      regenerateCurrentSizeImages();
+      const type = event.target.getAttribute('data-size-image-type');
+      const key = event.target.getAttribute('data-size-image-key') || '';
+      regenerateCurrentSizeImages(type === 'carton' ? { scope: 'carton' } : type === 'label' ? { scope: 'label', key } : undefined);
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-remark-input')) {
@@ -2489,7 +2535,7 @@
       const sku = getActiveSizeImageSku();
       if (!sku) return;
       ensureSizeImageSession(sku).includeRoundArc = Boolean(event.target.checked);
-      regenerateCurrentSizeImages();
+      regenerateCurrentSizeImages({ scope: 'labels' });
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-batch-number-input')) {
@@ -2498,7 +2544,7 @@
       const session = ensureSizeImageSession(sku);
       session.includeBatchNumber = Boolean(event.target.checked);
       session.includeBatchNumberUserSet = true;
-      regenerateCurrentSizeImages();
+      regenerateCurrentSizeImages({ scope: 'labels' });
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-no-shelf-life-input')) {
@@ -2512,7 +2558,7 @@
         showToast('\u65e0\u4fdd\u8d28\u671f\u5df2\u5f00\u542f\uff0c\u8bf7\u70b9\u51fb\u7eb8\u76d2\u9884\u89c8\u4e2d\u7684\u865a\u7ebf\u6846\u4f4d\u7f6e');
         return;
       }
-      regenerateCurrentSizeImages();
+      regenerateCurrentSizeImages({ scope: 'carton' });
       return;
     }
     if (event.target && event.target.classList && event.target.classList.contains('pfh-size-image-file-input')) {

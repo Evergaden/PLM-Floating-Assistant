@@ -111,10 +111,12 @@ function extract(source, start, end) {
   assert.equal(fullStorage.queue().length, 0, 'in-memory reports must still be delivered');
 
   const transport = fixture();
+  transport.context.ensurePrivacyAiConsent = () => true;
   vm.runInContext(extract(scriptSource, '  async function cloudRequest(path, options)', '  async function authenticatedCloudRequest'), transport.context);
   transport.context.authenticatedCloudRequest = async () => { throw new Error('network failure'); };
   await assert.rejects(transport.context.cloudRequest('/diagnostics/report', {}));
   assert.equal(transport.queue().length, 0, 'diagnostic transport cannot report itself');
+  transport.context.hasCurrentPrivacyConsent = () => true;
   await assert.rejects(transport.context.cloudRequest('/backup/save', { method: 'POST' }));
   assert.equal(transport.queue().length, 1);
 

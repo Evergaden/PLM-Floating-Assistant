@@ -22,12 +22,15 @@ function describeTemplate(template: PackagingTemplate) {
 }
 
 export default function PackagingProduction({
-  active, products, rows, refresh,
+  active, products, rows, refresh, design, assetRoot, mappings,
 }: {
   active: boolean;
   products: FinalizedProduct[];
   rows: ProductPreview[];
   refresh: () => void;
+  design: { requestId: string; product: FinalizedProduct } | null;
+  assetRoot: string;
+  mappings: Record<string, string>;
 }) {
   const [catalog, setCatalog] = useState<PackagingCatalog | null>();
   const [catalogPath, setCatalogPath] = useState(() => localStorage.getItem(CATALOG_PATH) || "");
@@ -35,6 +38,8 @@ export default function PackagingProduction({
   const [query, setQuery] = useState("");
   const [sku, setSku] = useState("");
   const [kind, setKind] = useState<ProofKind>("carton");
+  const [designProduct, setDesignProduct] = useState<FinalizedProduct | null>(null);
+  const [designFolder, setDesignFolder] = useState("");
   const [front, setFront] = useState<File | null>(null);
   const [side, setSide] = useState<File | null>(null);
   const [reference, setReference] = useState("");
@@ -45,6 +50,26 @@ export default function PackagingProduction({
   const frontInput = useRef<HTMLInputElement>(null);
   const frontField = useRef<HTMLDivElement>(null);
   const sideInput = useRef<HTMLInputElement>(null);
+  const openedDesign = useRef<FinalizedProduct | null>(null);
+
+  useEffect(() => {
+    if (!design || busy || openedDesign.current === design.product) return;
+    openedDesign.current = design.product;
+    setDesignProduct(design.product);
+    if (sku !== design.product.sku) resetArtwork();
+    setSku(design.product.sku);
+    setQuery(design.product.sku);
+  }, [design, busy, sku]);
+
+  useEffect(() => {
+    setDesignFolder("");
+    if (!designProduct || (!assetRoot && !mappings[designProduct.sku])) return;
+    let ignore = false;
+    invoke<ProductPreview[]>("preview_products", { root: assetRoot, products: [designProduct], manualMappings: mappings })
+      .then(result => { if (!ignore) setDesignFolder(result[0]?.folder || ""); })
+      .catch(console.error);
+    return () => { ignore = true; };
+  }, [assetRoot, designProduct, mappings]);
 
   useEffect(() => {
     if (!active) return;
@@ -85,16 +110,18 @@ export default function PackagingProduction({
     return () => document.removeEventListener("paste", pasteFront);
   }, [active, busy]);
 
+  const packagingProducts = useMemo(() => designProduct
+    ? [designProduct, ...products.filter(item => item.sku !== designProduct.sku)] : products, [designProduct, products]);
   const results = useMemo(() => {
     if (sku || !normalise(query)) return [];
     const words = normalise(query).split(/\s+/);
-    return products.filter(product => {
+    return packagingProducts.filter(product => {
       const identity = normalise([product.sku, product.brand, product.name, product.englishName].join(" "));
       return words.every(word => identity.includes(word));
     }).slice(0, 8);
-  }, [products, query, sku]);
+  }, [packagingProducts, query, sku]);
 
-  const product = products.find(product => product.sku === sku) ?? products.find(product => normalise(product.sku) === normalise(query));
+  const product = packagingProducts.find(product => product.sku === sku) ?? packagingProducts.find(product => normalise(product.sku) === normalise(query));
   const templates = useMemo(() => {
     if (!catalog || !product) return [];
     const matches = selectPackagingTemplates(catalog, product, kind);
@@ -104,7 +131,8 @@ export default function PackagingProduction({
   const podLayout = kind === "label" && product && (reference === "pod" || (!reference && isPodLabel(product))) ? buildPodLabel(product) : null;
   const chosen = templates.find(template => template.reference === reference)
     ?? (kind === "carton" ? cartonLayout : podLayout ?? (templates.length === 1 ? templates[0] : null));
-  const productFolder = product && rows.find(row => row.product.sku === product.sku)?.folder;
+  const fromDesign = Boolean(product && product === designProduct);
+  const productFolder = (fromDesign ? designFolder : "") || (product && rows.find(row => row.product.sku === product.sku)?.folder);
 
   function resetArtwork() {
     if (sideInput.current) sideInput.current.value = "";
@@ -181,7 +209,7 @@ export default function PackagingProduction({
       <div className="panel-heading">
         <div>
           <h2>包装生成</h2>
-          <p>按定稿尺寸和文案生成分层 CMYK 校样。</p>
+          <p>按当前 SKU 的尺寸和文案生成分层 CMYK 校样。</p>
         </div>
         <div className="packaging-controls">
           <button className="secondary" disabled={busy} onClick={chooseCatalog}><FolderOpen size={16} />{catalog ? "更换模板索引" : "导入模板索引"}</button>
@@ -191,11 +219,11 @@ export default function PackagingProduction({
       <div className="packaging-production-grid">
         <div className="packaging-form">
           <label className="packaging-field">
-            <span>定稿 SKU</span>
+            <span>SKU</span>
             <div className="search">
               <Search size={16} />
               <input
-                aria-label="搜索定稿 SKU"
+                aria-label="搜索 SKU"
                 placeholder="输入 SKU 或产品名"
                 value={query}
                 disabled={busy}
@@ -213,6 +241,7 @@ export default function PackagingProduction({
             </div>
           )}
           {product && <div className="packaging-product-name">{[product.brand, product.name || product.englishName].filter(Boolean).join(" · ")}</div>}
+          {fromDesign && <p className="packaging-hint">来自 PLM 设计任务</p>}
           <fieldset className="packaging-kind" disabled={busy}>
             <legend>文件类型</legend>
             {(["carton", "label"] as const).map(value => (
@@ -234,7 +263,9 @@ export default function PackagingProduction({
               : chosen.generated ? `按尺寸自动排版 · ${chosen.sizeCm?.join(" × ")} cm · 常规四面纸盒` : describeTemplate(chosen)}
           </p>}
           {(chosen?.generated || chosen?.podMarks) && !product?.copywriting?.sections?.some(section => section.text?.trim()) && (
-            <p className="packaging-hint">未同步到定稿文案，可先生成正面与结构校样。<button type="button" disabled={busy} onClick={refresh}>刷新定稿数据</button></p>
+            <p className="packaging-hint">当前 SKU 暂无可用文案，可先生成正面与结构校样。
+              {fromDesign ? "文案补齐后可从设计任务再次打开包装生成。" : <button type="button" disabled={busy} onClick={refresh}>刷新定稿数据</button>}
+            </p>
           )}
           {product && kind === "carton" && !chosen && <p className="packaging-hint">请核对 PLM 中纸盒的长、宽、高是否完整，以及尺寸单位是否正确。</p>}
           {product && kind === "label" && catalog && !chosen && !templates.length && <p className="packaging-hint">找不到尺寸和结构已核对的标签旧稿。</p>}

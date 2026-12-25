@@ -42,6 +42,34 @@
   --pfh-theme-swatch-hover: var(--pfh-theme-primary-soft);
 }
 
+#plm-floating-helper[data-pfh-theme="night"] .pfh-size-image-controls {
+  border-color: var(--pfh-night-border, rgba(211,204,255,.42));
+  background: var(--pfh-night-surface, #1c1d29);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-review {
+  --pfh-status-pass-surface: var(--pfh-night-success-bg);
+  --pfh-status-pass-border: var(--pfh-night-success);
+  --pfh-status-pass-text: var(--pfh-night-success);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-review :is(.pfh-psd-auto-process, button[aria-pressed="true"]) {
+  border-color: var(--pfh-night-action);
+  background: var(--pfh-night-action);
+  color: #fff;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-auto-process small {
+  color: #fff;
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-review .pfh-psd-auto-process:hover:not(:disabled) {
+  background: var(--pfh-night-action-hover);
+}
+
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-review [data-status="difference"] { color: var(--pfh-night-error); }
+#plm-floating-helper[data-pfh-theme="night"] .pfh-psd-review [data-status="unread"] { color: var(--pfh-night-warning); }
+
 #plm-floating-helper[data-pfh-theme="night"] .pfh-note .pfh-history-text-action {
   --pfh-night-control: transparent;
   --pfh-night-border: transparent;

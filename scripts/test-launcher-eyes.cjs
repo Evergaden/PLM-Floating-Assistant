@@ -26,6 +26,7 @@ const context = vm.createContext({
   },
   escapeHtml: String, ensurePanel: () => panel, positionLauncher() {}, applyThemeToView() {},
   makeLauncherDraggable() { draggableCount++; }, renderShell() {}, closeMyProfile() {},
+  ensureLauncherMoveGuide() {},
   suppressPanelTooltips() {}, resetPanelActionHover() {},
   isPanelVisible: () => panel.style.display !== 'none' && !panel.classList.contains('is-collapsed'),
 });

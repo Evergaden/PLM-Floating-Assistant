@@ -15,6 +15,8 @@ let copied = '';
 const panel = { querySelectorAll: () => modal ? [{}] : [], querySelector: () => ({ focus() {}, select() {}, setAttribute() {} }) };
 const context = {
   state: { settings: { shortcutEnabled: true }, expanded: true, view: 'home', shortcutRunning: new Set() },
+  isPrivacyConsentRequired: () => false,
+  handlePrivacyConsentKeydown: () => false,
   PANEL_ID: 'panel',
   document: {
     getElementById: () => panel,

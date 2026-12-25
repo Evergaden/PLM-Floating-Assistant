@@ -1,13 +1,36 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { PackagingJob } from "./proof-plan.mjs";
-import type { ProofWorkerResponse } from "./proof.worker";
+import type { ProofWorkerRequest, ProofWorkerResponse } from "./proof.worker";
+import { buildSkuBarcodeSvg } from "./sku-barcode-svg.mjs";
 
 export interface SavedPackagingProof { folder: string; psd: string; preview: string; dimensions: string }
 type GeneratedProof = Extract<ProofWorkerResponse, { ok: true }>;
 
+async function rasterizePodBarcode({ sku, barcodeFrame }: NonNullable<PackagingJob<Blob>["podMarks"]>) {
+  const [left, top, right, bottom] = barcodeFrame;
+  const size = { width: right - left, height: bottom - top };
+  const url = URL.createObjectURL(new Blob([buildSkuBarcodeSvg(sku, size)], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("无法绘制 POD 标签条码");
+    context.drawImage(image, 0, 0);
+    return await createImageBitmap(canvas);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function generatePackagingProof(job: PackagingJob<Blob>): Promise<GeneratedProof> {
   const worker = new Worker(new URL("./proof.worker.ts", import.meta.url), { type: "module" });
+  let barcodeImage: ImageBitmap | undefined;
   try {
+    if (job.podMarks) barcodeImage = await rasterizePodBarcode(job.podMarks);
     return await new Promise((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<ProofWorkerResponse>) => {
         if (data.ok) resolve(data);
@@ -15,9 +38,11 @@ export async function generatePackagingProof(job: PackagingJob<Blob>): Promise<G
       };
       worker.onerror = error => reject(new Error(error.message || "包装生成进程异常退出。"));
       worker.onmessageerror = () => reject(new Error("无法读取包装生成结果。"));
-      worker.postMessage(job);
+      const request: ProofWorkerRequest = { job, barcodeImage };
+      worker.postMessage(request, barcodeImage ? [barcodeImage] : []);
     });
   } finally {
+    barcodeImage?.close();
     worker.terminate();
   }
 }

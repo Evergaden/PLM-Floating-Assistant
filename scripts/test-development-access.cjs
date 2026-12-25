@@ -7,12 +7,12 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const worker = vm.createContext({ Request, Response, URL, console, crypto: require('node:crypto').webcrypto, btoa, atob, TextEncoder, TextDecoder });
 vm.runInContext(read('cloudflare/plm-cloud-backup/src/index.js').replace(/^import .+;\r?$/gm, '').replace(/^export \{.+\};\r?$/gm, '').replace('export default {', 'const workerExport = {'), worker);
 const now = Date.now();
-const cbtPlan = worker.effectiveAccessPlan({ plan_tier: 'cbt' }, now);
+const cbtPlan = worker.effectiveAccessPlan({ plan_tier: 'cbt', parameter_image_enabled: 1 }, now);
 assert.equal(cbtPlan.permissions.parameterImage, true, 'CBT keeps manual parameter images');
 assert.equal(cbtPlan.permissions.parameterImageEffect, false, 'CBT cannot automate from SKU effect images');
 const activeProPlan = worker.effectiveAccessPlan({ plan_tier: 'pro', pro_expires_at: new Date(now + 86400000).toISOString(), pro_fallback_tier: 'cbt' }, now);
 assert.equal(activeProPlan.permissions.parameterImageEffect, true, 'Active Pro unlocks automatic effect-image generation');
-const expiredProPlan = worker.effectiveAccessPlan({ plan_tier: 'pro', pro_expires_at: new Date(now - 1000).toISOString(), pro_fallback_tier: 'cbt' }, now);
+const expiredProPlan = worker.effectiveAccessPlan({ plan_tier: 'pro', pro_expires_at: new Date(now - 1000).toISOString(), pro_fallback_tier: 'cbt', parameter_image_enabled: 1 }, now);
 assert.equal(expiredProPlan.effectiveTier, 'cbt', 'Expired Pro falls back to the saved CBT tier');
 assert.equal(expiredProPlan.permissions.parameterImage, true, 'Expired Pro keeps the CBT manual-image permission');
 assert.equal(expiredProPlan.permissions.parameterImageEffect, false, 'Expired Pro immediately loses automatic effect-image generation');
@@ -35,7 +35,8 @@ let grants = {};
 let responseNames = null;
 let authRefreshRequested = false;
 const frontend = vm.createContext({
-  state, findCurrentPlmUserName: () => currentUser,
+  state, document: { activeElement: null }, findCurrentPlmUserName: () => currentUser,
+  showToast() {},
   openProductDevelopmentTaskWorkspace: (view) => { opened = view; },
   window: { setTimeout: () => 1, clearTimeout: () => {} },
   readCloudAuthToken: () => ({ user: { name: 'Alice' } }),
@@ -48,6 +49,7 @@ const frontend = vm.createContext({
 });
 vm.runInContext(read('src/product-development/pd-access.module.js'), frontend);
 frontend.showProductDevelopmentPermissionDialog = () => { dialogs++; };
+frontend.showProUpgradePreviewForLockedFeature = () => { dialogs++; };
 vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), frontend);
 (async () => {
   for (const feature of ['review', 'copywriting', 'ingredient']) {
@@ -172,15 +174,15 @@ vm.runInContext(read('src/product-development/pd-dispatcher.module.js'), fronten
   assert(!detailTabsHtmlSource.includes("disabled aria-disabled=\"true\""), 'Restricted size and parameter tabs remain clickable for Paimon prompt');
   const homeEntries = read('src/core-ledger-detail.module.js');
   const homeEntryHtmlSource = homeEntries.slice(homeEntries.indexOf('  function homeFeatureEntryHtml('), homeEntries.indexOf('  function normalizeProductDevelopmentFeatureGroups('));
-  assert(homeEntryHtmlSource.includes("disabled && !editing ? ' aria-disabled=\"true\"'"));
+  assert(homeEntryHtmlSource.includes("(disabled || locked) && !editing ? ' aria-disabled=\"true\"'"));
   assert(!homeEntryHtmlSource.includes("disabled aria-disabled=\"true\""), 'Restricted homepage cards remain clickable for Paimon prompt');
-  assert(read('src/core-events.module.js').includes("if (isNoPermissionPreviewActive() || !state.sizeImageAccessLoading) showProductDevelopmentPermissionDialog();"));
-  assert(read('src/magic-upload-actions.module.js').includes("if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) showProductDevelopmentPermissionDialog();"));
+  assert(read('src/core-events.module.js').includes("if (isNoPermissionPreviewActive() && !isFeatureAccessGranted('size-image'))"));
+  assert(read('src/magic-upload-actions.module.js').includes("if (isNoPermissionPreviewActive() || !state.magicUploadAccessLoading) showProUpgradePreviewForLockedFeature(actionTarget);"));
   const home = read('src/core-ledger-detail.module.js');
   const page = home.slice(home.indexOf('  function productDevelopmentHomeFeaturePageHtml()'), home.indexOf('  function playProductDevelopmentHomeFeatureRailAnimation'));
   assert(!page.includes('当前 SKU'));
-  const art = read('src/product-development/pd-permission-art.module.js').match(/base64,([^']+)/)[1];
-  assert.equal(Buffer.from(art, 'base64').subarray(0, 4).toString(), 'RIFF');
+  const art = read('src/product-development/pd-permission-art.module.js').match(/const PRODUCT_DEVELOPMENT_PERMISSION_ART = ([^;]+);/)[1];
+  assert.match(art, /permission-paimon-v1\.webp/, 'Permission preview art loads from the versioned static asset bundle');
   const adminMarkup = worker.renderUserPlanAdminSection([{ user_name: 'Alice', script_version: '3.1.20', sku_count: 42 }], '');
   assert(adminMarkup.includes('data-user-search'), 'Admin plan list exposes live user search');
   assert(adminMarkup.includes('data-user-filter="expiring"'), 'Admin plan list exposes the expiring filter');

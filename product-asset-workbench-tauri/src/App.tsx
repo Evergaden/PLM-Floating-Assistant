@@ -14,7 +14,7 @@ import type { BridgeInfo, FinalizedProduct, ProductPreview, RowJob, UploadPair }
 import MainImageLookup from "./MainImageLookup";
 import PackagingProduction from "./PackagingProduction";
 
-const APP_VERSION = "0.2.6";
+const APP_VERSION = "0.2.8";
 
 const ROOT_KEY = "plm-workbench.asset-root";
 const WORKSPACE_ROOTS_KEY = "plm-workbench.workspace-roots-v1";
@@ -870,6 +870,7 @@ export default function App() {
   const [products, setProducts] = useState<FinalizedProduct[]>([]);
   const [rows, setRows] = useState<ProductPreview[]>([]);
   const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("assets");
+  const [packagingDesign, setPackagingDesign] = useState<{ requestId: string; product: FinalizedProduct } | null>(null);
   const [workspaceRoots, setWorkspaceRoots] = useState<Record<WorkspaceView, string>>(readWorkspaceRoots);
   const [workspaceOrder, setWorkspaceOrder] = useState<WorkspaceView[]>(readWorkspaceOrder);
   const [draggingWorkspaceTab, setDraggingWorkspaceTab] = useState<WorkspaceView | null>(null);
@@ -1073,6 +1074,10 @@ export default function App() {
         loadProducts().catch(console.error);
         setSyncing(false);
         notify("定稿数据已刷新");
+      }),
+      listen<{ requestId: string; product: FinalizedProduct }>("packaging-design-open", ({ payload }) => {
+        setPackagingDesign(payload);
+        setWorkspaceView("packaging");
       }),
       listen<{ sku: string; state: string; message: string }>("asset-job", (event) => {
         const { sku, state, message } = event.payload;
@@ -2106,7 +2111,8 @@ export default function App() {
         </nav>
 
         <div className={workspaceView !== "main-images" ? "is-hidden" : ""}><MainImageLookup root={workspaceRoots["main-images"] || ""} chooseRoot={chooseRoot} /></div>
-        <PackagingProduction active={workspaceView === "packaging"} products={products} rows={rows} refresh={requestSnapshot} />
+        <PackagingProduction active={workspaceView === "packaging"} products={products} rows={rows} refresh={requestSnapshot}
+          design={packagingDesign} assetRoot={assetRoot} mappings={mappings} />
 
         <section className={`metrics ${workspaceView !== "assets" || compactTop ? "is-hidden" : ""}`}>
           <article><span>全部定稿</span><strong>{rows.length}</strong><small>来自悬浮助手</small></article>

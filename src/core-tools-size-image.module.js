@@ -1451,7 +1451,7 @@
     const batchNumberOptionTitle = transparentLabel ? ' title="\u900f\u660e\u6807\u7b7e\u5355\u72ec\u8df3\u8fc7\u6279\u6b21\u53f7\uff1b\u6b64\u9009\u9879\u4ecd\u63a7\u5236\u5370\u5237\u548c\u5176\u4ed6\u6807\u7b7e"' : '';
     const busy = state.sizeImageBusySku === data.sku;
     const cartonDimension = cartonSpec ? [cartonSpec.length, cartonSpec.width, cartonSpec.height].concat(cartonSpec.extraWidths || []).map(formatSizeImageNumber).join(' \u00d7 ') + ' cm' : '';
-    const labelDimensions = labelSpecs.map((spec) => (spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e') + ' ' + formatSizeImageNumber(spec.width) + ' \u00d7 ' + formatSizeImageNumber(spec.height) + ' cm');
+    const labelDimensions = labelSpecs.map((spec) => (spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e') + ' ' + formatLabelSizeImageDimensions(spec));
     const dimensionText = [cartonDimension ? '\u7eb8\u76d2 ' + cartonDimension : ''].concat(labelDimensions).filter(Boolean).join(' / ') || '\u5c3a\u5bf8\u4e0d\u53ef\u7528';
     const pairedLabelLayout = supportsFrontBackLabelLayout(labelSpecs);
     const pairedLabelActive = pairedLabelLayout && session.labelLayout === 'front-back';
@@ -1470,6 +1470,9 @@
       : session.error
       ? '<div class="pfh-size-image-status is-error">' + escapeHtml(session.error) + '</div>'
       : (resultCount ? '<div class="pfh-size-image-status is-ready">\u5df2\u751f\u6210 ' + resultCount + ' \u4e2a\u5c3a\u5bf8\u56fe' + (pairedLabelActive && session.frontBackResultDataUrl ? '\uff0c\u524d\u540e\u6807\u7b7e\u56fe ' + getSizeImageExportSettings().outputResolution + ' \u00d7 ' + getSizeImageExportSettings().outputResolution + ' px' : '') + cartonWindowStatus + '\u3002</div>' : '');
+    const cartonBottomCropWarning = !busy && session.cartonBottomCropSuspected && session.cartonResultDataUrl
+      ? '<div class="pfh-size-image-status is-error" role="status">\u5200\u6a21\u56fe\u5c3a\u5bf8\u6709\u8bef\uff0c\u8bf7\u68c0\u67e5\u539f\u56fe\u3002</div>'
+      : '';
     const previewItems = [];
     const addPreviewItem = (type, url, detail, labelOverride) => {
       if (!url) return;
@@ -1488,12 +1491,12 @@
       addPreviewItem('label', session.frontBackResultDataUrl, '\u524d\u540e\u5e76\u6392', '\u524d\u540e\u6807\u7b7e');
       labelSpecs.filter((spec) => spec.printedBag).forEach((spec) => {
         const result = session.flatResults[spec.key];
-        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+      addPreviewItem(spec.kind, result && result.dataUrl, formatLabelSizeImageDimensions(spec, true));
       });
     } else {
       labelSpecs.forEach((spec) => {
         const result = session.flatResults[spec.key];
-        addPreviewItem(spec.kind, result && result.dataUrl, formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height) + 'cm');
+        addPreviewItem(spec.kind, result && result.dataUrl, formatLabelSizeImageDimensions(spec, true));
       });
     }
     const activePreviewIndex = previewItems.length
@@ -1507,7 +1510,7 @@
       : '';
     const controlsClass = 'pfh-size-image-controls' + (controlsCollapsed ? ' is-collapsed' : '');
     const controlsToggle = '<div class="pfh-size-image-preview-switcher pfh-size-image-controls-toggle"><button type="button" data-action="size-image-controls-toggle" aria-controls="pfh-size-image-controls-panel" aria-expanded="' + (controlsCollapsed ? 'false' : 'true') + '" aria-label="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '" title="' + (controlsCollapsed ? '展开编辑栏' : '收起编辑栏') + '">' + sizeImageControlsToggleIconHtml(controlsCollapsed) + '</button></div>';
-    const saveButton = '<button type="button" class="pfh-size-image-canvas-save" data-action="size-image-save-all"' + (resultCount && !busy && !noShelfLifeAnchorPending && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '<span>另存尺寸图 JPG</span></button>';
+    const saveButton = '<button type="button" class="pfh-size-image-canvas-save" data-action="size-image-save-all" title="点击保存到该编码记住的文件夹；按住 Shift 点击可选择新文件夹"' + (resultCount && !busy && !noShelfLifeAnchorPending && !(state.sizeImageFreeMode && state.sizeImageFreeDirty) ? '' : ' disabled') + '>' + iconHtml('download') + '<span>另存尺寸图 JPG</span></button>';
     const previewVisible = !(state.sizeImageFreeMode && state.sizeImageFreeDirty);
     const previewThumbnails = previewVisible ? previewItems.map((item, index) => {
       const itemTitle = [item.label, item.detail].filter(Boolean).join(' ');
@@ -1537,7 +1540,7 @@
       cartonSpec ? '<label><span>\u7eb8\u76d2</span><input type="text" class="pfh-size-image-remark-text" data-size-image-type="carton" value="' + escapeHtml(session.cartonRemarkText) + '" placeholder="\u7eb8\u76d2\u6807\u9898\u5907\u6ce8"></label>' : '',
       ...labelSpecs.map((spec) => {
         const flatLabel = spec.kind === 'print' ? '\u5370\u5237' : '\u6807\u7b7e';
-        const detail = formatSizeImageNumber(spec.width) + '\u00d7' + formatSizeImageNumber(spec.height);
+        const detail = formatLabelSizeImageDimensions(spec, true);
         return '<label><span>' + flatLabel + ' ' + detail + '</span><input type="text" class="pfh-size-image-remark-text" data-size-image-type="label" data-size-image-key="' + escapeHtml(spec.key) + '" value="' + escapeHtml(session.labelRemarkTexts[spec.key]) + '" placeholder="' + flatLabel + '\u6807\u9898\u5907\u6ce8"></label>';
       }),
     ].filter(Boolean).join('');
@@ -1565,7 +1568,7 @@
           : '') +
         '<button type="button" class="pfh-size-image-drop' + (busy ? ' is-processing' : '') + '" data-action="size-image-pick"' + disabled + '>' + (busy ? '<i class="pfh-loading-scan" aria-hidden="true"></i>' : iconHtml('upload')) + '<strong>' + (busy ? escapeHtml(session.processingStep || '\u6b63\u5728\u5206\u6790\u5e76\u751f\u6210...') : '\u70b9\u51fb\u9009\u62e9\u6216\u62d6\u5165\u56fe\u7247') + '</strong><span>' + (busy ? '\u8bf7\u7a0d\u5019\uff0c\u5927\u5c3a\u5bf8\u56fe\u7247\u9700\u8981\u51e0\u79d2\u5904\u7406\u65f6\u95f4\u3002' : '\u9f20\u6807\u505c\u5728\u8fd9\u91cc\u53ef\u76f4\u63a5 Ctrl+V \u7c98\u8d34\u56fe\u7247\u3002\u7eb8\u76d2\u7528\u900f\u660e PNG\uff0c\u6807\u7b7e/\u5370\u5237\u652f\u6301 PNG / JPG\u3002') + '</span></button>' +
         (session.fileName ? '<p class="pfh-size-image-file">\u6700\u8fd1\u8bfb\u53d6\uff1a' + escapeHtml(session.fileName) + '</p>' : '') +
-        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status +
+        pendingMatch + '<input type="file" class="pfh-size-image-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple>' + status + cartonBottomCropWarning +
       '</div></div>' + preview + '</div>' +
     '</section></div>' + (state.sizeImageFreeMode ? '' : sizeImageCustomModalHtml()) + sizeImageSettingsModalHtml() + '</div>';
   }
@@ -1657,17 +1660,35 @@
     return Boolean(copywriting && copywriting.sections.some((section) => section.key === 'functions' && String(section.text || '').trim()));
   }
 
+  function hasExplicitSizeImageShelfLife(data) {
+    const direct = String(data && (data.shelfLife || data.shelfLifeText) || '').trim();
+    const copywriting = normalizeCopywritingRecord(data && data.copywriting);
+    const section = copywriting && Array.isArray(copywriting.sections)
+      ? copywriting.sections.find((item) => item && item.key === 'shelfLife')
+      : null;
+    const sectionText = String(section && section.text || '').trim();
+    return [direct, sectionText].some((value) => {
+      const normalized = value.replace(/^\s*(?:SHELF\s*LIFE|保质期)\s*[:：-]?\s*/i, '').trim();
+      return Boolean(normalized && !/^(?:-+|无(?:保质期)?|N\/?A|NONE|NOT APPLICABLE|UNKNOWN)$/i.test(normalized));
+    });
+  }
+
+  function shouldDefaultSizeImageNoShelfLife(data) {
+    return Boolean(data && isNonChemicalCompositionProduct(data) && !hasExplicitSizeImageShelfLife(data));
+  }
+
   function ensureSizeImageSession(sku) {
     const defaultBatchNumber = getSizeImageDefaultBatchNumber(sku);
     const sizeImageData = state.sizeImageCustomData && state.sizeImageCustomData.sku === sku
       ? state.sizeImageCustomData
       : (state.data && state.data.sku === sku ? state.data : loadData(sku));
-    const defaultNoShelfLife = sku !== '__PFH_FREE_SIZE__' && isNonChemicalCompositionProduct(sizeImageData);
+    const defaultNoShelfLife = sku !== '__PFH_FREE_SIZE__' && shouldDefaultSizeImageNoShelfLife(sizeImageData);
     if (!state.sizeImageSessions[sku]) {
       state.sizeImageSessions[sku] = {
         includeRemark: true, includeRoundArc: true, includeBatchNumber: defaultBatchNumber, previewIndex: 0,
         includeBatchNumberDefaulted: true, includeBatchNumberUserSet: false, labelLayout: 'single',
         noShelfLifeEnabled: defaultNoShelfLife, noShelfLifeUserSet: false, noShelfLifeAnchor: null,
+        cartonBottomCropSuspected: false,
       };
     }
     const session = state.sizeImageSessions[sku];
@@ -1718,7 +1739,7 @@
     session.noShelfLifeAnchor = { x, y };
     session.error = '';
     showToast('\u5df2\u8bb0\u5f55\u4f4d\u7f6e\uff0c\u6b63\u5728\u751f\u6210\u751f\u4ea7\u65e5\u671f\u548c\u6279\u53f7\u5907\u6ce8');
-    regenerateCurrentSizeImages();
+    regenerateCurrentSizeImages({ scope: 'carton' });
   }
 
   function sizeImagePendingMatchHtml(session, cartonSpec, labelSpecs) {
@@ -1730,7 +1751,7 @@
     const flatOptions = labelSpecs.map((spec) => {
       const pairIndex = frontBackSpecs.findIndex((item) => item.key === spec.key);
       const side = showPairSides && pairIndex >= 0 ? (pairIndex === 0 ? '正面标签 ' : '背面标签 ') : '';
-      return '<option value="label:' + escapeHtml(spec.key) + '">' + escapeHtml(side + (spec.kind === 'print' ? '印刷 ' : '标签 ') + formatSizeImageNumber(spec.width) + ' × ' + formatSizeImageNumber(spec.height) + ' cm') + '</option>';
+      return '<option value="label:' + escapeHtml(spec.key) + '">' + escapeHtml(side + (spec.kind === 'print' ? '印刷 ' : '标签 ') + formatLabelSizeImageDimensions(spec)) + '</option>';
     }).join('');
     return '<div class="pfh-size-image-match-list"><strong>请选择图片类型与对应尺寸</strong>' + session.pendingLabelMatches.map((pending) =>
       (pending.cartonError ? '<p role="status">' + escapeHtml(pending.file.name || '图片') + '：纸盒识别未通过，' + escapeHtml(pending.cartonError) + '</p>' : '') +
@@ -1812,6 +1833,32 @@
     return null;
   }
 
+  function getIrregularLabelDimension(data) {
+    const labelSource = [data && data.printSizeLabel, data && data.printRawText].filter(Boolean).join(' ');
+    if (!/\u6807\u7b7e/.test(labelSource)) return null;
+    const dimensionText = extractIrregularLabelDimensionString([data && data.printSizeText, data && data.printRawText].filter(Boolean).join(' '));
+    if (!dimensionText) return null;
+    const match = dimensionText.match(/\u4e0a\u5bbd(\d+(?:\.\d+)?)x\u4e0b\u5bbd(\d+(?:\.\d+)?)x\u9ad8(\d+(?:\.\d+)?)cm/i);
+    if (!match) return null;
+    const topWidth = Number(match[1]);
+    const bottomWidth = Number(match[2]);
+    const height = Number(match[3]);
+    if (![topWidth, bottomWidth, height].every((value) => Number.isFinite(value) && value > 0)) return null;
+    return { topWidth, bottomWidth, width: Math.max(topWidth, bottomWidth), height };
+  }
+
+  function formatLabelSizeImageDimensions(spec, compact) {
+    if (spec && spec.irregularShape === 'trapezoid') {
+      const separator = compact ? '/' : ' × ';
+      const unit = compact ? '' : ' cm';
+      return '\u4e0a\u5bbd' + formatSizeImageNumber(spec.topWidth) + separator
+        + '\u4e0b\u5bbd' + formatSizeImageNumber(spec.bottomWidth) + separator
+        + '\u9ad8' + formatSizeImageNumber(spec.height) + unit;
+    }
+    return formatSizeImageNumber(spec && spec.width) + (compact ? '\u00d7' : ' × ')
+      + formatSizeImageNumber(spec && spec.height) + (compact ? 'cm' : ' cm');
+  }
+
   function getLabelSizeImageSpecs(data) {
     // printSizeLabel is derived from the PLM material name and may be absent
     // in older/manual cache records. A valid width x height is enough here.
@@ -1826,7 +1873,17 @@
     const fallbackCode = codes[0] || (printedBag ? compactText(data.packageCode || '') : '');
     const printedBagPair = getPrintedBagFlatDimensionPair(data);
     const printedBagFromPackage = Boolean(printedBagPair && isPrintedBagPackageDimensionData(data));
+    const irregularLabelDimension = printedBag ? null : getIrregularLabelDimension(data);
     const dimensions = [];
+    if (irregularLabelDimension) {
+      dimensions.push({
+        ...irregularLabelDimension,
+        labelText: labels.find((value) => /\u6807\u7b7e/.test(value)) || fallbackLabel || '\u6807\u7b7e（\u5f02\u5f62）',
+        code: codes[0] || fallbackCode,
+        printedBag: false,
+        irregularShape: 'trapezoid',
+      });
+    }
     if (printedBagPair) {
       const bagLabelIndex = labels.findIndex((value) => /(?:印刷自立袋|自立印刷袋|自立袋|印刷袋|包装袋|铝箔袋|自封袋|软袋|袋子|袋\/膜类)/.test(value));
       const bagIndex = bagLabelIndex >= 0 ? bagLabelIndex : 0;
@@ -1844,7 +1901,7 @@
     }
     const pattern = /(\d+(?:\.\d+)?)\s*[xX\u00d7*]\s*(\d+(?:\.\d+)?)\s*(cm|mm)?/ig;
     let match;
-    let printDimensionIndex = 0;
+    let printDimensionIndex = irregularLabelDimension ? 1 : 0;
     while ((match = pattern.exec(String(data.printSizeText || '')))) {
       const divisor = String(match[3] || '').toLowerCase() === 'mm' ? 10 : 1;
       const width = Number(match[1]) / divisor;
@@ -1872,9 +1929,14 @@
       return {
         width: dimension.width,
         height: dimension.height,
+        topWidth: dimension.topWidth,
+        bottomWidth: dimension.bottomWidth,
+        irregularShape: dimension.irregularShape || '',
         kind,
         index,
-        key: 'flat-' + index + '-' + formatSizeImageNumber(dimension.width) + 'x' + formatSizeImageNumber(dimension.height),
+        key: 'flat-' + index + '-' + (dimension.irregularShape === 'trapezoid'
+          ? 'trapezoid-' + formatSizeImageNumber(dimension.topWidth) + 'x' + formatSizeImageNumber(dimension.bottomWidth) + 'x' + formatSizeImageNumber(dimension.height)
+          : formatSizeImageNumber(dimension.width) + 'x' + formatSizeImageNumber(dimension.height)),
         code: dimension.code || codes[index] || fallbackCode,
         labelText,
         remark: collectSizeImageRemark(labelText, []),
@@ -2067,6 +2129,7 @@
         }
         if (workerResult.detectedType === 'carton') {
           session.cartonHasWindow = Boolean(workerResult.geometry && workerResult.geometry.windowed);
+          session.cartonBottomCropSuspected = Boolean(workerResult.geometry && workerResult.geometry.bottomCrop);
           session.cartonResultDataUrl = workerResult.dataUrl;
           if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
           session.cartonFile = file;
@@ -2159,6 +2222,7 @@
       let frontBackPairReady = false;
       if (detectedType === 'carton') {
         session.cartonHasWindow = Boolean(geometry && geometry.windowed);
+        session.cartonBottomCropSuspected = Boolean(geometry && geometry.bottomCrop);
         if (session.cartonFile !== file) session.noShelfLifeAnchor = null;
         session.cartonResultDataUrl = generateSizeImageJpeg(image, geometry, cartonSpec, data, session.includeRemark, session.includeRoundArc, session.cartonRemarkText, {
           ...outputSettings,
@@ -2650,7 +2714,49 @@
       return b.layoutPriority - a.layoutPriority;
     });
     const flapPair = flapPairs[0];
-    if (!flapPair) throw new Error('\u65e0\u6cd5\u627e\u5230\u5b8c\u6574\u7684\u7eb8\u76d2\u4e0a\u4e0b\u76d6\u8f6e\u5ed3\uff0c\u8bf7\u786e\u8ba4\u5bfc\u51fa\u56fe\u5305\u542b\u8fde\u7eed\u7eb8\u76d2\u4e3b\u4f53\u548c\u4e24\u4e2a\u5b8c\u6574\u76d6\u7247\u3002');
+    const findRectangularExtension = (edge) => {
+      const direction = edge === 'top' ? -1 : 1;
+      let y = edge === 'top' ? bestStart - 1 : bestEnd;
+      const extensionRows = [];
+      const minSpan = Math.max(10, bodyWidth * 0.08);
+      while (y >= 0 && y < height) {
+        const row = rows[y];
+        const span = row.right - row.left + 1;
+        if (span < minSpan) break;
+        extensionRows.push({ y, left: row.left, right: row.right + 1 });
+        y += direction;
+      }
+      if (extensionRows.length < Math.max(12, Math.round(bodyHeight * 0.12))) return null;
+      const left = Math.min(...extensionRows.map((row) => row.left));
+      const right = Math.max(...extensionRows.map((row) => row.right));
+      const top = Math.min(...extensionRows.map((row) => row.y));
+      const bottom = Math.max(...extensionRows.map((row) => row.y)) + 1;
+      const extensionWidth = right - left;
+      if (extensionWidth < bodyWidth * 0.08 || extensionWidth > bodyWidth * 0.8) return null;
+      const rect = { x: left, y: top, width: extensionWidth, height: bottom - top };
+      if (coverage(rect) < 0.78) return null;
+      return {
+        leftCm: (left - bodyLeft) / scaleX,
+        widthCm: extensionWidth / scaleX,
+        heightCm: rect.height / scaleY,
+        touchesEdge: edge === 'top' ? top <= 0 : bottom >= height,
+      };
+    };
+    const detectedTopFlap = findRectangularExtension('top');
+    const detectedBottomFlap = findRectangularExtension('bottom');
+    const hasDetectedFlapPair = Boolean(detectedTopFlap && detectedBottomFlap);
+    const detectedDepthMismatch = hasDetectedFlapPair && (
+      Math.abs(detectedTopFlap.heightCm - spec.width) > Math.max(0.1, spec.width * 0.1)
+      || Math.abs(detectedBottomFlap.heightCm - spec.width) > Math.max(0.1, spec.width * 0.1)
+    );
+    const useIrregularContour = hasDetectedFlapPair && (!flapPair || detectedDepthMismatch);
+    const bottomCrop = Boolean(
+      hasDetectedFlapPair && detectedBottomFlap.touchesEdge
+      && detectedBottomFlap.heightCm < detectedTopFlap.heightCm * 0.95,
+    );
+    if (!flapPair && !useIrregularContour) {
+      throw new Error('\u65e0\u6cd5\u627e\u5230\u5b8c\u6574\u7eb8\u76d2\u4e0a\u4e0b\u76d6\u8f6e\u5ed3\uff0c\u8bf7\u786e\u8ba4\u5bfc\u51fa\u56fe\u5305\u542b\u8fde\u7eed\u7eb8\u76d2\u4e3b\u4f53\u548c\u4e24\u4e2a\u5b8c\u6574\u76d6\u7247\u3002');
+    }
     const bodyCoverage = coverage({ x: bodyLeft, y: bestStart, width: bodyWidth, height: bodyHeight }, windowRects);
     if (bodyCoverage < 0.94) throw new Error('\u7eb8\u76d2\u4e3b\u4f53\u900f\u660e\u8f6e\u5ed3\u4e0d\u5b8c\u6574\uff0c\u8bf7\u5bfc\u51fa\u5305\u542b\u5b8c\u6574\u5200\u7ebf\u7684 PNG\u3002');
     return {
@@ -2658,8 +2764,12 @@
       bodyTop: bestStart * source.height / height,
       pixelsPerCmX: scaleX * source.width / width,
       pixelsPerCmY: scaleY * source.height / height,
-      topPanelIndex: flapPair.top.panelIndex,
-      bottomPanelIndex: flapPair.bottom.panelIndex,
+      topPanelIndex: useIrregularContour ? null : flapPair.top.panelIndex,
+      bottomPanelIndex: useIrregularContour ? null : flapPair.bottom.panelIndex,
+      irregularContour: useIrregularContour,
+      topFlap: useIrregularContour ? detectedTopFlap : null,
+      bottomFlap: useIrregularContour ? detectedBottomFlap : null,
+      bottomCrop,
       windowed: windowRects.length > 0,
     };
   }
@@ -2794,31 +2904,46 @@
     context.fillText('\u89c4\u683c\u5c3a\u5bf8\uff1a\u957f' + formatSizeImageNumber(spec.length) + 'X\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + extraSizeText + 'CM', 505, 260);
     context.fillStyle = '#ee1410';
     context.font = '76px "Microsoft YaHei", "PingFang SC", sans-serif';
-    context.fillText(renderOptions && renderOptions.noShelfLifeProduct
+    context.fillText(renderOptions && renderOptions.noShelfLife
       ? '(\u751f\u4ea7\u65e5\u671f+\u6279\u6b21\u53f7)'
       : '(\u751f\u4ea7\u65e5\u671f+\u622a\u6b62\u65e5\u671f+\u6279\u6b21\u53f7)', 505, 370);
 
     const bodyWidths = getCartonBodyWidths(spec);
     const physicalWidth = bodyWidths.reduce((sum, value) => sum + value, 0);
-    const physicalHeight = spec.height + 2 * spec.width;
+    const irregularContour = geometry && geometry.irregularContour && geometry.topFlap && geometry.bottomFlap;
+    const topFlap = irregularContour
+      ? geometry.topFlap
+      : { leftCm: Number.isInteger(geometry.topPanelIndex) ? bodyWidths.slice(0, geometry.topPanelIndex).reduce((sum, value) => sum + value, 0) : bodyWidths[0], widthCm: spec.length, heightCm: spec.width };
+    const bottomFlap = irregularContour
+      ? geometry.bottomFlap
+      : { leftCm: Number.isInteger(geometry.bottomPanelIndex) ? bodyWidths.slice(0, geometry.bottomPanelIndex).reduce((sum, value) => sum + value, 0) : bodyWidths.slice(0, 3).reduce((sum, value) => sum + value, 0), widthCm: spec.length, heightCm: spec.width };
+    const outerLeftCm = Math.min(0, topFlap.leftCm, bottomFlap.leftCm);
+    const outerRightCm = Math.max(
+      physicalWidth,
+      topFlap.leftCm + topFlap.widthCm,
+      bottomFlap.leftCm + bottomFlap.widthCm,
+    );
+    const outerWidthCm = outerRightCm - outerLeftCm;
+    const actualHeight = spec.height + topFlap.heightCm + bottomFlap.heightCm;
+    const physicalHeight = Math.max(actualHeight, spec.height + 2 * spec.width);
     const cartonAspect = physicalWidth / physicalHeight;
     const widthLimit = clamp(1600 + ((cartonAspect - 0.72) / 0.38) * 450, 1600, 2050);
-    const drawScale = Math.min(widthLimit / physicalWidth, 2020 / physicalHeight);
-    const artWidth = physicalWidth * drawScale;
-    const artHeight = physicalHeight * drawScale;
-    const artX = Math.round((3000 - artWidth) / 2);
+    const drawScale = Math.min(widthLimit / outerWidthCm, 2020 / physicalHeight);
+    const artWidth = outerWidthCm * drawScale;
+    const artHeight = actualHeight * drawScale;
+    const outerArtX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 650, 900);
-    const bodyTop = artY + spec.width * drawScale;
+    const artX = outerArtX - outerLeftCm * drawScale;
+    const bodyTop = artY + topFlap.heightCm * drawScale;
     const bodyBottom = bodyTop + spec.height * drawScale;
     context.save();
-    context.beginPath();
-    const topPanelIndex = Number.isInteger(geometry.topPanelIndex) ? geometry.topPanelIndex : 1;
-    const bottomPanelIndex = Number.isInteger(geometry.bottomPanelIndex) ? geometry.bottomPanelIndex : 3;
-    const panelOffset = (panelIndex) => bodyWidths.slice(0, panelIndex).reduce((sum, value) => sum + value, 0);
-    context.rect(artX + panelOffset(topPanelIndex) * drawScale, artY, spec.length * drawScale, spec.width * drawScale);
-    context.rect(artX, bodyTop, physicalWidth * drawScale, spec.height * drawScale);
-    context.rect(artX + panelOffset(bottomPanelIndex) * drawScale, bodyBottom, spec.length * drawScale, spec.width * drawScale);
-    context.clip();
+    if (!irregularContour) {
+      context.beginPath();
+      context.rect(artX + topFlap.leftCm * drawScale, artY, topFlap.widthCm * drawScale, topFlap.heightCm * drawScale);
+      context.rect(artX, bodyTop, physicalWidth * drawScale, spec.height * drawScale);
+      context.rect(artX + bottomFlap.leftCm * drawScale, bodyBottom, bottomFlap.widthCm * drawScale, bottomFlap.heightCm * drawScale);
+      context.clip();
+    }
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     const imageX = artX - geometry.bodyLeft / geometry.pixelsPerCmX * drawScale;
@@ -2847,7 +2972,9 @@
     context.fillText(formatSizeImageNumber(spec.height) + 'cm', 0, 0);
     context.restore();
 
-    const bottomY = bodyBottom + 48;
+    const bottomFlapOverlapsSizeLine = bottomFlap.leftCm < spec.width + spec.length
+      && bottomFlap.leftCm + bottomFlap.widthCm > 0;
+    const bottomY = bodyBottom + (bottomFlapOverlapsSizeLine ? bottomFlap.heightCm * drawScale : 0) + 48;
     const firstEnd = artX + spec.width * drawScale;
     const secondEnd = firstEnd + spec.length * drawScale;
     drawSizeImageLine(context, artX, bottomY, secondEnd, bottomY);
@@ -2861,7 +2988,7 @@
     context.fillText(lengthText, lengthLabelX, bottomY + 34);
     if (bodyWidths.length > 4) {
       const extraStart = artX + bodyWidths.slice(0, 4).reduce((sum, value) => sum + value, 0) * drawScale;
-      const extraLineY = bodyTop - 48;
+      const extraLineY = irregularContour ? artY - 48 : bodyTop - 48;
       let cursorX = extraStart;
       drawSizeImageLine(context, extraStart, extraLineY, artX + artWidth, extraLineY);
       drawSizeImageLine(context, extraStart, extraLineY - tick, extraStart, extraLineY + tick);
@@ -2873,7 +3000,7 @@
       });
     }
     if (renderOptions && renderOptions.noShelfLife && renderOptions.noShelfLifeAnchor) {
-      drawNoShelfLifeCallout(context, renderOptions.noShelfLifeAnchor, { x: artX, y: artY, width: artWidth, height: artHeight });
+      drawNoShelfLifeCallout(context, renderOptions.noShelfLifeAnchor, { x: outerArtX, y: artY, width: artWidth, height: artHeight });
     }
     return exportSizeImageCanvas(canvas, renderOptions);
   }
@@ -2947,6 +3074,30 @@
   function traceCartonSizeImageOutline(context, artX, artY, scale, spec, geometry) {
     const width = spec.width;
     const length = spec.length;
+    if (geometry && geometry.irregularContour && geometry.topFlap && geometry.bottomFlap) {
+      const bodyTop = artY + geometry.topFlap.heightCm * scale;
+      const bodyBottom = bodyTop + spec.height * scale;
+      const bodyWidth = getCartonBodyWidths(spec).reduce((sum, value) => sum + value, 0);
+      const topLeft = artX + geometry.topFlap.leftCm * scale;
+      const topRight = topLeft + geometry.topFlap.widthCm * scale;
+      const bottomLeft = artX + geometry.bottomFlap.leftCm * scale;
+      const bottomRight = bottomLeft + geometry.bottomFlap.widthCm * scale;
+      context.beginPath();
+      context.moveTo(artX, bodyTop);
+      context.lineTo(topLeft, bodyTop);
+      context.lineTo(topLeft, artY);
+      context.lineTo(topRight, artY);
+      context.lineTo(topRight, bodyTop);
+      context.lineTo(artX + bodyWidth * scale, bodyTop);
+      context.lineTo(artX + bodyWidth * scale, bodyBottom);
+      context.lineTo(bottomRight, bodyBottom);
+      context.lineTo(bottomRight, bodyBottom + geometry.bottomFlap.heightCm * scale);
+      context.lineTo(bottomLeft, bodyBottom + geometry.bottomFlap.heightCm * scale);
+      context.lineTo(bottomLeft, bodyBottom);
+      context.lineTo(artX, bodyBottom);
+      context.closePath();
+      return;
+    }
     const bodyTop = artY + width * scale;
     const bodyBottom = bodyTop + spec.height * scale;
     const flapBottom = bodyBottom + width * scale;
@@ -3049,6 +3200,8 @@
       ? '\u89c4\u683c\u5c3a\u5bf8\uff1a\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + 'CM'
       : panelCount > 1
       ? '\u89c4\u683c\u5c3a\u5bf8\uff1a\u5355\u9762\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + 'CM\uff08\u53cc\u9762\u5c55\u5f00\u5bbd' + formatSizeImageNumber(artworkWidth) + 'CM\uff09'
+      : spec.irregularShape === 'trapezoid'
+      ? '\u89c4\u683c\u5c3a\u5bf8\uff1a\u4e0a\u5bbd' + formatSizeImageNumber(spec.topWidth) + 'X\u4e0b\u5bbd' + formatSizeImageNumber(spec.bottomWidth) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + 'CM'
       : '\u89c4\u683c\u5c3a\u5bf8\uff1a\u5bbd' + formatSizeImageNumber(spec.width) + 'X\u9ad8' + formatSizeImageNumber(spec.height) + 'CM';
     context.fillText(sizeText, 505, 260);
     const sizeTextRight = 505 + context.measureText(sizeText).width;
@@ -3075,13 +3228,15 @@
     const artX = Math.round((3000 - artWidth) / 2);
     const artY = clamp(Math.round((3000 - artHeight) / 2), 760, 1200);
     if (doubleSidedPrintedBag) drawPrintedBagSealDimension(context, artX, artY, artWidth, drawScale);
+    const trapezoidLabel = spec.kind === 'label' && spec.irregularShape === 'trapezoid';
     const circularLabel = isCircularSizeImageLabel(spec, includeRoundArc, geometry);
-    const cornerRadius = spec.kind === 'label' && includeRoundArc && !circularLabel
+    const cornerRadius = spec.kind === 'label' && includeRoundArc && !circularLabel && !trapezoidLabel
       ? Math.min(18, Math.max(6, drawScale * 0.08))
       : 0;
     context.save();
     context.beginPath();
-    if (circularLabel) traceSizeImageCirclePath(context, artX, artY, artWidth, artHeight);
+    if (trapezoidLabel) traceSizeImageTrapezoidPath(context, artX, artY, artWidth, artHeight, spec.topWidth, spec.bottomWidth);
+    else if (circularLabel) traceSizeImageCirclePath(context, artX, artY, artWidth, artHeight);
     else if (cornerRadius) traceSizeImageRoundedRect(context, artX, artY, artWidth, artHeight, cornerRadius);
     else context.rect(artX, artY, artWidth, artHeight);
     context.clip();
@@ -3097,7 +3252,11 @@
     context.restore();
     context.strokeStyle = '#000000';
     context.lineWidth = 1;
-    if (circularLabel) {
+    if (trapezoidLabel) {
+      context.beginPath();
+      traceSizeImageTrapezoidPath(context, artX + 0.5, artY + 0.5, artWidth - 1, artHeight - 1, spec.topWidth, spec.bottomWidth);
+      context.stroke();
+    } else if (circularLabel) {
       context.beginPath();
       traceSizeImageCirclePath(context, artX + 0.5, artY + 0.5, artWidth - 1, artHeight - 1);
       context.stroke();
@@ -3125,12 +3284,25 @@
     context.fillText(formatSizeImageNumber(spec.height) + 'cm', 0, 0);
     context.restore();
     const bottomY = artY + artHeight + 48;
-    drawSizeImageLine(context, artX, bottomY, artX + artWidth, bottomY);
-    drawSizeImageLine(context, artX, bottomY - tick, artX, bottomY + tick);
-    drawSizeImageLine(context, artX + artWidth, bottomY - tick, artX + artWidth, bottomY + tick);
+    const lowerWidth = trapezoidLabel ? Number(spec.bottomWidth) * drawScale : artWidth;
+    const lowerLeft = artX + (artWidth - lowerWidth) / 2;
+    const lowerRight = lowerLeft + lowerWidth;
+    drawSizeImageLine(context, lowerLeft, bottomY, lowerRight, bottomY);
+    drawSizeImageLine(context, lowerLeft, bottomY - tick, lowerLeft, bottomY + tick);
+    drawSizeImageLine(context, lowerRight, bottomY - tick, lowerRight, bottomY + tick);
     context.font = '66px "Microsoft YaHei", "PingFang SC", sans-serif';
     context.textAlign = 'center';
-    if (panelCount > 1) {
+    if (trapezoidLabel) {
+      context.fillText('\u4e0b\u5bbd' + formatSizeImageNumber(spec.bottomWidth) + 'cm', (lowerLeft + lowerRight) / 2, bottomY + 34);
+      const upperWidth = Number(spec.topWidth) * drawScale;
+      const upperLeft = artX + (artWidth - upperWidth) / 2;
+      const upperRight = upperLeft + upperWidth;
+      const topY = artY - 48;
+      drawSizeImageLine(context, upperLeft, topY, upperRight, topY);
+      drawSizeImageLine(context, upperLeft, topY - tick, upperLeft, topY + tick);
+      drawSizeImageLine(context, upperRight, topY - tick, upperRight, topY + tick);
+      context.fillText('\u4e0a\u5bbd' + formatSizeImageNumber(spec.topWidth) + 'cm', (upperLeft + upperRight) / 2, topY - 86);
+    } else if (panelCount > 1) {
       for (let panelIndex = 1; panelIndex < panelCount; panelIndex += 1) {
         const dividerX = artX + artWidth * panelIndex / panelCount;
         context.save();
@@ -3816,13 +3988,16 @@ self.onmessage = async function(event) {
       if (customBase === String(spec.labelText || '').trim()) customBase = customBase.replace(/[（(].*$/, '').trim();
     }
     const base = customBase || (type === 'label' ? '\u6807\u7b7e' : (type === 'print' ? '\u5370\u5237' : '\u7eb8\u76d2'));
-    if (!includeRemark) return base;
+    const trapezoidLabel = type === 'label' && spec && spec.irregularShape === 'trapezoid';
+    if (!includeRemark) return trapezoidLabel ? base + '\uff08\u5f02\u5f62\uff09' : base;
     const remarks = getSizeImageRemarks(data);
     const legacyCombined = type !== 'carton' && spec && /[；;]/.test(String(data && data.printSizeLabel || '')) && customRemark === remarks.label;
     const rawSourceRemark = legacyCombined ? getSizeImageSpecRemark(data, spec) : typeof customRemark === 'string' ? customRemark.trim() : (type === 'carton' ? remarks.carton : spec ? getSizeImageSpecRemark(data, spec) : remarks.label);
     const circularLabel = type === 'label' && isCircularSizeImageLabel(spec, includeRoundArc, geometry);
     const sourceRemark = circularLabel ? String(rawSourceRemark || '').replace(/\u5706\u5f27/g, '\u5f02\u5f62') : rawSourceRemark;
-    const shapeRemark = type === 'label' && includeRoundArc
+    const shapeRemark = trapezoidLabel
+      ? (String(sourceRemark || '').includes('\u5f02\u5f62') ? '' : '\u5f02\u5f62')
+      : type === 'label' && includeRoundArc
       ? circularLabel
         ? (String(sourceRemark || '').includes('\u5f02\u5f62') ? '' : '\u5f02\u5f62')
         : (String(sourceRemark || '').includes('\u5706\u5f27') ? '' : '\u5706\u5f27')
@@ -3857,6 +4032,20 @@ self.onmessage = async function(event) {
       && Math.abs(width - height) / Math.max(width, height) <= 0.01);
   }
 
+  function traceSizeImageTrapezoidPath(context, x, y, width, height, topWidth, bottomWidth) {
+    const safeWidth = Math.max(0, Number(width) || 0);
+    const safeHeight = Math.max(0, Number(height) || 0);
+    const top = Math.max(0, Math.min(safeWidth, Number(topWidth) || 0));
+    const bottom = Math.max(0, Math.min(safeWidth, Number(bottomWidth) || 0));
+    const topLeft = x + (safeWidth - top) / 2;
+    const bottomLeft = x + (safeWidth - bottom) / 2;
+    context.moveTo(topLeft, y);
+    context.lineTo(topLeft + top, y);
+    context.lineTo(bottomLeft + bottom, y + safeHeight);
+    context.lineTo(bottomLeft, y + safeHeight);
+    context.closePath();
+  }
+
   function sizeImageTitleForCircularContour(titleText, geometry, includeRoundArc) {
     if (!includeRoundArc || !geometry || geometry.circularContour !== true) return String(titleText || '');
     return String(titleText || '').replace(/圆弧/g, '异形');
@@ -3883,12 +4072,7 @@ self.onmessage = async function(event) {
     return message || '\u65e0\u6cd5\u8bc6\u522b\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\uff0c\u8bf7\u68c0\u67e5\u56fe\u7247\u4e0e PLM \u5c3a\u5bf8\u662f\u5426\u5339\u914d\u3002';
   }
 
-  function confirmSizeImageFolderPermission() {
-    if (typeof window.confirm !== 'function') return true;
-    return window.confirm('即将选择尺寸图保存文件夹。\n如果随后出现“允许此网站修改文件？”提示，请点击“允许”，否则尺寸图无法批量写入。\n\n点击“确定”继续，点击“取消”停止。');
-  }
-
-  async function saveCurrentSizeImagesToFolder() {
+  async function saveCurrentSizeImagesToFolder(options) {
     if (state.sizeImageFreeMode && state.sizeImageFreeDirty) {
       showToast('请先填写有效尺寸');
       return;
@@ -3933,8 +4117,8 @@ self.onmessage = async function(event) {
       showToast('\u8bf7\u5148\u751f\u6210\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u5c3a\u5bf8\u56fe');
       return;
     }
-    const directoryPickerAvailable = typeof saveImageFiles === 'function' && Boolean(getDirectoryPicker());
-    if (directoryPickerAvailable && !confirmSizeImageFolderPermission()) return;
+    const directoryKey = String(currentData.sizeImageFreeSku || sku || currentData.sku || '__PFH_SIZE_IMAGE_NO_SKU__').trim();
+    const forceDirectoryPicker = Boolean(options && options.forceDirectoryPicker);
     let trialStatusPromise = null;
     if (trialSessionActive) {
       // Start the check without awaiting it so saveImageFiles can open the folder picker
@@ -3959,19 +4143,24 @@ self.onmessage = async function(event) {
     } : null;
     if (typeof saveImageFiles === 'function') {
       try {
-        const result = await saveImageFiles(files, { beforeWrite });
+        const result = await saveImageFiles(files, { beforeWrite, directoryKey, forceDirectoryPicker });
         if (result && result.cancelled) return;
         if (result && result.mode === 'unsupported') {
           showToast('\u5f53\u524d\u6d4f\u89c8\u5668\u4e0d\u652f\u6301\u53e6\u5b58\u4e3a\uff0c\u8bf7\u4f7f\u7528\u6700\u65b0\u7248 Chrome \u6216 Edge');
           return;
         }
         const savedCount = Math.max(0, Number(result && result.count) || 0);
+        if (result && result.mode === 'download-fallback') {
+          showToast('保存文件夹授权已失效，尺寸图已下载到浏览器默认下载位置；下次导出时可重新选择文件夹。');
+          return;
+        }
         if (savedCount !== files.length) {
           showToast(savedCount ? '\u4ec5\u4fdd\u5b58 ' + savedCount + ' / ' + files.length + ' \u4e2a\u5c3a\u5bf8\u56fe JPG' : '\u6ca1\u6709\u56fe\u7247\u5199\u5165\u6587\u4ef6\u5939\uff0c\u8bf7\u91cd\u8bd5');
           return;
         }
         if (result && result.mode === 'folder') {
-          showToast('\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG \u5230\u300c' + (result.directoryName || '\u6240\u9009\u6587\u4ef6\u5939') + '\u300d');
+          const rememberNote = result.directoryRemembered ? '，已记住该编码的文件夹' : '，本次未能记住文件夹';
+          showToast('\u5df2\u4fdd\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG \u5230\u300c' + (result.directoryName || '\u6240\u9009\u6587\u4ef6\u5939') + '\u300d' + rememberNote);
         } else {
           showToast('\u5df2\u53e6\u5b58 ' + savedCount + ' \u4e2a\u5c3a\u5bf8\u56fe JPG');
         }
@@ -4007,8 +4196,12 @@ self.onmessage = async function(event) {
     }
   }
 
-  async function regenerateCurrentSizeImages() {
+  async function regenerateCurrentSizeImages(options) {
     if (state.sizeImageFreeMode && state.sizeImageFreeDirty) return;
+    const scope = options && options.scope || 'all';
+    const includeCarton = scope === 'all' || scope === 'carton';
+    const includeLabels = scope === 'all' || scope === 'labels' || scope === 'label';
+    const labelKey = scope === 'label' ? String(options && options.key || '') : '';
     await ensureCurrentTraceNameInitials();
     const sku = getActiveSizeImageSku();
     const session = sku && ensureSizeImageSession(sku);
@@ -4021,15 +4214,19 @@ self.onmessage = async function(event) {
     const pairedSingleSpec = isFrontBackLabelLayout(session, flatSpecs) && frontBackSpecs.length === 1;
     if (pairedSingleSpec) migrateSingleSpecFrontBackSource(session, frontBackSpecs);
     const frontBackFiles = session.frontBackLabelFiles || {};
-    const hasFrontBackFiles = pairedSingleSpec && frontBackFiles.front && frontBackFiles.back;
-    const hasAnyFrontBackFile = pairedSingleSpec && (frontBackFiles.front || frontBackFiles.back);
+    const frontBackAffected = includeLabels && (!labelKey || frontBackSpecs.some((spec) => spec.key === labelKey));
+    const hasFrontBackFiles = frontBackAffected && pairedSingleSpec && frontBackFiles.front && frontBackFiles.back;
+    const hasAnyFrontBackFile = frontBackAffected && pairedSingleSpec && (frontBackFiles.front || frontBackFiles.back);
     const sources = [
-      getSizeImageSpec(data) && session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
-      ...(pairedSingleSpec
-        ? flatSpecs.filter((spec) => spec.printedBag).map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)
-        : flatSpecs.map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)),
+      includeCarton && getSizeImageSpec(data) && session.cartonFile ? { file: session.cartonFile, type: 'carton' } : null,
+      ...(includeLabels
+        ? (pairedSingleSpec ? flatSpecs.filter((spec) => spec.printedBag) : flatSpecs)
+          .filter((spec) => !labelKey || spec.key === labelKey)
+          .map((spec) => session.flatFiles[spec.key] ? { file: session.flatFiles[spec.key], type: 'label:' + spec.key } : null)
+        : []),
     ].filter(Boolean);
     if (!sources.length && !hasFrontBackFiles && !hasAnyFrontBackFile) {
+      if (scope !== 'all') return;
       showToast(pairedSingleSpec
         ? '\u524d\u540e\u5e76\u6392\u6a21\u677f\u8bf7\u4e00\u6b21\u9009\u62e9\u4e24\u5f20\u6807\u7b7e\u56fe'
         : '\u8bf7\u5148\u5bfc\u5165\u7eb8\u76d2\u3001\u6807\u7b7e\u6216\u5370\u5237\u56fe\u7247');
@@ -4037,7 +4234,7 @@ self.onmessage = async function(event) {
     }
     state.sizeImageBusySku = sku;
     session.error = '';
-    if (pairedSingleSpec) session.frontBackResultDataUrl = '';
+    if (frontBackAffected && pairedSingleSpec) session.frontBackResultDataUrl = '';
     session.processingStep = '\u6b63\u5728\u6309\u6700\u65b0\u9009\u9879\u91cd\u65b0\u751f\u6210...';
     if (state.view === 'sizeImage') renderShell();
     await yieldSizeImageUi();
@@ -4057,7 +4254,7 @@ self.onmessage = async function(event) {
         }
       }
       session.error = errors.join('\n');
-      if (!errors.length) showToast('\u5df2\u6309\u6700\u65b0\u9009\u9879\u91cd\u65b0\u751f\u6210\u5c3a\u5bf8\u56fe');
+      if (!errors.length) showToast(scope === 'all' ? '\u5df2\u6309\u6700\u65b0\u9009\u9879\u91cd\u65b0\u751f\u6210\u5c3a\u5bf8\u56fe' : '\u5df2\u66f4\u65b0\u5bf9\u5e94\u7684\u5c3a\u5bf8\u56fe');
     } finally {
       if (state.sizeImageBusySku === sku) state.sizeImageBusySku = '';
       session.processingStep = '';

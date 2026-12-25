@@ -15,6 +15,7 @@ const [, bundledStyles] = source.match(/^  const MIGRATED_UI_MODULES_GZIP = "([^
 const loader = vm.createContext({
   document, atob,
   fflate: { strFromU8: (value) => value.toString('utf8'), gunzipSync },
+  getEmbeddedGzipText: (value) => gunzipSync(Buffer.from(value, 'base64')).toString('utf8'),
   MIGRATED_UI_MODULES_GZIP: bundledStyles, UI_STYLE_ID: 'test-ui', SCRIPT_VERSION: 'test', cloudUiModuleStyles: new Map(),
 });
 vm.runInContext(source.slice(source.indexOf('  function extractUiSourceModule('), source.indexOf('  function normalizeThemeId(')), loader);

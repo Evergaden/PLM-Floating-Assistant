@@ -11,6 +11,8 @@ function extract(name, isAsync = false) {
   return source.slice(start, source.indexOf('\n  }', start) + 4);
 }
 const context = vm.createContext({
+  isFeatureAccessGranted: () => true,
+  getFrontBackSizeImageSpecs: (specs) => specs,
   compactText: (value) => String(value || '').replace(/\s+/g, ' ').trim(),
   cleanCopywritingLine: (value) => String(value || '').trim(),
   cleanName: (value) => String(value || '').trim(),

@@ -13,6 +13,7 @@ const panel = document.getElementById('panel');
 const detail = panel.querySelector('.pfh-detail');
 let supplier = 'JSJ';
 const context = vm.createContext({ document, state: { productDevelopmentTaskView: 'detail' },
+  ensureProductDevelopmentPrefillPricingModule: () => true,
   normalizeProductDevelopmentTaskTab: (value) => value, escapeHtml: (value) => String(value),
   renderStatusHtml: (status) => status ? '<p>' + status + '</p>' : '',
   productDevelopmentTaskTabsHtml: () => '<nav>Tabs</nav>',

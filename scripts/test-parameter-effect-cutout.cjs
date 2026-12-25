@@ -92,8 +92,8 @@ async function run() {
     return reply(200, time < 6000 ? { status: 2, result: [] } : { status: 3, result: [[result]] });
   };
   const cutout = await context.cutoutParameterEffectImage(file);
-  assert.equal(cutout.name, `${data.sku}-透明.png`);
-  assert.equal(cutout.type, 'image/png');
+  assert.equal(cutout.file.name, `${data.sku}-透明.png`);
+  assert.equal(cutout.file.type, 'image/png');
   assert.deepEqual(requestPaths, ['upload', 'cutout', 'get-job?job_id=mock%2Fjob', 'get-job?job_id=mock%2Fjob']);
   assert.deepEqual(downloads, ['https://plm.westmonth.com/thumbnail.png', effect, effect, result]);
   context.fetchLedgerAiImageBlob = async () => new Blob(['<html>invalid cutout result</html>'], { type: 'image/png' });

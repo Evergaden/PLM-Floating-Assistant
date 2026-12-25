@@ -6,6 +6,8 @@
   let desktopBridgeStatus = '未配对';
   let desktopBridgeExcelQueue = Promise.resolve();
   const desktopUploadTransfers = new Map();
+  const desktopPackagingRequests = new Map();
+  let desktopPackagingRequestSequence = 0;
 
   function getDesktopBridgeToken() {
     try {
@@ -133,6 +135,14 @@
     }
     if (message.type === 'snapshot.request') {
       sendDesktopBridgeSnapshot();
+      return;
+    }
+    if (message.type === 'packaging.design.ack') {
+      const pending = desktopPackagingRequests.get(message.requestId);
+      if (!pending) return;
+      window.clearTimeout(pending);
+      desktopPackagingRequests.delete(message.requestId);
+      showToast(message.error || '已在桌面工作台打开包装生成');
       return;
     }
     if (message.type === 'excel.generate') {
@@ -362,6 +372,56 @@
     };
   }
 
+  function serializeDesktopProductCopywriting(data) {
+    const record = serializeDesktopCopywriting(data.copywriting);
+    if (!record) return null;
+    const net = getCopywritingDisplayRecord(data)?.sections.find(section => section.key === 'netContent');
+    if (!net?.text?.trim()) return record;
+    const existing = record.sections.findIndex(section => section.key === 'netContent');
+    if (existing < 0) record.sections.push({ key: net.key, label: net.label, text: net.text });
+    else record.sections[existing].text = net.text;
+    return record;
+  }
+
+  async function openDesktopPackagingForDesign(sku) {
+    if (!/^SKU\d{8}$/.test(sku)) return;
+    if (!isDesktopBridgeConnected()) throw new Error('请先启动桌面工作台并连接悬浮助手。');
+    showToast('正在读取 ' + sku + ' 的包装资料');
+    const visible = state.data?.sku === sku ? state.data : null;
+    let data = normalizeData({ ...loadData(sku), ...visible, sku });
+    if (data.packageNums?.length !== 3 || !data.printCode) {
+      await refreshMaterialFromApiWithoutDrawer(sku, data);
+      data = normalizeData({ ...data, ...loadData(sku), sku });
+    }
+    const hydrated = await hydrateCopywritingForSku(sku, { silent: true });
+    const copyData = {
+      ...data,
+      netContent: hydrated.netContent || data.netContent,
+      infringementCopywriting: hydrated.infringementCopywriting || data.infringementCopywriting,
+      copywriting: hydrated.copywriting || data.copywriting,
+    };
+    const product = {
+      sku,
+      brand: String(data.brand || ''),
+      name: String(data.name || ''),
+      englishName: String(data.englishName || ''),
+      packageNums: Array.isArray(data.packageNums) ? data.packageNums.slice() : [],
+      packageCode: String(data.packageCode || ''),
+      printCode: String(data.printCode || ''),
+      hasInnerCard: Boolean(data.hasInnerCard),
+      netContent: String(copyData.netContent || ''),
+      copywriting: serializeDesktopProductCopywriting(copyData),
+    };
+    const requestId = Date.now() + '-' + (++desktopPackagingRequestSequence);
+    if (!sendDesktopBridgeMessage({ type: 'packaging.design.open', requestId, product })) {
+      throw new Error('桌面工作台连接已断开，请重新连接后再试。');
+    }
+    desktopPackagingRequests.set(requestId, window.setTimeout(() => {
+      desktopPackagingRequests.delete(requestId);
+      showToast('桌面工作台未响应，请确认已更新到支持设计任务的版本。');
+    }, 8000));
+  }
+
   function collectDesktopFinalizedProducts() {
     syncDailyLedgerBeforeMutation();
     const rows = sanitizeLedgerRecords(state.ledgerRecords || loadDailyLedger())
@@ -397,7 +457,7 @@
         netContent: String(data.netContent || ''),
         grossWeight: String(data.grossWeight || ''),
         ingredients: String(getPreferredExcelIngredients(data) || ''),
-        copywriting: serializeDesktopCopywriting(data.copywriting),
+        copywriting: serializeDesktopProductCopywriting(data),
         referenceUrl: String(data.referenceUrl || data.benchmarkLink || row.referenceUrl || ''),
         skuImageUrl: String(data.skuImageUrl || ''),
         skuImageFallbackUrl: String(data.skuImageFallbackUrl || data.skuImageUrl || ''),

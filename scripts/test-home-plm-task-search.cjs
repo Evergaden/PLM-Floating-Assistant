@@ -20,6 +20,7 @@ let shellRenderCount = 0;
 const panel = { querySelector: (selector) => selector === '.pfh-search-input' ? input : null };
 const context = vm.createContext({
   state,
+  rememberSkuSearchQuery() {}, hideSkuSearchHistoryDropdown() {},
   location: { hostname: 'plm.westmonth.com' },
   HOME_PLM_TASK_SEARCH_CACHE_PREFIX: 'plm-floating-helper:home-task-search:v1:',
   ensurePanel: () => panel,

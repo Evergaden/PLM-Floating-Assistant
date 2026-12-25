@@ -915,6 +915,40 @@ async fn handle_bridge_message(
                 json!({"count": state.inner.products.lock().map(|items| items.len()).unwrap_or(0)}),
             );
         }
+        "packaging.design.open" => {
+            if role != BridgeRole::Assistant {
+                return;
+            }
+            let request_id = value["requestId"].as_str().unwrap_or_default();
+            let product = serde_json::from_value::<FinalizedProduct>(value["product"].clone())
+                .ok()
+                .filter(|product| {
+                    product.sku.len() == 11
+                        && product.sku.starts_with("SKU")
+                        && product.sku.as_bytes()[3..].iter().all(u8::is_ascii_digit)
+                });
+            let error = match (app.get_webview_window("main"), product) {
+                (Some(window), Some(product)) => match window.emit(
+                    "packaging-design-open",
+                    json!({ "requestId": request_id, "product": product }),
+                ) {
+                    Ok(()) => {
+                        let _ = window.show();
+                        let _ = window.unminimize();
+                        let _ = window.set_focus();
+                        None
+                    }
+                    Err(_) => Some("无法打开桌面工作台的包装生成页面。"),
+                },
+                (_, None) => Some("设计任务未提供有效的 SKU。"),
+                (None, _) => Some("桌面工作台窗口未就绪。"),
+            };
+            let _ = send_json_to_client(
+                state,
+                client_id,
+                &json!({ "type": "packaging.design.ack", "requestId": request_id, "error": error }),
+            );
+        }
         "snapshot.request" => {
             if role == BridgeRole::Photoshop {
                 let _ = send_json_to_client(

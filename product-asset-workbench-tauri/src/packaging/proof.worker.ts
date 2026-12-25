@@ -5,14 +5,15 @@ import type { ProofBlockResult } from "./render-proof.mjs";
 
 export type ProofWorkerResponse = { ok: true; psd: ArrayBuffer; png: ArrayBuffer; jpg: ArrayBuffer; blocks: ProofBlockResult[]; elapsedMs: number }
   | { ok: false; error: string };
+export interface ProofWorkerRequest { job: PackagingJob<Blob>; barcodeImage?: ImageBitmap }
 
 interface WorkerHost {
-  onmessage: ((event: MessageEvent<PackagingJob<Blob>>) => void) | null;
+  onmessage: ((event: MessageEvent<ProofWorkerRequest>) => void) | null;
   postMessage(response: ProofWorkerResponse, transfer?: Transferable[]): void;
 }
 
 const worker = self as unknown as WorkerHost;
-worker.onmessage = async ({ data: job }) => {
+worker.onmessage = async ({ data: { job, barcodeImage } }) => {
   const start = performance.now();
   const decoded: ImageBitmap[] = [];
   try {
@@ -27,7 +28,7 @@ worker.onmessage = async ({ data: job }) => {
         decoded.push(bitmap);
         return bitmap;
       },
-    }, psd);
+    }, psd, barcodeImage);
     const [png, jpg] = await Promise.all([
       proof.preview.convertToBlob({ type: "image/png" }).then(blob => blob.arrayBuffer()),
       proof.dimensions.convertToBlob({ type: "image/jpeg", quality: 0.95 }).then(blob => blob.arrayBuffer()),
@@ -38,6 +39,7 @@ worker.onmessage = async ({ data: job }) => {
   } catch (error) {
     worker.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
   } finally {
+    barcodeImage?.close();
     for (const bitmap of decoded) bitmap.close();
   }
 };

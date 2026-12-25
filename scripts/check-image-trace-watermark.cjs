@@ -21,7 +21,7 @@ assert(!source.includes('// @require      https://cdn.jsdelivr.net/npm/pinyin-pr
 assert(!pinyinCode.includes('pinyinLibrary') && pinyinCode.length < 6000, 'The dictionary must stay in the Worker');
 vm.createContext(context);
 vm.runInContext(pinyinCode + metadataCode + exportCode, context);
-assert.equal(context.abbreviateExcelTraceName('张三'), '张三', 'Uncached names retain attribution');
+assert.equal(context.abbreviateExcelTraceName('张三'), 'U', 'Uncached Chinese names use the privacy-safe fallback until initials are cached');
 context.saveTraceNameInitials('张三', 'ZS');
 const trace = context.buildImageTraceWatermark(new Date(2026, 9, 5, 18, 12, 34));
 assert.match(trace, /^PFH·[A-Za-z0-9_-]+$/);

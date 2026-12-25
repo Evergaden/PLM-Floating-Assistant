@@ -12,12 +12,15 @@ let access = true, dialogs = 0, renders = 0;
 const pending = [];
 const ctx = vm.createContext({
   state, document, console,
+  isNoPermissionPreviewActive: () => false, isFeatureAccessGranted: () => true,
+  showProUpgradePreviewForLockedFeature() { dialogs++; }, ensureProductDevelopmentPrefillPricingModule: () => true,
+  rememberSkuSearchQuery() {}, hideSkuSearchHistoryDropdown() {},
   escapeHtml: (value) => String(value || ''), iconHtml: (name) => '<svg data-icon="' + name + '"></svg>',
   productDevelopmentFeatureForView: (view) => view === 'review' || view === 'copywriting' ? view : '',
   productDevelopmentHasAccess: () => access,
   showProductDevelopmentPermissionDialog: () => dialogs++,
   normalizeData: (data) => data, loadData: () => null, showToast: () => {}, expandPanel: () => renders++,
-  parameterImageFeature: { loadRules() {} }, openCopywritingFromCurrent() {},
+  parameterImageFeature: { loadRules() {}, openEntryIntro: () => false }, openParameterImageFromHome() { state.view = 'parameterImage'; }, openCopywritingFromCurrent() {},
   saveProductDevelopmentReviewDraft: () => {}, restoreProductDevelopmentReviewDraft: () => {},
   getProductDevelopmentTaskBySku: () => null,
   productDevelopmentReadonlyDetailForTask: (task) => task.sku === 'CACHED' ? { sku: 'CACHED', bomRows: [{ name: '纸盒' }] } : null,

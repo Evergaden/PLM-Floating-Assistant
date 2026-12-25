@@ -12,7 +12,7 @@ function extract(name) {
   }
   throw new Error(name);
 }
-const sandbox = vm.createContext({ sizeText: String, inchText: (value) => (value / 2.54).toFixed(2), number: Number });
+const sandbox = vm.createContext({ sizeText: String, inchText: (value) => (value / 2.54).toFixed(2), number: Number, applyParameterImageWatermark() {} });
 for (const name of [
   'removeConnectedWhiteBackground', 'dimensionLabel', 'dimensionLayoutBox', 'dimensionOverlapArea',
   'chooseDimensionPlacement', 'editorDimensionGeometry', 'isParameterPngFile', 'fitSource', 'line',
